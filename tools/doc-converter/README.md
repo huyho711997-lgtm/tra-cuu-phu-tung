@@ -4,7 +4,18 @@ Giúp app xem được biểu mẫu **.doc / .xls / .ppt cũ** (và .docx khi tr
 app gửi file sang máy tính của bạn, LibreOffice chuyển thành PDF, app nhận PDF và xem có phân trang.
 Dùng chung máy Tailscale với Antigravity; không cần mở cổng ra Internet.
 
-## Cài một lần (PowerShell)
+## Cách nhanh nhất: dán một lệnh
+
+Mở PowerShell (không cần chạy quyền quản trị; nếu hiện hộp thoại xin quyền thì bấm Yes) rồi dán:
+
+```powershell
+irm https://raw.githubusercontent.com/huyho711997-lgtm/tra-cuu-phu-tung/main/tools/doc-converter/cai-dat.ps1 | iex
+```
+Script tự cài LibreOffice và Node.js (nếu thiếu), tải `server.js` về `C:\tasco-doc-converter`, đăng ký tự chạy khi mở máy,
+chạy `tailscale serve` và kiểm tra `/health`. Chạy lại lệnh này bất cứ lúc nào để cập nhật.
+Nếu hiện dòng `LOI: ...` thì gửi nguyên dòng đó để được sửa tiếp. Các bước thủ công bên dưới chỉ dùng khi script không chạy được.
+
+## Cài thủ công (PowerShell)
 
 ```powershell
 winget install TheDocumentFoundation.LibreOffice
