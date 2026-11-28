@@ -26963,6 +26963,9 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-ft strong{font-size:20px;font-weight:800;letter-spacing:-.02em}
 .rb-more2[open]{gap:2px}
 .rb-tog{font-size:12.5px;white-space:nowrap}
+
+.rb-dov .rb-dft .rb-delb{flex:1 1 100%;min-height:44px;background:transparent;border-color:rgba(178,75,72,.28);color:#b24b48}
+.rb-dov .rb-dft .rb-delb svg{color:#b24b48}
 </style>
 <script id="tascoReimb">window.TascoReimb=(()=>{
   /* Thanh toán chi phí đi hiện trường: đọc/ghi CÙNG nút Firebase field_reimbursements với webapp giám định xe
@@ -27062,7 +27065,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
       '<section class="rb-sec"><h4>Các vụ giám định <em>'+items.length+'</em></h4><div class="rb-list">'+items.map(it=>'<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.bienSo)+'</b><span>'+money(itemTotal(it))+'</span></div><small>'+(it.soHSBT?esc(it.soHSBT)+' · ':'')+esc(fmtDT(it.datetime))+' · '+esc(it.distanceKm)+' km · '+esc(VL[it.vehicle]||it.vehicle||'')+'</small>'+
         '<small>Thù lao '+money(it.calcResult?.finalCost)+(it.travelCost?' · Đi lại '+money(it.travelCost):'')+(it.perDiem?' · Công tác phí '+money(it.perDiem):'')+(it.hotelCost?' · Lưu trú '+money(it.hotelCost):'')+'</small></div>').join('')+'</div></section>'+
       (r.bankAccount?'<section class="rb-sec"><h4>Chuyển khoản</h4><div class="rb-bank"><b>'+esc(r.bankBeneficiary||'')+'</b><span>'+esc(r.bankAccount)+(r.bankName?' · '+esc(r.bankName):'')+'</span></div></section>':'')+'</div>'+
-      '<footer class="rb-ft rb-ft2 rb-dft">'+(canEditRow(r)?'<button type="button" class="dt-btn rb-editb" data-rb="edit" data-id="'+esc(r.id)+'">'+I.edit+'Sửa phiếu</button>':'')+'<button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button></footer></section>';
+      '<footer class="rb-ft rb-ft2 rb-dft">'+(canEditRow(r)?'<button type="button" class="dt-btn rb-editb" data-rb="edit" data-id="'+esc(r.id)+'">'+I.edit+'Sửa phiếu</button>':'')+'<button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button>'+(canDeleteRow(r)?'<button type="button" class="dt-btn rb-delb" data-rb="del" data-id="'+esc(r.id)+'">'+I.trash+'Xoá phiếu</button>':'')+'</footer></section>';
     el.addEventListener('click',e=>{if(e.target===el)closeDetail();});
     document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
   }
@@ -27088,6 +27091,23 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
   /* ---------- biểu mẫu tạo phiếu ---------- */
   const blank=()=>({bs:'',hsbt:'',start:'',end:'',holiday:false,special:false,vehicle:VEH[0],km:'',travel:'',perDiem:'',hotel:'',location:''});
   const canEditRow=r=>{const me=api.me?.()||{};const own=r.gdvUid===uid,isNew=stKey(r)!=='paid',admin=(()=>{const p=prof||{};return plain(p.role).trim()==='admin'||p.isAdmin===true;})();return ((own&&isNew)||admin)&&perm('edit');};
+  const isAdm=()=>{const p=prof||{};return plain(p.role).trim()==='admin'||p.isAdmin===true;};
+  /* khớp web: admin xoá được mọi phiếu; người tạo chỉ xoá khi phiếu chưa duyệt/chưa chi */
+  const canDeleteRow=r=>perm('delete')&&(isAdm()||(r.gdvUid===uid&&stKey(r)!=='paid'));
+  async function delRow(id){
+    const r=(rows||[]).find(x=>x.id===id);
+    if(!r||!canDeleteRow(r))return toast('Bạn không có quyền xoá phiếu này.');
+    const ok=await ask({title:'Xoá phiếu '+id+'?',text:'Phiếu gồm '+(r.items||[]).length+' vụ, tổng '+money(r.totalAmount)+'. Thao tác này không thể hoàn tác.',ok:'Xoá phiếu',cancel:'Giữ lại',danger:true});
+    if(!ok)return;
+    try{
+      /* kiểm tra lại trạng thái mới nhất: phiếu vừa được duyệt thì người tạo không được xoá */
+      const rs=await fetch(await api.url('/field_reimbursements/'+id+'/status'));
+      if(rs.ok){const cur=await rs.json();if((cur==='approved'||cur==='paid')&&!isAdm()){toast('Phiếu vừa được duyệt, không thể xoá nữa.');closeDetail();load();return;}}
+      const d=await fetch(await api.url('/field_reimbursements/'+id),{method:'DELETE'});
+      if(!d.ok)throw new Error('HTTP '+d.status);
+      rows=(rows||[]).filter(x=>x.id!==id);closeDetail();render();toast('Đã xoá phiếu '+id+'.');
+    }catch(e){toast('Không xoá được phiếu. Kiểm tra kết nối rồi thử lại.');}
+  }
   function openForm(edit){
     const E=edit&&edit.id?edit:null;
     form={items:E?JSON.parse(JSON.stringify(E.items||[])):[],cur:blank(),step:E?'review':'add',more:false,editId:E?E.id:'',editRow:E,bank:E?{n:E.bankBeneficiary||'',a:E.bankAccount||'',b:E.bankName||''}:{n:ls('savedBankBeneficiary')||prof?.displayName||api.me().name||'',a:ls('savedBankAccount'),b:ls('savedBankName')},busy:false,editIdx:-1};
@@ -27363,6 +27383,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
     else if(k==='flt'){flt=b.dataset.v;render();}
     else if(k==='reload'){load();}
     else if(k==='edit'){const r=(rows||[]).find(x=>x.id===b.dataset.id);if(r&&canEditRow(r)){closeDetail();openForm(r);}else toast('Bạn không có quyền sửa phiếu này.');}
+    else if(k==='del'){delRow(b.dataset.id);}
     else if(k==='new'){if(perm('create'))openForm();else toast('Bạn chưa có quyền tạo phiếu.');}
     else if(k==='close'){askClose();}
     else if(k==='add')addItem();else if(k==='submit')submit();
