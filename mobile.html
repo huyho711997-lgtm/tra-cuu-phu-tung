@@ -9305,7 +9305,7 @@ window.TascoAsk=(()=>{
 
   /* ---------- gửi ghi âm trực tiếp cho AI nghiệp vụ ---------- */
   const VOICE_MAX=120,VOICE_BARS=30,TRANS_NONE='KHONG_CO_LOI';
-  const TRANS_SYS='Bạn là công cụ chép lời nói thành chữ (speech-to-text) tiếng Việt cho nghiệp vụ giám định, bồi thường bảo hiểm xe cơ giới. Hãy chép lại CHÍNH XÁC những gì người nói trong bản ghi âm: không thêm, không bớt, không trả lời, không giải thích, không dịch. Tự thêm dấu câu và viết hoa hợp lý. Người nói là giọng Việt, có thể nói nhanh, nhỏ hoặc có tiếng ồn nền: hãy nghe kỹ và ưu tiên từ có nghĩa trong ngữ cảnh. Giữ nguyên thuật ngữ chuyên môn (giám định, bồi thường, khấu hao, hợp đồng, Nghị định, điều, khoản…), tên phụ tùng xe (cản trước, cản sau, đèn pha, đèn gầm, lưới tản nhiệt, vè, ba đờ sốc, ốp gắn biển số, két nước, dàn nóng…) và tên hãng/dòng xe (Hyundai Grand i10, Toyota Vios, Honda CR-V, Kia Morning, VinFast VF8…), viết biển số xe, số tiền, ngày tháng bằng chữ số (VD 47A-123.45, 15 triệu đồng, ngày 20/11). Chỉ trả về đúng phần chữ đã chép. Nếu không có lời nói nào nghe được, chỉ trả về đúng chuỗi '+TRANS_NONE+'.';
+  const TRANS_SYS='Bạn là công cụ chép lời nói thành chữ (speech-to-text) tiếng Việt cho nghiệp vụ giám định, bồi thường bảo hiểm xe cơ giới. Hãy chép lại CHÍNH XÁC những gì người nói trong bản ghi âm: không thêm, không bớt, không trả lời, không giải thích, không dịch. Tự thêm dấu câu và viết hoa hợp lý. Người nói là giọng Việt, có thể nói nhanh, nhỏ hoặc có tiếng ồn nền: hãy nghe kỹ và ưu tiên từ có nghĩa trong ngữ cảnh. Giữ nguyên thuật ngữ chuyên môn (giám định, bồi thường, khấu hao, hợp đồng, Nghị định, điều, khoản…), tên phụ tùng xe (cản trước, cản sau, đèn pha, đèn gầm, lưới tản nhiệt, vè, ba đờ sốc, ốp gắn biển số, két nước, dàn nóng…) và tên hãng/dòng xe (Hyundai Grand i10, Toyota Vios, Honda CR-V, Kia Morning, VinFast VF8…), viết biển số xe, số tiền, ngày tháng bằng chữ số (VD 47A-123.45, 15 triệu đồng, ngày 20/11). Mỗi từ phải đủ dấu thanh tiếng Việt; nghe không chắc thì chọn từ đúng ngữ pháp và hợp ngữ cảnh nhất, không bỏ sót từ. Chỉ trả về đúng phần chữ đã chép. Nếu không có lời nói nào nghe được, chỉ trả về đúng chuỗi '+TRANS_NONE+'.';
   let rec=null;
   const fmtClock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   function paintVoice(){
@@ -9489,7 +9489,7 @@ window.TascoAsk=(()=>{
     try{wav=await toWavBase64(blob);}catch(_){throw new Error('Không đọc được bản ghi âm trên máy này. Hãy thử lại hoặc dùng nút micro trên bàn phím iPhone.');}
     const M=B.Models,c=cfg(),chosen=opt.lookup?lookupSelectedModel():null,notes=[];
     if(chosen&&(!/^(antigravity|gemini)$/.test(chosen.provider)||!/^gemini/i.test(chosen.model)))throw new Error('Mô hình đã chọn chưa hỗ trợ nhận âm thanh. Hãy chọn mô hình Gemini hoặc Tự động trong cài đặt AI.');
-    const cands=chosen?[chosen]:voiceCandidates(opt.fast);   // fast: cụm chữ chạy dùng Flash cho nhanh; bản chốt dùng Pro
+    const cands=chosen?[chosen]:(opt.top?voiceCandidates(opt.fast).slice(0,opt.top):voiceCandidates(opt.fast));
     if(!cands.length)throw new Error('Chưa có Antigravity hay khoá Gemini để chuyển giọng nói. Hãy cài địa chỉ Antigravity (nút mô hình) hoặc dùng nút micro trên bàn phím iPhone.');
     for(const e of cands){
       if(ctl.signal.aborted)throw new DOMException('Đã huỷ','AbortError');
@@ -9497,7 +9497,7 @@ window.TascoAsk=(()=>{
       if(!key){notes.push(e.provider==='gemini'?'chưa có khoá Gemini':'chưa đăng nhập Antigravity');continue;}
       const r=M.resolve(c,e.id),name=(r.providerLabel||e.provider)+' · '+e.model;
       if(S.voice){S.voice.engine=name;const n=$('[data-ak-eng]');if(n)n.textContent=name;}
-      const body={model:e.model,stream:false,temperature:0,max_tokens:4000,messages:[{role:'system',content:TRANS_SYS+(opt.vocab?' Từ vựng thường gặp (ưu tiên khi nghe giống): '+String(opt.vocab).slice(0,700)+'.':'')+(opt.context?' Nội dung đã viết trước đó (chỉ để nối mạch, KHÔNG chép lại): '+String(opt.context).slice(-240)+'.':'')},{role:'user',content:[{type:'text',text:'Chép lại bản ghi âm sau (tiếng Việt).'},{type:'input_audio',input_audio:{data:wav,format:'wav'}}]}]};
+      const body={model:e.model,stream:false,temperature:0,max_tokens:4000,messages:[{role:'system',content:TRANS_SYS+(opt.vocab?' Từ vựng tham khảo (CHỈ dùng khi thật sự nghe đúng từ đó, tuyệt đối không tự thêm hay thay từ): '+String(opt.vocab).slice(0,700)+'.':'')+(opt.context?' Nội dung đã viết trước đó (chỉ để nối mạch, KHÔNG chép lại): '+String(opt.context).slice(-240)+'.':'')},{role:'user',content:[{type:'text',text:'Chép lại bản ghi âm sau (tiếng Việt).'},{type:'input_audio',input_audio:{data:wav,format:'wav'}}]}]};
       const limit=opt.limit||(e.provider==='antigravity'?60000:45000),signals=[ctl.signal];
       if(typeof AbortSignal.timeout==='function')signals.push(AbortSignal.timeout(limit));
       const signal=typeof AbortSignal.any==='function'?AbortSignal.any(signals):ctl.signal;
@@ -10138,7 +10138,7 @@ window.TascoAsk=(()=>{
   async function transcribeSegment(blob,signal,extra){
     if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
     const e=extra||{};
-    return transcribe(blob,{signal},{quiet:true,fast:true,limit:30000,vocab:e.vocab,context:e.context});
+    return transcribe(blob,{signal},{quiet:true,fast:false,top:2,limit:40000,vocab:e.vocab,context:e.context});
   }
   // Bản chốt: chép lại cả đoạn bằng mô hình Antigravity mạnh nhất (Pro) — nghe cả mạch câu nên chính xác hơn các cụm rời.
   async function transcribeFull(blob,signal,extra){
@@ -11859,7 +11859,7 @@ window.TascoScene=(()=>{
       }).finally(()=>{pending--;render();if(alive()&&!stopping)status(pending?'Đang nghe… (đang chép '+pending+' cụm)':'Đang nghe… nói xong từng cụm, chữ sẽ hiện');}));
     };
     try{
-      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true,channelCount:1}});   // tiếng thô, không bị bộ lọc ồn làm méo → chép chính xác hơn
       if(!alive()){stream.getTracks().forEach(t=>t.stop());return;}
       v.stream=stream;
       const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
@@ -11896,7 +11896,7 @@ window.TascoScene=(()=>{
               const t=clean(await TA.transcribeFull(fb,v.abort.signal,{vocab:SCENE_VOCAB.join(', '),context:glue.slice(-240)}));
               // Chỉ nhận bản chốt khi độ dài hợp lý so với bản chữ chạy (tránh mô hình trả thiếu/thừa).
               const live=texts.filter(Boolean).join(' ');
-              if(t&&t.length>=live.length*0.6&&t.length<=live.length*1.6+20){texts.length=0;texts.push(t);}
+              if(t&&t.length>=live.length*0.4&&t.length<=live.length*2+30){texts.length=0;texts.push(t);}
             }
           }catch(_){}
           if(!alive())return;
@@ -11913,8 +11913,8 @@ window.TascoScene=(()=>{
         if(elapsed<500)floor.push(rms);else if(!thr){floor.sort((a,b)=>a-b);thr=Math.min(0.06,Math.max(0.018,(floor[floor.length>>2]||0)*2.5+0.01));}   // phân vị thấp + chặn trần: nói ngay khi bấm mic vẫn không làm ngưỡng quá cao
         if(thr&&rms>thr){seg.speechMs+=60;seg.lastVoice=now;heard=true;last=now;}
         const segAge=now-seg.t0;
-        // Nghỉ ~0,7 giây sau khi nói, hoặc cụm dài quá 14 giây (hay 7 giây nếu không đo được âm lượng) thì cắt và chép.
-        const pause=!blind&&seg.speechMs>=300&&now-seg.lastVoice>=700,tooLong=segAge>(blind?7000:14000)&&(blind||seg.speechMs>=300);
+        // Nghỉ ~1 giây sau khi nói, hoặc cụm dài quá 14 giây (hay 7 giây nếu không đo được âm lượng) thì cắt và chép.
+        const pause=!blind&&seg.speechMs>=500&&now-seg.lastVoice>=1000,tooLong=segAge>(blind?7000:14000)&&(blind||seg.speechMs>=300);
         if(pause||tooLong){const c=cut(seg,false);seg=c.next;}
         if(!heard&&elapsed>15000){finish();return;}              // 15 giây không nói gì
         if(heard&&now-last>20000&&!pending){finish();return;}    // im lặng lâu sau khi nói xong
