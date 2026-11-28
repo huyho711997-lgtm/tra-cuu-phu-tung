@@ -26798,8 +26798,7 @@ window.TascoVersion = (function () {
   window.addEventListener('load', function () { setTimeout(show, 3500); });
 })();
 </script>
-<style id="reimbCss">
-.rb-root{display:grid;gap:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+<style id="reimbCss">.rb-root{display:grid;gap:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 .rb-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rb-top b{display:block;font-size:15px;font-weight:700;color:var(--ws-text)}
 .rb-top small{display:block;margin-top:2px;color:var(--ws-muted);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -26856,10 +26855,52 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 @keyframes rbUp{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
 
 .rb-seg button i{font-style:normal;min-width:18px;padding:1px 6px;border-radius:99px;background:var(--ws-line);color:var(--ws-muted);font-size:10.5px;font-weight:700;line-height:1.35}.rb-seg button[aria-pressed=true] i{background:var(--app-navy);color:#fff}
-
+/* ---- form v2: dễ dùng + premium ---- */
+.rb-sh{gap:10px}.rb-sh-t{flex:1;min-width:0}
+.rb-sh .rb-ic{flex:none;width:40px;height:40px;border-radius:12px}
+.rb-hero{position:relative;overflow:hidden;display:grid;gap:12px;padding:16px;border-radius:22px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#24598f 0%,#14304f 50%,#0b1b30 100%);box-shadow:0 16px 32px -20px rgba(11,27,48,.9),inset 0 1px 0 rgba(255,255,255,.14)}
+.rb-hero:after{content:"";position:absolute;right:-50px;top:-60px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,#3bbccb,transparent 68%);opacity:.3;pointer-events:none}
+.rb-hero-t small{display:block;color:rgba(255,255,255,.66);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.rb-hero-t strong{display:block;margin-top:3px;font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.rb-bk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rb-bk>div{padding:8px 8px;border-radius:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);min-width:0}
+.rb-bk small{display:block;color:rgba(255,255,255,.6);font-size:9.5px;font-weight:700;white-space:nowrap}
+.rb-bk b{display:block;margin-top:2px;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rb-hero-h{position:relative;z-index:1;margin:0;color:rgba(255,255,255,.7);font-size:11.5px;font-weight:600;line-height:1.4}
+.rb-sec{display:grid;gap:12px;padding:16px;border:0;border-radius:20px;background:#fff;box-shadow:0 1px 0 rgba(20,48,79,.04),0 10px 24px -18px rgba(20,48,79,.3)}
+.rb-sec h4{display:flex;align-items:center;justify-content:space-between;margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ws-muted)}
+.rb-sec h4 em{font-style:normal;display:grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:99px;background:var(--app-navy);color:#fff;font-size:12px;letter-spacing:0}
+.rb-f>span{font-size:12px;color:var(--ws-text);font-weight:700}
+.rb-f input,.rb-f select{min-height:50px;border-radius:15px;background:#f4f8fa;border-color:transparent}
+.rb-f input:focus{background:#fff}
+.rb-dt{position:relative;display:grid;gap:3px;padding:10px 12px;border-radius:15px;background:#f4f8fa;border:1.5px solid transparent;min-width:0;cursor:pointer}
+.rb-dt span{font-size:11px;font-weight:700;color:var(--ws-muted)}
+.rb-dt b{font-size:13.5px;font-weight:700;color:var(--ws-text);letter-spacing:-.01em;padding-right:22px;font-variant-numeric:tabular-nums}
+.rb-dt b.is-empty{color:#9aa9ba;font-weight:600}
+.rb-dt svg{position:absolute;right:11px;bottom:11px;width:17px;height:17px;color:#39747e}
+.rb-dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0}
+.rb-tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rb-tog{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:1.5px solid var(--ws-line);border-radius:14px;background:#fff;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,border-color .2s,color .2s}
+.rb-tog i{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ws-line);color:transparent;transition:.2s}.rb-tog i svg{width:12px;height:12px;stroke-width:3}
+.rb-tog[aria-pressed=true]{border-color:#1f8aa0;background:#e8f6f8;color:#14304f}.rb-tog[aria-pressed=true] i{background:#1f8aa0;border-color:#1f8aa0;color:#fff}
+.rb-veh{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rb-veh button{min-height:44px;padding:0 4px;border:1.5px solid transparent;border-radius:13px;background:#f4f8fa;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:.2s}
+.rb-veh button[aria-pressed=true]{background:#fff;border-color:#1f8aa0;color:#14304f;box-shadow:0 4px 12px -6px rgba(31,138,160,.6)}
+.rb-more2{border-radius:20px;background:#fff;box-shadow:0 1px 0 rgba(20,48,79,.04),0 10px 24px -18px rgba(20,48,79,.3);overflow:hidden}
+.rb-more2>summary{display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:0 16px;font-size:13px;font-weight:700;color:var(--ws-text);cursor:pointer;list-style:none}
+.rb-more2>summary::-webkit-details-marker{display:none}
+.rb-more2>summary:after{content:"+";font-size:20px;font-weight:500;color:#39747e}.rb-more2[open]>summary:after{content:"–"}
+.rb-more2[open]{display:grid;gap:12px;padding-bottom:16px}.rb-more2>.rb-g2,.rb-more2>#rbLocWrap{padding:0 16px}
+.rb-ft2{gap:10px;flex-wrap:wrap}
+.rb-rv{display:flex;align-items:center;gap:8px;flex:1 1 100%;min-height:46px;padding:0 14px;border:1.5px solid var(--ws-line);border-radius:14px;background:#fff;color:var(--ws-text);font:inherit;text-align:left;cursor:pointer}
+.rb-rv span{font-size:12px;font-weight:700;color:var(--ws-muted)}.rb-rv b{flex:1;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}.rb-rv svg{width:16px;height:16px;color:var(--ws-muted)}
+.rb-addb{flex:1 1 100%;width:100%;min-height:54px;border-radius:16px;background:linear-gradient(135deg,#3bbccb,#1f8aa0);border-color:transparent;box-shadow:0 14px 26px -14px rgba(31,138,160,.9),inset 0 1px 0 rgba(255,255,255,.28);font-size:15.5px}
+.rb-list{display:grid;gap:8px}.rb-addmore{width:100%}
+.rb-ft2 .rb-submit{min-width:0}
+.rb-addmore{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-style:dashed}
+.rb-addmore svg,.rb-addb svg,.rb-ft2 svg,.rb-ft svg,.rb-it svg{flex:none;width:18px;height:18px}
 </style>
-<script id="tascoReimb">
-window.TascoReimb=(()=>{
+<script id="tascoReimb">window.TascoReimb=(()=>{
   /* Thanh toán chi phí đi hiện trường: đọc/ghi CÙNG nút Firebase field_reimbursements với webapp giám định xe
      (phiếu tạo ở app hay ở web đều thấy ở cả hai). Cách tính thù lao / đi lại lấy đúng quy tắc của webapp. */
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -26867,7 +26908,7 @@ window.TascoReimb=(()=>{
   const I={plus:ico('<path d="M12 5v14M5 12h14"/>'),x:ico('<path d="M18 6 6 18M6 6l12 12"/>'),search:ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
     edit:ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),trash:ico('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
     sheet:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 13h8M8 17h8"/>'),print:ico('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
-    refresh:ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),pin:ico('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>')};
+    refresh:ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),ok:ico('<path d="m5 12 5 5L20 7"/>'),back:ico('<path d="m15 6-6 6 6 6"/>'),chev:ico('<path d="m9 6 6 6-6 6"/>'),pin:ico('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>')};
   const plain=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
   const money=v=>Number(v||0).toLocaleString('vi-VN')+' đ';
   const pad=n=>String(n).padStart(2,'0');
@@ -26970,7 +27011,7 @@ window.TascoReimb=(()=>{
   /* ---------- biểu mẫu tạo phiếu ---------- */
   const blank=()=>({bs:'',hsbt:'',start:'',end:'',holiday:false,special:false,vehicle:VEH[0],km:'',travel:'',perDiem:'',hotel:'',location:''});
   function openForm(){
-    form={items:[],cur:blank(),bank:{n:ls('savedBankBeneficiary')||prof?.displayName||api.me().name||'',a:ls('savedBankAccount'),b:ls('savedBankName')},busy:false};
+    form={items:[],cur:blank(),step:'add',more:false,bank:{n:ls('savedBankBeneficiary')||prof?.displayName||api.me().name||'',a:ls('savedBankAccount'),b:ls('savedBankName')},busy:false};
     const ov=document.createElement('div');ov.className='rb-ov';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Tạo phiếu thanh toán"></section>';
     document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
   }
@@ -26978,42 +27019,58 @@ window.TascoReimb=(()=>{
   const sheet=()=>document.querySelector('.rb-ov .rb-sheet');
   const fld=(label,id,input,cls)=>'<label class="rb-f'+(cls?' '+cls:'')+'" for="'+id+'"><span>'+label+'</span>'+input+'</label>';
   const num=(id,v,ph,unit)=>'<div class="rb-aff"><input id="'+id+'" data-rb-f="'+id.charAt(2).toLowerCase()+id.slice(3)+'" type="number" inputmode="decimal" min="0" step="any" placeholder="'+(ph||'0')+'" value="'+esc(v)+'"><i>'+unit+'</i></div>';
+  const VL={'Phương tiện cá nhân':'Xe cá nhân','Ô tô cơ quan':'Ô tô cơ quan','Xe khách':'Xe khách','Taxi':'Taxi','Tàu hỏa':'Tàu hỏa','Máy bay':'Máy bay'};
+  const WD=['CN','T2','T3','T4','T5','T6','T7'];
+  const dtTxt=s=>{if(!s)return '';const d=new Date(s);return isNaN(d)?'':WD[d.getDay()]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+pad(d.getHours())+':'+pad(d.getMinutes());};
   function previewOf(c){
-    const km=parseFloat(c.km)||0,calc=calcFee(km,c.end,c.holiday);
-    return {calc,total:calc.finalCost+(parseFloat(c.travel)||0)+(parseFloat(c.perDiem)||0)+(parseFloat(c.hotel)||0)};
+    const km=parseFloat(c.km)||0,calc=calcFee(km,c.end,c.holiday),tr=parseFloat(c.travel)||0,pd=parseFloat(c.perDiem)||0,ho=parseFloat(c.hotel)||0;
+    return {calc,tr,pd,ho,total:calc.finalCost+tr+pd+ho};
   }
   function itemsHtml(){
-    if(!form.items.length)return '<div class="dr-empty">Chưa có vụ nào. Nhập thông tin ở trên rồi bấm "Thêm vụ này".</div>';
-    return form.items.map((it,i)=>'<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.bienSo)+'</b><span>'+money(itemTotal(it))+'</span></div><small>'+(it.soHSBT?esc(it.soHSBT)+' · ':'')+esc(fmtDT(it.datetime))+' · '+esc(it.distanceKm)+' km · '+esc(it.vehicle||'')+'</small>'+
+    if(!form.items.length)return '<div class="dr-empty">Chưa có vụ nào trong phiếu.</div>';
+    return form.items.map((it,i)=>'<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.bienSo)+'</b><span>'+money(itemTotal(it))+'</span></div><small>'+(it.soHSBT?esc(it.soHSBT)+' · ':'')+esc(dtTxt(it.datetime))+' · '+esc(it.distanceKm)+' km · '+esc(VL[it.vehicle]||it.vehicle||'')+'</small>'+
       '<small>Thù lao '+money(it.calcResult.finalCost)+(it.travelCost?' · Đi lại '+money(it.travelCost):'')+(it.perDiem?' · Công tác phí '+money(it.perDiem):'')+(it.hotelCost?' · Lưu trú '+money(it.hotelCost):'')+'</small>'+
       '<div class="rb-it-a"><button type="button" class="rb-mini" data-rb="it-edit" data-i="'+i+'">'+I.edit+'Sửa</button><button type="button" class="rb-mini is-del" data-rb="it-del" data-i="'+i+'">'+I.trash+'Xoá</button></div></div>').join('');
   }
   const formTotal=()=>form.items.reduce((s,it)=>s+itemTotal(it),0);
-  function paintForm(){
-    const s=sheet();if(!s||!form)return;const c=form.cur,pv=previewOf(c);
-    s.innerHTML='<div class="rb-grab"></div><header class="rb-sh"><div><small>Thanh toán &amp; chi phí · Hiện trường</small><h3>Tạo phiếu thanh toán</h3></div><button type="button" class="rb-ic" data-rb="close" aria-label="Đóng">'+I.x+'</button></header>'+
-      '<div class="rb-body">'+
-      '<section class="rb-card rb-sec"><h4><i>1</i>Khai báo vụ giám định</h4>'+
-        '<div class="rb-rel">'+fld('Biển số xe KH *','rbBs','<input id="rbBs" data-rb-f="bs" type="text" autocomplete="off" autocapitalize="characters" placeholder="VD: 47A-123.45" value="'+esc(c.bs)+'">')+'<div class="rb-dd" id="rbDd" hidden></div></div>'+
-        fld('Số HSBT','rbHsbt','<input id="rbHsbt" data-rb-f="hsbt" type="text" autocomplete="off" placeholder="VD: HSBT/XCG/…" value="'+esc(c.hsbt)+'">')+
-        '<div class="rb-g2">'+fld('Giờ bắt đầu GĐ','rbStart','<input id="rbStart" data-rb-f="start" type="datetime-local" value="'+esc(c.start)+'">')+fld('Giờ kết thúc GĐ *','rbEnd','<input id="rbEnd" data-rb-f="end" type="datetime-local" value="'+esc(c.end)+'">')+'</div>'+
-        '<div class="rb-chk"><label><input type="checkbox" id="rbHoliday" data-rb-f="holiday"'+(c.holiday?' checked':'')+'><span>Ngày lễ / cuối tuần</span></label><label title="Cao tốc cấm xe máy hoặc đặc thù có phê duyệt"><input type="checkbox" id="rbSpecial" data-rb-f="special"'+(c.special?' checked':'')+'><span>Đặc thù (có phê duyệt)</span></label></div>'+
-        fld('Phương tiện','rbVehicle','<select id="rbVehicle" data-rb-f="vehicle">'+VEH.map(v=>'<option'+(v===c.vehicle?' selected':'')+'>'+v+'</option>').join('')+'</select>')+
-        '<div class="rb-g2">'+fld('Khoảng cách 1 chiều *','rbKm',num('rbKm',c.km,'VD: 35','km'))+fld('Chi phí đi lại','rbTravel',num('rbTravel',c.travel,'0','đ'))+'</div>'+
-        '<div class="rb-g2">'+fld('Công tác phí (&gt; 15 giờ)','rbPerDiem',num('rbPerDiem',c.perDiem,'0','đ'))+fld('Lưu trú','rbHotel',num('rbHotel',c.hotel,'0','đ'))+
-        '<div id="rbLocWrap"'+(parseFloat(c.hotel)>0?'':' hidden')+'>'+fld('Địa bàn giám định * (khi có lưu trú)','rbLocation','<input id="rbLocation" data-rb-f="location" type="text" placeholder="Nhập địa bàn" value="'+esc(c.location)+'">')+'</div>'+
-        '<div class="rb-pv"><div><small>Tạm tính vụ này</small><strong id="rbPv">'+money(pv.total)+'</strong></div><button type="button" class="dt-btn is-main" data-rb="add">'+I.plus+'Thêm vụ này</button></div><p class="rb-hint" id="rbHint">'+hintOf(pv.calc)+'</p></section>'+
-      '<section class="rb-card rb-sec"><h4><i>2</i>Danh sách vụ trong phiếu</h4><div id="rbItems">'+itemsHtml()+'</div></section>'+
-      '<section class="rb-card rb-sec"><h4><i>3</i>Thông tin chuyển khoản</h4><p class="rb-hint">Lưu làm mặc định cho các lần sau.</p>'+
-        fld('Người thụ hưởng','rbBn','<input id="rbBn" data-rb-b="n" type="text" autocomplete="off" value="'+esc(form.bank.n)+'">')+fld('Số tài khoản','rbBa','<input id="rbBa" data-rb-b="a" type="text" inputmode="numeric" autocomplete="off" value="'+esc(form.bank.a)+'">')+fld('Tại ngân hàng','rbBb','<input id="rbBb" data-rb-b="b" type="text" autocomplete="off" placeholder="VD: Vietcombank – CN Đắk Lắk" value="'+esc(form.bank.b)+'">')+'</section></div>'+
-      '<footer class="rb-ft"><div><small>Tổng cộng</small><strong id="rbTot">'+money(formTotal())+'</strong></div><button type="button" class="dt-btn is-main rb-submit" data-rb="submit"'+(form.busy?' disabled':'')+'>'+(form.busy?'Đang gửi…':'Tạo phiếu')+'</button></footer>';
+  const dtTile=(label,id,f,v)=>'<label class="rb-dt" for="'+id+'"><span>'+label+'</span><b id="'+id+'V" class="'+(v?'':'is-empty')+'">'+(v?esc(dtTxt(v)):'Chọn ngày giờ')+'</b>'+ico('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>')+'<input id="'+id+'" data-rb-f="'+f+'" type="datetime-local" value="'+esc(v)+'"></label>';
+  const tog=(k,label,on)=>'<button type="button" class="rb-tog" data-rb="tog" data-k="'+k+'" aria-pressed="'+Boolean(on)+'"><i>'+I.ok+'</i>'+label+'</button>';
+  function bkHtml(pv){
+    const r=(l,v,id)=>'<div><small>'+l+'</small><b id="'+id+'">'+money(v)+'</b></div>';
+    return r('Thù lao',pv.calc.finalCost,'rbBk1')+r('Đi lại',pv.tr,'rbBk2')+r('Công tác phí',pv.pd,'rbBk3')+r('Lưu trú',pv.ho,'rbBk4');
   }
-  function hintOf(k){return 'Thù lao: '+money(k.baseFee)+(k.multiplier>1?' × '+k.multiplier+(k.maxCap?' (tối đa '+money(k.maxCap)+')':''):'')+(k.isWeekendOrHoliday?' · ngày nghỉ/lễ':k.isAfterHours?' · ngoài giờ hành chính':' · trong giờ hành chính');}
+  function paintForm(){
+    const s=sheet();if(!s||!form)return;const c=form.cur,pv=previewOf(c),rv=form.step==='review',n=form.items.length;
+    const head='<div class="rb-grab"></div><header class="rb-sh">'+(rv?'<button type="button" class="rb-ic" data-rb="back" aria-label="Quay lại">'+I.back+'</button>':'')+'<div class="rb-sh-t"><small>Bước '+(rv?2:1)+'/2 · '+(rv?'Xác nhận & gửi':'Thêm vụ giám định')+'</small><h3>'+(rv?'Phiếu thanh toán':'Chi phí đi hiện trường')+'</h3></div><button type="button" class="rb-ic" data-rb="close" aria-label="Đóng">'+I.x+'</button></header>';
+    if(rv){
+      s.innerHTML=head+'<div class="rb-body"><section class="rb-sec"><h4>Các vụ trong phiếu <em>'+n+'</em></h4><div id="rbItems" class="rb-list">'+itemsHtml()+'</div><button type="button" class="dt-btn rb-addmore" data-rb="back">'+I.plus+'Thêm vụ khác</button></section>'+
+        '<section class="rb-sec"><h4>Thông tin chuyển khoản</h4><p class="rb-hint">Lưu làm mặc định cho các lần sau.</p>'+
+        fld('Người thụ hưởng','rbBn','<input id="rbBn" data-rb-b="n" type="text" autocomplete="off" value="'+esc(form.bank.n)+'">')+fld('Số tài khoản','rbBa','<input id="rbBa" data-rb-b="a" type="text" inputmode="numeric" autocomplete="off" value="'+esc(form.bank.a)+'">')+fld('Tại ngân hàng','rbBb','<input id="rbBb" data-rb-b="b" type="text" autocomplete="off" placeholder="VD: Vietcombank – CN Đắk Lắk" value="'+esc(form.bank.b)+'">')+'</section></div>'+
+        '<footer class="rb-ft"><div><small>Tổng cộng · '+n+' vụ</small><strong id="rbTot">'+money(formTotal())+'</strong></div><button type="button" class="dt-btn is-main rb-submit" data-rb="submit"'+(form.busy||!n?' disabled':'')+'>'+(form.busy?'Đang gửi…':'Tạo phiếu')+'</button></footer>';
+      return;
+    }
+    const more=form.more||pv.pd>0||pv.ho>0;
+    s.innerHTML=head+'<div class="rb-body">'+
+      '<div class="rb-hero"><div class="rb-hero-t"><small>Tạm tính vụ này</small><strong id="rbPv">'+money(pv.total)+'</strong></div><div class="rb-bk" id="rbBk">'+bkHtml(pv)+'</div><p class="rb-hero-h" id="rbHint">'+hintOf(pv.calc)+'</p></div>'+
+      '<section class="rb-sec"><h4>Vụ việc</h4><div class="rb-rel">'+fld('Biển số xe khách hàng','rbBs','<input id="rbBs" data-rb-f="bs" type="text" autocomplete="off" autocapitalize="characters" placeholder="VD: 47A-123.45 — gõ để tìm hồ sơ" value="'+esc(c.bs)+'">')+'<div class="rb-dd" id="rbDd" hidden></div></div>'+
+        fld('Số HSBT','rbHsbt','<input id="rbHsbt" data-rb-f="hsbt" type="text" autocomplete="off" placeholder="Tự điền khi chọn hồ sơ" value="'+esc(c.hsbt)+'">')+'</section>'+
+      '<section class="rb-sec"><h4>Thời gian giám định</h4><div class="rb-g2">'+dtTile('Bắt đầu','rbStart','start',c.start)+dtTile('Kết thúc','rbEnd','end',c.end)+'</div>'+
+        '<div class="rb-tg">'+tog('holiday','Ngày lễ / cuối tuần',c.holiday)+tog('special','Đặc thù (có phê duyệt)',c.special)+'</div></section>'+
+      '<section class="rb-sec"><h4>Di chuyển</h4><div class="rb-veh" role="group" aria-label="Phương tiện">'+VEH.map(v=>'<button type="button" data-rb="veh" data-v="'+esc(v)+'" aria-pressed="'+(v===c.vehicle)+'">'+VL[v]+'</button>').join('')+'</div>'+
+        '<div class="rb-g2">'+fld('Khoảng cách 1 chiều','rbKm',num('rbKm',c.km,'VD: 35','km'))+fld('Chi phí đi lại','rbTravel',num('rbTravel',c.travel,'0','đ'))+'</div>'+
+        '<p class="rb-hint">Xe cá nhân: tự tính theo km (đi về). Phương tiện khác: nhập số tiền thực tế.</p></section>'+
+      '<details class="rb-more2"'+(more?' open':'')+'><summary data-rb="more">Công tác phí &amp; lưu trú (nếu có)</summary><div class="rb-g2">'+fld('Công tác phí (&gt; 15 giờ)','rbPerDiem',num('rbPerDiem',c.perDiem,'0','đ'))+fld('Lưu trú','rbHotel',num('rbHotel',c.hotel,'0','đ'))+'</div>'+
+        '<div id="rbLocWrap"'+(pv.ho>0?'':' hidden')+'>'+fld('Địa bàn giám định (bắt buộc khi có lưu trú)','rbLocation','<input id="rbLocation" data-rb-f="location" type="text" placeholder="Nhập địa bàn" value="'+esc(c.location)+'">')+'</div></details></div>'+
+      '<footer class="rb-ft rb-ft2">'+(n?'<button type="button" class="rb-rv" data-rb="review"><span>Xem phiếu</span><b>'+n+' vụ · '+money(formTotal())+'</b>'+I.chev+'</button>':'')+'<button type="button" class="dt-btn is-main rb-submit rb-addb" data-rb="add">'+I.plus+'Thêm vụ này</button></footer>';
+  }
+  function hintOf(k){return 'Thù lao '+money(k.baseFee)+(k.multiplier>1?' × '+k.multiplier+(k.maxCap?' (tối đa '+money(k.maxCap)+')':''):'')+(k.isWeekendOrHoliday?' · ngày nghỉ/lễ':k.isAfterHours?' · ngoài giờ hành chính':' · trong giờ hành chính');}
   function refreshPv(){
-    if(!form)return;const c=form.cur,pv=previewOf(c),a=document.getElementById('rbPv'),h=document.getElementById('rbHint'),w=document.getElementById('rbLocWrap');
-    if(a)a.textContent=money(pv.total);if(h)h.textContent=hintOf(pv.calc);if(w)w.hidden=!(parseFloat(c.hotel)>0);
+    if(!form||form.step==='review')return;const c=form.cur,pv=previewOf(c),t=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+    t('rbPv',money(pv.total));t('rbHint',hintOf(pv.calc));t('rbBk1',money(pv.calc.finalCost));t('rbBk2',money(pv.tr));t('rbBk3',money(pv.pd));t('rbBk4',money(pv.ho));
+    const w=document.getElementById('rbLocWrap');if(w)w.hidden=!(pv.ho>0);
   }
   const setVal=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
+  const setDT=(id,v)=>{setVal(id,v);const t=document.getElementById(id+'V');if(t){t.textContent=v?dtTxt(v):'Chọn ngày giờ';t.classList.toggle('is-empty',!v);}};
   function autoTravel(){
     const c=form.cur,km=parseFloat(c.km)||0;
     if(c.vehicle==='Ô tô cơ quan'||(km<=30&&!c.special))c.travel='0';
@@ -27022,7 +27079,7 @@ window.TascoReimb=(()=>{
   }
   function autoHoliday(){
     const c=form.cur,sun=s=>s&&new Date(s).getDay()===0;
-    c.holiday=Boolean(sun(c.start)||sun(c.end));const e=document.getElementById('rbHoliday');if(e)e.checked=c.holiday;
+    c.holiday=Boolean(sun(c.start)||sun(c.end));const e=document.querySelector('.rb-tog[data-k=holiday]');if(e)e.setAttribute('aria-pressed',String(c.holiday));
   }
   function lookup(v){
     const dd=document.getElementById('rbDd');if(!dd)return;
@@ -27036,7 +27093,7 @@ window.TascoReimb=(()=>{
   }
   function pickCase(d){
     const c=form.cur;if(d.bs){c.bs=d.bs;setVal('rbBs',d.bs);}if(d.h){c.hsbt=d.h;setVal('rbHsbt',d.h);}
-    if(d.t){const p=d.t.split(/[\s/:]+/);if(p.length>=5){const y=p[2].length===2?'20'+p[2]:p[2],v=y+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0')+'T'+p[3].padStart(2,'0')+':'+p[4].padStart(2,'0');c.start=v;c.end=v;setVal('rbStart',v);setVal('rbEnd',v);autoHoliday();}}
+    if(d.t){const p=d.t.split(/[\s/:]+/);if(p.length>=5){const y=p[2].length===2?'20'+p[2]:p[2],v=y+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0')+'T'+p[3].padStart(2,'0')+':'+p[4].padStart(2,'0');c.start=v;c.end=v;setDT('rbStart',v);setDT('rbEnd',v);autoHoliday();}}
     document.getElementById('rbDd').hidden=true;refreshPv();
   }
   function addItem(){
@@ -27045,12 +27102,12 @@ window.TascoReimb=(()=>{
     if(isNaN(km)||km<0)return toast('Vui lòng nhập số km hợp lệ.');if(hotel>0&&!c.location.trim())return toast('Nhập địa bàn giám định (bắt buộc khi có lưu trú).');
     form.items.push({idCa:Date.now().toString(),bienSo:bs,soHSBT:c.hsbt.trim(),startDatetime:c.start,datetime:c.end,distanceKm:km,isHolidayChecked:Boolean(c.holiday),isSpecialCase:Boolean(c.special),vehicle:c.vehicle,
       travelCost:parseFloat(c.travel)||0,location:c.location.trim(),perDiem:parseFloat(c.perDiem)||0,hotelCost:hotel,calcResult:calcFee(km,c.end,c.holiday)});
-    form.cur=blank();paintForm();const s=sheet();if(s)s.querySelector('.rb-body').scrollTo({top:0});toast('Đã thêm vụ vào phiếu.');
+    form.cur=blank();paintForm();const s=sheet();if(s)s.querySelector('.rb-body').scrollTo({top:0});toast('Đã thêm vụ · phiếu có '+form.items.length+' vụ.');
   }
   function editItem(i){
     const it=form.items[i];if(!it)return;
     form.cur={bs:it.bienSo||'',hsbt:it.soHSBT||'',start:it.startDatetime||'',end:it.datetime||'',holiday:Boolean(it.isHolidayChecked),special:Boolean(it.isSpecialCase),vehicle:it.vehicle||VEH[0],km:String(it.distanceKm??''),travel:String(it.travelCost||''),perDiem:String(it.perDiem||''),hotel:String(it.hotelCost||''),location:it.location||''};
-    form.items.splice(i,1);paintForm();sheet().querySelector('.rb-body').scrollTo({top:0,behavior:'smooth'});
+    form.items.splice(i,1);form.step='add';paintForm();sheet().querySelector('.rb-body').scrollTo({top:0});
   }
   async function submit(){
     if(!form||form.busy)return;
@@ -27152,7 +27209,12 @@ window.TascoReimb=(()=>{
     else if(k==='close'){if(!form||!form.items.length&&!form.cur.bs||window.confirm('Đóng và bỏ phiếu đang lập?'))closeForm();}
     else if(k==='add')addItem();else if(k==='submit')submit();
     else if(k==='it-edit')editItem(+b.dataset.i);
-    else if(k==='it-del'){form.items.splice(+b.dataset.i,1);document.getElementById('rbItems').innerHTML=itemsHtml();document.getElementById('rbTot').textContent=money(formTotal());}
+    else if(k==='it-del'){form.items.splice(+b.dataset.i,1);if(!form.items.length)form.step='add';paintForm();}
+    else if(k==='review'){form.step='review';paintForm();}
+    else if(k==='back'){form.step='add';paintForm();}
+    else if(k==='veh'){form.cur.vehicle=b.dataset.v;document.querySelectorAll('.rb-veh button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));autoTravel();refreshPv();}
+    else if(k==='tog'){const f=b.dataset.k;form.cur[f]=!form.cur[f];b.setAttribute('aria-pressed',String(form.cur[f]));if(f==='special')autoTravel();refreshPv();}
+    else if(k==='more'){form.more=!form.more;}
     else if(k==='pick')pickCase({bs:b.dataset.bs,h:b.dataset.h,t:b.dataset.t});
     else if(k==='xlsx')exportXlsx(b.dataset.id,b);else if(k==='print')showPrint(b.dataset.id);
     else if(k==='pclose')closePrint();else if(k==='pprint')doPrint();
@@ -27165,13 +27227,12 @@ window.TascoReimb=(()=>{
     const f=t.dataset.rbF;if(!f)return;const c=form.cur;c[f]=t.type==='checkbox'?t.checked:t.value;
     if(f==='bs')lookup(t.value);
     if(f==='km'||f==='vehicle'||f==='special')autoTravel();
-    if(f==='start'||f==='end')autoHoliday();
+    if(f==='start'||f==='end'){const v=document.getElementById(t.id+'V');if(v){v.textContent=t.value?dtTxt(t.value):'Chọn ngày giờ';v.classList.toggle('is-empty',!t.value);}autoHoliday();}
     refreshPv();
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(printEl)closePrint();}});
   return {paint,reset,calcFee,personalTravel,words};
 })();
-
 </script>
 <style id="signReminderCss">
 .sr-row-ok{color:#1f9d6b}.sr-row-soon{color:#c47a12}.sr-row-bad{color:#c0392b}
