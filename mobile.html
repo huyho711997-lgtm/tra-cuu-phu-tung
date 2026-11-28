@@ -26920,13 +26920,30 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-dov .rb-dft .rb-editb{flex:1 1 100%;border-color:#1f8aa0;color:#14304f;background:#e8f6f8}
 .rb-dov .rb-dft .rb-editb svg{color:#1f8aa0}
 .rb-dov .rb-dft .dt-btn{white-space:nowrap}
+
+/* hộp xác nhận premium */
+.rb-dlg{width:min(340px,calc(100% - 40px));padding:24px 20px 18px;border:0;border-radius:26px;text-align:center;background:#fff;box-shadow:0 30px 80px -20px rgba(5,15,31,.6),0 0 0 1px rgba(20,48,79,.06);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.rb-dlg[open]{animation:rbPop .22s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes rbPop{from{opacity:0;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}
+.rb-dlg::backdrop{background:rgba(5,15,31,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.rb-dlg-ic{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#e8f6f8,#cfeaf0);color:#1f8aa0;box-shadow:inset 0 0 0 1px rgba(31,138,160,.15)}
+.rb-dlg-ic.is-danger{background:linear-gradient(135deg,#fdeeee,#f8d9d9);color:#b24b48;box-shadow:inset 0 0 0 1px rgba(178,75,72,.18)}
+.rb-dlg-ic svg{width:26px;height:26px}
+.rb-dlg h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em;color:#14304f}
+.rb-dlg p{margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--ws-muted)}
+.rb-dlg .sc-rename-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.rb-dlg .sc-rename-actions .dt-btn{min-height:50px;border-radius:15px;font-size:14px;font-weight:700;justify-content:center;white-space:nowrap}
+.rb-dlg .sc-rename-actions .sc-delete-confirm{background:linear-gradient(135deg,#c25a57,#a64747);border-color:transparent;box-shadow:0 12px 22px -14px rgba(166,71,71,.9)}
+.rb-dlg{box-sizing:border-box;width:min(340px,calc(100vw - 40px))}
+.rb-dlg .sc-rename-actions .sc-delete-confirm,.rb-dlg .sc-rename-actions .is-main{color:#fff}
+.rb-dlg .sc-rename-actions [data-cancel]{background:#fff;color:#14304f}
 </style>
 <script id="tascoReimb">window.TascoReimb=(()=>{
   /* Thanh toán chi phí đi hiện trường: đọc/ghi CÙNG nút Firebase field_reimbursements với webapp giám định xe
      (phiếu tạo ở app hay ở web đều thấy ở cả hai). Cách tính thù lao / đi lại lấy đúng quy tắc của webapp. */
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ico=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
-  const I={plus:ico('<path d="M12 5v14M5 12h14"/>'),x:ico('<path d="M18 6 6 18M6 6l12 12"/>'),search:ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  const I={warn:ico('<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>'),plus:ico('<path d="M12 5v14M5 12h14"/>'),x:ico('<path d="M18 6 6 18M6 6l12 12"/>'),search:ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
     edit:ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),trash:ico('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
     sheet:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 13h8M8 17h8"/>'),print:ico('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
     refresh:ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),ok:ico('<path d="m5 12 5 5L20 7"/>'),back:ico('<path d="m15 6-6 6 6 6"/>'),chev:ico('<path d="m9 6 6 6-6 6"/>'),pin:ico('<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>')};
@@ -27048,8 +27065,34 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
   function openForm(edit){
     const E=edit&&edit.id?edit:null;
     form={items:E?JSON.parse(JSON.stringify(E.items||[])):[],cur:blank(),step:E?'review':'add',more:false,editId:E?E.id:'',editRow:E,bank:E?{n:E.bankBeneficiary||'',a:E.bankAccount||'',b:E.bankName||''}:{n:ls('savedBankBeneficiary')||prof?.displayName||api.me().name||'',a:ls('savedBankAccount'),b:ls('savedBankName')},busy:false};
+    form.snap=JSON.stringify([form.items,form.bank]);
     const ov=document.createElement('div');ov.className='rb-ov';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Tạo phiếu thanh toán"></section>';
     document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
+  }
+  /* hộp xác nhận của app (cùng kiểu sc-rename-dialog), không dùng confirm() của hệ thống */
+  function ask({title,text,ok='Đồng ý',cancel='Hủy',danger}){
+    return new Promise(res=>{
+      let yes=false;const d=document.createElement('dialog');d.className='sc-rename-dialog rb-dlg';d.setAttribute('aria-labelledby','rbDlgT');
+      d.innerHTML='<form method="dialog"><span class="rb-dlg-ic'+(danger?' is-danger':'')+'" aria-hidden="true">'+I.warn+'</span><h3 id="rbDlgT">'+esc(title)+'</h3><p>'+esc(text)+'</p>'+
+        '<div class="sc-rename-actions"><button type="button" class="dt-btn" data-cancel>'+esc(cancel)+'</button><button type="submit" class="dt-btn '+(danger?'sc-delete-confirm':'is-main')+'">'+esc(ok)+'</button></div></form>';
+      document.body.appendChild(d);
+      d.querySelector('[data-cancel]').addEventListener('click',()=>d.close());
+      d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();yes=true;d.close();});
+      d.addEventListener('close',()=>{d.remove();res(yes);});
+      d.addEventListener('click',e=>{if(e.target===d)d.close();});
+      d.showModal();d.querySelector('[data-cancel]').focus({preventScroll:true});
+    });
+  }
+  const formDirty=()=>{if(!form)return false;if(form.cur&&(form.cur.bs||form.cur.hsbt))return true;if(!form.editId)return form.items.length>0;return JSON.stringify([form.items,form.bank])!==form.snap;};
+  async function askClose(){
+    if(!form)return;
+    if(formDirty()){
+      const ed=!!form.editId;
+      const yes=await ask(ed?{title:'Bỏ thay đổi?',text:'Các chỉnh sửa trên phiếu '+form.editId+' chưa được lưu và sẽ mất.',ok:'Bỏ thay đổi',cancel:'Tiếp tục sửa',danger:true}
+        :{title:'Bỏ phiếu đang lập?',text:'Các vụ đã nhập chưa được gửi và sẽ bị xoá khỏi phiếu này.',ok:'Bỏ phiếu',cancel:'Tiếp tục lập',danger:true});
+      if(!yes)return;
+    }
+    closeForm();
   }
   function closeForm(){const o=document.querySelector('.rb-ov:not(.rb-dov):not(.rb-print)');if(o)o.remove();document.documentElement.classList.remove('rb-lock');form=null;}
   const sheet=()=>document.querySelector('.rb-ov .rb-sheet');
@@ -27279,7 +27322,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
     else if(k==='reload'){load();}
     else if(k==='edit'){const r=(rows||[]).find(x=>x.id===b.dataset.id);if(r&&canEditRow(r)){closeDetail();openForm(r);}else toast('Bạn không có quyền sửa phiếu này.');}
     else if(k==='new'){if(perm('create'))openForm();else toast('Bạn chưa có quyền tạo phiếu.');}
-    else if(k==='close'){if(!form||!form.items.length&&!form.cur.bs||window.confirm('Đóng và bỏ phiếu đang lập?'))closeForm();}
+    else if(k==='close'){askClose();}
     else if(k==='add')addItem();else if(k==='submit')submit();
     else if(k==='it-edit')editItem(+b.dataset.i);
     else if(k==='it-del'){form.items.splice(+b.dataset.i,1);if(!form.items.length)form.step='add';paintForm();}
