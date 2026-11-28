@@ -10138,21 +10138,7 @@ window.TascoAsk=(()=>{
   async function transcribeSegment(blob,signal,extra){
     if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
     const e=extra||{};
-    // Pro chạy trước (chính xác); quá 6 giây chưa xong thì cho Flash chạy song song, cái nào về trước dùng cái đó.
-    const mk=()=>new AbortController(),a=mk(),b=mk(),stopAll=()=>{a.abort();b.abort();};
-    signal.addEventListener('abort',stopAll,{once:true});
-    const base={quiet:true,vocab:e.vocab,context:e.context};
-    const pro=transcribe(blob,a,Object.assign({fast:false,top:1,limit:30000},base));
-    const flash=new Promise(res=>{const tm=setTimeout(res,6000);pro.catch(()=>{clearTimeout(tm);res();});}).then(()=>{if(a.signal.aborted||b.signal.aborted)throw new Error('skip');return transcribe(blob,b,Object.assign({fast:true,top:1,limit:20000},base));});
-    flash.catch(()=>{});
-    try{
-      const t=await Promise.any([pro,flash]);
-      return t;
-    }catch(err){
-      // Cả hai đều hỏng: thử lại theo thứ tự thường (có mô hình dự phòng) để báo lỗi rõ ràng.
-      if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
-      return transcribe(blob,{signal},Object.assign({fast:false,top:2,limit:30000},base));
-    }finally{stopAll();signal.removeEventListener('abort',stopAll);}
+    return transcribe(blob,{signal},{quiet:true,fast:false,top:2,limit:40000,vocab:e.vocab,context:e.context});
   }
   // Bản chốt: chép lại cả đoạn bằng mô hình Antigravity mạnh nhất (Pro) — nghe cả mạch câu nên chính xác hơn các cụm rời.
   async function transcribeFull(blob,signal,extra){
@@ -11901,7 +11887,7 @@ window.TascoScene=(()=>{
         try{await Promise.all(jobs);}catch(_){}
         if(!alive())return;
         // Bản chốt: chép lại cả đoạn bằng mô hình mạnh nhất; lỗi/quá chậm thì giữ chữ đã chạy.
-        if(full.mr&&TA.transcribeFull&&Date.now()-t0<=120000&&!texts.some(Boolean)){
+        if(full.mr&&TA.transcribeFull&&Date.now()-t0<=120000){
           try{
             status('Đang chuẩn hoá bằng mô hình AI mạnh nhất…');
             const fm=full.mr;await new Promise(res=>{fm.onstop=res;try{fm.state!=='inactive'?fm.stop():res();}catch(_){res();}});
@@ -11933,7 +11919,7 @@ window.TascoScene=(()=>{
         if(thr&&rms>thr){seg.speechMs+=60;seg.lastVoice=now;heard=true;last=now;}
         const segAge=now-seg.t0;
         // Nghỉ ~1 giây sau khi nói, hoặc cụm dài quá 14 giây (hay 7 giây nếu không đo được âm lượng) thì cắt và chép.
-        const pause=!blind&&seg.speechMs>=500&&now-seg.lastVoice>=900,tooLong=segAge>(blind?7000:14000)&&(blind||seg.speechMs>=300);
+        const pause=!blind&&seg.speechMs>=500&&now-seg.lastVoice>=1000,tooLong=segAge>(blind?7000:14000)&&(blind||seg.speechMs>=300);
         if(pause||tooLong){const c=cut(seg,false);seg=c.next;}
         if(!heard&&elapsed>15000){finish();return;}              // 15 giây không nói gì
         if(heard&&now-last>20000&&!pending){finish();return;}    // im lặng lâu sau khi nói xong
