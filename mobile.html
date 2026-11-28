@@ -9489,7 +9489,7 @@ window.TascoAsk=(()=>{
     try{wav=await toWavBase64(blob);}catch(_){throw new Error('Không đọc được bản ghi âm trên máy này. Hãy thử lại hoặc dùng nút micro trên bàn phím iPhone.');}
     const M=B.Models,c=cfg(),chosen=opt.lookup?lookupSelectedModel():null,notes=[];
     if(chosen&&(!/^(antigravity|gemini)$/.test(chosen.provider)||!/^gemini/i.test(chosen.model)))throw new Error('Mô hình đã chọn chưa hỗ trợ nhận âm thanh. Hãy chọn mô hình Gemini hoặc Tự động trong cài đặt AI.');
-    const cands=chosen?[chosen]:voiceCandidates();
+    const cands=chosen?[chosen]:voiceCandidates(opt.fast);   // fast: cụm chữ chạy dùng Flash cho nhanh; bản chốt dùng Pro
     if(!cands.length)throw new Error('Chưa có Antigravity hay khoá Gemini để chuyển giọng nói. Hãy cài địa chỉ Antigravity (nút mô hình) hoặc dùng nút micro trên bàn phím iPhone.');
     for(const e of cands){
       if(ctl.signal.aborted)throw new DOMException('Đã huỷ','AbortError');
@@ -10138,7 +10138,13 @@ window.TascoAsk=(()=>{
   async function transcribeSegment(blob,signal,extra){
     if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
     const e=extra||{};
-    return transcribe(blob,{signal},{quiet:true,limit:30000,vocab:e.vocab,context:e.context});
+    return transcribe(blob,{signal},{quiet:true,fast:true,limit:30000,vocab:e.vocab,context:e.context});
+  }
+  // Bản chốt: chép lại cả đoạn bằng mô hình Antigravity mạnh nhất (Pro) — nghe cả mạch câu nên chính xác hơn các cụm rời.
+  async function transcribeFull(blob,signal,extra){
+    if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
+    const e=extra||{};
+    return transcribe(blob,{signal},{quiet:true,fast:false,limit:60000,vocab:e.vocab,context:e.context});
   }
   async function canTranscribe(){
     try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}
@@ -10155,7 +10161,7 @@ window.TascoAsk=(()=>{
     if(api?.me?.()?.uid!==owner)throw new Error('Tài khoản đã thay đổi. Hãy thử lại.');
     return text;
   }
-  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeSegment,canTranscribe,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
+  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeSegment,transcribeFull,canTranscribe,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
 })();
 </script>
 <style id="tascoAskStyles">
@@ -11828,11 +11834,12 @@ window.TascoScene=(()=>{
     const status=t=>{const n=panel.querySelector('[data-sv-status]');if(n)n.textContent=t;};
     const stopBtn=panel.querySelector('[data-sv-stop]');
     panel.querySelector('[data-sv-cancel]').addEventListener('click',cancelSceneVoice);
-    let stream=null,ctx=null,timer=0,seg=null,stopping=false,pending=0,errShown=false;const texts=[],jobs=[];
+    let stream=null,ctx=null,timer=0,seg=null,stopping=false,pending=0,errShown=false;const texts=[],jobs=[],full={mr:null,chunks:[]};
     const alive=()=>sceneVoice===v&&!v.cancelled&&S.cur===owner&&target.isConnected;
     v.cleanup=()=>{
       clearInterval(timer);
       try{if(seg&&seg.mr.state!=='inactive'){seg.mr.onstop=null;seg.mr.stop();}}catch(_){}
+      try{if(full.mr&&full.mr.state!=='inactive'){full.mr.onstop=null;full.mr.stop();}}catch(_){}
       if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(_){}});
       try{if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});}catch(_){}
     };
@@ -11865,6 +11872,8 @@ window.TascoScene=(()=>{
         return {next,done};
       };
       seg=startRec();
+      // Ghi song song cả đoạn để cuối cùng chép lại một lần bằng mô hình mạnh nhất.
+      try{const fm=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);fm.ondataavailable=e=>{if(e.data&&e.data.size)full.chunks.push(e.data);};fm.start(1000);full.mr=fm;}catch(_){full.mr=null;}
       let blind=false;
       try{
         const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();if(ctx.state==='suspended')ctx.resume().catch(()=>{});
@@ -11877,6 +11886,21 @@ window.TascoScene=(()=>{
         const c=cut(seg,true);seg=null;await c.done;
         try{await Promise.all(jobs);}catch(_){}
         if(!alive())return;
+        // Bản chốt: chép lại cả đoạn bằng mô hình mạnh nhất; lỗi/quá chậm thì giữ chữ đã chạy.
+        if(full.mr&&TA.transcribeFull&&Date.now()-t0<=120000&&texts.some(Boolean)){
+          try{
+            status('Đang chuẩn hoá bằng mô hình AI mạnh nhất…');
+            const fm=full.mr;await new Promise(res=>{fm.onstop=res;try{fm.state!=='inactive'?fm.stop():res();}catch(_){res();}});
+            const fb=new Blob(full.chunks,{type:fm.mimeType||mime||'audio/mp4'});
+            if(fb.size>=800){
+              const t=clean(await TA.transcribeFull(fb,v.abort.signal,{vocab:SCENE_VOCAB.join(', '),context:glue.slice(-240)}));
+              // Chỉ nhận bản chốt khi độ dài hợp lý so với bản chữ chạy (tránh mô hình trả thiếu/thừa).
+              const live=texts.filter(Boolean).join(' ');
+              if(t&&t.length>=live.length*0.6&&t.length<=live.length*1.6+20){texts.length=0;texts.push(t);}
+            }
+          }catch(_){}
+          if(!alive())return;
+        }
         const text=compose().slice(glue.length).trim();
         if(!text){cancelSceneVoice();toast('Không nghe rõ lời nói. Hãy nói gần micro hơn rồi thử lại.');return;}
         render();v.finished=true;cancelSceneVoice();toast(compose().length>limit?'Nội dung vượt giới hạn, đã nhập phần đầu. Hãy kiểm tra lại.':'Đã nhập nội dung. Hãy kiểm tra lại.');
