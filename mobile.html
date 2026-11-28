@@ -26775,6 +26775,213 @@ window.TascoVersion = (function () {
   window.addEventListener('load', function () { setTimeout(show, 3500); });
 })();
 </script>
+<style id="signReminderCss">
+.sr-row-ok{color:#1f9d6b}.sr-row-soon{color:#c47a12}.sr-row-bad{color:#c0392b}
+.sr-ov{position:fixed;inset:0;z-index:100090;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,20,40,.52);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:srFade .18s ease-out}
+@keyframes srFade{from{opacity:0}to{opacity:1}}
+@keyframes srUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sr-sheet{box-sizing:border-box;width:min(520px,100%);max-height:92dvh;overflow:auto;padding:12px 20px calc(22px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:var(--ws-surface,#fff);color:var(--ws-text,#14233a);box-shadow:0 -24px 60px -28px rgba(8,20,40,.6);animation:srUp .26s cubic-bezier(.2,.9,.25,1.02) both;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
+.sr-grab{width:42px;height:5px;margin:0 auto 14px;border-radius:5px;background:var(--ws-line,#d5e2e6)}
+.sr-hero{display:flex;align-items:center;gap:18px;margin:4px 0 16px}
+.sr-ring{position:relative;flex:none;width:96px;height:96px}
+.sr-ring svg{width:96px;height:96px;transform:rotate(-90deg)}
+.sr-ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.sr-ring .t{stroke:var(--ws-line,#d5e2e6)}
+.sr-ring .p{stroke:var(--sr-c,#1f9d6b);transition:stroke-dashoffset .5s ease,stroke .3s}
+.sr-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:800;letter-spacing:-.04em;color:var(--sr-c,#1f9d6b)}
+.sr-hero h3{margin:0 0 4px;font-size:18px;letter-spacing:-.02em}
+.sr-hero p{margin:0;font-size:13px;line-height:1.45;color:var(--ws-muted,#5b6f86)}
+.sr-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.sr-chip{min-height:38px;padding:0 14px;border:1px solid var(--ws-line,#d5e2e6);border-radius:99px;background:var(--ws-soft,#eef5f6);color:var(--ws-text,#14233a);font:700 13px inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sr-chip[aria-pressed=true]{border-color:transparent;background:var(--app-navy,#14304f);color:#fff}
+.sr-field{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--ws-line,#d5e2e6);border-radius:16px;background:var(--ws-soft,#eef5f6);font-size:13px;font-weight:700}
+.sr-field input{min-height:36px;padding:0 10px;border:1px solid var(--ws-line,#d5e2e6);border-radius:11px;background:var(--ws-surface,#fff);color:inherit;font:700 14px inherit;font-family:inherit}
+.sr-steps{margin:0 0 14px;padding:12px 14px 12px 32px;border-radius:16px;background:color-mix(in srgb,var(--app-teal,#2f8f9d) 9%,transparent);font-size:13px;line-height:1.6;color:var(--ws-text,#14233a)}
+.sr-steps li{margin:2px 0}
+.sr-act{display:flex;gap:10px}
+.sr-btn{flex:1;min-height:50px;border:0;border-radius:16px;font:800 15px inherit;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.sr-btn:active{transform:scale(.97)}
+.sr-main{background:linear-gradient(135deg,#34b3c3,#1f8aa0);color:#fff;box-shadow:0 10px 22px -10px rgba(31,138,160,.7)}
+.sr-sub{background:var(--ws-soft,#eef5f6);color:var(--ws-text,#14233a);border:1px solid var(--ws-line,#d5e2e6)}
+.sr-banner{position:fixed;z-index:100085;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:min(440px,calc(100% - 20px));padding:10px 10px 10px 14px;border-radius:18px;background:linear-gradient(135deg,#7a4a0b,#a3650f);color:#fff;box-shadow:0 14px 34px -12px rgba(0,0,0,.55);animation:srDrop .3s cubic-bezier(.2,.9,.25,1.05) both;font:700 13px/1.35 'Plus Jakarta Sans',system-ui,sans-serif}
+.sr-banner.bad{background:linear-gradient(135deg,#8c1f1f,#c0392b)}
+@keyframes srDrop{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+.sr-banner span{flex:1;min-width:0}
+.sr-banner button{flex:none;min-height:36px;padding:0 13px;border:0;border-radius:11px;background:rgba(255,255,255,.2);color:#fff;font:800 12px inherit;font-family:inherit;cursor:pointer}
+.sr-banner button.x{width:36px;padding:0;font-size:16px;background:transparent}
+@media (prefers-reduced-motion:reduce){.sr-ov,.sr-sheet,.sr-banner{animation-duration:.01s}.sr-ring .p{transition:none}}
+
+</style>
+<script>
+/* Nhắc gia hạn ứng dụng cài ngoài App Store (AltStore / Sideloadly: chứng chỉ miễn phí hết hạn sau 7 ngày).
+   Chỉ chạy trong app iPhone (Capacitor). Dữ liệu chỉ lưu trên máy này. */
+(function () {
+  'use strict';
+  var cap = window.Capacitor;
+  var isNative = false;
+  try { isNative = !!(cap && cap.isNativePlatform && cap.isNativePlatform()); } catch (_) {}
+  if (!isNative) return;
+
+  var KEY = 'tasco.signReminder.v1', DAY = 86400000;
+  var METHODS = {
+    altstore:   { label: 'AltStore',   days: 7 },
+    sideloadly: { label: 'Sideloadly', days: 7 },
+    testflight: { label: 'TestFlight', days: 90 },
+    paid:       { label: 'Trả phí',    days: 365 },
+    off:        { label: 'Tắt nhắc',   days: 0 }
+  };
+  var STEPS = {
+    altstore:   ['Máy tính bật AltServer, cùng Wi-Fi với iPhone.', 'Mở AltStore → My Apps → Refresh All.', 'Xong thì quay lại bấm "Vừa gia hạn xong".'],
+    sideloadly: ['Cắm cáp iPhone vào máy tính, mở Sideloadly.', 'Chọn đúng file .ipa và Apple ID rồi bấm Start.', 'Xong thì quay lại bấm "Vừa gia hạn xong".'],
+    testflight: ['Mở TestFlight, tìm TASCO DLK.', 'Bấm Cập nhật hoặc Cài đặt bản mới.', 'Xong thì bấm "Vừa gia hạn xong".'],
+    paid:       ['Cài lại bản mới từ Xcode hoặc TestFlight trước khi hết hạn.', 'Xong thì bấm "Vừa gia hạn xong".']
+  };
+
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } }
+  function save(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (_) {} }
+  var cfg = load();
+  var firstRun = !cfg;
+  if (!cfg) { cfg = { method: 'altstore', signedAt: Date.now(), asked: false, snoozeUntil: 0 }; save(cfg); }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dmy(ts) { var d = new Date(ts); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
+  function ymd(ts) { var d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function status() {
+    var m = METHODS[cfg.method] || METHODS.altstore;
+    if (!m.days) return { off: true, level: 'off', left: 0, text: 'Đang tắt' };
+    var expires = cfg.signedAt + m.days * DAY, left = (expires - Date.now()) / DAY;
+    var level = left <= 0 ? 'bad' : left <= 2 ? 'soon' : 'ok';
+    var whole = Math.max(0, Math.ceil(left));
+    var text = left <= 0 ? 'Có thể đã hết hạn (' + dmy(expires) + ')' : 'Còn ' + whole + ' ngày · hết hạn ' + dmy(expires);
+    return { off: false, level: level, left: left, whole: whole, days: m.days, expires: expires, text: text };
+  }
+
+  function toast(t) {
+    var e = document.createElement('div'); e.className = 'al-toast'; e.setAttribute('role', 'status'); e.textContent = t;
+    document.body.appendChild(e); setTimeout(function () { e.remove(); }, 3200);
+  }
+
+  // Thông báo nội bộ (chỉ khi app đã có plugin LocalNotifications; chưa có thì bỏ qua, biểu ngữ trong app vẫn hoạt động).
+  function scheduleNotes() {
+    try {
+      var LN = cap.Plugins && cap.Plugins.LocalNotifications;
+      if (!LN) return;
+      var st = status(), ids = [91001, 91002, 91003];
+      LN.cancel({ notifications: ids.map(function (id) { return { id: id }; }) }).catch(function () {});
+      if (st.off) return;
+      var offs = [[48, 'còn 2 ngày'], [24, 'còn 1 ngày'], [3, 'sắp hết hạn hôm nay']];
+      var list = [];
+      offs.forEach(function (o, i) {
+        var at = st.expires - o[0] * 3600000;
+        if (at > Date.now() + 60000) list.push({ id: ids[i], title: 'TASCO DLK cần gia hạn', body: 'Ứng dụng ' + o[1] + '. Mở AltStore/Sideloadly để gia hạn.', schedule: { at: new Date(at) } });
+      });
+      if (!list.length) return;
+      Promise.resolve(LN.requestPermissions && LN.requestPermissions()).then(function () { return LN.schedule({ notifications: list }); }).catch(function () {});
+    } catch (_) {}
+  }
+
+  // ---------- Hàng trong Tài khoản ----------
+  var row = null;
+  function paintRow() {
+    if (!row) return;
+    var st = status(), small = row.querySelector('[data-sr-status]');
+    if (small) { small.textContent = st.text; small.className = st.off ? '' : 'sr-row-' + st.level; }
+  }
+  function mountRow() {
+    var anchor = document.getElementById('btnUpdateApp');
+    if (!anchor || document.getElementById('btnSignReminder')) return;
+    row = document.createElement('button');
+    row.type = 'button'; row.id = 'btnSignReminder'; row.className = anchor.className;
+    row.innerHTML = '<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>' +
+      '<span><strong>Gia hạn ứng dụng</strong><small data-sr-status></small></span>' +
+      '<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+    anchor.insertAdjacentElement('afterend', row);
+    row.addEventListener('click', openSheet);
+    paintRow();
+  }
+
+  // ---------- Biểu ngữ ----------
+  var banner = null;
+  function paintBanner() {
+    var st = status(), now = Date.now();
+    var show = !st.off && st.level !== 'ok' && now >= (cfg.snoozeUntil || 0);
+    if (!show) { if (banner) { banner.remove(); banner = null; } return; }
+    var msg = st.level === 'bad' ? 'Ứng dụng có thể đã hết hạn. Hãy gia hạn ngay.' : (st.whole <= 1 ? 'Ứng dụng hết hạn trong hôm nay hoặc ngày mai.' : 'Ứng dụng còn ' + st.whole + ' ngày sẽ hết hạn.');
+    if (!banner) {
+      banner = document.createElement('div'); banner.setAttribute('role', 'status');
+      banner.innerHTML = '<span></span><button type="button" data-a="go">Gia hạn</button><button type="button" class="x" data-a="x" aria-label="Để sau">✕</button>';
+      banner.addEventListener('click', function (e) {
+        var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
+        if (a === 'go') openSheet();
+        else if (a === 'x') { cfg.snoozeUntil = Date.now() + 12 * 3600000; save(cfg); paintBanner(); }
+      });
+      document.body.appendChild(banner);
+    }
+    banner.className = 'sr-banner' + (st.level === 'bad' ? ' bad' : '');
+    banner.firstChild.textContent = msg;
+  }
+
+  // ---------- Bảng gia hạn ----------
+  var ov = null;
+  function closeSheet() { if (ov) { ov.remove(); ov = null; document.removeEventListener('keydown', onKey); } }
+  function onKey(e) { if (e.key === 'Escape') closeSheet(); }
+  function colorOf(level) { return level === 'bad' ? '#c0392b' : level === 'soon' ? '#c47a12' : '#1f9d6b'; }
+  function paintSheet() {
+    if (!ov) return;
+    var st = status(), m = METHODS[cfg.method] || METHODS.altstore, R = 40, C = 2 * Math.PI * R;
+    var frac = st.off ? 0 : Math.max(0, Math.min(1, st.left / st.days));
+    var title = st.off ? 'Nhắc gia hạn đang tắt' : st.level === 'bad' ? 'Có thể đã hết hạn' : 'Còn ' + st.whole + ' ngày';
+    var sub = st.off ? 'Chọn cách bạn cài app để bật nhắc.' : 'Hết hạn ' + dmy(st.expires) + ' · ' + m.label + ' (' + st.days + ' ngày)';
+    var chips = Object.keys(METHODS).map(function (k) { return '<button type="button" class="sr-chip" data-m="' + k + '" aria-pressed="' + (k === cfg.method) + '">' + METHODS[k].label + '</button>'; }).join('');
+    var steps = STEPS[cfg.method] ? '<ol class="sr-steps">' + STEPS[cfg.method].map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' : '';
+    ov.querySelector('.sr-sheet').innerHTML =
+      '<div class="sr-grab"></div>' +
+      '<div class="sr-hero"><div class="sr-ring" style="--sr-c:' + colorOf(st.off ? 'ok' : st.level) + '"><svg viewBox="0 0 100 100"><circle class="t" cx="50" cy="50" r="' + R + '"/><circle class="p" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - frac)).toFixed(1) + '"/></svg><b>' + (st.off ? '–' : st.whole) + '</b></div>' +
+      '<div><h3>' + title + '</h3><p>' + sub + '</p></div></div>' +
+      '<div class="sr-chips" role="group" aria-label="Cách cài ứng dụng">' + chips + '</div>' +
+      (st.off ? '' : '<label class="sr-field"><span>Ngày ký gần nhất</span><input type="date" data-d value="' + ymd(cfg.signedAt) + '" max="' + ymd(Date.now()) + '"></label>' + steps) +
+      '<div class="sr-act">' + (cfg.method === 'altstore' ? '<button type="button" class="sr-btn sr-sub" data-a="open">Mở AltStore</button>' : '') +
+      (st.off ? '' : '<button type="button" class="sr-btn sr-main" data-a="done">Vừa gia hạn xong</button>') +
+      '<button type="button" class="sr-btn sr-sub" data-a="close">Đóng</button></div>';
+  }
+  function openSheet() {
+    if (ov) return;
+    ov = document.createElement('div'); ov.className = 'sr-ov';
+    ov.innerHTML = '<div class="sr-sheet" role="dialog" aria-modal="true" aria-label="Gia hạn ứng dụng"></div>';
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov) { closeSheet(); return; }
+      var t = e.target.closest ? e.target.closest('[data-m],[data-a]') : null; if (!t) return;
+      if (t.dataset.m) { cfg.method = t.dataset.m; cfg.asked = true; save(cfg); paintSheet(); refreshAll(); return; }
+      var a = t.dataset.a;
+      if (a === 'close') closeSheet();
+      else if (a === 'done') { cfg.signedAt = Date.now(); cfg.snoozeUntil = 0; cfg.asked = true; save(cfg); refreshAll(); paintSheet(); toast('Đã ghi nhận gia hạn.'); }
+      else if (a === 'open') { try { window.location.href = 'altstore://'; } catch (_) { toast('Hãy mở AltStore thủ công.'); } }
+    });
+    ov.addEventListener('change', function (e) {
+      if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-d') && e.target.value) {
+        var p = e.target.value.split('-'), ts = new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0).getTime();
+        if (ts && ts <= Date.now()) { cfg.signedAt = ts; cfg.snoozeUntil = 0; cfg.asked = true; save(cfg); refreshAll(); paintSheet(); }
+      }
+    });
+    document.body.appendChild(ov); document.addEventListener('keydown', onKey);
+    paintSheet();
+    var f = ov.querySelector('.sr-main,.sr-chip'); if (f) try { f.focus({ preventScroll: true }); } catch (_) {}
+  }
+
+  function refreshAll() { paintRow(); paintBanner(); scheduleNotes(); }
+  window.TascoSignReminder = { open: openSheet, status: status };
+
+  function init() {
+    mountRow(); refreshAll();
+    // Lần đầu: hỏi ngày ký thật một lần (mặc định tạm là hôm nay, có thể sai nếu đã cài từ trước).
+    if (firstRun && !cfg.asked) setTimeout(function () { if (!cfg.asked) { cfg.asked = true; save(cfg); openSheet(); } }, 4000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') refreshAll(); });
+    setInterval(function () { paintRow(); paintBanner(); }, 3600000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+</script>
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
 </body>
