@@ -10903,10 +10903,30 @@ html.dark #sceneSection .sc-stp.on i{background:var(--app-teal);color:#0b1b30}
 #sceneSection .sc-voice-field.sc-voice-area .sc-voice-mic{top:6px;transform:none}
 #sceneSection .sc-voice-mic svg{width:17px;height:17px}#sceneSection .sc-voice-mic.is-live{background:#a33d41;color:#fff}
 #sceneSection .sc-voice-mic:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
-.sc-voice-panel{position:fixed;z-index:100050;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);box-sizing:border-box;display:flex;align-items:center;gap:8px;width:min(420px,calc(100% - 28px));padding:10px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface);color:var(--ws-text);box-shadow:0 8px 28px #10244040;font:600 12px/1.4 'Plus Jakarta Sans',sans-serif}
-.sc-voice-status{flex:1;min-width:0}.sc-voice-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#d34e4e}
-.sc-voice-panel button{flex:none;min-height:38px;padding:0 11px;border:1px solid var(--ws-line);border-radius:11px;background:var(--ws-soft);color:var(--ws-text);font:700 12px 'Plus Jakarta Sans',sans-serif}
-.sc-voice-panel [data-sv-stop]{background:var(--app-navy);border-color:var(--app-navy);color:#fff}.sc-voice-panel button:disabled{opacity:.5}
+.sc-voice-panel{position:fixed;z-index:100050;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));box-sizing:border-box;display:flex;align-items:center;gap:14px;width:min(344px,calc(100% - 32px));padding:9px 9px 9px 20px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:linear-gradient(135deg,rgba(14,30,54,.94),rgba(22,52,78,.94));-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);color:#fff;box-shadow:0 18px 44px rgba(8,20,40,.42),0 2px 0 rgba(255,255,255,.08) inset;animation:svIn .32s cubic-bezier(.2,.9,.25,1.05) both;transform:translateX(-50%);--lv:.35}
+@keyframes svIn{from{opacity:0;transform:translate(-50%,16px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.sc-voice-status{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.sc-voice-dot{display:none}
+.sv-wave{flex:none;display:flex;align-items:center;gap:3px;height:30px}
+.sv-wave i{display:block;width:3.5px;height:calc(7px + var(--lv,.35)*20px*var(--k,1));min-height:5px;border-radius:3px;background:linear-gradient(180deg,#8ff0e2,#38b6c4);transform-origin:center;animation:svBar 1.05s ease-in-out infinite;animation-delay:var(--d,0s);transition:height .09s linear}
+@keyframes svBar{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1)}}
+.sv-time{flex:1;min-width:0;font:700 15px/1 'Plus Jakarta Sans',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.04em;color:rgba(255,255,255,.88)}
+.sv-busy{display:none;flex:1;height:4px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.14);position:relative}
+.sv-busy::after{content:"";position:absolute;inset:0 auto 0 0;width:42%;border-radius:4px;background:linear-gradient(90deg,transparent,#8ff0e2,transparent);animation:svSweep 1.15s ease-in-out infinite}
+@keyframes svSweep{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+.sc-voice-panel button{flex:none;display:grid;place-items:center;width:42px;height:42px;min-height:0;padding:0;border:0;border-radius:50%;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,background .2s ease,opacity .2s ease}
+.sc-voice-panel button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.sc-voice-panel [data-sv-cancel]{background:rgba(255,255,255,.12);color:rgba(255,255,255,.9)}
+.sc-voice-panel [data-sv-stop]{background:linear-gradient(135deg,#7fe9d9,#35b3c3);color:#0b2238;box-shadow:0 6px 16px rgba(53,179,195,.45)}
+.sc-voice-panel button:active:not(:disabled){transform:scale(.9)}
+.sc-voice-panel button:disabled{opacity:.45;box-shadow:none}
+.sc-voice-panel.is-busy .sv-wave,.sc-voice-panel.is-busy .sv-time{display:none}
+.sc-voice-panel.is-busy .sv-busy{display:block}
+.sc-voice-panel.is-busy [data-sv-stop]{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.sc-voice-panel.is-busy [data-sv-stop] svg{display:none}
+.sc-voice-panel.is-busy [data-sv-stop]::before{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.25);border-top-color:#8ff0e2;animation:svSpin .8s linear infinite}
+@keyframes svSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.sc-voice-panel,.sv-wave i,.sv-busy::after,.sc-voice-panel.is-busy [data-sv-stop]::before{animation-duration:.01s;animation-iteration-count:1}}
 
 /* Compact field controls and growing text. */
 #sceneSection .sc-voice-field>.sc-in{box-sizing:border-box;padding-right:13px}
@@ -11802,6 +11822,18 @@ window.TascoScene=(()=>{
   }
 
   /* Ghi âm cho từng trường và dùng chung bộ chuyển giọng nói AI của ứng dụng. */
+  // Bảng chờ giọng nói: sóng âm + đồng hồ khi đang nghe, thanh quét khi xử lý; chữ trạng thái chỉ để đọc màn hình (ẩn).
+  const SV_X='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',SV_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function svMarkup(disabled){
+    return '<span class="sc-voice-status" data-sv-status>Đang mở micro…</span><span class="sv-wave" aria-hidden="true">'+[0,.12,.24,.36,.48,.6,.72].map((d,k)=>'<i style="--d:-'+d+'s;--k:'+[.6,.85,1,.9,1,.8,.55][k]+'"></i>').join('')+'</span><span class="sv-time" data-sv-time aria-hidden="true">0:00</span><span class="sv-busy" aria-hidden="true"></span>'
+      +'<button type="button" data-sv-cancel aria-label="Huỷ">'+SV_X+'</button><button type="button" data-sv-stop aria-label="Xong"'+(disabled?' disabled':'')+'>'+SV_OK+'</button>';
+  }
+  function svStart(panel){
+    const t0=Date.now(),tm=panel.querySelector('[data-sv-time]'),st=panel.querySelector('[data-sv-status]');
+    const sync=()=>{panel.classList.toggle('is-busy',/chuẩn hoá|chuyển thành|xử lý/i.test(st.textContent||''));};
+    try{new MutationObserver(sync).observe(st,{childList:true,characterData:true,subtree:true});}catch(_){}
+    const iv=setInterval(()=>{if(!panel.isConnected){clearInterval(iv);return;}const sec=Math.floor((Date.now()-t0)/1000);if(tm)tm.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');},500);
+  }
   let sceneVoice=null,sceneVoiceStarting=false;
   function cancelSceneVoice(){
     const v=sceneVoice;if(!v)return;sceneVoice=null;v.cancelled=true;v.abort.abort();clearTimeout(v.timer);
@@ -11829,7 +11861,7 @@ window.TascoScene=(()=>{
     const owner=S.cur,limit=M.LIM[field]||120,base=target.value,glue=base.trim()?base.replace(/\s+$/,'')+' ':'';
     const v=sceneVoice={field,button,target,owner,abort:new AbortController(),chunks:[],cancelled:false,live:true,base,finished:false};
     const panel=document.createElement('div');v.panel=panel;panel.className='sc-voice-panel';panel.setAttribute('role','status');
-    panel.innerHTML='<span class="sc-voice-dot" aria-hidden="true"></span><span class="sc-voice-status" data-sv-status>Đang mở micro…</span><button type="button" data-sv-cancel>Huỷ</button><button type="button" data-sv-stop disabled>Xong</button>';
+    panel.innerHTML=svMarkup(true);svStart(panel);
     document.body.appendChild(panel);button.setAttribute('aria-pressed','true');
     const status=t=>{const n=panel.querySelector('[data-sv-status]');if(n)n.textContent=t;};
     const stopBtn=panel.querySelector('[data-sv-stop]');
@@ -11911,6 +11943,7 @@ window.TascoScene=(()=>{
         const now=Date.now(),elapsed=now-t0;let rms=0;
         if(!blind){an.getByteTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++){const x=(buf[i]-128)/128;sum+=x*x;}rms=Math.sqrt(sum/buf.length);}
         if(rms>maxRms)maxRms=rms;
+        panel.style.setProperty('--lv',Math.min(1,rms*5).toFixed(2));
         // iPhone hay để AudioContext ở trạng thái 'suspended' hoặc trả toàn số 0: không đo được âm lượng thì cắt theo thời gian, tuyệt đối không bỏ bản thu.
         if(!blind&&elapsed>400&&ctx&&ctx.state!=='running'){try{ctx.resume();}catch(_){}if(elapsed>1200)blind=true;}
         if(!blind&&elapsed>2000&&maxRms<0.0005)blind=true;
@@ -11933,7 +11966,7 @@ window.TascoScene=(()=>{
     const owner=S.cur,limit=M.LIM[field]||120,base=target.value,glue=base.trim()?base.replace(/\s+$/,'')+' ':'';
     const v=sceneVoice={field,button,target,owner,abort:new AbortController(),chunks:[],cancelled:false,live:true,base,finished:false};
     const panel=document.createElement('div');v.panel=panel;panel.className='sc-voice-panel';panel.setAttribute('role','status');
-    panel.innerHTML='<span class="sc-voice-dot" aria-hidden="true"></span><span class="sc-voice-status" data-sv-status>Đang mở micro…</span><button type="button" data-sv-cancel>Huỷ</button><button type="button" data-sv-stop>Xong</button>';
+    panel.innerHTML=svMarkup(false);svStart(panel);
     document.body.appendChild(panel);button.setAttribute('aria-pressed','true');
     const status=t=>{const n=panel.querySelector('[data-sv-status]');if(n)n.textContent=t;};
     panel.querySelector('[data-sv-cancel]').addEventListener('click',cancelSceneVoice);
@@ -11972,7 +12005,7 @@ window.TascoScene=(()=>{
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Thiết bị chưa hỗ trợ ghi âm trong ứng dụng.');return;}
     const target=document.getElementById(fid(field));if(!target||!S.cur)return;
     const v=sceneVoice={field,button,target,owner:S.cur,abort:new AbortController(),chunks:[],cancelled:false};
-    const panel=document.createElement('div');v.panel=panel;panel.className='sc-voice-panel';panel.setAttribute('role','status');panel.innerHTML='<span class="sc-voice-dot" aria-hidden="true"></span><span class="sc-voice-status" data-sv-status>Đang mở micro…</span><button type="button" data-sv-cancel>Huỷ</button><button type="button" data-sv-stop disabled>Xong</button>';
+    const panel=document.createElement('div');v.panel=panel;panel.className='sc-voice-panel';panel.setAttribute('role','status');panel.innerHTML=svMarkup(true);svStart(panel);
     document.body.appendChild(panel);button.setAttribute('aria-pressed','true');
     panel.querySelector('[data-sv-cancel]').addEventListener('click',cancelSceneVoice);
     panel.querySelector('[data-sv-stop]').addEventListener('click',()=>stopSceneVoice(v));
