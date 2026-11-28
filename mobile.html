@@ -2821,11 +2821,11 @@ html.dark .fm-viewer-stage{background:#06111d}
 .fm-scroll[hidden]{display:none}
 html.dark .fm-scroll{background:#06111d}
 .fm-doc{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;min-width:100%;width:max-content;padding:18px 12px calc(96px + env(safe-area-inset-bottom,0px))}
-.fm-page{position:relative;flex-shrink:0;overflow:hidden;border-radius:3px;background:#fff;box-shadow:0 1px 2px rgba(10,25,45,.14),0 16px 36px -16px rgba(10,25,45,.4)}
+.fm-page{position:relative;flex-shrink:0;overflow:hidden;border-radius:3px;background:#fff;box-shadow:0 1px 3px rgba(10,25,45,.22);contain:layout paint}
 .fm-page canvas{display:block;width:100%;height:100%}
-.fm-page:not(.is-ready)::before{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:700;color:#c9d9df;background:linear-gradient(100deg,#fff 35%,#f1f6f8 50%,#fff 65%);background-size:220% 100%;animation:fm-shimmer 1.4s ease-in-out infinite}
+.fm-page:not(.is-ready)::before{content:attr(data-n);position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:700;color:#c9d9df;background:#f4f8fa}
 .fm-docx .docx-wrapper{background:transparent!important;padding:0!important;gap:0}
-.fm-docx .docx-wrapper>section.docx{margin:0 0 14px!important;border-radius:3px;box-shadow:0 1px 2px rgba(10,25,45,.14),0 16px 36px -16px rgba(10,25,45,.4)!important}
+.fm-docx .docx-wrapper>section.docx{margin:0 0 14px!important;border-radius:3px;box-shadow:0 1px 3px rgba(10,25,45,.22)!important}
 .fm-viewer-stage>iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 
 /* Chỉ báo trang nổi khi cuộn */
@@ -4458,7 +4458,8 @@ window.TascoAppShell=(()=>{
   window.addEventListener('tasco:cloud-access',syncCloudAccess);
   window.addEventListener('hashchange',()=>{if(user&&location.hash==='#cloud'&&!canCloud())navigate('home',{replace:true});});
   window.addEventListener('tasco:cloud-summary',event=>paintCloud(event.detail));
-  window.addEventListener('popstate',()=>{if(user)navigate(location.hash.slice(1)||'home',{history:false,restore:true});});
+  window.addEventListener('popstate',()=>{if(window.__tascoViewerBusy)return;   // popstate do trình xem biểu mẫu đóng: không dựng lại trang
+    if(user)navigate(location.hash.slice(1)||'home',{history:false,restore:true});});
   window.addEventListener('pageshow',()=>{if(user)greeting();});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)greeting();});
   /* ---------- Vuốt từ cạnh trái để quay về trang trước (kiểu iOS: trang trước hiện bên dưới, trôi nhẹ + phủ tối dần) ---------- */
@@ -4872,7 +4873,8 @@ window.TascoForms=(()=>{
   }
   function currentPage(st){
     const limit=st.scroll.scrollTop+st.scroll.clientHeight*.35;let current=1;
-    for(let n=1;n<=st.total;n++){if(st.topOf(n)<=limit)current=n;else break;}
+    let lo=1,hi=st.total;   // tìm nhị phân: O(log N) lần đọc DOM thay vì O(N)
+    while(lo<=hi){const mid=(lo+hi)>>1;if(st.topOf(mid)<=limit){current=mid;lo=mid+1;}else hi=mid-1;}
     return current;
   }
   function updatePager(st,pill){
@@ -4905,7 +4907,7 @@ window.TascoForms=(()=>{
 
   /* PDF: dựng từng trang bằng PDF.js, chỉ vẽ các trang đang gần màn hình */
   async function runPdf(st,buffer){
-    const lib=await pdfLib(),pdf=await lib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;  // PDF.js chuyển (detach) buffer sang worker → đưa bản sao để giữ st.buffer nguyên vẹn cho ký số MySign
+    const lib=await pdfLib(),pdf=await lib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;if(st.destroyed){try{pdf.destroy();}catch(_){}return;}  // PDF.js chuyển (detach) buffer sang worker → đưa bản sao để giữ st.buffer nguyên vẹn cho ký số MySign
     st.pdf=pdf;st.total=pdf.numPages;st.pageObjs=[];
     for(let i=1;i<=st.total;i+=24){
       const batch=await Promise.all(Array.from({length:Math.min(24,st.total-i+1)},(_,k)=>pdf.getPage(i+k)));
@@ -4913,24 +4915,27 @@ window.TascoForms=(()=>{
     }
     st.sizes=st.pageObjs.map(page=>{const view=page.getViewport({scale:1});return {w:view.width,h:view.height};});
     st.pageEls=st.sizes.map((_,i)=>{const el=document.createElement('div');el.className='fm-page';el.dataset.n=i+1;el._rw=0;st.doc.append(el);return el;});
-    st.topOf=n=>st.pageEls[n-1].offsetTop;
-    st.layout=()=>{const w=Math.round(fitWidth(st)*st.zoom);st.pageEls.forEach((el,i)=>{el.style.width=w+'px';el.style.height=Math.round(w*st.sizes[i].h/st.sizes[i].w)+'px';});};
+    st.geo=null;
+    const geo=()=>st.geo||(st.geo=st.pageEls.map(el=>({y:el.offsetTop,h:el.offsetHeight})));   // đọc bố cục một lần sau mỗi lần layout
+    st.geoOf=geo;st.topOf=n=>geo()[n-1].y;
+    st.layout=()=>{const w=Math.round(fitWidth(st)*st.zoom);st.pw=w;st.pageEls.forEach((el,i)=>{el.style.width=w+'px';el.style.height=Math.round(w*st.sizes[i].h/st.sizes[i].w)+'px';});st.geo=null;};
   }
   function pdfNext(st){
     const s=st.scroll,top=s.scrollTop,vh=s.clientHeight,margin=vh*1.2;let best=0,bestDistance=Infinity;
+    const G=st.geoOf?st.geoOf():null;
     for(let n=1;n<=st.total;n++){
-      const el=st.pageEls[n-1],y=el.offsetTop,h=el.offsetHeight;
+      const el=st.pageEls[n-1],y=G?G[n-1].y:el.offsetTop,h=G?G[n-1].h:el.offsetHeight;
       if(y>top+vh+margin||y+h<top-margin){
         if(el._rw&&(y>top+vh+margin*3||y+h<top-margin*3)){el.querySelectorAll('canvas').forEach(c=>{c.width=c.height=0;c.remove();});el._rw=0;el.classList.remove('is-ready');}
         continue;
       }
       const distance=Math.abs(y+h/2-(top+vh/2));
-      if(el._rw!==el.offsetWidth&&distance<bestDistance){best=n;bestDistance=distance;}
+      if(el._rw!==(st.pw||el.offsetWidth)&&distance<bestDistance){best=n;bestDistance=distance;}
     }
     return best;
   }
   async function pdfRender(st,n){
-    const el=st.pageEls[n-1],page=st.pageObjs[n-1],cssWidth=el.offsetWidth,base=page.getViewport({scale:1});
+    const el=st.pageEls[n-1],page=st.pageObjs[n-1],cssWidth=st.pw||el.offsetWidth,base=page.getViewport({scale:1});
     let scale=cssWidth/base.width*Math.min(window.devicePixelRatio||1,2.5);
     const area=base.width*base.height*scale*scale;if(area>16e6)scale*=Math.sqrt(16e6/area);
     const viewport=page.getViewport({scale}),canvas=document.createElement('canvas');
@@ -4947,7 +4952,10 @@ window.TascoForms=(()=>{
 
   /* Word (.docx): dựng theo trang bằng docx-preview */
   async function runDocx(st,buffer){
-    const lib=await docxLib(),holder=document.createElement('div');holder.className='fm-docx';st.doc.append(holder);
+    const lib=await docxLib();if(st.destroyed)return;
+    await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));   // cho màn hình vẽ xong và nút đóng bấm được trước khi dựng nặng
+    if(st.destroyed)return;
+    const holder=document.createElement('div');holder.className='fm-docx';st.doc.append(holder);
     await lib.renderAsync(buffer,holder,null,{className:'docx',inWrapper:true,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,renderFootnotes:true,useBase64URL:true});
     const sections=[...holder.querySelectorAll('section.docx')];if(!sections.length)throw new Error('Tài liệu trống.');
     holder.style.zoom='1';
@@ -4997,8 +5005,10 @@ window.TascoForms=(()=>{
     },{passive:true});
     const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
     s.addEventListener('touchstart',e=>{if(e.touches.length===2)st.pinch={d:dist(e.touches),z:st.zoom};},{passive:true});
-    s.addEventListener('touchmove',e=>{if(st.pinch&&e.touches.length===2){e.preventDefault();setZoom(st,st.pinch.z*dist(e.touches)/st.pinch.d);}},{passive:false});
+    s.addEventListener('touchmove',e=>{if(st.pinch&&e.touches.length===2){e.preventDefault();st.pz=st.pinch.z*dist(e.touches)/st.pinch.d;
+      if(!st.pzr)st.pzr=requestAnimationFrame(()=>{st.pzr=0;if(!st.destroyed&&st.pz)setZoom(st,st.pz);});}},{passive:false});   // tối đa một lần dựng lại bố cục mỗi khung hình
     s.addEventListener('touchend',e=>{if(e.touches.length<2)st.pinch=null;},{passive:true});
+    s.addEventListener('touchcancel',()=>{st.pinch=null;},{passive:true});
     s.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();setZoom(st,st.zoom*(e.deltaY<0?1.1:.9));}},{passive:false});
     const input=q(st,'.fm-pager input');
     input.addEventListener('change',()=>goTo(st,input.value));
@@ -5227,6 +5237,8 @@ window.TascoForms=(()=>{
   }
 
   function openViewer(file){
+    if(viewer&&viewer.st&&viewer.st.file&&viewer.st.file.id===file.id&&!viewer.st.destroyed)return;   // chạm đúp: không mở chồng
+    const reuse=viewer&&viewer.pushed;   // đang có trình xem khác: dùng lại mục lịch sử, không đẩy thêm mục mồ côi
     closeViewer(true);
     const kind=kindOf(file),focus=document.activeElement,overflow=document.body.style.overflow,overlay=document.createElement('div');
     overlay.className='fm-viewer';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','fmViewerTitle');
@@ -5263,7 +5275,8 @@ window.TascoForms=(()=>{
       if(event.key==='Tab'){const nodes=[...overlay.querySelectorAll('button,a[href],input,.fm-scroll')].filter(node=>!node.disabled&&!node.hidden&&node.offsetParent!==null&&!node.closest('[hidden]'));if(!nodes.length)return;const first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
     });
     document.body.append(overlay);document.body.style.overflow='hidden';
-    history.pushState({tascoFormsViewer:true},'',location.href);
+    if(!reuse)history.pushState({tascoFormsViewer:true},'',location.href);
+    window.__tascoViewerBusy=true;
     viewer={overlay,timer:0,focus,overflow,pushed:true,st};
     overlay.querySelector('[data-fmv=close]').focus({preventScroll:true});
     startViewer(st);
@@ -5271,12 +5284,24 @@ window.TascoForms=(()=>{
   function closeViewer(silent=false){
     if(!viewer)return;
     const {overlay,timer,focus,overflow,pushed,st}=viewer;viewer=null;clearTimeout(timer);
-    if(st){st.destroyed=true;st.controller.abort();clearTimeout(st.hintTimer);clearTimeout(st.pillTimer);clearTimeout(st.zoomTimer);st.thumbIO?.disconnect();st.cleanup.forEach(fn=>fn());try{st.pdf?.destroy?.();}catch(_){}}
+    // Gỡ giao diện NGAY (người dùng thấy thoát tức thì), việc dọn nặng làm sau.
     overlay.remove();document.body.style.overflow=overflow;
-    if(!silent&&pushed&&history.state?.tascoFormsViewer)history.back();
-    if(focus?.isConnected)focus.focus({preventScroll:true});
+    if(!silent&&pushed&&history.state&&history.state.tascoFormsViewer){window.__tascoViewerBusy=true;history.back();}
+    setTimeout(()=>{window.__tascoViewerBusy=false;},500);
+    if(focus&&focus.isConnected)focus.focus({preventScroll:true});
+    if(st){
+      st.destroyed=true;try{st.controller.abort();}catch(_){}
+      clearTimeout(st.hintTimer);clearTimeout(st.pillTimer);clearTimeout(st.zoomTimer);
+      if(st.raf){cancelAnimationFrame(st.raf);st.raf=0;}if(st.pzr){cancelAnimationFrame(st.pzr);st.pzr=0;}
+      try{st.thumbIO&&st.thumbIO.disconnect();}catch(_){}
+      try{st.cleanup.forEach(fn=>fn());}catch(_){}
+      setTimeout(()=>{try{st.pdf&&st.pdf.destroy&&st.pdf.destroy();}catch(_){}st.pageEls=[];st.pageObjs=[];st.buffer=null;},0);
+    }
   }
-  window.addEventListener('popstate',()=>{if(viewer)closeViewer(true);});
+  window.addEventListener('popstate',()=>{
+    if(viewer)closeViewer(true);   // người dùng vuốt/quay lại khi đang xem
+    setTimeout(()=>{if(!viewer)window.__tascoViewerBusy=false;},0);
+  });
 
   /* ---------- Thiết lập kho lưu trữ (chỉ admin) ---------- */
   function parseFolder(value){
