@@ -9497,8 +9497,8 @@ window.TascoAsk=(()=>{
       if(!key){notes.push(e.provider==='gemini'?'chưa có khoá Gemini':'chưa đăng nhập Antigravity');continue;}
       const r=M.resolve(c,e.id),name=(r.providerLabel||e.provider)+' · '+e.model;
       if(S.voice){S.voice.engine=name;const n=$('[data-ak-eng]');if(n)n.textContent=name;}
-      const body={model:e.model,stream:false,temperature:0,max_tokens:4000,messages:[{role:'system',content:TRANS_SYS},{role:'user',content:[{type:'text',text:'Chép lại bản ghi âm sau (tiếng Việt).'},{type:'input_audio',input_audio:{data:wav,format:'wav'}}]}]};
-      const limit=e.provider==='antigravity'?60000:45000,signals=[ctl.signal];
+      const body={model:e.model,stream:false,temperature:0,max_tokens:4000,messages:[{role:'system',content:TRANS_SYS+(opt.vocab?' Từ vựng thường gặp (ưu tiên khi nghe giống): '+String(opt.vocab).slice(0,700)+'.':'')+(opt.context?' Nội dung đã viết trước đó (chỉ để nối mạch, KHÔNG chép lại): '+String(opt.context).slice(-240)+'.':'')},{role:'user',content:[{type:'text',text:'Chép lại bản ghi âm sau (tiếng Việt).'},{type:'input_audio',input_audio:{data:wav,format:'wav'}}]}]};
+      const limit=opt.limit||(e.provider==='antigravity'?60000:45000),signals=[ctl.signal];
       if(typeof AbortSignal.timeout==='function')signals.push(AbortSignal.timeout(limit));
       const signal=typeof AbortSignal.any==='function'?AbortSignal.any(signals):ctl.signal;
       try{
@@ -9509,7 +9509,7 @@ window.TascoAsk=(()=>{
         if(Array.isArray(t))t=t.map(x=>x&&x.text||'').join('');
         t=String(t||'').replace(/^```[a-z]*\n?|```$/gi,'').trim().replace(/^["“”']+|["“”']+$/g,'').trim();
         if(!t){notes.push(name+' trả về rỗng');continue;}
-        if(t.includes(TRANS_NONE)||/^\[?(không nghe rõ|không có lời nói)/i.test(t))throw new Error('Không nghe rõ lời nói. Hãy nói gần micro hơn rồi thử lại.');
+        if(t.includes(TRANS_NONE)||/^\[?(không nghe rõ|không có lời nói)/i.test(t)){if(opt.quiet)return '';throw new Error('Không nghe rõ lời nói. Hãy nói gần micro hơn rồi thử lại.');}
         return t;
       }catch(err){
         if(ctl.signal.aborted)throw err;
@@ -10134,6 +10134,18 @@ window.TascoAsk=(()=>{
     if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
     return transcribe(blob,{signal});
   }
+  // Chép từng cụm câu khi đang nói (chữ chạy bằng AI): có ngữ cảnh đoạn đã viết + từ vựng; cụm im lặng trả ''.
+  async function transcribeSegment(blob,signal,extra){
+    if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
+    const e=extra||{};
+    return transcribe(blob,{signal},{quiet:true,limit:30000,vocab:e.vocab,context:e.context});
+  }
+  async function canTranscribe(){
+    try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}
+    if(!api||!api.me||!api.me().uid)return false;
+    try{await loadBundle();}catch(_){return false;}
+    try{return voiceCandidates().length>0;}catch(_){return false;}
+  }
   async function transcribeForLookup(blob,signal){
     try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}
     const owner=api?.me?.()?.uid;if(!owner)throw new Error('Hãy đăng nhập AI nghiệp vụ và cấu hình Antigravity hoặc Gemini trước khi dùng micro.');
@@ -10143,7 +10155,7 @@ window.TascoAsk=(()=>{
     if(api?.me?.()?.uid!==owner)throw new Error('Tài khoản đã thay đổi. Hãy thử lại.');
     return text;
   }
-  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
+  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeSegment,canTranscribe,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
 })();
 </script>
 <style id="tascoAskStyles">
@@ -11784,9 +11796,10 @@ window.TascoScene=(()=>{
   }
 
   /* Ghi âm cho từng trường và dùng chung bộ chuyển giọng nói AI của ứng dụng. */
-  let sceneVoice=null;
+  let sceneVoice=null,sceneVoiceStarting=false;
   function cancelSceneVoice(){
     const v=sceneVoice;if(!v)return;sceneVoice=null;v.cancelled=true;v.abort.abort();clearTimeout(v.timer);
+    if(v.cleanup){try{v.cleanup();}catch(_){}}
     if(v.live){
       try{window.TascoVoiceInput&&window.TascoVoiceInput.stop();}catch(_){}
       // Huỷ giữa chừng: trả ô về nội dung trước khi nói (kết thúc bình thường thì giữ chữ vừa nói).
@@ -11804,6 +11817,87 @@ window.TascoScene=(()=>{
   }
   // Từ chuyên ngành hiện trường để bộ nhận dạng nghe đúng và sửa các lỗi nghe nhầm gần giống.
   const SCENE_VOCAB=['vệt phanh','vết phanh','vết cày xước','vệt chà','mảnh vỡ','taluy','hộ lan','dải phân cách','vạch kẻ đường','mép đường','phần đường','lề đường','cột km','trụ điện','biển báo','đường nhựa','bê tông','đường cong','đèo dốc','cản trước','cản sau','đèn pha','đèn hậu','nắp capo','kính chắn gió','cửa trước','cửa sau','bản lề','mép hông','bên tài','bên phụ','biển số','túi khí','hệ thống treo','khung xương','nắn gò','xe tải','xe khách','xe máy','xe con'];
+  // Chữ chạy bằng AI (Gemini qua máy trung gian): tự cắt theo quãng nghỉ, mỗi cụm câu gửi đi chép riêng nên chữ hiện dần và chính xác hơn bộ nhận dạng của iPhone.
+  async function aiLiveSceneVoice(field,button){
+    const TA=window.TascoAsk,target=document.getElementById(fid(field));if(!TA||!target||!S.cur)return;
+    const owner=S.cur,limit=M.LIM[field]||120,base=target.value,glue=base.trim()?base.replace(/\s+$/,'')+' ':'';
+    const v=sceneVoice={field,button,target,owner,abort:new AbortController(),chunks:[],cancelled:false,live:true,base,finished:false};
+    const panel=document.createElement('div');v.panel=panel;panel.className='sc-voice-panel';panel.setAttribute('role','status');
+    panel.innerHTML='<span class="sc-voice-dot" aria-hidden="true"></span><span class="sc-voice-status" data-sv-status>Đang mở micro…</span><button type="button" data-sv-cancel>Huỷ</button><button type="button" data-sv-stop disabled>Xong</button>';
+    document.body.appendChild(panel);button.setAttribute('aria-pressed','true');
+    const status=t=>{const n=panel.querySelector('[data-sv-status]');if(n)n.textContent=t;};
+    const stopBtn=panel.querySelector('[data-sv-stop]');
+    panel.querySelector('[data-sv-cancel]').addEventListener('click',cancelSceneVoice);
+    let stream=null,ctx=null,timer=0,seg=null,stopping=false,pending=0,errShown=false;const texts=[],jobs=[];
+    const alive=()=>sceneVoice===v&&!v.cancelled&&S.cur===owner&&target.isConnected;
+    v.cleanup=()=>{
+      clearInterval(timer);
+      try{if(seg&&seg.mr.state!=='inactive'){seg.mr.onstop=null;seg.mr.stop();}}catch(_){}
+      if(stream)stream.getTracks().forEach(t=>{try{t.stop();}catch(_){}});
+      try{if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});}catch(_){}
+    };
+    const lowerFirst=x=>x?x.charAt(0).toLowerCase()+x.slice(1):x;
+    const compose=()=>{
+      let out=glue;
+      texts.forEach(x=>{if(!x)return;const head=out.trim()?(/[.!?:]\s*$/.test(out)?x:lowerFirst(x)):x;out+=(out&&!/\s$/.test(out)?' ':'')+head;});
+      return out;
+    };
+    const render=()=>{if(!alive())return;target.value=compose().slice(0,limit);target.dispatchEvent(new Event('input',{bubbles:true}));};
+    const clean=t=>String(t||'').replace(/\s+/g,' ').trim().replace(/[.。]+$/,'').trim();
+    const submit=blob=>{
+      const idx=texts.length;texts.push('');pending++;status('Đang nghe… (đang chép '+pending+' cụm)');
+      const ctxText=compose().slice(-240);
+      jobs.push(TA.transcribeSegment(blob,v.abort.signal,{vocab:SCENE_VOCAB.join(', '),context:ctxText}).then(t=>{texts[idx]=clean(t);}).catch(err=>{
+        texts[idx]='';if(!v.abort.signal.aborted&&!errShown){errShown=true;toast((err&&err.message)||'Chưa chuyển được một cụm giọng nói. Hãy thử lại.');}
+      }).finally(()=>{pending--;render();if(alive()&&!stopping)status(pending?'Đang nghe… (đang chép '+pending+' cụm)':'Đang nghe… nói xong từng cụm, chữ sẽ hiện');}));
+    };
+    try{
+      stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      if(!alive()){stream.getTracks().forEach(t=>t.stop());return;}
+      v.stream=stream;
+      const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+      const startRec=()=>{const mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream),sg={mr,chunks:[],t0:Date.now(),speechMs:0,lastVoice:0};mr.ondataavailable=e=>{if(e.data&&e.data.size)sg.chunks.push(e.data);};mr.start();return sg;};
+      // Cắt cụm bằng cách mở bộ ghi mới trước rồi mới dừng bộ cũ, không mất đầu câu kế tiếp.
+      const cut=(old,last)=>{
+        const next=last?null:startRec(),keep=blind||old.speechMs>=300;
+        const done=new Promise(res=>{old.mr.onstop=()=>{try{if(keep&&alive()){const blob=new Blob(old.chunks,{type:old.mr.mimeType||mime||'audio/mp4'});if(blob.size>=800)submit(blob);}}finally{res();}};});
+        try{old.mr.stop();}catch(_){}
+        return {next,done};
+      };
+      seg=startRec();
+      let blind=false;
+      try{
+        const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();if(ctx.state==='suspended')ctx.resume().catch(()=>{});
+        var an=ctx.createAnalyser();an.fftSize=1024;ctx.createMediaStreamSource(stream).connect(an);var buf=new Uint8Array(an.fftSize);
+      }catch(_){blind=true;}
+      status('Đang nghe… nói xong từng cụm, chữ sẽ hiện');stopBtn.disabled=false;button.classList.add('is-live');
+      const t0=Date.now(),floor=[];let thr=0,heard=blind,last=Date.now();
+      const finish=async()=>{
+        if(stopping)return;stopping=true;clearInterval(timer);stopBtn.disabled=true;status('Đang chuyển thành chữ…');button.classList.remove('is-live');
+        const c=cut(seg,true);seg=null;await c.done;
+        try{await Promise.all(jobs);}catch(_){}
+        if(!alive())return;
+        const text=compose().slice(glue.length).trim();
+        if(!text){cancelSceneVoice();toast('Không nghe rõ lời nói. Hãy nói gần micro hơn rồi thử lại.');return;}
+        render();v.finished=true;cancelSceneVoice();toast(compose().length>limit?'Nội dung vượt giới hạn, đã nhập phần đầu. Hãy kiểm tra lại.':'Đã nhập nội dung. Hãy kiểm tra lại.');
+      };
+      stopBtn.addEventListener('click',finish);
+      timer=setInterval(()=>{
+        if(!alive()||stopping)return;
+        const now=Date.now(),elapsed=now-t0;let rms=0;
+        if(!blind){an.getByteTimeDomainData(buf);let sum=0;for(let i=0;i<buf.length;i++){const x=(buf[i]-128)/128;sum+=x*x;}rms=Math.sqrt(sum/buf.length);}
+        if(elapsed<500)floor.push(rms);else if(!thr){floor.sort((a,b)=>a-b);thr=Math.min(0.06,Math.max(0.018,(floor[floor.length>>2]||0)*2.5+0.01));}   // phân vị thấp + chặn trần: nói ngay khi bấm mic vẫn không làm ngưỡng quá cao
+        if(thr&&rms>thr){seg.speechMs+=60;seg.lastVoice=now;heard=true;last=now;}
+        const segAge=now-seg.t0;
+        // Nghỉ ~0,7 giây sau khi nói, hoặc cụm dài quá 14 giây (hay 7 giây nếu không đo được âm lượng) thì cắt và chép.
+        const pause=!blind&&seg.speechMs>=300&&now-seg.lastVoice>=700,tooLong=segAge>(blind?7000:14000)&&(blind||seg.speechMs>=300);
+        if(pause||tooLong){const c=cut(seg,false);seg=c.next;}
+        if(!heard&&elapsed>15000){finish();return;}              // 15 giây không nói gì
+        if(heard&&now-last>20000&&!pending){finish();return;}    // im lặng lâu sau khi nói xong
+        if(elapsed>180000)finish();
+      },60);
+    }catch(error){if(sceneVoice===v){cancelSceneVoice();toast(/NotAllowed|Permission|denied/i.test((error&&error.name||'')+(error&&error.message||''))?'Chưa được cấp quyền micro. Hãy cho phép micro rồi thử lại.':'Không mở được micro. Hãy thử lại.');}}
+  }
   // Nói đến đâu chữ chạy đến đó (bộ nhận dạng của iPhone/trình duyệt). Không dùng được thì nhánh ghi âm cũ bên dưới vẫn chạy.
   function liveSceneVoice(field,button){
     const VI=window.TascoVoiceInput,target=document.getElementById(fid(field));if(!VI||!target||!S.cur)return;
@@ -11838,6 +11932,12 @@ window.TascoScene=(()=>{
     if(sceneVoice){
       if(sceneVoice.live&&sceneVoice.field===field){try{window.TascoVoiceInput.stop();}catch(_){cancelSceneVoice();}return;}
       if(sceneVoice.field===field&&sceneVoice.recorder?.state==='recording')stopSceneVoice(sceneVoice);else toast('Hoàn tất hoặc huỷ bản ghi hiện tại trước.');return;
+    }
+    if(sceneVoiceStarting)return;
+    // Ưu tiên chữ chạy bằng AI (chính xác hơn); không có máy trung gian/Gemini thì dùng bộ nhận dạng iPhone, cuối cùng mới ghi âm cả đoạn.
+    if(window.TascoAsk&&window.TascoAsk.canTranscribe&&window.TascoAsk.transcribeSegment&&window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder){
+      sceneVoiceStarting=true;let ok=false;try{ok=await window.TascoAsk.canTranscribe();}catch(_){ok=false;}finally{sceneVoiceStarting=false;}
+      if(ok&&!sceneVoice&&S.cur){await aiLiveSceneVoice(field,button);return;}
     }
     if(window.TascoVoiceInput&&window.TascoVoiceInput.available&&window.TascoVoiceInput.available()){liveSceneVoice(field,button);return;}
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Thiết bị chưa hỗ trợ ghi âm trong ứng dụng.');return;}
