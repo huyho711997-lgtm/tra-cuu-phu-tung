@@ -26961,6 +26961,8 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-card-bank em{font-style:normal;font-size:12px;font-weight:600;color:rgba(255,255,255,.75);text-align:right}
 .rb-submit{min-height:52px;padding:0 26px;border-radius:16px;background:linear-gradient(135deg,#1f8aa0,#14304f);border-color:transparent;box-shadow:0 14px 24px -14px rgba(20,48,79,.9),inset 0 1px 0 rgba(255,255,255,.2);font-weight:800}
 .rb-ft strong{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.rb-more2[open]{gap:2px}
+.rb-tog{font-size:12.5px;white-space:nowrap}
 </style>
 <script id="tascoReimb">window.TascoReimb=(()=>{
   /* Thanh toán chi phí đi hiện trường: đọc/ghi CÙNG nút Firebase field_reimbursements với webapp giám định xe
@@ -27088,7 +27090,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
   const canEditRow=r=>{const me=api.me?.()||{};const own=r.gdvUid===uid,isNew=stKey(r)!=='paid',admin=(()=>{const p=prof||{};return plain(p.role).trim()==='admin'||p.isAdmin===true;})();return ((own&&isNew)||admin)&&perm('edit');};
   function openForm(edit){
     const E=edit&&edit.id?edit:null;
-    form={items:E?JSON.parse(JSON.stringify(E.items||[])):[],cur:blank(),step:E?'review':'add',more:false,editId:E?E.id:'',editRow:E,bank:E?{n:E.bankBeneficiary||'',a:E.bankAccount||'',b:E.bankName||''}:{n:ls('savedBankBeneficiary')||prof?.displayName||api.me().name||'',a:ls('savedBankAccount'),b:ls('savedBankName')},busy:false};
+    form={items:E?JSON.parse(JSON.stringify(E.items||[])):[],cur:blank(),step:E?'review':'add',more:false,editId:E?E.id:'',editRow:E,bank:E?{n:E.bankBeneficiary||'',a:E.bankAccount||'',b:E.bankName||''}:{n:ls('savedBankBeneficiary')||prof?.displayName||api.me().name||'',a:ls('savedBankAccount'),b:ls('savedBankName')},busy:false,editIdx:-1};
     form.snap=JSON.stringify([form.items,form.bank]);
     const ov=document.createElement('div');ov.className='rb-ov';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Tạo phiếu thanh toán"></section>';
     document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
@@ -27127,7 +27129,8 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
   const dtTxt=s=>{if(!s)return '';const d=new Date(s);return isNaN(d)?'':WD[d.getDay()]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+pad(d.getHours())+':'+pad(d.getMinutes());};
   function previewOf(c){
     const km=parseFloat(c.km)||0,calc=calcFee(km,c.end,c.holiday),tr=parseFloat(c.travel)||0,pd=parseFloat(c.perDiem)||0,ho=parseFloat(c.hotel)||0;
-    return {calc,tr,pd,ho,total:calc.finalCost+tr+pd+ho};
+    const ready=Boolean(c.end)&&String(c.km).trim()!=='',fee=ready?calc.finalCost:0;
+    return {calc,ready,fee,tr,pd,ho,total:fee+tr+pd+ho};
   }
   function itemsHtml(){
     if(!form.items.length)return '<div class="dr-empty">Chưa có vụ nào trong phiếu.</div>';
@@ -27143,7 +27146,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
   const tog=(k,label,on)=>'<button type="button" class="rb-tog" data-rb="tog" data-k="'+k+'" aria-pressed="'+Boolean(on)+'"><i>'+I.ok+'</i>'+label+'</button>';
   function bkHtml(pv){
     const r=(l,v,id)=>'<div><small>'+l+'</small><b id="'+id+'">'+money(v)+'</b></div>';
-    return r('Thù lao',pv.calc.finalCost,'rbBk1')+r('Đi lại',pv.tr,'rbBk2')+r('Công tác phí',pv.pd,'rbBk3')+r('Lưu trú',pv.ho,'rbBk4');
+    return r('Thù lao',pv.fee,'rbBk1')+r('Đi lại',pv.tr,'rbBk2')+r('Công tác phí',pv.pd,'rbBk3')+r('Lưu trú',pv.ho,'rbBk4');
   }
   function paintForm(){
     const s=sheet();if(!s||!form)return;const c=form.cur,pv=previewOf(c),rv=form.step==='review',n=form.items.length;
@@ -27161,22 +27164,22 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
     }
     const more=form.more||pv.pd>0||pv.ho>0;
     s.innerHTML=head+'<div class="rb-body">'+
-      '<div class="rb-hero"><div class="rb-hero-t"><small>Tạm tính vụ này</small><strong id="rbPv">'+money(pv.total)+'</strong></div><div class="rb-bk" id="rbBk">'+bkHtml(pv)+'</div><p class="rb-hero-h" id="rbHint">'+hintOf(pv.calc)+'</p></div>'+
+      '<div class="rb-hero"><div class="rb-hero-t"><small>Tạm tính vụ này</small><strong id="rbPv">'+money(pv.total)+'</strong></div><div class="rb-bk" id="rbBk">'+bkHtml(pv)+'</div><p class="rb-hero-h" id="rbHint">'+hintOf(pv.calc,pv.ready)+'</p></div>'+
       '<section class="rb-sec"><h4>Vụ việc</h4><div class="rb-rel">'+fld('Biển số xe khách hàng','rbBs','<input id="rbBs" data-rb-f="bs" type="text" autocomplete="off" autocapitalize="characters" placeholder="VD: 47A-123.45 — gõ để tìm hồ sơ" value="'+esc(c.bs)+'">')+'<div class="rb-dd" id="rbDd" hidden></div></div>'+
         fld('Số HSBT','rbHsbt','<input id="rbHsbt" data-rb-f="hsbt" type="text" autocomplete="off" placeholder="Tự điền khi chọn hồ sơ" value="'+esc(c.hsbt)+'">')+'</section>'+
       '<section class="rb-sec"><h4>Thời gian giám định</h4><div class="rb-g2">'+dtTile('Bắt đầu','rbStart','start',c.start)+dtTile('Kết thúc','rbEnd','end',c.end)+'</div>'+
-        '<div class="rb-tg">'+tog('holiday','Ngày lễ / cuối tuần',c.holiday)+tog('special','Đặc thù (có phê duyệt)',c.special)+'</div></section>'+
+        '<div class="rb-tg">'+tog('holiday','Ngày nghỉ / lễ',c.holiday)+tog('special','Ca đặc thù',c.special)+'</div></section>'+
       '<section class="rb-sec"><h4>Di chuyển</h4><div class="rb-veh" role="group" aria-label="Phương tiện">'+VEH.map(v=>'<button type="button" data-rb="veh" data-v="'+esc(v)+'" aria-pressed="'+(v===c.vehicle)+'">'+VL[v]+'</button>').join('')+'</div>'+
         '<div class="rb-g2">'+fld('Khoảng cách 1 chiều','rbKm',num('rbKm',c.km,'VD: 35','km'))+fld('Chi phí đi lại','rbTravel',num('rbTravel',c.travel,'0','đ'))+'</div>'+
         '<p class="rb-hint">Xe cá nhân: tự tính theo km (đi về). Phương tiện khác: nhập số tiền thực tế.</p></section>'+
       '<details class="rb-more2"'+(more?' open':'')+'><summary data-rb="more">Công tác phí &amp; lưu trú (nếu có)</summary><div class="rb-g2">'+fld('Công tác phí (&gt; 15 giờ)','rbPerDiem',num('rbPerDiem',c.perDiem,'0','đ'))+fld('Lưu trú','rbHotel',num('rbHotel',c.hotel,'0','đ'))+'</div>'+
         '<div id="rbLocWrap"'+(pv.ho>0?'':' hidden')+'>'+fld('Địa bàn giám định (bắt buộc khi có lưu trú)','rbLocation','<input id="rbLocation" data-rb-f="location" type="text" placeholder="Nhập địa bàn" value="'+esc(c.location)+'">')+'</div></details></div>'+
-      '<footer class="rb-ft rb-ft2">'+(n?'<button type="button" class="rb-rv" data-rb="review"><span>Xem phiếu</span><b>'+n+' vụ · '+money(formTotal())+'</b>'+I.chev+'</button>':'')+'<button type="button" class="dt-btn is-main rb-submit rb-addb" data-rb="add">'+I.plus+'Thêm vụ này</button></footer>';
+      '<footer class="rb-ft rb-ft2">'+(n?'<button type="button" class="rb-rv" data-rb="review"><span>Xem phiếu</span><b>'+n+' vụ · '+money(formTotal())+'</b>'+I.chev+'</button>':'')+'<button type="button" class="dt-btn is-main rb-submit rb-addb" data-rb="add">'+(form.editIdx>=0?I.ok+'Cập nhật vụ này':I.plus+'Thêm vụ này')+'</button></footer>';
   }
-  function hintOf(k){return 'Thù lao '+money(k.baseFee)+(k.multiplier>1?' × '+k.multiplier+(k.maxCap?' (tối đa '+money(k.maxCap)+')':''):'')+(k.isWeekendOrHoliday?' · ngày nghỉ/lễ':k.isAfterHours?' · ngoài giờ hành chính':' · trong giờ hành chính');}
+  function hintOf(k,ready){if(ready===false)return 'Nhập số km và chọn giờ kết thúc để tính thù lao.';return 'Thù lao '+money(k.baseFee)+(k.multiplier>1?' × '+k.multiplier+(k.maxCap?' (tối đa '+money(k.maxCap)+')':''):'')+(k.isWeekendOrHoliday?' · ngày nghỉ/lễ':k.isAfterHours?' · ngoài giờ hành chính':' · trong giờ hành chính');}
   function refreshPv(){
     if(!form||form.step==='review')return;const c=form.cur,pv=previewOf(c),t=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
-    t('rbPv',money(pv.total));t('rbHint',hintOf(pv.calc));t('rbBk1',money(pv.calc.finalCost));t('rbBk2',money(pv.tr));t('rbBk3',money(pv.pd));t('rbBk4',money(pv.ho));
+    t('rbPv',money(pv.total));t('rbHint',hintOf(pv.calc,pv.ready));t('rbBk1',money(pv.fee));t('rbBk2',money(pv.tr));t('rbBk3',money(pv.pd));t('rbBk4',money(pv.ho));
     const w=document.getElementById('rbLocWrap');if(w)w.hidden=!(pv.ho>0);
   }
   const setVal=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
@@ -27244,20 +27247,28 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
   function addItem(){
     const c=form.cur,km=parseFloat(c.km),bs=c.bs.trim(),hotel=parseFloat(c.hotel)||0;
     if(!bs)return toast('Vui lòng nhập biển số xe.');if(!c.end)return toast('Vui lòng chọn giờ kết thúc giám định.');
-    if(isNaN(km)||km<0)return toast('Vui lòng nhập số km hợp lệ.');if(hotel>0&&!c.location.trim())return toast('Nhập địa bàn giám định (bắt buộc khi có lưu trú).');
-    form.items.push({idCa:Date.now().toString(),bienSo:bs,soHSBT:c.hsbt.trim(),startDatetime:c.start,datetime:c.end,distanceKm:km,isHolidayChecked:Boolean(c.holiday),isSpecialCase:Boolean(c.special),vehicle:c.vehicle,
-      travelCost:parseFloat(c.travel)||0,location:c.location.trim(),perDiem:parseFloat(c.perDiem)||0,hotelCost:hotel,calcResult:calcFee(km,c.end,c.holiday)});
-    form.cur=blank();paintForm();const s=sheet();if(s)s.querySelector('.rb-body').scrollTo({top:0});toast('Đã thêm vụ · phiếu có '+form.items.length+' vụ.');
+    if(isNaN(km)||km<0)return toast('Vui lòng nhập số km hợp lệ.');if(c.start&&new Date(c.end)<new Date(c.start))return toast('Giờ kết thúc phải sau giờ bắt đầu.');if(hotel>0&&!c.location.trim())return toast('Nhập địa bàn giám định (bắt buộc khi có lưu trú).');
+    const rec={idCa:(form.editIdx>=0&&form.items[form.editIdx]?form.items[form.editIdx].idCa:Date.now().toString()),bienSo:bs,soHSBT:c.hsbt.trim(),startDatetime:c.start,datetime:c.end,distanceKm:km,isHolidayChecked:Boolean(c.holiday),isSpecialCase:Boolean(c.special),vehicle:c.vehicle,
+      travelCost:parseFloat(c.travel)||0,location:c.location.trim(),perDiem:parseFloat(c.perDiem)||0,hotelCost:hotel,calcResult:calcFee(km,c.end,c.holiday)};
+    const upd=form.editIdx>=0&&form.items[form.editIdx];if(upd)form.items[form.editIdx]=rec;else form.items.push(rec);
+    form.editIdx=-1;form.cur=blank();paintForm();const s=sheet();if(s)s.querySelector('.rb-body').scrollTo({top:0});toast(upd?'Đã cập nhật vụ.':'Đã thêm vụ · phiếu có '+form.items.length+' vụ.');
   }
   function editItem(i){
     const it=form.items[i];if(!it)return;
     form.cur={bs:it.bienSo||'',hsbt:it.soHSBT||'',start:it.startDatetime||'',end:it.datetime||'',holiday:Boolean(it.isHolidayChecked),special:Boolean(it.isSpecialCase),vehicle:it.vehicle||VEH[0],km:String(it.distanceKm??''),travel:String(it.travelCost||''),perDiem:String(it.perDiem||''),hotel:String(it.hotelCost||''),location:it.location||''};
-    form.items.splice(i,1);form.step='add';paintForm();sheet().querySelector('.rb-body').scrollTo({top:0});
+    form.editIdx=i;form.step='add';paintForm();sheet().querySelector('.rb-body').scrollTo({top:0});
   }
   async function submit(){
     if(!form||form.busy)return;
     if(!form.items.length)return toast('Vui lòng thêm ít nhất một vụ giám định.');
     const b=form.bank,me=api.me(),E=form.editRow,id=form.editId||('HT_'+Date.now().toString(36).toUpperCase());
+    if(E){
+      try{
+        const rs=await fetch(await api.url('/field_reimbursements/'+id+'/status'));
+        const cur=rs.ok?await rs.json():null,adm=(()=>{const p=prof||{};return plain(p.role).trim()==='admin'||p.isAdmin===true;})();
+        if(cur&&(cur==='approved'||cur==='paid')&&!adm){toast('Phiếu vừa được duyệt, không thể sửa nữa.');closeForm();load();return;}
+      }catch(_){}
+    }
     form.busy=true;paintForm();
     ls('savedBankBeneficiary',b.n.trim());ls('savedBankAccount',b.a.trim());ls('savedBankName',b.b.trim());
     const payload={id,gdvUid:E?E.gdvUid:uid,gdvName:E?E.gdvName:(prof?.displayName||me.name||me.email),createdAt:E&&E.createdAt?E.createdAt:{'.sv':'timestamp'},status:'pending',totalAmount:formTotal(),items:form.items,bankBeneficiary:b.n.trim(),bankAccount:b.a.trim(),bankName:b.b.trim()};
@@ -27356,8 +27367,8 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
     else if(k==='close'){askClose();}
     else if(k==='add')addItem();else if(k==='submit')submit();
     else if(k==='it-edit')editItem(+b.dataset.i);
-    else if(k==='it-del'){form.items.splice(+b.dataset.i,1);if(!form.items.length)form.step='add';paintForm();}
-    else if(k==='review'){form.step='review';paintForm();}
+    else if(k==='it-del'){const i=+b.dataset.i,it=form.items[i];if(!it)return;ask({title:'Xoá vụ này?',text:'Vụ '+it.bienSo+' ('+money(itemTotal(it))+') sẽ bị xoá khỏi phiếu.',ok:'Xoá vụ',cancel:'Giữ lại',danger:true}).then(yes=>{if(!yes||!form||form.items[i]!==it)return;form.items.splice(i,1);if(!form.items.length)form.step='add';paintForm();});}
+    else if(k==='review'){form.editIdx=-1;form.cur=blank();form.step='review';paintForm();}
     else if(k==='back'){form.step='add';paintForm();}
     else if(k==='veh'){form.cur.vehicle=b.dataset.v;document.querySelectorAll('.rb-veh button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));autoTravel();refreshPv();}
     else if(k==='pickdt'){pickDT(b);}
