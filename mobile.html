@@ -26903,6 +26903,20 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-ov~.wk-cal-bg{z-index:9800}
 button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appearance:none;appearance:none}
 .rb-dt input[type=hidden]{display:none}
+/* danh sách: thẻ tách rời, chạm để mở bảng chi tiết */
+#rbList{display:grid;gap:10px;margin-top:12px}
+.rb-card{border:0;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgba(20,48,79,.07),0 10px 22px -16px rgba(20,48,79,.4);transition:transform .15s,box-shadow .15s}
+.rb-card:active{transform:scale(.985)}
+.rb-main{padding:14px 14px 14px 16px;min-height:64px}
+.rb-main>svg{flex:none;width:16px;height:16px;color:#9aa9ba;margin-left:-2px}
+.rb-dov .rb-hero-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rb-dov .rb-it{padding:12px 14px;border-radius:14px;background:#f4f8fa;display:grid;gap:3px}
+.rb-dov .rb-it-h{display:flex;justify-content:space-between;gap:10px}
+.rb-dov .rb-it small{display:block;color:var(--ws-muted);font-size:12px;font-weight:600;line-height:1.45}
+.rb-dov .rb-bank{display:grid;gap:3px;padding:12px 14px;border-radius:14px;background:#f4f8fa}
+.rb-dov .rb-bank span{color:var(--ws-muted);font-size:12.5px;font-weight:600}
+.rb-dov .rb-dft .dt-btn{flex:1 1 0;min-height:48px;justify-content:center}
+.rb-dov .rb-dft .dt-btn svg{width:18px;height:18px}
 </style>
 <script id="tascoReimb">window.TascoReimb=(()=>{
   /* Thanh toán chi phí đi hiện trường: đọc/ghi CÙNG nút Firebase field_reimbursements với webapp giám định xe
@@ -26957,7 +26971,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
     const kt=/ke toan|ketoan/.test(role);
     return a==='view'||a==='edit'||a==='delete'?true:a==='create'?!kt:a==='review'?kt:false;
   };
-  function reset(){api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;openId='';closeForm();closePrint();}
+  function reset(){api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;openId='';closeDetail();closeForm();closePrint();}
 
   async function load(){
     if(loading||!api)return;loading=true;err='';render();
@@ -26981,17 +26995,30 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 
   /* ---------- danh sách ---------- */
   function cardHtml(r){
-    const k=stKey(r),st=ST[k],open=openId===r.id,items=r.items||[];
-    let h='<article class="rb-card'+(open?' is-open':'')+'"><button type="button" class="rb-main" data-rb="open" data-id="'+esc(r.id)+'" aria-expanded="'+open+'">'+
+    const k=stKey(r),st=ST[k],items=r.items||[];
+    return '<article class="rb-card"><button type="button" class="rb-main" data-rb="open" data-id="'+esc(r.id)+'" aria-haspopup="dialog">'+
       '<span class="rb-main-t"><b>'+esc(r.id)+'</b><small>'+esc(fmtDate(r.createdAt))+' · '+items.length+' vụ'+(perm('review')&&r.gdvName?' · '+esc(r.gdvName):'')+'</small></span>'+
-      '<span class="rb-main-r"><strong>'+money(r.totalAmount)+'</strong><em class="rb-chip is-'+st[1]+'">'+st[0]+'</em></span></button>';
-    if(open){
-      h+='<div class="rb-more">'+items.map(it=>'<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.bienSo)+'</b><span>'+money(itemTotal(it))+'</span></div><small>'+(it.soHSBT?esc(it.soHSBT)+' · ':'')+esc(fmtDT(it.datetime))+' · '+esc(it.distanceKm)+' km · '+esc(it.vehicle||'')+'</small>'+
-        '<small>Thù lao '+money(it.calcResult?.finalCost)+(it.travelCost?' · Đi lại '+money(it.travelCost):'')+(it.perDiem?' · Công tác phí '+money(it.perDiem):'')+(it.hotelCost?' · Lưu trú '+money(it.hotelCost):'')+'</small></div>').join('')+
-        (r.bankAccount?'<div class="rb-bank"><small>Chuyển khoản</small><b>'+esc(r.bankBeneficiary||'')+'</b><span>'+esc(r.bankAccount)+(r.bankName?' · '+esc(r.bankName):'')+'</span></div>':'')+
-        '<div class="rb-acts"><button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button></div></div>';
-    }
-    return h+'</article>';
+      '<span class="rb-main-r"><strong>'+money(r.totalAmount)+'</strong><em class="rb-chip is-'+st[1]+'">'+st[0]+'</em></span>'+I.chev+'</button></article>';
+  }
+  /* chi tiết phiếu: bảng riêng (bottom-sheet), không bung ngay trong danh sách */
+  let detEl=null;
+  function closeDetail(){if(detEl){detEl.remove();detEl=null;}if(!form&&!printEl)document.documentElement.classList.remove('rb-lock');}
+  function openDetail(id){
+    const r=(rows||[]).find(x=>x.id===id);if(!r)return;closeDetail();
+    const st=ST[stKey(r)],items=r.items||[];
+    const sum=items.reduce((o,it)=>{o.t+=Number(it.calcResult?.finalCost)||0;o.v+=Number(it.travelCost)||0;o.p+=Number(it.perDiem)||0;o.h+=Number(it.hotelCost)||0;return o;},{t:0,v:0,p:0,h:0});
+    const el=document.createElement('div');el.className='rb-ov rb-dov';
+    el.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Chi tiết phiếu '+esc(r.id)+'"><div class="rb-grab"></div>'+
+      '<header class="rb-sh"><div class="rb-sh-t"><small>Chi tiết phiếu · '+esc(fmtDate(r.createdAt))+'</small><h3>'+esc(r.id)+'</h3></div><button type="button" class="rb-ic" data-rb="dclose" aria-label="Đóng">'+I.x+'</button></header>'+
+      '<div class="rb-body"><div class="rb-hero"><div class="rb-hero-t"><small>Tổng thanh toán · '+items.length+' vụ</small><strong>'+money(r.totalAmount)+'</strong></div>'+
+      '<div class="rb-bk"><div><small>Thù lao</small><b>'+money(sum.t)+'</b></div><div><small>Đi lại</small><b>'+money(sum.v)+'</b></div><div><small>Công tác phí</small><b>'+money(sum.p)+'</b></div><div><small>Lưu trú</small><b>'+money(sum.h)+'</b></div></div>'+
+      '<p class="rb-hero-h"><em class="rb-chip is-'+st[1]+'">'+st[0]+'</em>'+(perm('review')&&r.gdvName?' · '+esc(r.gdvName):'')+'</p></div>'+
+      '<section class="rb-sec"><h4>Các vụ giám định <em>'+items.length+'</em></h4><div class="rb-list">'+items.map(it=>'<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.bienSo)+'</b><span>'+money(itemTotal(it))+'</span></div><small>'+(it.soHSBT?esc(it.soHSBT)+' · ':'')+esc(fmtDT(it.datetime))+' · '+esc(it.distanceKm)+' km · '+esc(VL[it.vehicle]||it.vehicle||'')+'</small>'+
+        '<small>Thù lao '+money(it.calcResult?.finalCost)+(it.travelCost?' · Đi lại '+money(it.travelCost):'')+(it.perDiem?' · Công tác phí '+money(it.perDiem):'')+(it.hotelCost?' · Lưu trú '+money(it.hotelCost):'')+'</small></div>').join('')+'</div></section>'+
+      (r.bankAccount?'<section class="rb-sec"><h4>Chuyển khoản</h4><div class="rb-bank"><b>'+esc(r.bankBeneficiary||'')+'</b><span>'+esc(r.bankAccount)+(r.bankName?' · '+esc(r.bankName):'')+'</span></div></section>':'')+'</div>'+
+      '<footer class="rb-ft rb-ft2 rb-dft"><button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button></footer></section>';
+    el.addEventListener('click',e=>{if(e.target===el)closeDetail();});
+    document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
   }
   function listHtml(){
     const all=mine(),n=s=>plain(s);
@@ -27019,7 +27046,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
     const ov=document.createElement('div');ov.className='rb-ov';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Tạo phiếu thanh toán"></section>';
     document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
   }
-  function closeForm(){const o=document.querySelector('.rb-ov');if(o)o.remove();document.documentElement.classList.remove('rb-lock');form=null;}
+  function closeForm(){const o=document.querySelector('.rb-ov:not(.rb-dov):not(.rb-print)');if(o)o.remove();document.documentElement.classList.remove('rb-lock');form=null;}
   const sheet=()=>document.querySelector('.rb-ov .rb-sheet');
   const fld=(label,id,input,cls)=>'<label class="rb-f'+(cls?' '+cls:'')+'" for="'+id+'"><span>'+label+'</span>'+input+'</label>';
   const num=(id,v,ph,unit)=>'<div class="rb-aff"><input id="'+id+'" data-rb-f="'+id.charAt(2).toLowerCase()+id.slice(3)+'" type="number" inputmode="decimal" min="0" step="any" placeholder="'+(ph||'0')+'" value="'+esc(v)+'"><i>'+unit+'</i></div>';
@@ -27158,7 +27185,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
     try{
       const r=await fetch(await api.url('/field_reimbursements/'+id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       if(!r.ok)throw new Error('HTTP '+r.status);
-      closeForm();toast('Đã tạo phiếu '+id+'.');openId=id;load();
+      closeForm();toast('Đã tạo phiếu '+id+'.');load();
     }catch(e){if(form){form.busy=false;paintForm();}toast(r403(e)?'Không có quyền ghi phiếu.':'Không gửi được phiếu. Kiểm tra mạng rồi thử lại.');}
   }
   const r403=e=>/40[13]/.test(String(e&&e.message));
@@ -27241,7 +27268,8 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
   /* ---------- sự kiện ---------- */
   document.addEventListener('click',e=>{
     const b=e.target.closest('#reimbSection [data-rb],.rb-ov [data-rb]');if(!b)return;const k=b.dataset.rb;
-    if(k==='open'){openId=openId===b.dataset.id?'':b.dataset.id;paintList();}
+    if(k==='open'){openDetail(b.dataset.id);}
+    else if(k==='dclose'){closeDetail();}
     else if(k==='flt'){flt=b.dataset.v;render();}
     else if(k==='reload'){load();}
     else if(k==='new'){if(perm('create'))openForm();else toast('Bạn chưa có quyền tạo phiếu.');}
