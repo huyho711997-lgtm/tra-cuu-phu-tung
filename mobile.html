@@ -9668,16 +9668,23 @@ window.TascoAsk=(()=>{
   }
 
   /* ---------- AI đọc ảnh hiện trường → đề xuất các mục NHÌN THẤY ĐƯỢC của biên bản (người dùng xem lại rồi mới áp dụng) ---------- */
-  const SCENE_ENUM={sceneIntact:['intact','not_intact'],ground:['hard','soft','flooded'],weather:['sunny','rain','cloudy'],light:['day','night']};
-  const SCENE_TEXT=['terrain','scene','traces'];
-  function sceneSys(lim){
-    return 'Bạn là trợ lý giám định hiện trường tai nạn giao thông tại Việt Nam. Hãy xem các ảnh hiện trường và CHỈ ghi những gì THẤY RÕ trong ảnh. '+
-    'Không suy đoán nguyên nhân, lỗi, tốc độ, nồng độ cồn hay tình trạng sức khoẻ; không nhận diện người; không bịa. Mục nào không thấy rõ thì để null. '+
-    'Chỉ trả đúng một JSON, không giải thích, theo mẫu: {"sceneIntact":{"v":"intact|not_intact|null","c":0.0},"terrain":{"v":"<mô tả ngắn mặt đường/địa hình, ví dụ: Đường nhựa, bằng phẳng>","c":0.0},"ground":{"v":"hard|soft|flooded","c":0.0},"weather":{"v":"sunny|rain|cloudy","c":0.0},"light":{"v":"day|night","c":0.0},"scene":{"v":"<mô tả khách quan hiện trường và vị trí các phương tiện>","c":0.0},"traces":{"v":"<dấu vết nhìn thấy: vết phanh, mảnh vỡ, vết dầu, vết cạ…>","c":0.0}}. '+
-    'Quy ước: sceneIntact=intact khi phương tiện và vật chứng còn ở vị trí sau va chạm, chưa thấy dấu hiệu di dời hay dọn dẹp; not_intact khi thấy đã di dời hoặc dọn dẹp; không chắc thì null. '+
-    'ground: hard = mặt cứng (nhựa, bê tông, đất cứng), soft = bùn/đất mềm lún, flooded = ngập nước. weather: sunny = nắng, rain = mưa, cloudy = râm mát. light: day = ban ngày/đủ sáng, night = ban đêm/tối. '+
-    'Giới hạn độ dài (ký tự): terrain '+(lim.terrain||80)+', scene '+(lim.scene||600)+', traces '+(lim.traces||600)+'; viết tiếng Việt, ngắn gọn, khách quan. c là độ tin cậy từ 0 đến 1.';
+  // Dùng CHUNG prompt và bộ đọc kết quả với webapp giám định (scene-report-ai.js tải từ GitHub Pages, có bản lưu dự phòng) để hai nơi cho kết quả như nhau.
+  const SCENE_AI_KEY=LS+'srcsceneai';
+  let sceneAiP=null;
+  function loadSceneAI(){
+    return sceneAiP||(sceneAiP=(async()=>{
+      let t='';
+      try{t=await api.getText(api.pages+'js/features/documents/scene-report-ai.js');if(t.length<2000||!/SceneReportAI/.test(t)||/^\s*<(!doctype|html)/i.test(t))throw new Error('BAD');ls(SCENE_AI_KEY,t);}catch(_){t=ls(SCENE_AI_KEY)||'';}
+      if(!t)throw new Error('Chưa tải được bộ phân tích ảnh hiện trường. Kiểm tra mạng rồi thử lại.');
+      return new Function(t+'\n;return SceneReportAI;')();
+    })().catch(e=>{sceneAiP=null;throw e;}));
   }
+  // Bổ sung theo nghiệp vụ khám nghiệm hiện trường tai nạn giao thông đường bộ: AI mô tả có thứ tự và nêu rõ số đo cần xác minh.
+  const SCENE_DOMAIN='\n\nBỔ SUNG THEO NGHIỆP VỤ KHÁM NGHIỆM HIỆN TRƯỜNG TAI NẠN GIAO THÔNG ĐƯỜNG BỘ (áp dụng cho mọi mục, vẫn tuân thủ các NGUYÊN TẮC BẮT BUỘC ở trên):\n'
+    +'- Mục [9] đi từ tổng quan đến chi tiết: loại đường và kết cấu (nhựa/bê tông/đất, thẳng/cong, dốc, mặt cầu, giao lộ), số làn và vạch kẻ, báo hiệu nhìn thấy (biển báo, vạch, cọc tiêu, hộ lan, đèn tín hiệu), tình trạng mặt đường (khô/ướt/bùn/dầu, hư hỏng), vật cản và tầm nhìn; sau đó vị trí từng xe so với phần đường, mép đường và một mốc cố định nhìn thấy (cột km, trụ điện, cây, biển báo), hướng đầu xe, tư thế xe.\n'
+    +'- Mục [10] ưu tiên các nhóm dấu vết theo thứ tự: vết phanh/vết trượt (số vệt lốp, liên tục hay ngắt quãng, màu sắc, hướng), vết cày xước/chà trên mặt đường hoặc taluy, mảnh vỡ rơi vãi (loại, nơi tập trung, hướng văng), chất lỏng rò rỉ, vệt sơn/vật lạ trao đổi giữa các xe hoặc với vật cản, vết cọ xát trên hộ lan/cột/biển báo; cuối cùng liên hệ các dấu vết với điểm đâm va (ghi "cần xác minh" nếu chỉ suy luận).\n'
+    +'- Mục "can_xac_minh" nêu cụ thể số đo cần đo tại hiện trường nếu ảnh chưa cho thấy: bề rộng mặt đường, khoảng cách từ xe/bánh xe tới mép đường và tới mốc cố định, chiều dài và điểm đầu–điểm cuối vệt phanh so với mép đường bên phải, khoảng cách từ các mảnh vỡ chính tới điểm đâm va, tình trạng đèn/lốp/biển số xe còn lại, và ảnh còn thiếu (toàn cảnh các hướng, cận cảnh dấu vết có vật tham chiếu như thước).\n'
+    +'- Nhiều ảnh cùng một vật/dấu vết thì gộp thành một ý, không lặp. Ảnh ban đêm hoặc thiếu sáng chỉ mô tả phần nhìn rõ.';
   async function sceneModels(){
     if(!api){try{api=await (window.TascoWeekly&&window.TascoWeekly.askBridge&&window.TascoWeekly.askBridge());}catch(_){api=null;}}
     if(!api)throw new Error('Chưa đăng nhập tài khoản AI.');
@@ -9687,33 +9694,36 @@ window.TascoAsk=(()=>{
     return B.Models.entries(c).filter(e=>e.provider==='antigravity').map(e=>({id:e.id,model:e.model}));
   }
   async function analyzeScene(files,opt){
-    const ctl=(opt&&opt.signal)||new AbortController().signal,lim=(opt&&opt.limits)||{};
+    const o=opt||{},ctl=o.signal||new AbortController().signal;
     if(!files||!files.length)throw new Error('Chưa có ảnh hiện trường.');
     if(!api){
       try{api=await (window.TascoWeekly&&window.TascoWeekly.askBridge&&window.TascoWeekly.askBridge());}catch(_){api=null;}
       if(!api)throw new Error('Chưa đăng nhập tài khoản AI. Hãy đăng nhập ở trang AI nghiệp vụ một lần rồi quay lại.');
     }
     await loadBundle();
-    const urls=[];
-    for(const f of files){
+    const SR=await loadSceneAI(),urls=[],kept=[];
+    for(let i=0;i<files.length;i++){
       if(ctl.aborted)throw new DOMException('Đã huỷ','AbortError');
-      try{urls.push(await plateImage(f,1024));}catch(_){/* bỏ qua ảnh hỏng */}
+      try{urls.push(await plateImage(files[i],1024));kept.push({name:files[i].name||'',kind:(o.kinds&&o.kinds[i])||'scene'});}catch(_){/* bỏ qua ảnh hỏng */}
     }
     if(!urls.length)throw new Error('Không đọc được ảnh nào. Hãy chọn lại ảnh.');
-    const diagram=opt&&typeof opt.diagramUrl==='string'&&/^data:image\/(png|jpeg);base64,/i.test(opt.diagramUrl)?opt.diagramUrl:'';
-    if(diagram)urls.push(diagram);
-    const M=B.Models,c=cfg(),all=agyBase()?M.entries(c).filter(e=>e.provider==='antigravity'):[],chosen=opt&&opt.model;
+    const diagram=typeof o.diagramUrl==='string'&&/^data:image\/(png|jpeg);base64,/i.test(o.diagramUrl)?o.diagramUrl:'';
+    const M=B.Models,c=cfg(),all=agyBase()?M.entries(c).filter(e=>e.provider==='antigravity'):[],chosen=o.model;
     const cands=chosen?all.filter(e=>e.id===chosen):voiceCandidates().filter(e=>e.provider==='antigravity'),notes=[];
     if(chosen&&!cands.length)throw new Error('Mô hình đã chọn không còn trong danh sách Antigravity. Hãy chọn lại.');
     if(!cands.length)throw new Error('Chưa có mô hình Antigravity để đọc ảnh. Vào AI nghiệp vụ → Mô hình AI → Antigravity, lưu địa chỉ Tailscale và tải danh sách mô hình Gemini.');
-    const content=[{type:'text',text:'Đây là '+files.length+' ảnh hiện trường. '+(diagram?'Ảnh cuối là sơ đồ bản đồ có chú thích do người dùng tự vẽ: A/B là xe, A1→A2 và B1→B2 là hướng đi; đây là mô tả của người dùng, không phải chứng cứ độc lập. Không suy đoán nguyên nhân hay lỗi. ':'')+'Điền JSON theo quy tắc.'}].concat(urls.map(u=>({type:'image_url',image_url:{url:u}})));
+    const prompt=SR.buildPrompt(o.context||{},kept)+SCENE_DOMAIN+(diagram?'\n\nẢnh cuối cùng là sơ đồ bản đồ có chú thích do người dùng tự vẽ: A/B là xe, A1→A2 và B1→B2 là hướng đi. Đây là mô tả của người dùng, không phải chứng cứ độc lập và không được đánh số trong "suy_luan".':'');
+    const content=[{type:'text',text:prompt}];
+    urls.forEach((u,i)=>{content.push({type:'text',text:'Ảnh '+(i+1)+' — loại: '+SR.KINDS[SR.kindOf(kept[i].kind)]+' — '+String(kept[i].name).slice(0,80)});content.push({type:'image_url',image_url:{url:u}});});
+    if(diagram){content.push({type:'text',text:'Sơ đồ bản đồ do người dùng vẽ (không phải ảnh hiện trường)'});content.push({type:'image_url',image_url:{url:diagram}});}
     for(const e of cands){
       if(ctl.aborted)throw new DOMException('Đã huỷ','AbortError');
       let key='';try{key=await M.getKey(e.provider);}catch(_){}
       if(!key){notes.push('chưa đăng nhập Antigravity');continue;}
       const r=M.resolve(c,e.id),name=(r.providerLabel||e.provider)+' · '+e.model;
-      const body={model:e.model,stream:false,temperature:0.1,max_tokens:1500,messages:[{role:'system',content:sceneSys(lim)},{role:'user',content}]};
-      const signals=[ctl];if(typeof AbortSignal.timeout==='function')signals.push(AbortSignal.timeout(90000));
+      // Kết quả có nhiều trường (mô tả, dấu vết, mẫu vật, tổn thất, danh sách cần xác minh) nên cần nhiều token hơn bản cũ.
+      const body={model:e.model,stream:false,temperature:0.2,max_tokens:6000,messages:[{role:'user',content}]};
+      const signals=[ctl];if(typeof AbortSignal.timeout==='function')signals.push(AbortSignal.timeout(150000));
       const signal=typeof AbortSignal.any==='function'?AbortSignal.any(signals):ctl;
       try{
         const res=await fetch(r.endpoint,{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(body)});
@@ -9721,23 +9731,16 @@ window.TascoAsk=(()=>{
         if(!res.ok){notes.push(name+' trả lỗi '+res.status);continue;}
         let t=data&&data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
         if(Array.isArray(t))t=t.map(x=>x&&x.text||'').join('');
-        t=String(t||'');
-        const i0=t.indexOf('{'),i1=t.lastIndexOf('}');
-        let o=null;try{o=JSON.parse(t.slice(i0,i1+1));}catch(_){}
-        if(!o||typeof o!=='object'){notes.push(name+' trả về không đúng dạng');continue;}
-        const fields={};
-        for(const k of Object.keys(SCENE_ENUM)){
-          const it=o[k],v=it&&typeof it==='object'?it.v:it;
-          if(SCENE_ENUM[k].includes(v))fields[k]={value:v,conf:Math.max(0,Math.min(1,Number(it&&it.c)||0))};
-        }
-        for(const k of SCENE_TEXT){
-          const it=o[k];let v=it&&typeof it==='object'?it.v:it;
-          if(typeof v!=='string')continue;
-          v=v.replace(/\s+/g,' ').trim();if(!v||/^null$/i.test(v))continue;
-          const max=lim[k]||600;if(v.length>max)v=v.slice(0,max).replace(/\s+\S*$/,'').trim()||v.slice(0,max);
-          fields[k]={value:v,conf:Math.max(0,Math.min(1,Number(it&&it.c)||0))};
-        }
-        return {fields,engine:name,photos:files.length};
+        let parsed;
+        try{parsed=SR.parseResult(String(t||''),kept.length);}catch(pe){notes.push(name+': '+((pe&&pe.message)||'không đúng dạng'));continue;}
+        const x=parsed.extra,fields={},put=(k,v)=>{if(v)fields[k]={value:v,conf:null};};
+        put('terrain',x.terrain);put('ground',x.ground);put('weather',x.weather);put('light',x.light);
+        put('scene',parsed.scene);put('traces',parsed.traces);put('samples',parsed.samples);
+        ['front','body','rear','under'].forEach(sp=>put('damage.'+sp,x.damage[sp]));
+        put('damageEval',x.damageEval);put('parts',x.parts);
+        if(x.property.insured)fields['property.insured']={value:true,conf:null};
+        if(x.property.thirdParty)fields['property.thirdParty']={value:true,conf:null};
+        return {fields,verify:parsed.verify||[],evidence:parsed.evidence||[],unusable:parsed.unusable||[],engine:name,photos:kept.length};
       }catch(err){
         if(ctl.aborted)throw err;
         notes.push(name+(err&&err.name==='TimeoutError'?' quá chậm':' không kết nối được'));
@@ -10967,6 +10970,12 @@ html.dark #sceneSection .sc-stp.on i{background:var(--app-teal);color:#0b1b30}
 #sceneSection .sc-ai-th img{display:block;width:100%;height:100%;object-fit:cover}
 #sceneSection .sc-ai-th button{position:absolute;top:3px;right:3px;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:rgba(15,23,42,.62);color:#fff}
 #sceneSection .sc-ai-th button svg{width:12px;height:12px}
+#sceneSection .sc-ai-th .sc-ai-kind{top:auto;right:0;bottom:0;left:0;width:auto;height:18px;border-radius:0;background:rgba(15,23,42,.74);font-family:inherit;font-size:9.5px;font-weight:700;line-height:18px;color:#fff}
+#sceneSection .sc-ai-note{display:block;width:100%;box-sizing:border-box;margin:8px 0 2px;padding:9px 11px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-bg);color:inherit;font:inherit;font-size:13px;line-height:1.45;resize:none}
+#sceneSection .sc-ai-verify{margin:10px 0 4px;padding:10px 12px;border:1px solid #f0d9a8;border-radius:12px;background:#fff8e6;font-size:12.5px;line-height:1.5}
+#sceneSection .sc-ai-verify ul,#sceneSection .sc-ai-evid ul{margin:6px 0 0;padding-left:18px}
+#sceneSection .sc-ai-evid{margin:8px 0;font-size:12px;color:var(--ws-muted)}
+#sceneSection .sc-ai-evid summary{cursor:pointer;font-weight:600}
 #sceneSection .sc-ai-btns{display:flex;gap:8px}
 #sceneSection .sc-ai-btns .dt-btn{flex:1;min-width:0;min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px}
 #sceneSection .sc-ai-btns .dt-btn svg{width:16px;height:16px;flex:none}
@@ -11488,11 +11497,13 @@ window.TascoScene=(()=>{
   };
   const sceneTile=(item,tag,title,inner)=>'<section class="sc-t" data-sc-tile="'+item+'"><div class="sc-th"><span class="sc-scene-symbol" aria-hidden="true">'+(sceneIcons[item]||'')+'</span><b>'+title+'</b>'+(S.cur&&S.cur.aiMark&&S.cur.aiMark.has(item)?'<span class="sc-ai-badge" title="AI điền từ ảnh — hãy kiểm tra lại">AI</span>':'')+'<span class="sc-tag">'+tag+'</span><span class="sc-done">'+I.ok+'</span></div>'+inner+'</section>';
   /* ---------- AI đọc ảnh hiện trường: người dùng xem lại và chọn các mục muốn áp dụng ---------- */
-  const AI_MAX=12,AI_KEYS=[['sceneIntact','1','[1] Tình trạng hiện trường'],['terrain','3','[3] Địa hình, vật liệu nền'],['ground','4','[4] Tính chất nền'],['weather','5','[5] Thời tiết'],['light','5','[5] Ánh sáng'],['scene','9','[9] Mô tả hiện trường'],['traces','10','[10] Dấu vết']],AI_ENUM=new Set(['sceneIntact','ground','weather','light']);
+  const AI_MAX=20,AI_KEYS=[['terrain','3','[3] Địa hình, vật liệu nền'],['ground','4','[4] Tính chất nền'],['weather','5','[5] Thời tiết'],['light','5','[5] Ánh sáng'],['scene','9','[9] Mô tả hiện trường, vị trí phương tiện'],['traces','10','[10] Dấu vết tại hiện trường'],['samples','11','[11] Mẫu vật thu được'],['damage.front','12','[12] Tổn thất · Đầu xe'],['damage.body','12','[12] Tổn thất · Thân xe'],['damage.rear','12','[12] Tổn thất · Đuôi xe'],['damage.under','12','[12] Tổn thất · Gầm/Nóc'],['damageEval','13','[13] Đánh giá thiệt hại sơ bộ'],['parts','14','[14] Vật tư, phụ tùng thiệt hại'],['property.insured','14','[14] Xe tham gia bảo hiểm có thiệt hại'],['property.thirdParty','14','[14] Có tài sản bên thứ ba bị thiệt hại']],AI_ENUM=new Set(['ground','weather','light']),AI_BOOL=new Set(['property.insured','property.thirdParty']),AI_KINDS=['scene','trace','sample'],AI_KIND_LB={scene:'Toàn cảnh',trace:'Dấu vết',sample:'Mẫu vật'};
   let aiSeq=0;
   const aiOf=en=>en.ai||(en.ai={files:[],busy:false,ctl:null,res:null,sel:{},err:''});
-  const aiEmpty=(d,k)=>AI_ENUM.has(k)?!d[k]:!String(d[k]||'').trim();
-  const aiShow=(k,v)=>AI_ENUM.has(k)?((M.LB[k]&&M.LB[k][v])||v):v;
+  const aiGet=(d,k)=>k.indexOf('damage.')===0?(d.damage[k.slice(7)]||{}).text:getP(d,k);
+  const aiVal=(d,k)=>AI_BOOL.has(k)?(getP(d,k)?'1':''):String(aiGet(d,k)??'');
+  const aiEmpty=(d,k)=>AI_ENUM.has(k)?!d[k]:AI_BOOL.has(k)?!getP(d,k):!String(aiGet(d,k)||'').trim();
+  const aiShow=(k,v)=>AI_ENUM.has(k)?((M.LB[k]&&M.LB[k][v])||v):AI_BOOL.has(k)?(v?'Có':'Không'):v;
   const aiConf=c=>c>=.8?'Chắc':c>=.6?'Khá chắc':'Chưa chắc';
   async function aiLoadModels(en){
     const ai=aiOf(en);if(ai.modelsState==='loading')return;ai.modelsState='loading';ai.modelsOpen=false;ai.modelsErr='';
@@ -11513,26 +11524,30 @@ window.TascoScene=(()=>{
     if(!ai.open)return '<section class="sc-t sc-ai" id="scAI">'+head+'</section>';
     if(!ai.modelsState)aiLoadModels(en);
     const selectedModel=(ai.models||[]).find(m=>m.id===ai.model);
-    const thumbs=ai.files.map(f=>'<span class="sc-ai-th"><img src="'+f.url+'" alt=""><button type="button" data-sc="ai-del" data-id="'+f.id+'" aria-label="Bỏ ảnh này"'+(ai.busy?' disabled':'')+'>'+I.x+'</button></span>').join('');
+    const thumbs=ai.files.map(f=>'<span class="sc-ai-th"><img src="'+f.url+'" alt=""><button type="button" data-sc="ai-del" data-id="'+f.id+'" aria-label="Bỏ ảnh này"'+(ai.busy?' disabled':'')+'>'+I.x+'</button><button type="button" class="sc-ai-kind" data-sc="ai-kind" data-id="'+f.id+'" aria-label="Loại ảnh: '+AI_KIND_LB[f.kind||'scene']+'. Chạm để đổi"'+(ai.busy?' disabled':'')+'>'+AI_KIND_LB[f.kind||'scene']+'</button></span>').join('');
     let res='';
     if(ai.res){
       ai.review={};
       const rows=AI_KEYS.filter(([k])=>ai.res.fields[k]).map(([k,,label])=>{
         const f=ai.res.fields[k],keep=!aiEmpty(d,k);
-        ai.review[k]=String(d[k]??'');
+        ai.review[k]=aiVal(d,k);
         const on=!!ai.sel[k];
-        return '<button type="button" class="sc-ai-row" data-sc="ai-sel" data-k="'+k+'" aria-pressed="'+on+'"><i aria-hidden="true">'+I.ok+'</i><div><small>'+label+' · <span class="sc-ai-conf" data-c="'+(f.conf>=.8?'hi':f.conf>=.6?'mid':'lo')+'">'+aiConf(f.conf)+'</span></small>'+(keep?'<em class="sc-ai-current">Hiện tại: '+esc(aiShow(k,d[k]))+'</em><small class="sc-ai-proposal">AI đề xuất</small>':'')+'<b>'+esc(aiShow(k,f.value))+'</b>'+(keep?'<em>'+(on?'Sẽ thay thế nội dung hiện tại':'Chọn để thay thế nội dung hiện tại')+'</em>':'')+'</div></button>';
+        return '<button type="button" class="sc-ai-row" data-sc="ai-sel" data-k="'+k+'" aria-pressed="'+on+'"><i aria-hidden="true">'+I.ok+'</i><div><small>'+label+(f.conf==null?'':' · <span class="sc-ai-conf" data-c="'+(f.conf>=.8?'hi':f.conf>=.6?'mid':'lo')+'">'+aiConf(f.conf)+'</span>')+'</small>'+(keep?'<em class="sc-ai-current">Hiện tại: '+esc(aiShow(k,aiGet(d,k)))+'</em><small class="sc-ai-proposal">AI đề xuất</small>':'')+'<b>'+esc(aiShow(k,f.value))+'</b>'+(keep?'<em>'+(on?'Sẽ thay thế nội dung hiện tại':'Chọn để thay thế nội dung hiện tại')+'</em>':'')+'</div></button>';
       }).join('');
       const cnt=AI_KEYS.filter(([k])=>ai.res.fields[k]&&ai.sel[k]).length;
+      const vf=ai.res.verify||[],un=ai.res.unusable||[],ev=ai.res.evidence||[];
+      const extras=(vf.length?'<div class="sc-ai-verify"><b>Cần xác minh/đo tại hiện trường</b><ul>'+vf.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul></div>':'')
+        +(un.length?'<p class="sc-ai-hint">Ảnh chưa dùng được: '+un.map(u=>'ảnh '+u.photo+(u.reason?' ('+esc(u.reason)+')':'')).join(', ')+'.</p>':'')
+        +(ev.length?'<details class="sc-ai-evid"><summary>AI đã thấy gì trong ảnh ('+ev.length+')</summary><ul>'+ev.map(e=>'<li>'+(e.photo?'Ảnh '+e.photo+': ':'')+esc(e.saw)+(e.conclusion?' → '+esc(e.conclusion):'')+'</li>').join('')+'</ul></details>':'');
       res='<div class="sc-ai-res"><div class="sc-ai-rh"><b>AI đề xuất</b><small>'+esc(ai.res.engine||'')+' · '+ai.res.photos+' ảnh</small></div>'+
-        (rows?'<p class="sc-ai-hint">Chọn các mục muốn áp dụng. Nội dung đã có chỉ được thay thế khi bạn chọn.</p>'+rows+'<div class="sc-ai-btns"><button type="button" class="dt-btn" data-sc="ai-drop">Bỏ qua</button><button type="button" class="dt-btn is-main" data-sc="ai-apply"'+(cnt?'':' disabled')+'>Áp dụng '+(cnt?cnt+' mục':'')+'</button></div>':'<p class="sc-ai-err">AI chưa thấy mục nào đủ rõ trong ảnh. Hãy thêm ảnh rõ hơn hoặc nhập tay.</p><div class="sc-ai-btns"><button type="button" class="dt-btn" data-sc="ai-drop">Đóng</button></div>')+'</div>';
+        (rows?'<p class="sc-ai-hint">Chọn các mục muốn áp dụng. Nội dung đã có chỉ được thay thế khi bạn chọn.</p>'+rows+extras+'<div class="sc-ai-btns"><button type="button" class="dt-btn" data-sc="ai-drop">Bỏ qua</button><button type="button" class="dt-btn is-main" data-sc="ai-apply"'+(cnt?'':' disabled')+'>Áp dụng '+(cnt?cnt+' mục':'')+'</button></div>':'<p class="sc-ai-err">AI chưa thấy mục nào đủ rõ trong ảnh. Hãy thêm ảnh rõ hơn hoặc nhập tay.</p>'+extras+'<div class="sc-ai-btns"><button type="button" class="dt-btn" data-sc="ai-drop">Đóng</button></div>')+'</div>';
     }
     const run=ai.busy?'<button type="button" class="dt-btn sc-ai-processing" data-sc="ai-cancel" aria-label="Đang phân tích ảnh. Chạm để hủy"><span class="sc-ai-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="sc-ai-processing-text">Đang xử lý</span><span class="sc-ai-cancel-label">Hủy</span></button>':'<button type="button" class="dt-btn is-main" data-sc="ai-run"'+(n?'':' disabled')+'>'+I.spark+'Phân tích'+(n?' '+n+' ảnh':'')+'</button>';
     return '<section class="sc-t sc-ai" id="scAI">'+head+'<div class="sc-ai-body" id="scAIBody">'+
-      '<p class="sc-ai-sub">Antigravity phân tích ảnh và đề xuất các mục nhìn thấy được. Bạn xem lại trước khi áp dụng. Ảnh chỉ gửi để phân tích, không lưu lại.'+(en.standalone&&en.map?.imageDataUrl?' Sơ đồ hiện trường đã lưu cũng sẽ được gửi kèm.':'')+'</p>'+
+      '<p class="sc-ai-sub">Antigravity đọc ảnh cùng thông tin hồ sơ và đề xuất mô tả hiện trường [9], dấu vết [10], mẫu vật [11], địa hình/nền/thời tiết [3–5] và tổn thất [12–14]. Các mục [1], [2], [6]–[8], [15], [16] cần bạn tự nhập. Bạn xem lại trước khi áp dụng. Ảnh chỉ gửi để phân tích, không lưu lại.'+(en.standalone&&en.map?.imageDataUrl?' Sơ đồ hiện trường đã lưu cũng sẽ được gửi kèm.':'')+'</p>'+
       '<div class="sc-ai-model"><span class="sc-ai-model-label">Mô hình phân tích</span><button type="button" class="sc-ai-model-trigger" data-sc="ai-model-toggle" aria-expanded="'+!!ai.modelsOpen+'"'+(ai.modelsOpen?' aria-controls="scAIModelList"':'')+(ai.busy||!ai.models||!ai.models.length?' disabled':'')+'><span class="sc-ai-model-icon">'+I.spark+'</span><span class="sc-ai-model-name"><small>Antigravity</small><b>'+esc(selectedModel?selectedModel.model:ai.modelsState==='loading'?'Đang tải mô hình…':'Chưa có mô hình')+'</b></span><span class="sc-ai-model-arrow">'+I.chev+'</span></button>'+(ai.modelsOpen&&ai.models&&ai.models.length?'<div class="sc-ai-model-list" id="scAIModelList" role="group" aria-label="Mô hình phân tích">'+ai.models.map((m,i)=>'<button type="button" class="sc-ai-model-option" data-sc="ai-model-select" data-i="'+i+'" aria-pressed="'+(m.id===ai.model)+'"><span>'+esc(m.model)+'</span>'+I.ok+'</button>').join('')+'</div>':'')+'</div>'+
       (ai.modelsErr?'<p class="sc-ai-model-note" role="alert">'+esc(ai.modelsErr)+' <button type="button" class="sc-ai-refresh" data-sc="ai-model-retry">Thử lại</button></p>':'<p class="sc-ai-model-note">Chọn mô hình hỗ trợ phân tích hình ảnh. '+(ai.modelsState==='ready'?'<button type="button" class="sc-ai-refresh" data-sc="ai-model-retry"'+(ai.busy?' disabled':'')+'>Làm mới</button>':'')+'</p>')+
-      (n?'<div class="sc-ai-thumbs">'+thumbs+'</div>':'')+
+      (n?'<div class="sc-ai-thumbs">'+thumbs+'</div><p class="sc-ai-hint">Chạm nhãn trên ảnh để chọn loại: Toàn cảnh, Dấu vết hoặc Mẫu vật — AI đọc ảnh theo đúng loại.</p><textarea id="scAINote" class="sc-ai-note" rows="2" maxlength="600" placeholder="Ghi chú cho AI (không bắt buộc): VD xe đã được dời, ảnh 3 là vệt phanh…"'+(ai.busy?' disabled':'')+'>'+esc(ai.note||'')+'</textarea>':'')+
       '<div class="sc-ai-btns"><button type="button" class="dt-btn" data-sc="ai-pick"'+(ai.busy?' disabled':'')+'>'+I.plus+(n?'Thêm ảnh':'Chọn ảnh')+'</button>'+run+'</div>'+
       '<input type="file" id="scAIFile" accept="image/*" multiple hidden tabindex="-1">'+
       (ai.err?'<p class="sc-ai-err" role="alert">'+esc(ai.err)+'</p>':'')+res+'</div></section>';
@@ -11544,7 +11559,7 @@ window.TascoScene=(()=>{
     for(const f of Array.from(list||[])){
       if(!(/^image\//.test(f.type)||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name||'')))continue;
       if(ai.files.length>=AI_MAX){skip++;continue;}
-      ai.files.push({id:'p'+(++aiSeq),file:f,url:URL.createObjectURL(f)});
+      ai.files.push({id:'p'+(++aiSeq),file:f,url:URL.createObjectURL(f),kind:'scene'});
     }
     ai.res=null;ai.err='';if(skip)toast('Tối đa '+AI_MAX+' ảnh mỗi lần, đã bỏ '+skip+' ảnh.');paintAI();
   }
@@ -11555,26 +11570,29 @@ window.TascoScene=(()=>{
     if(!ai.model){toast('Hãy chọn mô hình Antigravity trước khi phân tích.');return;}
     const ctl=new AbortController();ai.ctl=ctl;ai.busy=true;ai.modelsOpen=false;ai.err='';ai.res=null;paintAI();
     try{
-      const r=await window.TascoAsk.analyzeScene(ai.files.map(f=>f.file),{signal:ctl.signal,model:ai.model,diagramUrl:en.standalone?en.map?.imageDataUrl:'',limits:{terrain:M.LIM.terrain,scene:M.LIM.scene,traces:M.LIM.traces}});
+      const r=await window.TascoAsk.analyzeScene(ai.files.map(f=>f.file),{signal:ctl.signal,model:ai.model,diagramUrl:en.standalone?en.map?.imageDataUrl:'',kinds:ai.files.map(f=>f.kind||'scene'),context:{plate:en.data.plate,location:en.data.accidentLocation,when:[en.data.accidentDate,en.data.accidentTime].filter(Boolean).join(' '),withParty:en.data.withParty,note:ai.note||'',existing:{scene:en.data.scene,traces:en.data.traces,samples:en.data.samples,terrain:en.data.terrain,damageEval:en.data.damageEval,parts:en.data.parts}}});
       if(ctl.signal.aborted)return;
-      ai.res=r;ai.sel={};ai.base={};AI_KEYS.forEach(([k])=>{const f=r.fields[k];if(f&&f.conf>=.6&&aiEmpty(en.data,k)){ai.sel[k]=true;ai.base[k]=String(en.data[k]??'');}});
+      ai.res=r;ai.sel={};ai.base={};AI_KEYS.forEach(([k])=>{const f=r.fields[k];if(f&&(f.conf==null||f.conf>=.6)&&aiEmpty(en.data,k)){ai.sel[k]=true;ai.base[k]=aiVal(en.data,k);}});
     }catch(e){if(!ctl.signal.aborted)ai.err=(e&&e.message)||'Chưa phân tích được ảnh.';}
     finally{ai.busy=false;if(ai.ctl===ctl)ai.ctl=null;if(S.cur===en)paintAI();}
   }
   function aiApply(){
     const en=S.cur,ai=en&&en.ai;if(!ai||!ai.res)return;
-    const d=en.data,changed=AI_KEYS.filter(([k])=>ai.res.fields[k]&&ai.sel[k]&&String(d[k]??'')!==(ai.base||{})[k]);
+    const d=en.data,changed=AI_KEYS.filter(([k])=>ai.res.fields[k]&&ai.sel[k]&&aiVal(d,k)!==(ai.base||{})[k]);
     if(changed.length){changed.forEach(([k])=>{delete ai.sel[k];});paintAI();toast('Một số mục đã thay đổi. Hãy kiểm tra và chọn lại trước khi áp dụng.');return;}
-    const marks=en.aiMark||(en.aiMark=new Set());let n=0;
+    const marks=en.aiMark||(en.aiMark=new Set());let n=0,late=false;
     for(const [k,tile] of AI_KEYS.map(a=>[a[0],a[1]])){
       const f=ai.res.fields[k];if(!f||!ai.sel[k])continue;
-      d[k]=f.value;n++;marks.add(tile);
+      if(k.indexOf('damage.')===0){const sp=k.slice(7);d.damage[sp].text=f.value;d.damage[sp].on=true;}
+      else if(AI_BOOL.has(k))setP(d,k,true);
+      else d[k]=f.value;
+      n++;marks.add(tile);if(['12','13','14'].includes(tile))late=true;
       if(AI_ENUM.has(k))syncCh(k,f.value);
-      else{const el=document.querySelector('#scPane [data-sc-f="'+k+'"]');if(el){el.value=f.value;syncFieldTools(el);grow(el);}}
+      else if(k.indexOf('.')<0){const el=document.querySelector('#scPane [data-sc-f="'+k+'"]');if(el){el.value=f.value;syncFieldTools(el);grow(el);}}
       const head=document.querySelector('#scPane [data-sc-tile="'+tile+'"] .sc-th');if(head&&!head.querySelector('.sc-ai-badge')){const b=document.createElement('span');b.className='sc-ai-badge';b.title='AI điền từ ảnh — hãy kiểm tra lại';b.textContent='AI';head.querySelector('.sc-tag').before(b);}
     }
     ai.res=null;ai.sel={};ai.base={};commit();paintAI();
-    toast(n?'Đã điền '+n+' mục. Hãy kiểm tra lại từng mục.':'Chưa có mục nào được áp dụng.');
+    toast(n?'Đã điền '+n+' mục. Hãy kiểm tra lại từng mục'+(late?' (mục [12]–[14] nằm ở bước 3).':'.'):'Chưa có mục nào được áp dụng.');
   }
   function step2(){
     const d=S.cur.data;
@@ -11639,6 +11657,7 @@ window.TascoScene=(()=>{
     paintDone();if(S.step===3)paintReview();paintSave(S.cur);growAll();
   }
   window.addEventListener('resize',()=>growAll());
+  document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='scAINote'&&S.cur&&S.cur.ai)S.cur.ai.note=t.value.slice(0,600);});
   document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='scAIFile'){const files=Array.from(t.files||[]);t.value='';if(files.length)aiAdd(files);}});
   function paintDone(){
     if(!S.cur)return;const d=S.cur.data;
@@ -11903,12 +11922,13 @@ window.TascoScene=(()=>{
     else if(k==='ai-toggle'&&en){const ai=aiOf(en);ai.open=!ai.open;if(!ai.open)ai.modelsOpen=false;paintAI();document.querySelector('#scAI [data-sc="ai-toggle"]')?.focus({preventScroll:true});}
     else if(k==='ai-pick'){const f=document.getElementById('scAIFile');if(f){f.value='';f.click();}}
     else if(k==='ai-del'){aiDel(b.dataset.id);}
+    else if(k==='ai-kind'&&en&&en.ai&&!en.ai.busy){const fl=en.ai.files.find(x=>x.id===b.dataset.id);if(fl){fl.kind=AI_KINDS[(AI_KINDS.indexOf(fl.kind||'scene')+1)%AI_KINDS.length];paintAI();}}
     else if(k==='ai-run'){aiRun();}
     else if(k==='ai-model-toggle'&&en){const ai=aiOf(en);if(!ai.busy&&ai.models&&ai.models.length){ai.modelsOpen=!ai.modelsOpen;paintAI();document.querySelector('#scAI [data-sc="ai-model-toggle"]')?.focus({preventScroll:true});}}
     else if(k==='ai-model-select'&&en){const ai=aiOf(en),model=ai.models&&ai.models[Number(b.dataset.i)];if(!ai.busy&&model){ai.model=model.id;ai.modelsOpen=false;try{localStorage.setItem('tasco_scene_ai_model',ai.model);}catch(_){}paintAI();document.querySelector('#scAI [data-sc="ai-model-toggle"]')?.focus({preventScroll:true});}}
     else if(k==='ai-model-retry'){if(en){aiLoadModels(en);paintAI();}}
     else if(k==='ai-cancel'){const ai=en&&en.ai;if(ai&&ai.ctl){ai.ctl.abort();ai.busy=false;ai.ctl=null;paintAI();}}
-    else if(k==='ai-sel'){const ai=en&&en.ai;if(ai&&ai.res){const key=b.dataset.k;if(String(en.data[key]??'')!==(ai.review||{})[key]){delete ai.sel[key];paintAI();toast('Nội dung đã thay đổi. Hãy kiểm tra và chọn lại.');}else{ai.sel[key]=!ai.sel[key];ai.base=ai.base||{};if(ai.sel[key])ai.base[key]=String(en.data[key]??'');else delete ai.base[key];paintAI();}}}
+    else if(k==='ai-sel'){const ai=en&&en.ai;if(ai&&ai.res){const key=b.dataset.k;if(aiVal(en.data,key)!==(ai.review||{})[key]){delete ai.sel[key];paintAI();toast('Nội dung đã thay đổi. Hãy kiểm tra và chọn lại.');}else{ai.sel[key]=!ai.sel[key];ai.base=ai.base||{};if(ai.sel[key])ai.base[key]=aiVal(en.data,key);else delete ai.base[key];paintAI();}}}
     else if(k==='ai-apply'){aiApply();}
     else if(k==='ai-drop'){const ai=en&&en.ai;if(ai){ai.res=null;ai.err='';paintAI();}}
     else if(k==='open'){openClaim(b.dataset.k);}
