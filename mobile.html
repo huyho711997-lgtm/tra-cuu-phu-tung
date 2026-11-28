@@ -26899,6 +26899,10 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-ft2 .rb-submit{min-width:0}
 .rb-addmore{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-style:dashed}
 .rb-addmore svg,.rb-addb svg,.rb-ft2 svg,.rb-ft svg,.rb-it svg{flex:none;width:18px;height:18px}
+
+.rb-ov~.wk-cal-bg{z-index:9800}
+button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appearance:none;appearance:none}
+.rb-dt input[type=hidden]{display:none}
 </style>
 <script id="tascoReimb">window.TascoReimb=(()=>{
   /* Thanh toán chi phí đi hiện trường: đọc/ghi CÙNG nút Firebase field_reimbursements với webapp giám định xe
@@ -27033,7 +27037,7 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
       '<div class="rb-it-a"><button type="button" class="rb-mini" data-rb="it-edit" data-i="'+i+'">'+I.edit+'Sửa</button><button type="button" class="rb-mini is-del" data-rb="it-del" data-i="'+i+'">'+I.trash+'Xoá</button></div></div>').join('');
   }
   const formTotal=()=>form.items.reduce((s,it)=>s+itemTotal(it),0);
-  const dtTile=(label,id,f,v)=>'<label class="rb-dt" for="'+id+'"><span>'+label+'</span><b id="'+id+'V" class="'+(v?'':'is-empty')+'">'+(v?esc(dtTxt(v)):'Chọn ngày giờ')+'</b>'+ico('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>')+'<input id="'+id+'" data-rb-f="'+f+'" type="datetime-local" value="'+esc(v)+'"></label>';
+  const dtTile=(label,id,f,v)=>'<button type="button" class="rb-dt" data-rb="pickdt" data-k="'+f+'" data-id="'+id+'" data-label="'+esc(label)+'" aria-haspopup="dialog"><span>'+label+'</span><b id="'+id+'V" class="'+(v?'':'is-empty')+'">'+(v?esc(dtTxt(v)):'Chọn ngày giờ')+'</b>'+ico('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>')+'<input id="'+id+'" data-rb-f="'+f+'" type="hidden" value="'+esc(v)+'"></button>';
   const tog=(k,label,on)=>'<button type="button" class="rb-tog" data-rb="tog" data-k="'+k+'" aria-pressed="'+Boolean(on)+'"><i>'+I.ok+'</i>'+label+'</button>';
   function bkHtml(pv){
     const r=(l,v,id)=>'<div><small>'+l+'</small><b id="'+id+'">'+money(v)+'</b></div>';
@@ -27071,7 +27075,42 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
   }
   const setVal=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
   const setDT=(id,v)=>{setVal(id,v);const t=document.getElementById(id+'V');if(t){t.textContent=v?dtTxt(v):'Chọn ngày giờ';t.classList.toggle('is-empty',!v);}};
-  function autoTravel(){
+
+  /* chọn ngày giờ bằng bộ chọn có sẵn của app: lịch (api.pickDate) → bánh xe giờ/phút */
+  let tpk=null;const WI=44;
+  const closeTp=()=>{if(tpk?.el)tpk.el.remove();tpk=null;};
+  const nowHm=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());};
+  const wheel=(w,n)=>'<div class="sc-wh" data-w="'+w+'" role="listbox" aria-label="'+(w==='h'?'Giờ':'Phút')+'">'+Array.from({length:n},(_,i)=>'<div class="sc-wi" data-i="'+i+'" role="option">'+pad(i)+'</div>').join('')+'</div>';
+  const applyDT=(f,id,v)=>{form.cur[f]=v;setDT(id,v);if(f==='start'&&!form.cur.end){form.cur.end=v;setDT('rbEnd',v);}autoHoliday();refreshPv();};
+  function openTime(label,f,id,ymd,hm){
+    closeTp();const base=/^\d{2}:\d{2}$/.test(hm||'')?hm:nowHm();
+    const el=document.createElement('div');el.className='dr-sheet-bg wk-cal-bg';
+    el.innerHTML='<div class="dr-sheet sc-tsheet" role="dialog" aria-modal="true" aria-label="'+esc(label)+'"><div class="dr-sheet-h"><h4>'+esc(label)+' · '+esc(ymd.slice(8)+'/'+ymd.slice(5,7))+'</h4><button type="button" data-st="close" aria-label="Đóng">'+I.x+'</button></div>'+
+      '<div class="sc-wheels"><i class="sc-wsel" aria-hidden="true"></i>'+wheel('h',24)+'<b aria-hidden="true">:</b>'+wheel('m',60)+'</div>'+
+      '<div class="wk-cal-foot"><button type="button" class="dt-btn is-sm" data-st="now">Bây giờ</button><button type="button" class="dt-btn is-main" data-st="ok">Xong</button></div></div>';
+    document.body.appendChild(el);
+    tpk={el,h:+base.slice(0,2),m:+base.slice(3)};
+    const cols={h:el.querySelector('[data-w=h]'),m:el.querySelector('[data-w=m]')};
+    const mark=w=>cols[w].querySelectorAll('.sc-wi').forEach(x=>x.classList.toggle('on',+x.dataset.i===tpk[w]));
+    const go=(w,i,sm)=>{cols[w].scrollTo({top:i*WI,behavior:sm?'smooth':'auto'});tpk[w]=i;mark(w);};
+    ['h','m'].forEach(w=>{
+      cols[w].addEventListener('scroll',()=>{if(!tpk)return;const n=w==='h'?23:59,i=Math.max(0,Math.min(n,Math.round(cols[w].scrollTop/WI)));if(i!==tpk[w]){tpk[w]=i;mark(w);}},{passive:true});
+      cols[w].addEventListener('click',e=>{const it=e.target.closest('.sc-wi');if(it)go(w,+it.dataset.i,true);});
+    });
+    el.addEventListener('click',e=>{
+      if(e.target===el)return closeTp();
+      const a=e.target.closest('[data-st]')?.dataset.st;if(!a)return;
+      if(a==='close')closeTp();
+      else if(a==='now'){const n=nowHm();go('h',+n.slice(0,2),true);go('m',+n.slice(3),true);}
+      else if(a==='ok'){const v=ymd+'T'+pad(tpk.h)+':'+pad(tpk.m);closeTp();applyDT(f,id,v);}
+    });
+    requestAnimationFrame(()=>{go('h',tpk.h,false);go('m',tpk.m,false);});
+  }
+  function pickDT(b){
+    const f=b.dataset.k,id=b.dataset.id,label=b.dataset.label,cur=form.cur[f]||'';
+    if(typeof api.pickDate!=='function')return;
+    api.pickDate({title:label,value:cur.slice(0,10),onPick:ymd=>openTime(label,f,id,ymd,cur.slice(11,16))});
+  }  function autoTravel(){
     const c=form.cur,km=parseFloat(c.km)||0;
     if(c.vehicle==='Ô tô cơ quan'||(km<=30&&!c.special))c.travel='0';
     else if(c.vehicle==='Phương tiện cá nhân')c.travel=String(personalTravel(km));
@@ -27213,6 +27252,7 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
     else if(k==='review'){form.step='review';paintForm();}
     else if(k==='back'){form.step='add';paintForm();}
     else if(k==='veh'){form.cur.vehicle=b.dataset.v;document.querySelectorAll('.rb-veh button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));autoTravel();refreshPv();}
+    else if(k==='pickdt'){pickDT(b);}
     else if(k==='tog'){const f=b.dataset.k;form.cur[f]=!form.cur[f];b.setAttribute('aria-pressed',String(form.cur[f]));if(f==='special')autoTravel();refreshPv();}
     else if(k==='more'){form.more=!form.more;}
     else if(k==='pick')pickCase({bs:b.dataset.bs,h:b.dataset.h,t:b.dataset.t});
