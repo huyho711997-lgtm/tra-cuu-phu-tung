@@ -11787,6 +11787,11 @@ window.TascoScene=(()=>{
   let sceneVoice=null;
   function cancelSceneVoice(){
     const v=sceneVoice;if(!v)return;sceneVoice=null;v.cancelled=true;v.abort.abort();clearTimeout(v.timer);
+    if(v.live){
+      try{window.TascoVoiceInput&&window.TascoVoiceInput.stop();}catch(_){}
+      // Huỷ giữa chừng: trả ô về nội dung trước khi nói (kết thúc bình thường thì giữ chữ vừa nói).
+      if(!v.finished&&v.target&&v.target.isConnected&&v.target.value!==v.base){v.target.value=v.base;v.target.dispatchEvent(new Event('input',{bubbles:true}));}
+    }
     try{if(v.recorder&&v.recorder.state!=='inactive')v.recorder.stop();}catch(_){}
     if(v.stream)v.stream.getTracks().forEach(track=>track.stop());
     v.panel?.remove();if(v.button?.isConnected){v.button.classList.remove('is-live');v.button.setAttribute('aria-pressed','false');}
@@ -11797,8 +11802,44 @@ window.TascoScene=(()=>{
     v.panel.querySelector('[data-sv-stop]').disabled=true;v.button.classList.remove('is-live');
     try{v.recorder.stop();}catch(_){cancelSceneVoice();toast('Không xử lý được bản ghi. Hãy thử lại.');}
   }
+  // Từ chuyên ngành hiện trường để bộ nhận dạng nghe đúng và sửa các lỗi nghe nhầm gần giống.
+  const SCENE_VOCAB=['vệt phanh','vết phanh','vết cày xước','vệt chà','mảnh vỡ','taluy','hộ lan','dải phân cách','vạch kẻ đường','mép đường','phần đường','lề đường','cột km','trụ điện','biển báo','đường nhựa','bê tông','đường cong','đèo dốc','cản trước','cản sau','đèn pha','đèn hậu','nắp capo','kính chắn gió','cửa trước','cửa sau','bản lề','mép hông','bên tài','bên phụ','biển số','túi khí','hệ thống treo','khung xương','nắn gò','xe tải','xe khách','xe máy','xe con'];
+  // Nói đến đâu chữ chạy đến đó (bộ nhận dạng của iPhone/trình duyệt). Không dùng được thì nhánh ghi âm cũ bên dưới vẫn chạy.
+  function liveSceneVoice(field,button){
+    const VI=window.TascoVoiceInput,target=document.getElementById(fid(field));if(!VI||!target||!S.cur)return;
+    const owner=S.cur,limit=M.LIM[field]||120,base=target.value,glue=base.trim()?base.replace(/\s+$/,'')+' ':'';
+    const v=sceneVoice={field,button,target,owner,abort:new AbortController(),chunks:[],cancelled:false,live:true,base,finished:false};
+    const panel=document.createElement('div');v.panel=panel;panel.className='sc-voice-panel';panel.setAttribute('role','status');
+    panel.innerHTML='<span class="sc-voice-dot" aria-hidden="true"></span><span class="sc-voice-status" data-sv-status>Đang mở micro…</span><button type="button" data-sv-cancel>Huỷ</button><button type="button" data-sv-stop>Xong</button>';
+    document.body.appendChild(panel);button.setAttribute('aria-pressed','true');
+    const status=t=>{const n=panel.querySelector('[data-sv-status]');if(n)n.textContent=t;};
+    panel.querySelector('[data-sv-cancel]').addEventListener('click',cancelSceneVoice);
+    panel.querySelector('[data-sv-stop]').addEventListener('click',()=>{status('Đang xử lý…');try{VI.stop();}catch(_){cancelSceneVoice();}});
+    // Chữ đầu câu do bộ nhận dạng viết hoa: giữa câu (đang nối vào nội dung có sẵn) thì hạ chữ đầu xuống.
+    const put=t=>{
+      if(sceneVoice!==v||v.cancelled||S.cur!==owner||!target.isConnected)return false;
+      let x=String(t||'');if(glue&&!/[.!?:]\s*$/.test(glue)&&x)x=x.charAt(0).toLowerCase()+x.slice(1);
+      target.value=(glue+x).slice(0,limit);target.dispatchEvent(new Event('input',{bubbles:true}));return true;
+    };
+    VI.start({
+      multi:false,known:SCENE_VOCAB,onlyKnown:true,
+      begin:()=>{if(sceneVoice!==v)return;status('Đang nghe… nói đến đâu chữ hiện đến đó');button.classList.add('is-live');},
+      live:t=>{put(t);},
+      stopping:()=>{if(sceneVoice===v)status('Đang xử lý…');},
+      end:t=>{
+        if(sceneVoice!==v)return;
+        if(t&&put(t)){v.finished=true;cancelSceneVoice();toast((glue+t).length>limit?'Nội dung vượt giới hạn, đã nhập phần đầu. Hãy kiểm tra lại.':'Đã nhập nội dung. Hãy kiểm tra lại.');}
+        else{cancelSceneVoice();}
+      },
+      error:m=>{if(sceneVoice===v)cancelSceneVoice();toast(m||'Không nhận dạng được giọng nói. Hãy thử lại.');}
+    });
+  }
   async function toggleSceneVoice(field,button){
-    if(sceneVoice){if(sceneVoice.field===field&&sceneVoice.recorder?.state==='recording')stopSceneVoice(sceneVoice);else toast('Hoàn tất hoặc huỷ bản ghi hiện tại trước.');return;}
+    if(sceneVoice){
+      if(sceneVoice.live&&sceneVoice.field===field){try{window.TascoVoiceInput.stop();}catch(_){cancelSceneVoice();}return;}
+      if(sceneVoice.field===field&&sceneVoice.recorder?.state==='recording')stopSceneVoice(sceneVoice);else toast('Hoàn tất hoặc huỷ bản ghi hiện tại trước.');return;
+    }
+    if(window.TascoVoiceInput&&window.TascoVoiceInput.available&&window.TascoVoiceInput.available()){liveSceneVoice(field,button);return;}
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Thiết bị chưa hỗ trợ ghi âm trong ứng dụng.');return;}
     const target=document.getElementById(fid(field));if(!target||!S.cur)return;
     const v=sceneVoice={field,button,target,owner:S.cur,abort:new AbortController(),chunks:[],cancelled:false};
@@ -22409,6 +22450,7 @@ window.TascoCategories = (function () {
     window.TascoVoiceCloud = { configure: function (cfg) { cloudCfg = cfg && cfg.url && cfg.token ? cfg : null; }, disable: function (off) { try { if (off) window.localStorage.setItem(CLOUD_OFF_KEY, '1'); else window.localStorage.removeItem(CLOUD_OFF_KEY); } catch (_) {} }, enabled: function () { return cloudCapable(); } };
     return { visible: visible, available: available, start: start, stop: stop, tidy: tidy, snap: snap, norm: norm, explain: explain, learn: learn, fix: function (t, multi, known) { return fixText(t, multi, makeIndex({ known: known })); }, rerank: function (a, known) { return rerank(a, makeIndex({ known: known })); }, active: function () { return !!session; } };
   })();
+  window.TascoVoiceInput = Voice;   // dùng chung cho nhập chữ chạy theo lời nói ở các ô khác (biên bản hiện trường)
   /* open({ current, extra: [tên trong album], title, subtitle, onPick(name|''),
            plan: [danh sách cần chụp], onPlanChange(list), counts(name) -> số ảnh, done(name) -> đã chụp? })
      Có plan: danh sách dạng checklist; ô nhập "Thêm" nhiều mục (dấu phẩy / chấm phẩy / xuống dòng), bảng vẫn mở.
