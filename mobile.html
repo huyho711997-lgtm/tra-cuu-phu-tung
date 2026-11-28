@@ -5017,8 +5017,65 @@ window.TascoForms=(()=>{
     const resize=()=>{if(st.destroyed||!st.layout)return;st.layout();updatePager(st);if(st.mode==='pdf')pdfPump(st);};
     window.addEventListener('resize',resize);st.cleanup.push(()=>window.removeEventListener('resize',resize));
   }
+  /* Word/Excel/PowerPoint cũ (.doc, .xls, .ppt…) không dựng được trong trình duyệt: gửi sang dịch vụ LibreOffice trên máy tính
+     (cùng máy Tailscale với Antigravity, cổng 8443) để lấy PDF rồi xem bằng PDF.js. Không có dịch vụ thì dùng chế độ xem cơ bản như trước. */
+  const OFFICE_RE=/\.(doc|dot|rtf|odt|xls|xlsx|ods|ppt|pptx|odp|docx)$/i,pdfCache=new Map();
+  let convProbe={base:'',at:0,ok:false};
+  const anySignal=list=>{const live=list.filter(Boolean);if(typeof AbortSignal.any==='function')return AbortSignal.any(live);const c=new AbortController();live.forEach(x=>x.aborted?c.abort():x.addEventListener('abort',()=>c.abort(),{once:true}));return c.signal;};
+  async function converterBase(){
+    if(Date.now()-convProbe.at<(convProbe.ok?300000:30000))return convProbe.ok?convProbe.base:'';
+    let base='';
+    try{base=(localStorage.getItem('tasco.docConverter')||'').replace(/\/+$/,'');}catch(_){}
+    if(!base){const host=window.TascoAsk&&window.TascoAsk.relayHost?await window.TascoAsk.relayHost():'';if(host)base='https://'+host+':8443';}
+    let ok=false;
+    if(base){try{const r=await fetch(base+'/health',{signal:AbortSignal.timeout(4000),cache:'no-store'});const j=r.ok?await r.json():null;ok=!!(j&&j.ok);}catch(_){ok=false;}}
+    convProbe={base,at:Date.now(),ok};
+    return ok?base:'';
+  }
+  async function showPdfPages(st,pdfBuffer){
+    st.mode='pdf';setStatus(st,'Đang dựng trang…');
+    await runPdf(st,pdfBuffer);
+    if(st.destroyed)return;
+    bindViewer(st);st.layout();
+    q(st,'.fm-viewer-loading').hidden=true;q(st,'.fm-tools').hidden=false;
+    q(st,'[data-fmv-meta]').textContent=' · '+st.total+' trang';
+    st.scroll.focus({preventScroll:true});updatePager(st);pdfPump(st);
+  }
+  // true = đã xử lý xong (hiện được PDF, hoặc người dùng đã đóng); false = không chuyển được → dùng cách dự phòng.
+  async function convertOffice(st){
+    const file=st.file,ext=(String(file.name||'').match(OFFICE_RE)||[])[1];
+    if(!ext||!config||!config.apiKey||Number(file.size)>MAX_BYTES)return false;
+    const prevMode=st.mode;
+    try{
+      setStatus(st,'Đang tìm máy chuyển đổi…');
+      const base=await converterBase();
+      if(st.destroyed)return true;if(!base)return false;
+      const key=file.id+'|'+(file.modifiedTime||file.size||''),cached=pdfCache.get(key);let pdf=cached;
+      if(!pdf){
+        setStatus(st,'Đang tải biểu mẫu…',0);
+        const buffer=await fetchBytes(file,p=>setStatus(st,'Đang tải biểu mẫu… '+Math.round(p*100)+'%',p),st.controller.signal);
+        if(st.destroyed)return true;
+        st.buffer=buffer;   // giữ bản gốc cho ký số MySign
+        setStatus(st,'Đang chuyển sang PDF…');
+        const res=await fetch(base+'/convert?ext='+ext.toLowerCase(),{method:'POST',body:buffer,headers:{'Content-Type':'application/octet-stream'},signal:anySignal([st.controller.signal,AbortSignal.timeout(150000)])});
+        if(!res.ok)throw new Error('Máy chuyển đổi trả lỗi '+res.status);
+        pdf=await res.arrayBuffer();
+        if(pdf.byteLength<100)throw new Error('PDF rỗng');
+        pdfCache.set(key,pdf);while(pdfCache.size>3)pdfCache.delete(pdfCache.keys().next().value);
+      }
+      if(st.destroyed)return true;
+      await showPdfPages(st,pdf);
+      return true;
+    }catch(error){
+      if(st.destroyed||(error&&error.name==='AbortError'&&st.controller.signal.aborted))return true;
+      console.warn('Chuyển biểu mẫu sang PDF:',error);convProbe={base:convProbe.base,at:Date.now(),ok:false};
+      try{st.doc.replaceChildren();}catch(_){}st.pageEls=[];st.total=0;try{st.pdf&&st.pdf.destroy&&st.pdf.destroy();}catch(_){}st.pdf=null;st.mode=prevMode;
+      return false;
+    }
+  }
   async function startViewer(st){
     const file=st.file;
+    if(st.mode==='frame'&&OFFICE_RE.test(String(file.name||''))&&await convertOffice(st))return;
     if(st.mode==='frame'||!config?.apiKey||Number(file.size)>MAX_BYTES){useFrame(st,st.mode==='frame'?(/\.doc$/i.test(file.name)||file.mimeType==='application/msword'?'doc':'other'):'error');return;}
     try{
       setStatus(st,'Đang tải biểu mẫu…',0);
@@ -5034,7 +5091,9 @@ window.TascoForms=(()=>{
     }catch(error){
       if(st.destroyed||error?.name==='AbortError')return;
       console.warn('Trình xem biểu mẫu:',error);
-      st.doc.replaceChildren();st.pageEls=[];st.total=0;st.pdf?.destroy?.();useFrame(st,'error');
+      st.doc.replaceChildren();st.pageEls=[];st.total=0;st.pdf?.destroy?.();
+      if(st.mode==='docx'){st.mode='frame';if(await convertOffice(st))return;}   // docx-preview không dựng được → thử LibreOffice trên máy tính
+      if(!st.destroyed)useFrame(st,'error');
     }
   }
 
@@ -10171,6 +10230,13 @@ window.TascoAsk=(()=>{
     const e=extra||{};
     return transcribe(blob,{signal},{quiet:true,fast:false,limit:60000,vocab:e.vocab,context:e.context});
   }
+  // Tên máy trung gian (Tailscale) đã khai báo ở nút mô hình: trình xem biểu mẫu dùng để tìm dịch vụ chuyển Word/Excel cũ → PDF cùng máy.
+  async function relayHost(){
+    try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}
+    if(!api||!api.me||!api.me().uid)return '';
+    try{await loadBundle();}catch(_){return '';}
+    try{const b=agyBase();return b?new URL(b).hostname:'';}catch(_){return '';}
+  }
   async function canTranscribe(){
     try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}
     if(!api||!api.me||!api.me().uid)return false;
@@ -10186,7 +10252,7 @@ window.TascoAsk=(()=>{
     if(api?.me?.()?.uid!==owner)throw new Error('Tài khoản đã thay đổi. Hãy thử lại.');
     return text;
   }
-  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeSegment,transcribeFull,canTranscribe,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
+  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeSegment,transcribeFull,canTranscribe,relayHost,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
 })();
 </script>
 <style id="tascoAskStyles">
