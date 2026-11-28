@@ -6483,6 +6483,10 @@ html[data-tasco-page=progress]{background:var(--app-navy)}html[data-tasco-page=a
 .tasco-workspace #mainApp[data-page=scene]>#mainHeader,.tasco-workspace #mainApp[data-page=scene]>#wsChildbar{display:none!important}
 html[data-tasco-page=scene]{background:var(--app-navy)}
 @media(max-width:767px){.tasco-workspace #mainApp[data-shell][data-page=scene]{padding-left:0!important;padding-right:0!important;max-width:600px}}
+.tasco-workspace #mainApp[data-shell][data-page=reimb]{max-width:760px;padding:0 0 calc(118px + env(safe-area-inset-bottom,0px))!important}
+.tasco-workspace #mainApp[data-page=reimb]>#mainHeader,.tasco-workspace #mainApp[data-page=reimb]>#wsChildbar{display:none!important}
+html[data-tasco-page=reimb]{background:var(--app-navy)}
+@media(max-width:767px){.tasco-workspace #mainApp[data-shell][data-page=reimb]{padding-left:0!important;padding-right:0!important;max-width:600px}}
 #sceneSection .ws-journey-hero{min-height:246px;padding-bottom:54px}
 #sceneSection .ws-journey-heading{max-width:82%}
 #sceneSection .ws-journey-heading h2{font-size:32px;font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
@@ -26797,25 +26801,25 @@ window.TascoVersion = (function () {
 <style id="reimbCss">
 .rb-root{display:grid;gap:12px;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 .rb-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.rb-top b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;color:var(--ws-text)}
-.rb-top small{display:block;margin-top:2px;color:var(--ws-muted);font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.rb-top b{display:block;font-size:15px;font-weight:700;color:var(--ws-text)}
+.rb-top small{display:block;margin-top:2px;color:var(--ws-muted);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
 .rb-top-a{display:flex;align-items:center;gap:8px}
 .rb-ic{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ws-line);border-radius:13px;background:var(--ws-bg);color:var(--ws-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rb-ic svg{width:18px;height:18px}.rb-ic:disabled{opacity:.5}
-.rb-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--ws-soft)}
-.rb-seg button{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;min-height:38px;padding:0 2px;border:0;border-radius:12px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rb-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:15px;background:var(--ws-soft)}
+.rb-seg button{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px;min-height:42px;padding:0 2px;border:0;border-radius:12px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rb-seg button i{font-style:normal;font-size:10.5px;padding:1px 6px;border-radius:99px;background:rgba(20,48,79,.08)}
-.rb-seg button[aria-pressed=true]{background:#fff;color:var(--app-navy);box-shadow:0 2px 8px -2px rgba(20,48,79,.25)}
-.rb-card{border:1px solid var(--ws-line);border-radius:20px;background:var(--ws-bg);overflow:hidden}
-.rb-main{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px 14px;border:0;background:none;text-align:left;font:inherit;color:var(--ws-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.rb-main-t{min-width:0}.rb-main-t b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+.rb-seg button[aria-pressed=true]{background:var(--ws-bg);color:var(--ws-text);box-shadow:0 1px 6px rgba(20,40,70,.12)}
+.rb-card{border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-bg);overflow:hidden}
+.rb-main{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:12px 13px;border:0;background:transparent;text-align:left;font:inherit;color:var(--ws-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rb-main-t{min-width:0}.rb-main-t b{display:block;font-size:13.5px;font-weight:700;overflow-wrap:anywhere}
 .rb-main-t small{display:block;margin-top:3px;color:var(--ws-muted);font-size:11.5px;font-weight:600;line-height:1.4}
-.rb-main-r{display:grid;justify-items:end;gap:5px;flex:none}.rb-main-r strong{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
-.rb-chip{font-style:normal;padding:3px 9px;border-radius:99px;font-size:10.5px;font-weight:800;letter-spacing:.02em}
+.rb-main-r{display:grid;justify-items:end;gap:5px;flex:none}.rb-main-r strong{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.rb-chip{font-style:normal;padding:4px 9px;border-radius:99px;font-size:10.5px;font-weight:700;line-height:1.3}
 .rb-chip.is-wait{background:#fdf0d5;color:#9a6208}.rb-chip.is-ok{background:#dcf5e8;color:#16774f}.rb-chip.is-bad{background:#fbe1de;color:#a93226}
-.rb-more{display:grid;gap:8px;padding:0 12px 12px;border-top:1px solid var(--ws-line);padding-top:12px}
-.rb-it{position:relative;display:grid;gap:3px;padding:11px 12px;border-radius:14px;background:var(--ws-soft)}
-.rb-it-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.rb-it-h b{font-size:13.5px;font-weight:800}.rb-it-h span{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--app-navy)}
+.rb-more{display:grid;gap:8px;padding:10px 13px 13px;border-top:1px solid var(--ws-line)}
+.rb-it{position:relative;display:grid;gap:3px;padding:10px 12px;border-radius:12px;background:var(--ws-soft)}
+.rb-it-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.rb-it-h b{font-size:13px;font-weight:700}.rb-it-h span{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--app-navy)}
 .rb-it small{color:var(--ws-muted);font-size:11.5px;font-weight:600;line-height:1.45}
 .rb-it-a{display:flex;gap:8px;margin-top:6px}
 .rb-mini{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 11px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-bg);color:var(--ws-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
@@ -26850,6 +26854,8 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-submit{min-width:150px;min-height:50px;font-size:15px}
 .rb-psheet .rb-frame{flex:1;min-height:0;width:100%;border:0;background:#fff}.rb-psheet .rb-ft{justify-content:flex-end}
 @keyframes rbUp{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
+
+.rb-seg button i{font-style:normal;min-width:18px;padding:1px 6px;border-radius:99px;background:var(--ws-line);color:var(--ws-muted);font-size:10.5px;font-weight:700;line-height:1.35}.rb-seg button[aria-pressed=true] i{background:var(--app-navy);color:#fff}
 
 </style>
 <script id="tascoReimb">
@@ -26956,7 +26962,7 @@ window.TascoReimb=(()=>{
     host.innerHTML='<div class="rb-root"><div class="rb-top"><div><b>'+all.length+' phiếu</b><small>'+money(tot)+'</small></div><div class="rb-top-a"><button type="button" class="rb-ic" data-rb="reload" aria-label="Tải lại"'+(loading?' disabled':'')+'>'+I.refresh+'</button>'+
       (perm('create')?'<button type="button" class="dt-btn is-main" data-rb="new">'+I.plus+'Tạo phiếu</button>':'')+'</div></div>'+
       (err?'<p class="dt-note is-err">'+esc(err)+'</p>':'')+
-      '<div class="rb-seg" role="group" aria-label="Lọc trạng thái">'+[['all','Tất cả'],['new','Chờ duyệt'],['paid','Đã duyệt'],['rejected','Từ chối']].map(([k,l])=>'<button type="button" data-rb="flt" data-v="'+k+'" aria-pressed="'+(flt===k)+'">'+l+'</button>').join('')+'</div>'+
+      '<div class="rb-seg" role="group" aria-label="Lọc trạng thái">'+[['all','Tất cả'],['new','Chờ duyệt'],['paid','Đã duyệt'],['rejected','Từ chối']].map(([k,l])=>'<button type="button" data-rb="flt" data-v="'+k+'" aria-pressed="'+(flt===k)+'">'+l+(cnt[k]?'<i>'+cnt[k]+'</i>':'')+'</button>').join('')+'</div>'+
       '<label class="dr-search">'+I.search+'<input type="search" data-rb-q placeholder="Tìm mã phiếu, biển số, số HSBT…" autocomplete="off" enterkeyhint="search" value="'+esc(q)+'"></label><div id="rbList">'+listHtml()+'</div></div>';
   }
   const paintList=()=>{const l=document.getElementById('rbList');if(l)l.innerHTML=listHtml();};
