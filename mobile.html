@@ -9637,6 +9637,51 @@ window.TascoAsk=(()=>{
     if(result)return result;
     throw new Error('AI chưa tách được thông tin ('+notes.slice(0,2).join('; ')+'). Hãy kiểm tra nội dung dán hoặc dùng "Thêm thông thường".');
   }
+  /* Tạo nhanh danh sách hạng mục cần chụp từ lời nói / văn bản tự do: AI tách, chuẩn hoá tên, bỏ trùng. */
+  const PLAN_AI_PROMPT='Bạn là trợ lý giám định xe cơ giới của bảo hiểm ở Việt Nam. Người dùng nói hoặc gõ tự do (có thể sai chính tả do nhận dạng giọng nói) về những gì cần chụp ảnh cho một hồ sơ giám định. '+
+    'Hãy tách thành DANH SÁCH HẠNG MỤC CẦN CHỤP, mỗi hạng mục là một cụm ngắn (2–6 từ), tiếng Việt có dấu, viết hoa chữ đầu, dễ hiểu với giám định viên. '+
+    'Quy tắc: sửa lỗi chính tả/nhận dạng giọng nói theo thuật ngữ xe (cản trước, ba đờ sốc→Cản trước, hậu→Đèn hậu, tai xe→Tai xe, số khung, số máy, công tơ mét/đồng hồ, biển số, đăng kiểm, GPLX, đăng ký xe, GCN bảo hiểm…); '+
+    'giữ vị trí trái/phải/trước/sau khi có nói; nếu nói nhiều bộ phận cùng loại ("đèn pha hai bên") thì tách riêng từng bên; không bịa thêm bộ phận người dùng không nhắc; '+
+    'nếu người dùng yêu cầu "bộ chụp chuẩn/đầy đủ/theo mẫu giám định" thì thêm bộ chuẩn: Toàn cảnh xe, Biển số, Số khung, Số máy, Đồng hồ công tơ mét, Đăng kiểm, Giấy đăng ký xe, GPLX, Giấy chứng nhận bảo hiểm, Hiện trường; '+
+    'bỏ các mục đã có trong danh sách hiện tại; tối đa 40 mục; không trùng nhau. Chỉ trả JSON đúng dạng {"items":["Cản trước","Đèn pha trái"]}, không giải thích.';
+  async function planFromText(text,opt={}){
+    const signal=opt.signal||new AbortController().signal,body=String(text||'').trim().slice(0,4000);
+    if(!body)throw new Error('Hãy nói hoặc gõ các hạng mục cần chụp.');
+    if(!api){try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}}
+    if(!api)throw new Error('Hãy đăng nhập AI nghiệp vụ một lần, sau đó quay lại.');
+    const owner=api.me()?.uid;if(!owner)throw new Error('Hãy đăng nhập AI nghiệp vụ trước khi dùng AI.');
+    await loadBundle();
+    const M=B.Models,c=cfg(),seen=new Set(),cands=[],notes=[];
+    const chosen=lookupSelectedModel();
+    for(const e of chosen?[chosen]:[active(),...voiceCandidates()])if(e&&ORDER_OK(e)&&!seen.has(e.id)){seen.add(e.id);cands.push(e);}
+    if(!cands.length)throw new Error('Chưa có mô hình AI. Hãy cấu hình Antigravity hoặc khoá Gemini trong AI nghiệp vụ.');
+    const existing=(opt.existing||[]).slice(0,60).join('; ');
+    const user=(opt.album?'Album/hồ sơ: '+opt.album+'\n':'')+(existing?'Danh sách hiện tại: '+existing+'\n':'')+'Nội dung người dùng:\n'+body;
+    const attempt=async(entry,ext)=>{
+      let key='';try{key=await M.getKey(entry.provider);}catch(_){}
+      if(!key){notes.push('chưa có khoá '+entry.provider);return null;}
+      const resolved=M.resolve(c,entry.id),ctl=new AbortController(),abort=()=>ctl.abort(),timer=setTimeout(abort,45000);
+      signal.addEventListener('abort',abort,{once:true});ext.addEventListener('abort',abort,{once:true});if(signal.aborted||ext.aborted)abort();
+      try{
+        const res=await fetch(resolved.endpoint,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:entry.model,stream:false,temperature:0,max_tokens:900,messages:[{role:'system',content:PLAN_AI_PROMPT},{role:'user',content:user}]})});
+        if(!res.ok){notes.push(entry.model+' trả lỗi '+res.status);return null;}
+        const data=await res.json();let content=data?.choices?.[0]?.message?.content;
+        if(Array.isArray(content))content=content.map(x=>x?.text||'').join('');
+        const m=/\{[\s\S]*\}/.exec(String(content||''));if(!m){notes.push(entry.model+' không trả JSON');return null;}
+        let obj;try{obj=JSON.parse(m[0]);}catch(_){notes.push(entry.model+' trả JSON lỗi');return null;}
+        const have=new Set((opt.existing||[]).map(x=>String(x).trim().toLowerCase())),out=[];
+        for(const it of Array.isArray(obj.items)?obj.items:[]){const t=String(it||'').replace(/\s+/g,' ').trim().slice(0,120);if(t&&!have.has(t.toLowerCase())){have.add(t.toLowerCase());out.push(t);}if(out.length>=40)break;}
+        return out.length?out:null;
+      }catch(error){if(signal.aborted)throw error;if(!ext.aborted)notes.push(ctl.signal.aborted?'mô hình phản hồi quá lâu':'mô hình chưa trả lời được');return null;}
+      finally{clearTimeout(timer);signal.removeEventListener('abort',abort);}
+    };
+    const first=cands.slice(0,3),ext=new AbortController();
+    const result=await new Promise(resolve=>{let left=first.length;first.forEach(e=>attempt(e,ext.signal).then(r=>{if(r){ext.abort();resolve(r);}else if(!--left)resolve(null);},()=>{if(!--left)resolve(null);}));});
+    if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
+    if(api.me()?.uid!==owner)throw new Error('Tài khoản đã thay đổi. Hãy thử lại.');
+    if(result)return result;
+    throw new Error('AI chưa tách được hạng mục'+(notes.length?' ('+notes.slice(0,2).join('; ')+')':'')+'. Hãy nói rõ hơn hoặc nhập tay.');
+  }
   async function readDocument(file,opt={}){
     const signal=opt.signal||new AbortController().signal;
     if(!file||!/^image\//i.test(file.type)||file.size>20*1024*1024)throw new Error('Chọn ảnh giấy tờ dưới 20 MB.');
@@ -10229,7 +10274,7 @@ window.TascoAsk=(()=>{
     if(api?.me?.()?.uid!==owner)throw new Error('Tài khoản đã thay đổi. Hãy thử lại.');
     return text;
   }
-  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,readDocument,docModels,setDocModel,parseLossText,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeSegment,transcribeFull,canTranscribe,relayHost,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
+  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,readDocument,docModels,setDocModel,parseLossText,planFromText,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeSegment,transcribeFull,canTranscribe,relayHost,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
 })();
 </script>
 <style id="tascoAskStyles">
@@ -22679,6 +22724,7 @@ window.TascoCategories = (function () {
   function same(a, b) { return String(a).toLowerCase() === String(b).toLowerCase(); }
   var ICON = {
     plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
     check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>',
     cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>',
@@ -23093,9 +23139,10 @@ window.TascoCategories = (function () {
       '<textarea name="name" rows="1" maxlength="400" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="' + (planMode ? 'enter' : 'done') + '" placeholder="' + (planMode ? 'Thêm mục cần chụp…' : 'Tên hạng mục…') + '">' + (planMode ? '' : esc(selected)) + '</textarea>' +
       '<button type="button" class="tcs-clear" data-cat="clear" aria-label="Xoá chữ đã nhập" hidden>' + ICON.x + '</button>' +
       '<button type="button" class="tcs-mic" data-cat="mic" aria-label="Nói để nhập hạng mục" aria-pressed="false" hidden>' + ICON.mic + '</button>' +
+      (planMode ? '<button type="button" class="tcs-ai" data-cat="ai" aria-label="Nói hoặc gõ, AI tạo nhanh danh sách hạng mục" title="AI tạo nhanh hạng mục" hidden>' + ICON.spark + '<span>AI</span></button>' : '') +
       '<button type="submit" class="tcs-submit" aria-label="' + (planMode ? 'Thêm vào danh sách' : 'Dùng hạng mục này') + '" disabled>' + (planMode ? 'Thêm' : 'Dùng') + '</button></div>' +
       '<p class="tcs-voice" role="status" aria-live="polite" hidden></p>' +
-      (planMode ? '<p class="tcs-hint">Gõ nhiều mục một lần, ngăn cách bằng dấu phẩy</p>' : '') +
+      (planMode ? '<p class="tcs-hint">Gõ nhiều mục ngăn cách bằng dấu phẩy, hoặc bấm <b>AI</b> rồi nói tự nhiên để tạo nhanh</p>' : '') +
       '<div class="tcs-body"></div>' +
       '<footer class="tcs-foot"><button type="button" class="tcs-none" data-cat="none">Không phân loại</button>' + (planMode ? '<button type="button" class="tcs-go" data-cat="done"></button>' : '') + '</footer></form>';
     var input = wrap.querySelector('textarea[name=name]'), clearBtn = wrap.querySelector('.tcs-clear'), submitBtn = wrap.querySelector('.tcs-submit'), body = wrap.querySelector('.tcs-body'), go = wrap.querySelector('.tcs-go'), prog = wrap.querySelector('.tcs-progress');
@@ -23169,6 +23216,32 @@ window.TascoCategories = (function () {
     /* Nói để nhập: chữ nghe được hiện trực tiếp trong ô nhập, người dùng kiểm tra rồi bấm Thêm/Dùng. */
     var micBtn = wrap.querySelector('.tcs-mic'), voiceNote = wrap.querySelector('.tcs-voice');
     micBtn.hidden = !Voice.visible();
+    var aiBtn = wrap.querySelector('.tcs-ai'), aiBusy = false, aiCtl = null;
+    if (aiBtn) aiBtn.hidden = !(window.TascoAsk && window.TascoAsk.planFromText);
+    /* AI tạo nhanh: tách chữ (nói hoặc gõ) thành các hạng mục cần chụp rồi thêm vào danh sách. */
+    async function aiBuild(text) {
+      text = String(text || '').trim(); if (!text || aiBusy) return;
+      aiBusy = true; aiBtn.disabled = true; aiBtn.classList.add('is-busy'); aiCtl = new AbortController();
+      voiceNote.classList.remove('is-error'); voiceNote.hidden = false; voiceNote.textContent = 'AI đang phân tích và tạo danh sách…';
+      try {
+        var items = await window.TascoAsk.planFromText(text, { signal: aiCtl.signal, existing: plan.slice(), album: opts.title || '' });
+        var fresh2 = items.filter(function (n) { return !inPlan(n); });
+        if (!fresh2.length) { voiceNote.textContent = 'Không có hạng mục mới — các mục này đã có trong danh sách.'; return; }
+        add(fresh2); input.value = ''; syncInput();
+        voiceNote.textContent = 'AI đã thêm ' + fresh2.length + ' hạng mục. Kiểm tra lại, bỏ mục không cần bằng dấu ×.';
+      } catch (e) {
+        if (e && e.name === 'AbortError') { voiceNote.hidden = true; return; }
+        voiceNote.classList.add('is-error'); voiceNote.textContent = (e && e.message) || 'AI chưa tạo được danh sách.';
+      } finally { aiBusy = false; aiBtn.disabled = false; aiBtn.classList.remove('is-busy'); aiCtl = null; }
+    }
+    function aiTap() {
+      if (aiBusy) { if (aiCtl) aiCtl.abort(); return; }
+      if (Voice.active()) { Voice.stop(); return; }
+      if (input.value.trim()) { aiBuild(input.value); return; }
+      if (!Voice.visible()) { voiceNote.hidden = false; voiceNote.classList.add('is-error'); voiceNote.textContent = 'Thiết bị chưa hỗ trợ nhập giọng nói. Hãy gõ nội dung rồi bấm AI.'; return; }
+      aiVoice = true; dictate();
+    }
+    var aiVoice = false;
     function dictate() {
       var base = input.value.trim();
       var join = function (t) { return base && t ? base + (planMode ? ', ' : ' ') + t : (base || t); };
@@ -23176,13 +23249,14 @@ window.TascoCategories = (function () {
       Voice.start({
         multi: planMode, known: known,
         level: function (v) { micBtn.style.setProperty('--lvl', v.toFixed(2)); },
-        begin: function () { micBtn.classList.add('is-live'); micBtn.setAttribute('aria-pressed', 'true'); voiceNote.classList.remove('is-error'); voiceNote.hidden = false; voiceNote.textContent = planMode ? 'Đang nghe… đọc tên các mục, nói "phẩy" giữa các mục' : 'Đang nghe… đọc tên hạng mục'; input.blur(); },
+        begin: function () { micBtn.classList.add('is-live'); micBtn.setAttribute('aria-pressed', 'true'); voiceNote.classList.remove('is-error'); voiceNote.hidden = false; voiceNote.textContent = aiVoice ? 'Đang nghe… cứ nói tự nhiên các mục cần chụp, xong bấm AI lần nữa' : planMode ? 'Đang nghe… đọc tên các mục, nói "phẩy" giữa các mục' : 'Đang nghe… đọc tên hạng mục'; input.blur(); },
         live: function (t) { input.value = join(t); syncInput(); if (t) voiceNote.textContent = 'Đang nghe: ' + t; },
         stopping: function () { voiceNote.textContent = 'Đang xử lý…'; },
         end: function (t) {
           micBtn.style.removeProperty('--lvl'); micBtn.classList.remove('is-live'); micBtn.setAttribute('aria-pressed', 'false');
           if (t) { input.value = join(t); syncInput(); voiceNote.hidden = false; voiceNote.textContent = 'Kiểm tra lại rồi bấm ' + (planMode ? 'Thêm' : 'Dùng') + '.'; }
           else voiceNote.hidden = true;
+          if (aiVoice) { aiVoice = false; if (t) aiBuild(input.value); }
         },
         error: function (message) { voiceNote.hidden = false; voiceNote.textContent = message; voiceNote.classList.add('is-error'); setTimeout(function () { voiceNote.classList.remove('is-error'); }, 4000); }
       });
@@ -23197,6 +23271,7 @@ window.TascoCategories = (function () {
       if (a === 'add') { add([n]); }
       if (a === 'clear') { input.value = ''; syncInput(); input.focus(); }
       if (a === 'mic') { dictate(); }
+      if (a === 'ai') { aiTap(); }
       if (a === 'forget') { forget(n); render(); }
       if (a === 'unplan') {
         var li = b.closest('.tcs-row');
@@ -23392,6 +23467,7 @@ window.TascoCategories = (function () {
 .tcs-lead{display:grid;place-items:center;color:var(--tcs-mute);transition:color .2s}
 .tcs-composer:focus-within .tcs-lead{color:var(--tcs-accent)}
 .tcs-composer textarea{flex:1;min-width:0;height:42px;min-height:42px;max-height:132px;padding:9px 4px 9px 8px;resize:none;overflow-y:auto;line-height:24px;display:block;border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;color:var(--tcs-ink);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+.tcs-ai{display:inline-flex;align-items:center;gap:4px;height:38px;flex:none;margin-bottom:2px;padding:0 11px;border:0;border-radius:19px;background:linear-gradient(135deg,#8fd0d8,#5aa7b3);color:#0f2a44;font:800 12px/1 inherit;transition:opacity .2s,transform .15s}.tcs-ai svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.tcs-ai[hidden]{display:none}.tcs-ai:active{transform:scale(.96)}.tcs-ai:disabled{opacity:.7}.tcs-ai.is-busy svg{animation:tcsAiSpin 1.1s linear infinite}@keyframes tcsAiSpin{to{transform:rotate(360deg)}}
 .tcs-composer textarea::placeholder{color:rgba(174,196,208,.55)}
 .tcs-clear{display:grid;place-items:center;width:30px;height:30px;flex:none;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#dbe9ee}
 .tcs-clear svg{width:14px;height:14px;stroke-width:2.6}
