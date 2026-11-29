@@ -51,7 +51,7 @@
     const raw=String(text==null?'':text).replace(/\r/g,'').slice(0,20000);
     const v={gdht:'',gdct:'',hienTruong:'',bienSo:'',diaDiemVTT:'',nguyenNhan:'',moTaTonThat:'',ngayThongBao:'',ngayTonThat:'',
       laiXe:'',dienThoaiLaiXe:'',nguoiLienHe:'',dienThoaiLienHe:'',vcx:emptyCover(),tnds:emptyCover(),maVuTonThat:'',canBoXuLy:''};
-    let cur=null;const seen=new Set();
+    let cur=null;const seen=new Set(),flat={};
     for(const line0 of raw.split('\n')){
       const line=line0.replace(/^[\s\-–—•*·]+/,'').trim();
       if(!line){cur=null;continue;}
@@ -68,7 +68,8 @@
         case 'nguyen nhan':v.nguyenNhan=str(val,600);break;
         case 'mo ta ton that':v.moTaTonThat=str(val,1500);break;
         case 'ngay thong bao':v.ngayThongBao=str(val,40);break;
-        case 'ngay ton that':v.ngayTonThat=str(val,40);break;
+        case 'ngay ton that':case 'ngay vtt':v.ngayTonThat=str(val,40);break;
+        case 'gdv tiep nhan vtt':case 'gdv tiep nhan':if(!v.gdht)v.gdht=str(val,120);break;
         case 'lai xe':{const p=splitNamePhone(val);v.laiXe=p.name;v.dienThoaiLaiXe=p.phone;break;}
         case 'nguoi lien he':{const p=splitNamePhone(val);v.nguoiLienHe=p.name;v.dienThoaiLienHe=p.phone;break;}
         case 'vcx':case 'tnds':case 'tnds bb':case 'tnds bat buoc':{
@@ -76,18 +77,21 @@
           const has=/^\s*(co|c\b)/i.test(plain(val));c.has=has;
           const cl=/bs\s*\d+/gi.exec(val)?val.match(/bs\s*\d+/gi).map(s=>s.replace(/\s+/g,'').toUpperCase()):[];
           c.clauses=cl.join(', ');break;}
-        case 'hieu luc':if(cur){const p=parseValidity(val);cur.from=p.from;cur.to=p.to;cur.soGcn=p.soGcn;}break;
-        case 'hang xe':if(cur){
+        case 'hieu luc':{const p=parseValidity(val);if(cur){cur.from=p.from;cur.to=p.to;cur.soGcn=p.soGcn;}else Object.assign(flat,{from:p.from,to:p.to,soGcn:p.soGcn});break;}
+        case 'hang xe':if(!cur){flat.hangXe=str(val,80);break;}if(cur){
           const m=/^(.*?)\s*\/\s*hi[eệ]u xe\s*:\s*(.*)$/i.exec(val);
           if(m){cur.hangXe=str(m[1],80);cur.hieuXe=str(m[2],80);}else cur.hangXe=str(val,80);}break;
-        case 'hieu xe':if(cur)cur.hieuXe=str(val,80);break;
-        case 'don vi cap don':if(cur)cur.donViCapDon=str(val,200);break;
-        case 'chu xe':if(cur){const p=splitNamePhone(val);cur.chuXe=p.name;cur.chuXePhone=p.phone;}break;
-        case 'ma so vu ton that':case 'ma vu ton that':v.maVuTonThat=str(val,60);cur=null;break;
+        case 'hieu xe':if(cur)cur.hieuXe=str(val,80);else flat.hieuXe=str(val,80);break;
+        case 'don vi cap don':case 'dv cap don':if(cur)cur.donViCapDon=str(val,200);else flat.donViCapDon=str(val,200);break;
+        case 'chu xe':{const p=splitNamePhone(val);if(cur){cur.chuXe=p.name;cur.chuXePhone=p.phone;}else{flat.chuXe=p.name;flat.chuXePhone=p.phone;}break;}
+        case 'ma so vu ton that':case 'ma vu ton that':v.maVuTonThat=str(val.replace(/\s+@.*$/,''),60);cur=null;break;
         case 'can bo xu ly':v.canBoXuLy=str(val,120);cur=null;break;
         default:break;
       }
     }
+    /* Dạng phẳng (không chia khối VCX/TNDS): gán thông tin chung cho loại bảo hiểm đang tham gia. */
+    const carriers=[v.vcx,v.tnds].filter(c=>c.has);
+    for(const c of carriers.length?carriers:[v.vcx])for(const k of ['donViCapDon','hangXe','hieuXe','chuXe','chuXePhone','from','to','soGcn'])if(flat[k]&&!c[k])c[k]=flat[k];
     return v;
   }
   function normPlate(v){return str(v,30).replace(/[^0-9A-Za-zĐđ.\-\s]/g,'').replace(/\s+/g,'').toUpperCase();}

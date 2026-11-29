@@ -78,3 +78,13 @@ const html=V.noticeHtml(V.normalizeNotice({chuXe:'<b>x</b>',phuLuc:'dòng 1\ndò
 assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt;')&&!html.includes('<b>x</b>'));
 for(const s of ['THÔNG BÁO TAI NẠN VÀ YÊU CẦU BỒI THƯỜNG','PHỤ LỤC KÊ KHAI VỤ TAI NẠN','Cơ quan Công an giải quyết','Thiệt hại về người','&#9745; Va chạm xước sát','&#9745; Một vụ','dòng 2'])assert.ok(html.includes(s),s);
 console.log('scene-vtt ok');
+
+/* Dạng phẳng: "- Khoá: giá trị", không chia khối VCX/TNDS. */
+{
+  const flat=require('fs').readFileSync(__dirname+'/flat-sample.txt','utf8');
+  const f=V.parseLossInfo(flat);
+  assert.equal(f.bienSo,'47H16146');assert.equal(f.vcx.has,true);assert.equal(f.tnds.has,false);
+  assert.equal(f.vcx.hangXe,'VINFAST');assert.equal(f.vcx.hieuXe,'Limo Green');assert.match(f.vcx.donViCapDon,/Đắk Lắk/);
+  assert.equal(f.ngayTonThat,'28/11/2026 12:50');assert.equal(f.maVuTonThat,'VTT/XCG/2026/0112685');
+  assert.equal(f.dienThoaiLaiXe,'0945945748');assert.equal(f.gdht,'TT247-Đoàn Nguyễn Như Quỳnh');
+}

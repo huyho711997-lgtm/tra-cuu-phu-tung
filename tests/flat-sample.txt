@@ -1,0 +1,19 @@
+GDHDT
+    - ĐV cấp đơn: Chi nhánh Đắk Lắk/DLK/02. Banca
+    - BSX: 47H16146
+    - Hãng xe: VINFAST
+    - Hiệu xe: Limo Green
+    - Năm SX:  - 
+    - VCX: Có, BS01, BS02, BS03, BS08
+    - TNDS: Không
+    - Ngày thông báo: 28/11/2026 12:51:31
+    - Ngày VTT: 28/11/2026 12:50
+    - Địa điểm VTT: Hòa Sơn, Đăk Lắk
+    - Nguyên nhân: VA CHẠM VÀO CỘT MỐC
+    - Mô tả tổn thất: BỂ ĐÈN XE, XƯỚC ĐẦU XE
+    - Hiện trường: Còn hiện trường
+    - Lái xe: Y HUYNH MĐRANG - 0945945748
+    - Người liên hệ: Y HUYNH MĐRANG - 0945945748.
+    - GĐV tiếp nhận VTT: TT247-Đoàn Nguyễn Như Quỳnh
+    - Cán bộ xử lý: TT247-Đoàn Nguyễn Như Quỳnh
+    - Mã số vụ tổn thất: VTT/XCG/2026/0112685 @Phúc Huỳnh
