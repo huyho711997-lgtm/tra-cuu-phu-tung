@@ -126,8 +126,10 @@
   const TEXT_KEYS={chuXe:120,sdtChuXe:40,diaChi:300,email:120,bienSo:30,soKhung:60,hieuLoai:120,tenXe:120,laiXe:120,sdtLaiXe:40,
     gplxSo:40,gplxHang:20,gplxTu:60,gplxDen:60,gcnBbSo:80,gcnBbTu:60,gcnBbDen:60,gcnTnSo:80,gcnTnTu:60,gcnTnDen:60,
     ngayGio:80,soNguoi:20,trongTai:30,diaDiem:400,dkSo:60,dkTu:60,dkDen:60,vuNhieu:40,vatThe:200,baoChoAi:200,nguyenNhanKhac:1200,congAn:300,
-    tonVcx:1200,tonHangHoa:600,loaiHh:200,tsLoai:300,tsCoQuan:300,tsLienHe:200,nguoiTuVong:40,nguoiBiThuong:40,deXuat:800,phuLuc:3000,ngayKy:40};
-  const BOOL_KEYS=['bhTndsbb','bhVcx','bhTndsTn','bhTndsHh','dbXuocSat','dbVatCoDinh','dbBaoNgay','dbKhongBaoNgay'];
+    tonVcx:1200,tonHangHoa:600,loaiHh:200,tsLoai:300,tsCoQuan:300,tsLienHe:200,nguoiTuVong:40,nguoiBiThuong:40,deXuat:800,phuLuc:3000,ngayKy:40,
+    ttGio:20,ttNgay:20,ttDiaDiem:400,ttABienSo:40,ttATen:120,ttASdt:40,ttACccd:30,ttADiaChi:300,ttBBienSo:40,ttBTen:120,ttBSdt:40,ttBCccd:30,ttBDiaChi:300,
+    ttLamChung:120,ttLamChungLh:80,ttNguyenNhan:600,ttSoTien:24,ttBangChu:300,ttHinhThuc:4};
+  const BOOL_KEYS=['bhTndsbb','bhVcx','bhTndsTn','bhTndsHh','dbXuocSat','dbVatCoDinh','dbBaoNgay','dbKhongBaoNgay','ttDaTra'];
   const VU=['','mot','hai','nhieu'];
   const LIM={};Object.keys(TEXT_KEYS).forEach(k=>{LIM['nt.'+k]=TEXT_KEYS[k];});
   function joinTime(d){return d?(d.h==null?'':pad(d.h)+' giờ '+pad(d.mi)+' phút ')+'ngày '+pad(d.d)+'/'+pad(d.mo)+'/'+d.y:'';}
@@ -143,6 +145,10 @@
     o.gcnTnSo=v.vcx.soGcn;o.gcnTnTu=v.vcx.from;o.gcnTnDen=v.vcx.to;
     o.ngayGio=joinTime(dmy(v.ngayTonThat));o.diaDiem=v.diaDiemVTT;
     o.nguyenNhanKhac=v.nguyenNhan;o.tonVcx=v.moTaTonThat;
+    /* Biên bản thỏa thuận: Bên A = lái/chủ xe của mình; Bên B (bên thứ ba) để trống */
+    {const d=dmy(v.ngayTonThat);o.ttNgay=d?pad(d.d)+'/'+pad(d.mo)+'/'+d.y:'';o.ttGio=d&&d.h!=null?pad(d.h)+':'+pad(d.mi):'';}
+    o.ttDiaDiem=v.diaDiemVTT;o.ttABienSo=v.bienSo;o.ttATen=v.laiXe||owner;o.ttASdt=v.dienThoaiLaiXe||v.vcx.chuXePhone||v.tnds.chuXePhone||'';
+    o.ttNguyenNhan=v.nguyenNhan;o.ttDaTra=true;
     return o;
   }
   function normalizeNotice(raw,defaults){
