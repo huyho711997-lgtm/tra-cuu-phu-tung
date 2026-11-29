@@ -10699,7 +10699,13 @@ html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-ocr-model-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--ws-text);font:inherit;font-size:12px;line-height:1.4;text-align:left;cursor:pointer}
 .sc-ocr-model-list button span{min-width:0;overflow-wrap:anywhere}.sc-ocr-model-list button[aria-pressed=true]{background:color-mix(in srgb,var(--app-teal) 12%,var(--ws-bg));color:var(--ws-accent-text);font-weight:700}.sc-ocr-model-list button svg{width:15px;height:15px;flex:none}
 .sc-ocr-model-list button[hidden]{display:none}
-.sc-ocr-chk{display:flex;gap:9px;align-items:flex-start;line-height:1.5;color:var(--ws-muted)}.sc-ocr-chk input{flex:none;width:18px;height:18px;margin-top:2px}
+.sc-ocr-chk{position:relative;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-soft);cursor:pointer}
+.sc-ocr-chk-copy{display:grid;gap:3px;flex:1;min-width:0}.sc-ocr-chk-copy strong{color:var(--ws-text);font-size:12.5px;line-height:1.3}.sc-ocr-chk-copy small{color:var(--ws-muted);font-size:11px;line-height:1.45}
+.sc-ocr-chk input{position:absolute;width:1px;height:1px;opacity:0}
+.sc-ocr-switch{position:relative;flex:none;width:38px;height:22px;border-radius:99px;background:#b6c8ce;transition:background .18s}
+.sc-ocr-switch:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(11,27,48,.2);transition:transform .18s}
+.sc-ocr-chk input:checked+.sc-ocr-switch{background:#1f8aa0}.sc-ocr-chk input:checked+.sc-ocr-switch:after{transform:translateX(16px)}
+.sc-ocr-chk input:focus-visible+.sc-ocr-switch{outline:2px solid var(--app-teal);outline-offset:3px}
 .sc-ocr-err{margin:0 0 8px;color:#e5232f;font-size:12px;line-height:1.5}
 .sc-ocr-res p{margin:0 0 8px;font-size:12px;line-height:1.5;color:var(--ws-muted)}.sc-ocr-res ul{display:grid;gap:6px;margin:0 0 10px;padding:0;list-style:none}
 .sc-ocr-res li{display:grid;grid-template-columns:128px 1fr;gap:2px 8px;padding:8px 10px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-bg);font-size:12px}.sc-ocr-res li span{color:var(--ws-muted)}.sc-ocr-res li b{overflow-wrap:anywhere}.sc-ocr-res li small{grid-column:2;color:var(--ws-muted)}
@@ -11155,7 +11161,7 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 </style>
 <link rel="stylesheet" href="scene-standalone-map.css">
 <script src="scene-standalone-map.js"></script>
-<script src="scene-vtt.js?v=2"></script>
+<script src="scene-vtt.js?v=3"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
   /* Biên bản hiện trường (BM.TASCO.XCG.01.04) trên điện thoại: dùng CHUNG logic với webapp giám định
@@ -12251,7 +12257,7 @@ window.TascoScene=(()=>{
     const choices=[{id:'',label:'Tự động'},...m.entries.map(e=>({id:e.id,label:e.provider+' · '+e.model}))],current=choices.find(e=>e.id===(m.selected||''));
     const opts=choices.map(e=>{const on=e.id===(m.selected||'');return '<button type="button" data-nt="ocr-model-pick" data-id="'+esc(e.id)+'" aria-pressed="'+on+'"><span>'+esc(e.label)+'</span>'+(on?I.ok:'')+'</button>';}).join('');
     return '<div class="sc-ocr-set"><span class="sc-ocr-model-label">Mô hình đọc giấy tờ</span><details class="sc-ocr-model"><summary><span>'+esc(current?current.label:'Chọn mô hình')+'</span>'+I.chev+'</summary><div class="sc-ocr-model-panel"><input type="search" id="ntDocModelSearch" aria-label="Tìm mô hình" placeholder="Tìm mô hình…" autocomplete="off"><div class="sc-ocr-model-list" aria-label="Danh sách mô hình">'+opts+'</div></div></details>'+
-      '<label class="sc-ocr-chk"><input type="checkbox" id="ntDocPar" data-nt="ocr-par"'+(parOn()?' checked':'')+'> <span>Xử lý song song: đọc nhiều ảnh cùng lúc và, ở chế độ Tự động, chạy đồng thời nhiều mô hình rồi lấy kết quả nhanh nhất.</span></label></div>';
+      '<label class="sc-ocr-chk"><span class="sc-ocr-chk-copy"><strong>Xử lý song song</strong><small>Đọc nhiều ảnh cùng lúc. Ở chế độ Tự động, các mô hình chạy đồng thời để lấy kết quả nhanh nhất.</small></span><input type="checkbox" id="ntDocPar" data-nt="ocr-par"'+(parOn()?' checked':'')+'><i class="sc-ocr-switch" aria-hidden="true"></i></label></div>';
   }
   async function ocrSettingsOpen(){
     const en=S.cur;if(!en)return;const o=ocrOf(en);o.setOpen=!o.setOpen;paintOcr();
@@ -12314,7 +12320,7 @@ window.TascoScene=(()=>{
       nin('diaDiem',{label:'Địa điểm',area:1,mic:1})+nin('dkSo',{label:'Đăng kiểm số'})+pair(nin('dkTu',{label:'Đăng kiểm từ',ph:'dd/mm/yyyy'}),nin('dkDen',{label:'Đăng kiểm đến',ph:'dd/mm/yyyy'}))+
       '<div class="sc-sub">Diễn biến và nguyên nhân</div><div class="sc-tgs">'+ntg('dbXuocSat','Va chạm xước sát khi lưu hành')+ntg('dbVatCoDinh','Va chạm với vật thể cố định')+ntg('dbBaoNgay','Khi xảy ra báo ngay')+ntg('dbKhongBaoNgay','Khi xảy ra không báo ngay')+'</div>'+
       '<div class="sc-seg" role="group" aria-label="Số vụ">'+[['mot','Một vụ'],['hai','Hai vụ'],['nhieu','Nhiều vụ']].map(([k,l])=>'<button type="button" class="sc-sg'+(vu===k?' on':'')+'" data-nt="vu" data-v="'+k+'" aria-pressed="'+(vu===k)+'">'+l+'</button>').join('')+'</div>'+
-      nin('vuNhieu',{label:'Nếu nhiều vụ: ghi số vụ'})+nin('vatThe',{label:'Tên vật thể cố định'})+nin('baoChoAi',{label:'Báo cho ai'})+
+      '<div id="ntVuNhieu"'+(vu==='nhieu'?'':' hidden')+'>'+nin('vuNhieu',{label:'Nếu nhiều vụ: ghi số vụ'})+'</div>'+nin('vatThe',{label:'Tên vật thể cố định'})+nin('baoChoAi',{label:'Báo cho ai'})+
       nin('nguyenNhanKhac',{label:'Nguyên nhân khác',area:2,mic:1,ph:'Va chạm với xe cơ giới khác / tổn thất lớn: ghi diễn biến chi tiết ở phụ lục bên dưới'})+nin('congAn',{label:'Cơ quan Công an giải quyết',area:1,mic:1}))+
     sect('Thông tin tổn thất trong vụ tai nạn','',
       nin('tonVcx',{label:'Thiệt hại VCX',area:2,mic:1})+nin('tonHangHoa',{label:'Thiệt hại hàng hóa',area:2,mic:1})+nin('loaiHh',{label:'Loại hàng hóa vận chuyển trên xe lúc tai nạn'})+
@@ -12368,7 +12374,7 @@ window.TascoScene=(()=>{
     const b=e.target.closest&&e.target.closest('[data-nt]');if(!b||!(b.closest('#sceneSection')||b.closest('.sc-pv')))return;
     const en=S.cur,a=b.dataset.nt;if(!en||!en.notice)return;
     if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));markDirty(en);}
-    else if(a==='vu'){const v=b.dataset.v;en.notice.vuCount=en.notice.vuCount===v?'':v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===en.notice.vuCount;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});markDirty(en);}
+    else if(a==='vu'){const v=b.dataset.v;if(!['mot','hai','nhieu'].includes(v))return;en.notice.vuCount=v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});const extra=document.getElementById('ntVuNhieu');if(extra)extra.hidden=v!=='nhieu';markDirty(en);}
     else if(a==='ocr-set'){ocrSettingsOpen();}
     else if(a==='ocr-model-pick'){const o=en.ocr,id=b.dataset.id||'';b.disabled=true;window.TascoAsk.setDocModel(id).then(()=>{if(o&&o.models)o.models.selected=id;if(S.cur===en)paintOcr();toast(id?'Đã chọn mô hình đọc giấy tờ.':'Đã về chế độ Tự động.');}).catch(err=>{b.disabled=false;toast(err&&err.message||'Không lưu được lựa chọn.');});}
     else if(a==='ocr-pick'){const f=$('ntOcrFile');if(f){f.value='';f.click();}}

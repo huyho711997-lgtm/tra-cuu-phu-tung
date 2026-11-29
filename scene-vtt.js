@@ -134,7 +134,7 @@
     const r=raw&&typeof raw==='object'?raw:{},d=defaults&&typeof defaults==='object'?defaults:{},o={};
     for(const k of Object.keys(TEXT_KEYS)){const has=Object.prototype.hasOwnProperty.call(r,k);o[k]=str(has?r[k]:d[k],TEXT_KEYS[k]);}
     for(const k of BOOL_KEYS){const has=Object.prototype.hasOwnProperty.call(r,k);o[k]=has?r[k]===true:d[k]===true;}
-    o.vuCount=VU.includes(r.vuCount)?r.vuCount:'';
+    o.vuCount=r.vuCount&&VU.includes(r.vuCount)?r.vuCount:'mot';
     o.manual=r.manual&&typeof r.manual==='object'?Object.assign({},r.manual):{};
     return o;
   }

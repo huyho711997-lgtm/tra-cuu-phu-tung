@@ -50,6 +50,9 @@ assert.equal(n.gcnBbSo,'TNDS2611/079397');assert.equal(n.gcnTnSo,'VCX2611/781816
 assert.equal(n.hieuLoai,'TOYOTA');assert.equal(n.tenXe,'VIOS 1.5G');assert.equal(n.gplxSo,'');
 // dữ liệu đã lưu thắng mặc định; khoá lạ bị bỏ; độ dài bị cắt
 const saved=V.normalizeNotice({chuXe:'Người khác',x:1,phuLuc:'a'.repeat(5000),vuCount:'hai',bhVcx:false},V.noticeDefaults(v));
+assert.equal(V.normalizeNotice({}).vuCount,'mot');
+assert.equal(V.normalizeNotice({vuCount:''}).vuCount,'mot');
+assert.equal(V.normalizeNotice({vuCount:'nhieu',vuNhieu:'3'}).vuCount,'nhieu');
 assert.equal(saved.chuXe,'Người khác');assert.equal(saved.phuLuc.length,3000);assert.equal(saved.vuCount,'hai');assert.equal(saved.bhVcx,false);assert.ok(!('x' in saved));
 // OCR
 const o=V.ocrToNotice('```json\n{"type":"license","license":{"name":"NGUYEN THI NGOC SANG","number":"79 1234 5678","class":"b1","validFrom":"1-2-2020","validTo":{"value":"01/02/2030"}},"inspection":{"number":""}}\n```');
