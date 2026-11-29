@@ -10708,6 +10708,10 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-vtt-h b{display:block;font-size:14.5px;font-weight:800;color:var(--ws-text)}.sc-vtt-h small{display:block;margin:3px 0 10px;font-size:11.5px;line-height:1.5;color:var(--ws-muted)}
 .sc-vtt textarea{width:100%;min-height:108px;margin-bottom:10px;font-size:13px;line-height:1.5;overflow-y:hidden;resize:none}
 .sc-vtt .sc-acts{display:flex;gap:8px}.sc-vtt .sc-vtt-acts+.sc-vtt-acts{margin-top:8px}.sc-vtt-st{margin-top:8px;font-size:12px;color:var(--ws-muted)}.sc-vtt .sc-acts .dt-btn{flex:1;min-width:0}
+.sc-vtt .dt-btn.sc-vtt-ai-loading:disabled{opacity:1;background:var(--app-navy);border-color:var(--app-navy);color:#fff}
+.sc-vtt-ai-spinner{width:16px;height:16px;flex:none;animation:scVttSpin .8s linear infinite}
+@keyframes scVttSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sc-vtt-ai-spinner{animation:none}}
 .sc-vtt-card{margin:0 0 10px;padding:13px 14px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface)}
 .sc-vtt-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.sc-vtt-top b{font-size:13.5px;font-weight:800;overflow-wrap:anywhere}.sc-vtt-top span{flex:none;padding:3px 9px;border-radius:99px;background:var(--ws-soft);font-size:12px;font-weight:800}
 .sc-vtt-meta{margin-top:4px;font-size:12px;line-height:1.5;color:var(--ws-muted)}
@@ -12278,10 +12282,11 @@ window.TascoScene=(()=>{
     if(vttAiBusy)return;const T=TV(),ta=$('scVttText'),text=String((ta&&ta.value)||S.vttText||'').trim(),st=$('scVttSt');
     if(!T||!window.TascoAsk||!window.TascoAsk.parseLossText){toast('Chưa dùng được AI. Hãy tải lại trang.');return;}
     if(!text){toast('Hãy dán thông tin tổn thất trước.');return;}
-    vttAiBusy=true;if(btn)btn.disabled=true;if(st){st.hidden=false;st.textContent='AI đang đọc thông tin tổn thất…';}
+    const buttonLabel=btn?btn.innerHTML:'';
+    vttAiBusy=true;if(btn){btn.disabled=true;btn.classList.add('sc-vtt-ai-loading');btn.setAttribute('aria-busy','true');btn.innerHTML='<svg class="sc-vtt-ai-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".25" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>Đang xử lý…';}if(st){st.hidden=false;st.textContent='AI đang đọc thông tin tổn thất…';}
     try{const r=await window.TascoAsk.parseLossText(text);if(S.mode!=='list')return;openVtt(r.vtt,r.engine);}
     catch(e){toast(e&&e.message||'AI chưa tách được thông tin.');}
-    finally{vttAiBusy=false;if(btn)btn.disabled=false;if(st)st.hidden=true;}
+    finally{vttAiBusy=false;if(btn){btn.disabled=false;btn.classList.remove('sc-vtt-ai-loading');btn.removeAttribute('aria-busy');btn.innerHTML=buttonLabel;}if(st)st.hidden=true;}
   }
   function vttCard(){
     const v=S.cur.vtt,dl=(l,x)=>x?'<div><dt>'+esc(l)+'</dt><dd>'+esc(x)+'</dd></div>':'';
