@@ -12377,7 +12377,10 @@ window.TascoScene=(()=>{
       window.updateView('cloud');
       if(document.getElementById('personalCloudSection')?.hidden){toast('Chưa mở được Cloud. Kiểm tra quyền truy cập.');return;}
       window.TascoCloud.notify('Đang chuẩn bị album '+plate+'…');
-      await window.TascoCloud.openPlateAlbum(plate);
+      await window.TascoCloud.openPlateAlbum(plate,()=>{
+        if(api.me().uid!==en.ownerUid){window.TascoCloud.notify('Tài khoản đã thay đổi. Hãy mở lại biên bản bằng đúng tài khoản.');return;}
+        window.updateView('scene');if(S.cur!==en)openStandalone(en.id);
+      });
     }catch(e){window.TascoCloud?.notify(e&&e.message||'Chưa mở được album. Hãy thử lại.');}
     finally{button.disabled=false;}
   }
@@ -17426,9 +17429,11 @@ window.TascoCloud = (() => {
     const root=state.root;if(!root)return;
     root.querySelector('[data-cloud-search]').value='';root.querySelector('[data-cloud-date-label]').textContent='Tất cả ngày';root.querySelector('[data-cloud-date]').dataset.value='';
   }
+  let plateAlbumReturn=null;
   async function openAlbum(id){
     if(!hasAccess())return;
     if(id&&!state.albums.some(row=>row.id===id&&row.owner_id===state.user?.id)){notify('Album này chưa sẵn sàng. Tải lại rồi thử mở.');return;}
+    if(plateAlbumReturn&&plateAlbumReturn.albumId!==id)plateAlbumReturn=null;
     state.activeAlbumId=id||null;resetAlbumFilters();paintAlbums();window.scrollTo?.({top:0,behavior:'instant'});await refresh();
     if(visible())state.root.querySelector('#cloudPageTitle')?.focus({preventScroll:true});
   }
@@ -17458,7 +17463,7 @@ window.TascoCloud = (() => {
     }
     if((await account()).id!==owner.id)throw new Error('Tài khoản đã thay đổi. Mở lại Cloud trước khi tạo album.');state.albums.unshift(album);albumAttempts.delete(attemptKey);await openAlbum(album.id);return album;
   }
-  async function openPlateAlbum(plate){
+  async function openPlateAlbum(plate,onBack){
     const name=String(plate||'').trim().toUpperCase(),key=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(!key(name))throw new Error('Chưa có biển số xe để tạo album.');
     if(!hasAccess()||!visible())throw new Error('Chưa kết nối được Cloud. Hãy mở Cloud và thử lại.');
@@ -17466,8 +17471,8 @@ window.TascoCloud = (() => {
     if(state.root?.closest('[hidden]'))throw new Error('Đã rời khỏi Cloud trước khi mở album.');
     if(!cloudReady()||state.error)throw new Error(state.error||'Chưa kết nối được Cloud. Hãy thử lại.');
     const existing=state.albums.find(row=>row.owner_id===state.user?.id&&key(row.name)===key(name));
-    if(existing){await openAlbum(existing.id);notify('Đã mở album '+existing.name+'. Nhấn Chụp ảnh để bắt đầu.');return existing;}
-    const created=await createAlbum(name);notify('Đã tạo album '+created.name+'. Nhấn Chụp ảnh để bắt đầu.');return created;
+    if(existing){await openAlbum(existing.id);plateAlbumReturn=typeof onBack==='function'?{albumId:existing.id,onBack}:null;paintAlbums();notify('Đã mở album '+existing.name+'. Nhấn Chụp ảnh để bắt đầu.');return existing;}
+    const created=await createAlbum(name);plateAlbumReturn=typeof onBack==='function'?{albumId:created.id,onBack}:null;paintAlbums();notify('Đã tạo album '+created.name+'. Nhấn Chụp ảnh để bắt đầu.');return created;
   }
   function showAlbumCreator(autoScan=false){
     if(!state.user){notify('Kết nối tài khoản Cloud trước khi tạo album.');return;}
@@ -17725,7 +17730,7 @@ window.TascoCloud = (() => {
   }
   function paintAlbums(){
     const root=state.root;if(!visible()||state.config.mode!=='mobile')return;const album=activeAlbum();
-    root.querySelector('[data-action="album-back"]').setAttribute('aria-label',album?'Quay lại Cloud của tôi':'Quay về trang chủ');
+    root.querySelector('[data-action="album-back"]').setAttribute('aria-label',album&&plateAlbumReturn?.albumId===album.id?'Quay lại biên bản hiện trường':album?'Quay lại Cloud của tôi':'Quay về trang chủ');
     root.querySelector('#cloudPageTitle').textContent=album?album.name:'Cloud của tôi';
     const renameButton=root.querySelector('[data-action="rename-active-album"]');
     renameButton.hidden=!album;
@@ -18023,9 +18028,10 @@ window.TascoCloud = (() => {
   function pendingVideoPoster(row,url){return window.tascoIsVideo(row)&&url&&!/^https:/.test(url)?`<video src="${esc(url)}#t=0.1" muted playsinline preload="metadata" tabindex="-1" aria-hidden="true"></video>${videoMark()}`:'';}
   function cardImage(row,url){return !url?'':!window.tascoIsVideo(row)?url:/^https:/.test(url)?previewURL(url):'';}
   function configure(options) {state.config=options;}
-  function revokeAccess(){state.revision++;state.busy=false;clearAccount();if(state.root){state.root.innerHTML='';state.root.onclick=null;state.root.oninput=null;}state.root=null;}
+  function revokeAccess(){plateAlbumReturn=null;state.revision++;state.busy=false;clearAccount();if(state.root){state.root.innerHTML='';state.root.onclick=null;state.root.oninput=null;}state.root=null;}
   function mount(root) {
     if(!hasAccess())return;
+    plateAlbumReturn=null;
     cancelDownloads();
     state.deleteDialog?.cancel();state.albumDialog?.cancel();state.selecting=false;state.selected.clear();
     window.TascoPhotoViewer?.close();
@@ -18083,7 +18089,7 @@ window.TascoCloud = (() => {
       if(action==='all-albums')showAllAlbums();
       if(action==='choose-album')chooseAlbum();
       if(action==='open-album'){clearTimeout(timer);openAlbum(button.dataset.id);}
-      if(action==='album-back'){clearTimeout(timer);if(state.activeAlbumId)openAlbum(null);else window.updateView('home');}
+      if(action==='album-back'){clearTimeout(timer);if(plateAlbumReturn&&plateAlbumReturn.albumId===state.activeAlbumId){const back=plateAlbumReturn.onBack;plateAlbumReturn=null;back();}else if(state.activeAlbumId)openAlbum(null);else window.updateView('home');}
       if(action==='date')TascoDatePicker.open({theme:state.config.mode,value:{date:state.date,startTime:state.startTime,endTime:state.endTime},onChange:value=>{if(state.root!==root||!root.isConnected)return;Object.assign(state,value);state.page=0;const label=root.querySelector('[data-cloud-date-label]');label.textContent=TascoDatePicker.label(value);if(value.startTime){const time=document.createElement('small');time.textContent=value.startTime+' – '+value.endTime;label.append(time);}root.querySelector('[data-cloud-date]').dataset.value=value.date;refresh();}});
       if(action==='clear-filters'){clearTimeout(timer);resetAlbumFilters();refresh();}
       if(action==='refresh'){state.storageStatus='unknown';refresh();}if(action==='retry')processQueue();if(action==='more'){state.page=Math.floor(state.rows.length/48);refresh(true);}if(action==='all')loadAllPhotos();
