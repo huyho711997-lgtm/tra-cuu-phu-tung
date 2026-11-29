@@ -10666,6 +10666,7 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 #sceneSection :is(button,input,textarea){font-family:'Plus Jakarta Sans',sans-serif}
 #sceneSection [hidden]{display:none!important}
 /* Vụ tổn thất + Thông báo tai nạn */
+.sc-addrow{display:flex;gap:8px;margin:0 0 12px}.sc-addrow .dt-btn{min-width:0}.sc-addrow .dt-btn.is-main{flex:1.4 1 0}.sc-addrow .dt-btn:not(.is-main){flex:1 1 0}
 .sc-vtt{margin:0 0 12px;padding:14px;border:1px solid color-mix(in srgb,var(--app-teal) 32%,var(--ws-line));border-radius:18px;background:color-mix(in srgb,var(--app-teal) 7%,var(--ws-bg))}
 .sc-vtt-h b{display:block;font-size:14.5px;font-weight:800;color:var(--ws-text)}.sc-vtt-h small{display:block;margin:3px 0 10px;font-size:11.5px;line-height:1.5;color:var(--ws-muted)}
 .sc-vtt textarea{width:100%;min-height:108px;margin-bottom:10px;font-size:13px;line-height:1.5}
@@ -11190,7 +11191,7 @@ window.TascoScene=(()=>{
   const toast=t=>{const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3200);};
 
   let api=null,M=null,modelP=null,modelSrc='',docxFn=null,root=null;
-  const S={mode:'list',q:'',n:PER,cur:null,step:1,tab:'bb',vttText:'',seq:0,pv:null,records:null,recordsBusy:false,recordsError:'',deletedIds:new Set()};
+  const S={mode:'list',q:'',n:PER,cur:null,step:1,tab:'bb',vttText:'',vttOpen:false,seq:0,pv:null,records:null,recordsBusy:false,recordsError:'',deletedIds:new Set()};
   const ENT=new Map();   // các biên bản đang mở/chưa lưu xong, theo khoá tài liệu
 
   /* ---------- khoá tài liệu: GIỐNG webapp (claimDocumentStorageKey) ---------- */
@@ -11340,10 +11341,10 @@ window.TascoScene=(()=>{
   }
   function listShell(){
     return '<div class="sc-root">'+
-      '<section class="sc-vtt"><div class="sc-vtt-h"><b>Tạo vụ tổn thất</b><small>Dán thông tin tổn thất có sẵn: app tự mở biên bản hiện trường và thông báo tai nạn.</small></div>'+
+      '<div class="sc-addrow"><button type="button" class="dt-btn is-main" data-sc="vtt-toggle" aria-expanded="'+!!S.vttOpen+'" aria-controls="scVttBox">'+I.plus+'Thêm vụ tổn thất</button><button type="button" class="dt-btn" data-sc="standalone-new">Biên bản trống</button></div>'+
+      '<section class="sc-vtt" id="scVttBox"'+(S.vttOpen?'':' hidden')+'><div class="sc-vtt-h"><b>Tạo vụ tổn thất</b><small>Dán thông tin tổn thất có sẵn: app tự mở biên bản hiện trường và thông báo tai nạn.</small></div>'+
       '<textarea id="scVttText" class="sc-in sc-ta" rows="5" spellcheck="false" autocomplete="off" placeholder="GĐHT:&#10;- Hiện trường: Có / BSX: ...&#10;- Địa điểm VTT: ...&#10;- Mã số vụ tổn thất: VTT/XCG/...">'+esc(S.vttText)+'</textarea>'+
       '<div class="sc-acts"><button type="button" class="dt-btn" data-sc="vtt-paste">Dán từ bộ nhớ tạm</button><button type="button" class="dt-btn is-main" data-sc="vtt-create">'+I.plus+'Tạo vụ tổn thất</button></div></section>'+
-      '<button type="button" class="dt-btn" style="width:100%;margin-bottom:12px" data-sc="standalone-new">'+I.plus+'Tạo biên bản trống</button>'+
       '<label class="dr-search">'+I.search+'<input id="scSearch" type="search" placeholder="Tên biên bản, biển số, địa điểm…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tìm biên bản" value="'+esc(S.q)+'"></label>'+
       '<div class="dr-count" id="scCount"></div><div class="sc-list" id="scList"></div><div id="scMore"></div></div>';
   }
@@ -12177,6 +12178,7 @@ window.TascoScene=(()=>{
     else if(k==='ai-apply'){aiApply();}
     else if(k==='ai-drop'){const ai=en&&en.ai;if(ai){ai.res=null;ai.err='';paintAI();}}
     else if(k==='vtt-create'){createVtt();}
+    else if(k==='vtt-toggle'){S.vttOpen=!S.vttOpen;const box=$('scVttBox');if(box){box.hidden=!S.vttOpen;b.setAttribute('aria-expanded',String(!!S.vttOpen));if(S.vttOpen){const ta=$('scVttText');if(ta)setTimeout(()=>ta.focus(),0);}}}
     else if(k==='vtt-paste'){navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText().then(t=>{const ta=$('scVttText');if(ta){ta.value=t;S.vttText=t;}if(!String(t||'').trim())toast('Bộ nhớ tạm đang trống.');}).catch(()=>toast('Chưa đọc được bộ nhớ tạm. Hãy nhấn giữ ô nhập và chọn Dán.')):toast('Thiết bị chưa hỗ trợ dán tự động. Hãy nhấn giữ ô nhập và chọn Dán.');}
     else if(k==='vtt-tab'&&en&&en.vtt){const v=b.dataset.v==='tb'?'tb':'bb';if(S.tab!==v){cancelSceneVoice();S.tab=v;paintEditor();flush(en);window.scrollTo({top:0,behavior:'smooth'});}}
     else if(k==='open'){openClaim(b.dataset.k);}
@@ -12226,7 +12228,7 @@ window.TascoScene=(()=>{
     if(!T.isUsable(v)){toast('Chưa đọc được biển số hay mã vụ tổn thất. Hãy dán đủ thông tin tổn thất.');return;}
     const dup=v.maVuTonThat&&Object.values(S.records||{}).find(r=>r&&r.vtt===v.maVuTonThat);
     if(dup){toast('Vụ '+v.maVuTonThat+' đã có, đang mở lại.');openStandalone(dup.id);return;}
-    const miss=T.missingOf(v);S.vttText='';
+    const miss=T.missingOf(v);S.vttText='';S.vttOpen=false;
     openStandalone('',{vtt:v}).then(()=>{if(S.cur&&S.cur.vtt)toast(miss.length?'Đã tạo vụ tổn thất. Còn thiếu: '+miss.join(', ')+'.':'Đã tạo vụ tổn thất '+(v.maVuTonThat||v.bienSo)+'.');});
   }
   function vttCard(){
