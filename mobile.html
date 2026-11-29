@@ -26838,6 +26838,7 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-f{display:grid;gap:5px;min-width:0}.rb-f>span{color:var(--ws-muted);font-size:11px;font-weight:700}
 .rb-f input,.rb-f select{width:100%;min-width:0;min-height:46px;padding:0 12px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-bg);color:var(--ws-text);font:inherit;font-size:16px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none}
 #rbBs{text-transform:uppercase}
+#rbBs::placeholder,#rbHsbt::placeholder{font-size:13px;font-weight:600;color:#98a7b7;opacity:1;text-transform:none}
 .rb-f input:focus,.rb-f select:focus{border-color:var(--app-teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--app-teal) 22%,transparent)}
 .rb-g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rb-aff{position:relative}.rb-aff input{padding-right:38px}.rb-aff i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--ws-muted);font-size:12px;font-weight:700;pointer-events:none}
@@ -26886,7 +26887,9 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-tog i{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ws-line);color:transparent;transition:.2s}.rb-tog i svg{width:12px;height:12px;stroke-width:3}
 .rb-tog[aria-pressed=true]{border-color:#1f8aa0;background:#e8f6f8;color:#14304f}.rb-tog[aria-pressed=true] i{background:#1f8aa0;border-color:#1f8aa0;color:#fff}
 .rb-veh{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.rb-veh button{min-height:44px;padding:0 4px;border:1.5px solid transparent;border-radius:13px;background:#f4f8fa;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:.2s}
+.rb-veh button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 4px;border:1.5px solid transparent;border-radius:13px;background:#f4f8fa;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:.2s}
+.rb-veh button svg{width:17px;height:17px;flex:none;color:#6993a0}
+.rb-veh button[aria-pressed=true] svg{color:#1f8aa0}
 .rb-veh button[aria-pressed=true]{background:#fff;border-color:#1f8aa0;color:#14304f;box-shadow:0 4px 12px -6px rgba(31,138,160,.6)}
 .rb-more2{border-radius:20px;background:#fff;box-shadow:0 1px 0 rgba(20,48,79,.04),0 10px 24px -18px rgba(20,48,79,.3);overflow:hidden}
 .rb-more2>summary{display:flex;align-items:center;justify-content:space-between;min-height:54px;padding:0 16px;font-size:13px;font-weight:700;color:var(--ws-text);cursor:pointer;list-style:none}
@@ -27764,7 +27767,7 @@ const FieldRouteImage = (() => {
         fld('Số HSBT','rbHsbt','<input id="rbHsbt" data-rb-f="hsbt" type="text" autocomplete="off" placeholder="Tự điền khi chọn hồ sơ" value="'+esc(c.hsbt)+'">')+'</section>'+
       '<section class="rb-sec"><h4>Thời gian giám định</h4><div class="rb-g2">'+dtTile('Bắt đầu','rbStart','start',c.start)+dtTile('Kết thúc','rbEnd','end',c.end)+'</div>'+
         '<div class="rb-tg">'+tog('holiday','Ngày nghỉ / lễ',c.holiday)+tog('special','Ca đặc thù',c.special)+'</div></section>'+
-      '<section class="rb-sec"><h4>Di chuyển</h4><div class="rb-veh" role="group" aria-label="Phương tiện">'+VEH.map(v=>'<button type="button" data-rb="veh" data-v="'+esc(v)+'" aria-pressed="'+(v===c.vehicle)+'">'+VL[v]+'</button>').join('')+'</div>'+
+      '<section class="rb-sec"><h4>Di chuyển</h4><div class="rb-veh" role="group" aria-label="Phương tiện">'+VEH.map(v=>'<button type="button" data-rb="veh" data-v="'+esc(v)+'" aria-pressed="'+(v===c.vehicle)+'">'+ico('<path d="M5 17h14l1-5-2-5H6l-2 5 1 5ZM4 12h16M7 17v2M17 17v2M7 14h.01M17 14h.01"/>'+(v==='Taxi'?'<path d="M9 7V4h6v3"/>':''))+VL[v]+'</button>').join('')+'</div>'+
         routeTile(c)+'<div class="rb-g2">'+fld('Khoảng cách 1 chiều','rbKm',num('rbKm',c.km,'VD: 35','km'))+fld('Chi phí đi lại','rbTravel',num('rbTravel',c.travel,'0','đ'))+'</div>'+
         '<p class="rb-hint">Xe cá nhân: tự tính theo km (đi về). Taxi: nhập số tiền thực tế.</p></section>'+
       '<details class="rb-more2"'+(more?' open':'')+'><summary data-rb="more">Công tác phí &amp; lưu trú (nếu có)</summary><div class="rb-g2">'+fld('Công tác phí (&gt; 15 giờ)','rbPerDiem',num('rbPerDiem',c.perDiem,'0','đ'))+fld('Lưu trú','rbHotel',num('rbHotel',c.hotel,'0','đ'))+'</div>'+
