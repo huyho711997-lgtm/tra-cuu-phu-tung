@@ -10886,8 +10886,18 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-vtt-bar .sc-save{padding:4px 6px;font-size:10px}
 @media(prefers-reduced-motion:reduce){.sc-vtt-card summary svg{transition:none}}
 .sc-vtt-dl{display:grid;gap:7px;margin:8px 0 0}.sc-vtt-dl div{display:grid;grid-template-columns:96px 1fr;gap:8px;font-size:12px;line-height:1.5}.sc-vtt-dl dt{color:var(--ws-muted);font-weight:700}.sc-vtt-dl dd{margin:0;overflow-wrap:anywhere}
-.sc-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
-.sc-tab{min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.sc-tab.on{background:var(--app-navy);color:#fff}
+/* Thông tin vụ tổn thất: tiêu đề rõ và các dòng dễ đối chiếu. */
+.sc-vtt-info-panel{max-height:min(60dvh,460px);padding:8px;border-color:var(--ws-line);border-radius:18px;box-shadow:0 14px 36px rgba(20,48,79,.16);overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ws-line) transparent}
+.sc-vtt-info-head{padding:12px 13px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-soft)}
+.sc-vtt-info-eyebrow{display:block;margin-bottom:5px;color:var(--ws-accent-text);font-size:10px;font-weight:750;letter-spacing:.06em;text-transform:uppercase}
+.sc-vtt-info-panel .sc-vtt-info-head strong{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.sc-vtt-info-panel .sc-vtt-info-head .sc-vtt-meta{margin-top:3px;font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.sc-vtt-info-panel .sc-vtt-dl{gap:0;margin:6px 4px 0}
+.sc-vtt-info-panel .sc-vtt-dl div{grid-template-columns:minmax(82px,31%) minmax(0,1fr);gap:10px;padding:7px 2px;border-bottom:1px solid var(--ws-line);font-size:11.5px;line-height:1.45}
+.sc-vtt-info-panel .sc-vtt-dl div:last-child{border-bottom:0}.sc-vtt-info-panel .sc-vtt-dl dt{font-weight:650}.sc-vtt-info-panel .sc-vtt-dl dd{min-width:0;color:var(--ws-text);font-weight:600}
+.sc-vtt-bar .sc-vtt-info[open]>summary{border-color:var(--app-teal);background:var(--ws-accent);color:var(--ws-accent-text)}
+.sc-tabs{display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));gap:3px;margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft);overflow-x:auto;scrollbar-width:thin}
+.sc-tab{min-height:40px;padding:6px 5px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font:inherit;font-size:11px;font-weight:700;white-space:nowrap;cursor:pointer}.sc-tab.on{background:var(--app-navy);color:#fff}
 html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-idscan{display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid #c9e4e8;border-radius:16px;background:linear-gradient(135deg,#e5f4f5,#f3fafa);color:#183b54;font:inherit;text-align:left;cursor:pointer}.sc-idscan>span{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#cde9eb;color:#277b89}.sc-idscan svg{width:20px;height:20px}.sc-idscan b{font-size:13px;font-weight:750}.sc-idscan small{color:#5e8190;font-size:11.5px}.sc-idscan.busy{opacity:.6}html.dark .sc-idscan{background:#16304a;border-color:#274b61;color:#e3f0f3}
 .sc-party-fold>summary{display:flex;align-items:center;gap:12px;min-height:44px;list-style:none;cursor:pointer}.sc-party-fold>summary::-webkit-details-marker{display:none}.sc-party-fold>summary>.sc-party-copy{flex:1;min-width:0}.sc-party-fold>summary b{display:block;color:var(--ws-text);font-size:13px;line-height:1.4}.sc-party-fold>summary small{display:block;margin-top:3px;color:var(--ws-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}.sc-party-fold .sc-party-chevron{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-surface);color:var(--ws-text)}.sc-party-fold .sc-party-chevron svg{width:16px;height:16px;transition:transform .2s}.sc-party-fold[open] .sc-party-chevron svg{transform:rotate(90deg)}.sc-party-fold[open]>summary{margin-bottom:12px}.sc-party-fold>summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:4px;border-radius:8px}@media(prefers-reduced-motion:reduce){.sc-party-fold .sc-party-chevron svg{transition:none}}
@@ -10945,7 +10955,8 @@ html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-plate{font-size:16.5px;font-weight:800;letter-spacing:.2px}
 .sc-c-sub{font-size:12.5px;font-weight:600;color:var(--ws-muted);line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc-c-loc{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.5;color:var(--ws-muted)}
-.sc-c-loc svg{flex:none;width:14px;height:14px;margin-top:2px;color:var(--ws-accent-text,#39747e)}
+.sc-c-loc svg{flex:none;width:14px;height:14px;margin-top:2px;color:#c74c4c}
+html.dark .sc-c-loc svg{color:#f28c89}
 .sc-c-loc span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sc-c-go{position:absolute;right:12px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--ws-muted)}
 .sc-c-go svg{width:18px;height:18px}
@@ -12588,7 +12599,7 @@ window.TascoScene=(()=>{
     const v=S.cur.vtt,dl=(l,x)=>x?'<div><dt>'+esc(l)+'</dt><dd>'+esc(x)+'</dd></div>':'';
     const cov=(n,c)=>c.has?[n+': Có'+(c.clauses?' ('+c.clauses+')':''),c.soGcn&&'GCN '+c.soGcn,(c.from||c.to)&&('hiệu lực '+c.from+' – '+c.to)].filter(Boolean).join(' · '):'';
     const car=[v.vcx.hangXe||v.tnds.hangXe,v.vcx.hieuXe||v.tnds.hieuXe].filter(Boolean).join(' ');
-    return '<details class="sc-vtt-info"><summary aria-label="Thông tin vụ tổn thất" title="Thông tin vụ tổn thất">'+ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')+'</summary><div class="sc-vtt-info-panel"><strong>'+esc(v.maVuTonThat||'Vụ tổn thất')+'</strong><div class="sc-vtt-meta">'+esc([v.bienSo,car,v.vcx.chuXe||v.tnds.chuXe].filter(Boolean).join(' · ')||'Chưa có thông tin xe')+'</div><dl class="sc-vtt-dl">'+dl('Hiện trường',v.hienTruong)+dl('Địa điểm',v.diaDiemVTT)+dl('Nguyên nhân',v.nguyenNhan)+dl('Mô tả tổn thất',v.moTaTonThat)+dl('Ngày tổn thất',v.ngayTonThat)+dl('Ngày thông báo',v.ngayThongBao)+
+    return '<details class="sc-vtt-info"><summary aria-label="Thông tin vụ tổn thất" title="Thông tin vụ tổn thất">'+ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')+'</summary><div class="sc-vtt-info-panel"><div class="sc-vtt-info-head"><span class="sc-vtt-info-eyebrow">Thông tin vụ tổn thất</span><strong>'+esc(v.maVuTonThat||'Vụ tổn thất')+'</strong><div class="sc-vtt-meta">'+esc([v.bienSo,car,v.vcx.chuXe||v.tnds.chuXe].filter(Boolean).join(' · ')||'Chưa có thông tin xe')+'</div></div><dl class="sc-vtt-dl">'+dl('Hiện trường',v.hienTruong)+dl('Địa điểm',v.diaDiemVTT)+dl('Nguyên nhân',v.nguyenNhan)+dl('Mô tả tổn thất',v.moTaTonThat)+dl('Ngày tổn thất',v.ngayTonThat)+dl('Ngày thông báo',v.ngayThongBao)+
       dl('Lái xe',[v.laiXe,v.dienThoaiLaiXe].filter(Boolean).join(' - '))+dl('Người liên hệ',[v.nguoiLienHe,v.dienThoaiLienHe].filter(Boolean).join(' - '))+dl('VCX',cov('VCX',v.vcx))+dl('TNDS',cov('TNDS',v.tnds))+
       dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></div></details><button type="button" class="sc-vtt-icon" data-sc="vtt-photo" aria-label="Album ảnh theo biển số" title="Album ảnh theo biển số">'+ico('<path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/>')+'</button>';
   }
