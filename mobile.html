@@ -11260,6 +11260,9 @@ html.dark #sceneSection .sc-stp.on i{background:var(--app-teal);color:#0b1b30}
 #sceneSection #ntPane .sc-voice-head>.sc-fh label{min-width:0;line-height:1.3}
 #sceneSection #ntPane .sc-voice-head>.sc-fh .sc-field-actions{position:static;flex:none;gap:2px}
 #sceneSection #ntPane .sc-voice-head>.sc-fh .sc-voice-mic{width:34px;height:34px;background:color-mix(in srgb,var(--app-teal) 8%,var(--ws-surface))}
+#sceneSection #ntPane .sc-voice-head>.sc-fh .sc-location-icon{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:9px;background:color-mix(in srgb,var(--app-teal) 8%,var(--ws-surface));color:var(--ws-accent-text);cursor:pointer}
+#sceneSection #ntPane .sc-location-icon svg{width:16px;height:16px}#sceneSection #ntPane .sc-location-icon:disabled{opacity:.55;cursor:wait}#sceneSection #ntPane .sc-location-icon:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
+#sceneSection #ntPane .sc-location-icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 #sceneSection #ntPane .sc-voice-head>.sc-fh .sc-voice-mic.is-live{background:#a33d41;color:#fff}
 #sceneSection #ntPane .sc-voice-input{position:relative;display:block;min-width:0}
 #sceneSection #ntPane .sc-voice-input>.sc-in{box-sizing:border-box;padding-right:13px}
@@ -11788,11 +11791,12 @@ window.TascoScene=(()=>{
   const fid=p=>'scf_'+p.replace(/[^a-zA-Z0-9_]/g,'_');
   const micIcon=ico('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>');
   const clearIcon=ico('<path d="m7 7 10 10M17 7 7 17"/>');
-  const voiceField=(p,html,value,withMic=true,label=null)=>{
+  const voiceField=(p,html,value,withMic=true,label=null,withLocation=false)=>{
     const clear='<button type="button" class="sc-field-clear" data-sc="clear-field" data-field="'+esc(p)+'" aria-label="Xóa nội dung" title="Xóa nội dung"'+(String(value||'').length?'':' hidden')+'>'+clearIcon+'</button>';
     const mic=withMic?'<button type="button" class="sc-voice-mic" data-sc="voice" data-field="'+esc(p)+'" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói">'+micIcon+'</button>':'';
+    const location=withLocation?'<button type="button" class="sc-location-icon" data-nt="current-location" aria-label="Lấy vị trí hiện tại" title="Lấy vị trí hiện tại">'+I.pin+'<span>Vị trí hiện tại</span></button>':'';
     const actions=x=>'<span class="sc-field-actions">'+x+'</span>';
-    return '<span class="sc-voice-field'+(label!==null?' sc-voice-head':'')+(html.startsWith('<textarea')?' sc-voice-area'+(html.includes('sc-auto-field')?'':' sc-voice-long'):'')+(withMic?' has-mic':'')+(String(value||'').length?' has-value':'')+'">'+(label!==null?'<span class="sc-fh"><label for="'+fid(p)+'">'+esc(label)+'</label>'+actions(clear+mic)+'</span><span class="sc-voice-input">'+html+'</span>':html+actions(clear+mic))+'</span>';
+    return '<span class="sc-voice-field'+(label!==null?' sc-voice-head':'')+(html.startsWith('<textarea')?' sc-voice-area'+(html.includes('sc-auto-field')?'':' sc-voice-long'):'')+(withMic?' has-mic':'')+(String(value||'').length?' has-value':'')+'">'+(label!==null?'<span class="sc-fh"><label for="'+fid(p)+'">'+esc(label)+'</label>'+actions(clear+location+mic)+'</span><span class="sc-voice-input">'+html+'</span>':html+actions(clear+mic))+'</span>';
   };
   const inp=(p,v,a)=>{
     const single=p==='plate'||/\.phone$/.test(p);
@@ -12402,10 +12406,10 @@ window.TascoScene=(()=>{
       v.timer=setTimeout(()=>stopSceneVoice(v),120000);
     }catch(error){if(sceneVoice===v){cancelSceneVoice();toast(/NotAllowed|Permission|denied/i.test((error?.name||'')+(error?.message||''))?'Chưa được cấp quyền micro. Hãy cho phép micro rồi thử lại.':'Không mở được micro. Hãy thử lại.');}}
   }
-  function useReportLocation(button){
+  function useReportLocation(button,fieldKey='reportPlace'){
     if(!S.cur||button.disabled)return;
     if(!window.isSecureContext||!navigator.geolocation?.getCurrentPosition){toast('Thiết bị chưa hỗ trợ định vị ở trang này. Hãy nhập địa chỉ.');return;}
-    const owner=S.cur,field=document.getElementById(fid('reportPlace'));if(!field)return;
+    const owner=S.cur,field=document.getElementById(fid(fieldKey));if(!field)return;
     const original=field.value,label=button.querySelector('span');let edited=false;const markEdited=()=>{edited=true;};field.addEventListener('input',markEdited);button.disabled=true;label.textContent='Đang lấy vị trí…';
     const current=()=>S.cur===owner&&field.isConnected&&button.isConnected;
     const finish=()=>{field.removeEventListener('input',markEdited);if(button.isConnected){button.disabled=false;label.textContent='Vị trí hiện tại';}};
@@ -12605,7 +12609,7 @@ window.TascoScene=(()=>{
     const p='nt.'+k,v=S.cur.notice[k],a=o.ph?' placeholder="'+esc(o.ph)+'"':'';
     const f=o.area?'<textarea id="'+fid(p)+'" class="sc-in sc-ta'+(o.big?'':' sc-auto-field')+'" data-nt-f="'+k+'"'+(o.big?'':' data-sc-expand')+' rows="'+(o.rows||1)+'"'+a+'>'+esc(v)+'</textarea>'
       :'<input id="'+fid(p)+'" class="sc-in" data-nt-f="'+k+'" value="'+esc(v)+'"'+a+(o.mode?' inputmode="'+o.mode+'"':'')+(ntDateFields.has(k)?' readonly role="button" aria-haspopup="dialog" data-nt="pick-date" data-label="'+esc(o.label)+'"':'')+' enterkeyhint="next" autocomplete="off">';
-    return '<div class="sc-f">'+voiceField(p,f,v,true,o.label)+'</div>';
+    return '<div class="sc-f">'+voiceField(p,f,v,true,o.label,!!o.location)+'</div>';
   };
   const ntg=(k,label)=>{const on=!!S.cur.notice[k];return '<button type="button" class="sc-tgl'+(on?' on':'')+'" data-nt="tg" data-k="'+k+'" aria-pressed="'+on+'"><i>'+I.ok+'</i><span>'+esc(label)+'</span></button>';};
   const pair=(a,b)=>'<div class="sc-nt-pair">'+a+b+'</div>';
@@ -12701,7 +12705,7 @@ window.TascoScene=(()=>{
     const fold=(key,title,sub,fields,scanPre='')=>'<div class="sc-party-wrap"><details class="sc-card2 sc-party-fold'+(scanPre?' has-scan':'')+'" data-tt-party="'+key+'"'+(ttPartyOpen.get(n)?.[key]?' open':'')+'><summary><span class="sc-party-avatar" aria-hidden="true">'+ico('<circle cx="12" cy="8" r="3.3"/><path d="M5.5 20v-1.2a6.5 6.5 0 0 1 13 0V20"/>')+'</span><span class="sc-party-copy"><b>'+esc(title)+'</b><small data-tt-party-summary="'+key+'">'+esc(ttPartySummary(n,key))+'</small></span><span class="sc-party-chevron" aria-hidden="true">'+I.chev+'</span></summary>'+(sub?'<div class="sc-sh"><p>'+esc(sub)+'</p></div>':'')+fields+'</details>'+(scanPre?'<button type="button" class="sc-party-scan" data-nt="idscan" data-pre="'+scanPre+'" aria-label="Quét CCCD bằng AI cho '+esc(title)+'" title="Quét CCCD bằng AI">'+I.idcard+'</button>':'')+'</div>';
     const party=(pre,t,sub)=>fold(pre,t,sub,pair(nin(pre+'BienSo',{label:'Biển số xe'}),nin(pre+'Sdt',{label:'Số điện thoại',mode:'tel'}))+nin(pre+'Ten',{label:'Họ và tên'})+nin(pre+'Cccd',{label:'CCCD số',mode:'numeric'})+nin(pre+'DiaChi',{label:'Địa chỉ',area:1,mic:1}),pre);
     const related=(n.ttRelated||[]).map((p,i)=>{const field=(key,label,max,mode)=>'<div class="sc-f"><div class="sc-fh"><label for="tt-related-'+i+'-'+key+'">'+label+'</label></div><input class="sc-in" id="tt-related-'+i+'-'+key+'" data-related-index="'+i+'" data-related-field="'+key+'" maxlength="'+max+'"'+(mode?' inputmode="'+mode+'"':'')+' value="'+esc(p[key]||'')+'" autocomplete="off"></div>';return fold('related-'+i,'Bên liên quan '+(i+1),'',field('name','Họ và tên',120)+field('role','Vai trò / liên quan',120)+pair(field('plate','Biển số xe',40),field('phone','Số điện thoại',40,'tel'))+field('idNumber','CCCD số',30,'numeric')+field('address','Địa chỉ',300)+'<button type="button" class="sc-related-remove" data-nt="related-remove" data-index="'+i+'">Xoá bên liên quan</button>');}).join('');
-    return sect('Thời gian, địa điểm','Tự lấy từ vụ tổn thất; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('ttGio',{label:'Lúc (giờ)',ph:'08:30'}),nin('ttNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('ttDiaDiem',{label:'Tại (địa điểm)',area:1,mic:1}))+
+    return sect('Thời gian, địa điểm','Tự lấy từ vụ tổn thất; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('ttGio',{label:'Lúc (giờ)',ph:'08:30'}),nin('ttNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('ttDiaDiem',{label:'Tại (địa điểm)',area:1,mic:1,location:true}))+
     party('ttA','Bên A (bên nhận bồi thường)','Mặc định lấy lái xe của vụ này.')+
     party('ttB','Bên B (bên bồi thường)','')+
     fold('witness','Người làm chứng','Mặc định lấy từ thông tin cá nhân của bạn.',nin('ttLamChung',{label:'Họ và tên'})+pair(nin('ttLamChungLh',{label:'Số điện thoại',mode:'tel'}),nin('ttCCccd',{label:'CCCD số',mode:'numeric'}))+nin('ttCDiaChi',{label:'Địa chỉ',area:1,mic:1}),'ttC')+
@@ -12858,6 +12862,7 @@ window.TascoScene=(()=>{
     if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));const dd=b.closest('.sc-dd-multi');if(dd){dd.querySelector('[data-dd-val]').textContent=ntIncidentSummary(en.notice);dd.querySelector('.sc-dd-btn').classList.toggle('has-v',ntIncidentOptions.some(([key])=>en.notice[key]));}const required=document.getElementById('ntInsuranceRequired'),voluntary=document.getElementById('ntInsuranceVoluntary');if(required)required.hidden=!en.notice.bhTndsbb;if(voluntary)voluntary.hidden=!(en.notice.bhVcx||en.notice.bhTndsTn||en.notice.bhTndsHh);applyVcxOnly(en);markDirty(en);}
     else if(a==='related-add'){if(!Array.isArray(en.notice.ttRelated))en.notice.ttRelated=[];const index=en.notice.ttRelated.length;en.notice.ttRelated.push({name:'',role:'',plate:'',phone:'',idNumber:'',address:''});const state=ttPartyOpen.get(en.notice)||{};state['related-'+index]=true;ttPartyOpen.set(en.notice,state);markDirty(en);refreshRelatedPane(index);}
     else if(a==='related-remove'){const index=Number(b.dataset.index),items=en.notice.ttRelated;if(!Array.isArray(items)||!Number.isInteger(index)||index<0||index>=items.length)return;if(Object.values(items[index]).some(v=>String(v||'').trim())&&!window.confirm('Xoá bên liên quan này khỏi biên bản?'))return;items.splice(index,1);const state=ttPartyOpen.get(en.notice)||{};for(const key of Object.keys(state))if(key.startsWith('related-'))delete state[key];ttPartyOpen.set(en.notice,state);markDirty(en);refreshRelatedPane();}
+    else if(a==='current-location'){useReportLocation(b,'nt.ttDiaDiem');}
     else if(a==='pick-date'){const k=b.dataset.ntF;if(!ntDateFields.has(k)||typeof api.pickDate!=='function')return;const value=String(en.notice[k]||'').trim(),d=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),ymd=d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):(/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'');api.pickDate({title:b.dataset.label||'Chọn ngày',value:ymd,onPick:v=>{if(S.cur!==en||!b.isConnected)return;b.value=v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4);b.dispatchEvent(new Event('input',{bubbles:true}));}});}
     else if(a==='vu'){const v=b.dataset.v;if(!['mot','hai','nhieu'].includes(v))return;en.notice.vuCount=v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});const extra=document.getElementById('ntVuNhieu');if(extra)extra.hidden=v!=='nhieu';markDirty(en);}
     else if(a==='dd'){const dd=b.closest('.sc-dd'),m=dd&&dd.querySelector('.sc-dd-menu');if(!m)return;const open=m.hidden;document.querySelectorAll('#ntPane .sc-dd-menu').forEach(x=>{x.hidden=true;x.closest('.sc-dd').querySelector('.sc-dd-btn').setAttribute('aria-expanded','false');});m.hidden=!open;b.setAttribute('aria-expanded',String(open));}
