@@ -12737,8 +12737,9 @@ window.TascoScene=(()=>{
     const PA={b:'Bên B bồi thường cho Bên A',chia:'Hai bên chia tỷ lệ chịu trách nhiệm',tuchiu:'Mỗi bên tự chịu thiệt hại của mình',tamung:'Bên B tạm ứng cho Bên A, sau đó quyết toán theo báo giá sửa chữa tại gara do Bên A chỉ định',khac:''};
     put('tnLapGio',n.ttGio);put('tnLapNgay',n.ttNgay);put('tnLapTai',n.ttDiaDiem);put('tnGio',n.ttGio);put('tnNgay',n.ttNgay);put('tnDiaDiem',n.ttDiaDiem);
     /* Bản trước điền ngược (chủ xe = Bên A, liên quan 1 = Bên B): nếu người dùng chưa sửa thì đổi lại cho đúng. */
-    if(n.tnChuXe&&n.tnChuXe===n.ttATen&&n.tnLq1===n.ttBTen&&(n.tnLq1Cv||'')==='Bên B (bên bồi thường)'){n.tnChuXe=String(n.ttBTen||'').slice(0,L('tnChuXe'));n.tnLq1=String(n.ttATen||'').slice(0,L('tnLq1'));n.tnLq1Cv='Bên A (bên nhận bồi thường)';}
-    put('tnChuXe',n.ttBTen);put('tnLq1',n.ttATen);put('tnLq1Cv','Bên A (bên nhận bồi thường)');
+    if(n.tnChuXe&&n.tnChuXe===n.ttATen&&n.tnLq1===n.ttBTen&&(n.tnLq1Cv||'')==='Bên B (bên bồi thường)'){n.tnChuXe=String(n.ttBTen||'').slice(0,L('tnChuXe'));n.tnLq1=String(n.ttATen||'').slice(0,L('tnLq1'));}
+    put('tnChuXe',n.ttBTen);put('tnLq1',n.ttATen);if(['Bên B (bên bồi thường)','Bên A (bên nhận bồi thường)'].includes(n.tnLq1Cv))n.tnLq1Cv='';
+    put('tnLq1Cv',n.ttABienSo?'Chủ phương tiện biển số '+n.ttABienSo:'Chủ phương tiện');
     {const r=(Array.isArray(n.ttRelated)?n.ttRelated:[]).find(x=>x&&x.name);if(r){put('tnLq2',r.name);put('tnLq2Cv',r.role||'Bên liên quan');}
      else if(n.ttLamChung&&n.ttLamChung!==n.ttATen){put('tnLq2',n.ttLamChung);put('tnLq2Cv','Người làm chứng');}}
     put('tnBaoHiem',n.ttLamChung);put('tnXeA',n.ttABienSo);put('tnXeB',n.ttBBienSo);put('tnDienBien',n.ttNguyenNhan);
