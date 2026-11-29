@@ -1,0 +1,136 @@
+/* Thông tin cá nhân của người dùng (họ tên, liên hệ, chức danh, căn cước công dân) để các chức năng sau tự điền.
+   Lưu trên thiết bị này, tách theo từng tài khoản (email); không gửi lên máy chủ.
+   API: TascoProfile.open() · get() · set(patch) · clear() · mask(idNumber) · onChange(fn) */
+(function(root,factory){
+  const api=factory(root);
+  if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoProfile=api;
+})(typeof window!=='undefined'?window:globalThis,function(root){
+  const FIELDS=[
+    {g:'Cá nhân',k:'fullName',l:'Họ và tên',ph:'Theo giấy tờ',ac:'name',max:80,caps:true},
+    {g:'Cá nhân',k:'dob',l:'Ngày sinh',ph:'dd/mm/yyyy',date:true,inputmode:'numeric',max:10,half:true},
+    {g:'Cá nhân',k:'sex',l:'Giới tính',choice:['Nam','Nữ','Khác'],half:true},
+    {g:'Cá nhân',k:'phone',l:'Số điện thoại',ph:'09xx xxx xxx',type:'tel',ac:'tel',inputmode:'tel',max:15,half:true},
+    {g:'Cá nhân',k:'altEmail',l:'Email liên hệ',ph:'Email khác (nếu có)',type:'email',ac:'email',max:100,half:true},
+    {g:'Công tác',k:'position',l:'Chức danh',ph:'VD: Giám định viên',max:80,half:true},
+    {g:'Công tác',k:'unit',l:'Đơn vị / Phòng ban',ph:'VD: Tasco Đắk Lắk',max:100,half:true},
+    {g:'Căn cước công dân',k:'idNumber',l:'Số CCCD / CCD',ph:'12 chữ số',inputmode:'numeric',max:16,digits:true},
+    {g:'Căn cước công dân',k:'idIssued',l:'Ngày cấp',ph:'dd/mm/yyyy',date:true,inputmode:'numeric',max:10,half:true},
+    {g:'Căn cước công dân',k:'idExpiry',l:'Có giá trị đến',ph:'dd/mm/yyyy',date:true,inputmode:'numeric',max:10,half:true},
+    {g:'Căn cước công dân',k:'idPlace',l:'Nơi cấp',ph:'VD: Cục Cảnh sát QLHC về TTXH',max:120},
+    {g:'Căn cước công dân',k:'hometown',l:'Quê quán',ph:'Theo CCCD',max:160,area:true},
+    {g:'Căn cước công dân',k:'residence',l:'Nơi thường trú',ph:'Số nhà, đường, xã/phường, huyện, tỉnh',max:200,area:true},
+    {g:'Liên hệ',k:'address',l:'Chỗ ở hiện nay',ph:'Nếu khác nơi thường trú',max:200,area:true}
+  ];
+  const KEYS=FIELDS.map(f=>f.k);
+  let email='',listeners=[];
+  const keyOf=()=>'tasco_profile_v1:'+String(email||'').trim().toLowerCase();
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function clean(o){const out={};for(const k of KEYS){const v=String(o&&o[k]!=null?o[k]:'').replace(/\s+/g,' ').trim();if(v)out[k]=v;}return out;}
+  function get(){if(!email)return {};try{return clean(JSON.parse(root.localStorage.getItem(keyOf())||'{}'));}catch(_){return {};}}
+  function persist(v){if(!email)throw new Error('Chưa đăng nhập tài khoản.');try{if(Object.keys(v).length)root.localStorage.setItem(keyOf(),JSON.stringify(v));else root.localStorage.removeItem(keyOf());}catch(_){throw new Error('Không lưu được trên thiết bị này (bộ nhớ đầy hoặc bị chặn).');}}
+  function notify(){const v=get();listeners.slice().forEach(f=>{try{f(v);}catch(_){}});paintRow();}
+  function set(patch){const v=Object.assign(get(),clean(patch));persist(clean(v));notify();return get();}
+  function clear(){persist({});notify();}
+  const mask=n=>{n=String(n||'').replace(/\D/g,'');return n.length>=6?'•••• •••• '+n.slice(-4):n;};
+  function paintRow(){
+    const sub=root.document&&root.document.querySelector('[data-profile-sub]');if(!sub)return;
+    const v=get(),n=Object.keys(v).length;
+    sub.textContent=!n?'Họ tên, liên hệ, căn cước công dân':(v.idNumber?'CCCD '+mask(v.idNumber)+' · ':'')+(v.fullName||'Đã cập nhật')+(!v.idNumber&&v.phone?' · '+v.phone:'');
+  }
+  function setUser(u){const e=String(u&&u.email||'').toLowerCase();if(e!==email){email=e;paintRow();}if(u&&u.fullName&&email){/* gợi ý họ tên từ tài khoản, chỉ khi chưa có */}}
+  function validate(v){
+    const err={};
+    if(v.idNumber&&!/^(\d{9}|\d{12})$/.test(v.idNumber))err.idNumber='Số CCCD gồm 12 chữ số (CMND cũ 9 số).';
+    if(v.phone&&!/^(\+?84|0)\d{8,10}$/.test(v.phone.replace(/[\s.\-]/g,'')))err.phone='Số điện thoại chưa đúng.';
+    if(v.altEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.altEmail))err.altEmail='Email chưa đúng.';
+    for(const f of FIELDS)if(f.date&&v[f.k]&&!/^\d{2}\/\d{2}\/\d{4}$/.test(v[f.k]))err[f.k]='Nhập ngày dạng dd/mm/yyyy.';
+    return err;
+  }
+  const normDate=s=>{try{const T=root.TascoDT;const r=T&&T.normDate?T.normDate(s):null;return r||s;}catch(_){return s;}};
+  function css(){
+    if(root.document.getElementById('tasco-profile-css'))return;
+    const st=root.document.createElement('style');st.id='tasco-profile-css';
+    st.textContent=`
+.tpf-ov{position:fixed;inset:0;z-index:2147481200;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,20,38,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);font:500 13px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;color:#183056}
+.tpf{box-sizing:border-box;display:flex;flex-direction:column;width:min(100%,520px);max-height:94dvh;border-radius:22px 22px 0 0;background:#f4f9fa;box-shadow:0 -12px 40px rgba(5,15,30,.35);overflow:hidden}
+.tpf-head{display:flex;align-items:center;gap:11px;padding:16px 16px 12px;background:linear-gradient(135deg,#18345e,#244b7d);color:#fff}
+.tpf-head i{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.14)}.tpf-head svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tpf-head div{flex:1;min-width:0}.tpf-head strong{display:block;font-size:16px}.tpf-head small{display:block;opacity:.75;font-size:11px}
+.tpf-x{width:36px;height:36px;border:0;border-radius:11px;background:rgba(255,255,255,.14);color:#fff;font-size:22px;line-height:1}
+.tpf-body{padding:12px 14px;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px}
+.tpf-note{display:flex;gap:8px;padding:9px 11px;border-radius:12px;background:#e4f1f3;color:#3d6470;font-size:11px}.tpf-note svg{flex:none;width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.tpf-sec{padding:12px;border:1px solid #d5e6ea;border-radius:16px;background:#fff}
+.tpf-sec>h3{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#39808b}
+.tpf-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tpf-f{display:flex;flex-direction:column;gap:4px;min-width:0}.tpf-f.full{grid-column:1/-1}
+.tpf-f label{font-size:11px;font-weight:700;color:#53708a}
+.tpf-f input,.tpf-f textarea{box-sizing:border-box;width:100%;min-height:42px;padding:10px 12px;border:1px solid #cfe1e6;border-radius:11px;background:#f4f9fa;color:#183056;font:500 15px/1.3 inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+.tpf-f textarea{min-height:62px;resize:vertical}.tpf-f input:focus,.tpf-f textarea:focus{border-color:#58a9b4;box-shadow:0 0 0 3px rgba(88,169,180,.18);background:#fff}
+.tpf-f input[readonly]{opacity:.7}.tpf-f.bad input,.tpf-f.bad textarea{border-color:#d4474f}.tpf-e{font-size:10.5px;color:#d4474f}
+.tpf-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.tpf-seg button{min-height:42px;border:1px solid #cfe1e6;border-radius:11px;background:#f4f9fa;color:#183056;font:700 12.5px inherit}.tpf-seg button[aria-pressed=true]{border-color:#18345e;background:#18345e;color:#fff}
+.tpf-scan{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 11px;border:0;border-radius:10px;background:linear-gradient(135deg,#9be3e8,#6cc0cc);color:#062033;font:800 11px inherit;text-transform:none;letter-spacing:0}.tpf-scan svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tpf-scan:disabled{opacity:.6}
+.tpf-help{min-height:16px;font-size:11px;color:#627b91}.tpf-help.err{color:#d4474f}
+.tpf-foot{display:grid;grid-template-columns:auto 1fr 1.3fr;gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #d5e6ea;background:#fff}
+.tpf-foot button{min-height:46px;padding:0 14px;border:1px solid #cfe1e6;border-radius:13px;background:#eef5f7;color:#183056;font:750 13px inherit}.tpf-foot .pri{border-color:#18345e;background:#18345e;color:#fff}.tpf-foot .del{color:#b53a41}.tpf-foot button:disabled{opacity:.55}
+.dark .tpf{background:#101c2e;color:#e6eefb}.dark .tpf-sec,.dark .tpf-foot{background:#16243a;border-color:#2a3d5a}.dark .tpf-f input,.dark .tpf-f textarea,.dark .tpf-seg button,.dark .tpf-foot button{background:#0f1b2e;border-color:#2a3d5a;color:#e6eefb}.dark .tpf-f label{color:#a9bdd9}.dark .tpf-note{background:#16304a;color:#a9d3dc}`;
+    root.document.head.appendChild(st);
+  }
+  const ICO={id:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.9-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3"/></svg>',lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',cam:'<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>'};
+  function open(){
+    if(!root.document||root.document.querySelector('.tpf-ov'))return;
+    if(!email){if(root.alert)root.alert('Hãy đăng nhập để cập nhật thông tin cá nhân.');return;}
+    css();
+    const d=root.document,cur=get(),prev=d.activeElement;
+    const ov=d.createElement('div');ov.className='tpf-ov';
+    const groups=[];FIELDS.forEach(f=>{let g=groups.find(x=>x.n===f.g);if(!g){g={n:f.g,f:[]};groups.push(g);}g.f.push(f);});
+    const fieldHtml=f=>{
+      const val=esc(cur[f.k]||''),cls='tpf-f'+(f.half?'':' full');
+      if(f.choice)return '<div class="'+cls+'" data-f="'+f.k+'"><label>'+f.l+'</label><div class="tpf-seg" role="group" aria-label="'+f.l+'">'+f.choice.map(c=>'<button type="button" data-seg="'+f.k+'" data-v="'+c+'" aria-pressed="'+(cur[f.k]===c)+'">'+c+'</button>').join('')+'</div></div>';
+      const attrs=' name="'+f.k+'" maxlength="'+f.max+'" placeholder="'+esc(f.ph||'')+'"'+(f.ac?' autocomplete="'+f.ac+'"':' autocomplete="off"')+(f.inputmode?' inputmode="'+f.inputmode+'"':'');
+      return '<div class="'+cls+'" data-f="'+f.k+'"><label for="tpf-'+f.k+'">'+f.l+'</label>'+(f.area?'<textarea id="tpf-'+f.k+'" rows="2"'+attrs+'>'+val+'</textarea>':'<input id="tpf-'+f.k+'" type="'+(f.type||'text')+'"'+attrs+' value="'+val+'">')+'<span class="tpf-e" hidden></span></div>';
+    };
+    ov.innerHTML='<div class="tpf" role="dialog" aria-modal="true" aria-label="Thông tin cá nhân"><header class="tpf-head"><i>'+ICO.id+'</i><div><strong>Thông tin cá nhân</strong><small>'+esc(email)+'</small></div><button type="button" class="tpf-x" data-a="close" aria-label="Đóng">×</button></header>'+
+      '<div class="tpf-body"><p class="tpf-note">'+ICO.lock+'<span>Thông tin (kể cả CCCD) chỉ lưu trên thiết bị này, gắn với tài khoản của bạn và không gửi lên máy chủ. Các chức năng sau sẽ dùng để điền sẵn giấy tờ, biên bản.</span></p>'+
+      groups.map(g=>'<section class="tpf-sec"><h3><span>'+g.n+'</span>'+(g.n==='Căn cước công dân'?'<button type="button" class="tpf-scan" data-a="scan">'+ICO.cam+'Quét CCCD bằng AI</button>':'')+'</h3><div class="tpf-grid">'+g.f.map(fieldHtml).join('')+'</div>'+(g.n==='Căn cước công dân'?'<input type="file" accept="image/*" data-scanfile hidden>':'')+'</section>').join('')+
+      '<div class="tpf-help" role="status" data-help></div></div>'+
+      '<footer class="tpf-foot"><button type="button" class="del" data-a="clear">Xoá</button><button type="button" data-a="close">Đóng</button><button type="button" class="pri" data-a="save">Lưu thông tin</button></footer></div>';
+    d.body.appendChild(ov);const oldOv=d.body.style.overflow;d.body.style.overflow='hidden';
+    const help=ov.querySelector('[data-help]'),say=(t,bad)=>{help.textContent=t||'';help.classList.toggle('err',!!bad);};
+    const read=()=>{const v={};for(const f of FIELDS){if(f.choice){const b=ov.querySelector('[data-seg="'+f.k+'"][aria-pressed=true]');if(b)v[f.k]=b.dataset.v;continue;}const el=ov.querySelector('[name="'+f.k+'"]');if(!el)continue;let t=el.value;if(f.digits)t=t.replace(/\D/g,'');if(f.date)t=normDate(t);if(f.caps)t=t.toLocaleUpperCase('vi-VN');v[f.k]=t;}return clean(v);};
+    const fill=v=>{for(const f of FIELDS){if(f.choice){ov.querySelectorAll('[data-seg="'+f.k+'"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v[f.k])));continue;}const el=ov.querySelector('[name="'+f.k+'"]');if(el)el.value=v[f.k]||'';}};
+    function close(){ov.remove();d.body.style.overflow=oldOv;if(prev&&prev.isConnected)prev.focus({preventScroll:true});}
+    ov.addEventListener('focusout',e=>{const el=e.target;if(!el.name)return;const f=FIELDS.find(x=>x.k===el.name);if(!f)return;if(f.date)el.value=normDate(el.value);if(f.digits)el.value=el.value.replace(/\D/g,'');});
+    ov.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+    ov.addEventListener('click',async e=>{
+      if(e.target===ov){close();return;}
+      const seg=e.target.closest('[data-seg]');if(seg){const same=seg.getAttribute('aria-pressed')==='true';ov.querySelectorAll('[data-seg="'+seg.dataset.seg+'"]').forEach(b=>b.setAttribute('aria-pressed','false'));if(!same)seg.setAttribute('aria-pressed','true');return;}
+      const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+      if(a==='close')close();
+      else if(a==='save'){
+        const v=read(),err=validate(v);ov.querySelectorAll('.tpf-f').forEach(x=>{const k=x.dataset.f,m=x.querySelector('.tpf-e');x.classList.toggle('bad',!!err[k]);if(m){m.hidden=!err[k];m.textContent=err[k]||'';}});
+        if(Object.keys(err).length){say('Kiểm tra lại các mục báo đỏ.',true);const first=ov.querySelector('.tpf-f.bad input,.tpf-f.bad textarea');if(first)first.focus();return;}
+        try{persist(v);notify();say('Đã lưu.');setTimeout(close,350);}catch(x){say(x.message,true);}
+      }
+      else if(a==='clear'){
+        if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Chạm lần nữa để xoá';setTimeout(()=>{if(b.isConnected){b.classList.remove('armed');b.textContent='Xoá';}},3000);return;}
+        try{clear();fill({});say('Đã xoá toàn bộ thông tin cá nhân trên thiết bị này.');}catch(x){say(x.message,true);}
+      }
+      else if(a==='scan'){
+        if(!root.TascoAsk||!root.TascoAsk.readIdCard){say('Chưa dùng được AI đọc ảnh. Hãy tải lại trang.',true);return;}
+        ov.querySelector('[data-scanfile]').click();
+      }
+    });
+    ov.querySelector('[data-scanfile]').addEventListener('change',async e=>{
+      const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
+      const btn=ov.querySelector('[data-a="scan"]');btn.disabled=true;say('AI đang đọc CCCD…');
+      try{
+        const r=await root.TascoAsk.readIdCard(file);const f=r.fields||{},v=read();let n=0;
+        for(const k of Object.keys(f)){if(!KEYS.includes(k))continue;let x=f[k];if(k==='idNumber')x=String(x).replace(/\D/g,'');if(['dob','idIssued','idExpiry'].includes(k))x=normDate(x);if(k==='fullName')x=String(x).toLocaleUpperCase('vi-VN');if(x){v[k]=x;n++;}}
+        fill(v);say('Đã đọc '+n+' mục từ CCCD'+(r.engine?' ('+r.engine+')':'')+'. Kiểm tra lại rồi bấm Lưu.');
+      }catch(x){say(x&&x.message||'Chưa đọc được CCCD.',true);}
+      finally{btn.disabled=false;}
+    });
+    setTimeout(()=>{const f=ov.querySelector('input:not([type=file]):not([readonly])');if(f&&!cur.fullName)f.focus({preventScroll:true});},60);
+  }
+  if(root.document){const init=()=>paintRow();if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',init);else init();}
+  return {open,get,set,clear,mask,setUser,fields:()=>FIELDS.map(f=>f.k),onChange:fn=>{if(typeof fn==='function')listeners.push(fn);return()=>{listeners=listeners.filter(x=>x!==fn);};}};
+});
