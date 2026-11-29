@@ -26,6 +26,7 @@ window.TascoSceneMap=(()=>{
   const COLOR={a:'#18345e',b:'#c05d37',hit:'#d62839',fixed:'#5b6b7a',note:'#39808b'};
   const BASES={
     osm:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:19,native:19,attr:'© OpenStreetMap contributors'},
+    ras:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:19,native:19,attr:'© OpenStreetMap contributors'},
     sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',max:19,native:19,attr:'Imagery © Esri, Maxar, Earthstar Geographics'}
   };
   const uid=()=>Math.random().toString(36).slice(2,9);
@@ -69,7 +70,7 @@ window.TascoSceneMap=(()=>{
     overlay.innerHTML='<div class="scmap-dialog" role="dialog" aria-modal="true" aria-label="Sơ đồ hiện trường">'+
       '<header><div><small>SƠ ĐỒ HIỆN TRƯỜNG</small><strong>Bản đồ và vẽ phác</strong></div><button type="button" data-action="close" aria-label="Đóng">'+UI.close+'</button></header><div class="scmap-content">'+
       '<div class="scmap-search"><input type="search" data-q placeholder="Tìm địa chỉ / đường / xã…" aria-label="Tìm địa chỉ"><button type="button" data-action="find" aria-label="Tìm địa chỉ">'+UI.search+'</button><button type="button" data-action="gps" aria-label="Vị trí hiện tại">'+UI.pin+'</button></div>'+
-      '<div class="scmap-seg" role="group" aria-label="Nền bản đồ"><button type="button" data-base="osm">Đường phố</button><button type="button" data-base="sat">Vệ tinh</button></div>'+
+      '<div class="scmap-seg" role="group" aria-label="Nền bản đồ"><button type="button" data-base="osm">Đường phố</button><button type="button" data-base="ras">Ảnh nhẹ</button><button type="button" data-base="sat">Vệ tinh</button></div>'+
       '<div class="scmap-map" aria-label="Bản đồ hiện trường"></div>'+
       '<div class="scmap-rotbar" hidden><span>Xoay bản đồ</span><input type="range" min="0" max="359" step="1" value="0" data-bearing aria-label="Xoay bản đồ"><button type="button" data-action="north" aria-label="Đưa bản đồ về hướng Bắc">Bắc ↑</button></div>'+
       '<div class="scmap-sel" hidden><b data-seltitle></b><input type="text" data-seltext maxlength="40" placeholder="Nội dung" hidden>'+
@@ -97,7 +98,7 @@ window.TascoSceneMap=(()=>{
         probe?.getExtension('WEBGL_lose_context')?.loseContext();
       }catch(_){vectorAvailable=false;}
     }
-    state.zoom=Math.min(state.base==='osm'&&vectorAvailable?22:19,oldZoom);
+    state.zoom=Math.min(state.base==='osm'&&vectorAvailable?22:19,oldZoom);if(!BASES[state.base])state.base='osm';
     const $=s=>overlay.querySelector(s);const help=$('.scmap-help');
     const canRot=!!(L.Map.prototype.setBearing);
     const map=L.map($('.scmap-map'),Object.assign({zoomControl:true,doubleClickZoom:false,maxZoom:22,zoomSnap:1,zoomDelta:1,wheelPxPerZoomLevel:90},canRot?{rotate:true,bearing:+state.bearing||0,touchRotate:true,rotateControl:false}:{})).setView(state.center,state.zoom);
@@ -209,7 +210,7 @@ window.TascoSceneMap=(()=>{
       }else{
         for(const t of Object.values(tiles._tiles||{})){
           const img=t.el;if(!t.current||!img||!img.complete||!img.naturalWidth)continue;
-          if(state.base==='osm'&&blockedTile(img))throw Error('Nhà cung cấp đang chặn bản đồ. Hãy thử mạng khác.');
+          if((state.base==='osm'||state.base==='ras')&&blockedTile(img))throw Error('Nhà cung cấp đang chặn bản đồ. Hãy thử mạng khác.');
           const sc=map.getZoomScale(map.getZoom(),t.coords.z),sz=tiles.getTileSize().x*sc;
           const p=map.layerPointToContainerPoint(tiles._getTilePos(t.coords));
           ctx.save();ctx.translate(p.x,p.y);ctx.rotate(bearingRad);ctx.drawImage(img,0,0,sz+.6,sz+.6);ctx.restore();count++;
@@ -244,7 +245,7 @@ window.TascoSceneMap=(()=>{
       }
       ctx.fillStyle='#173255';ctx.textAlign='left';ctx.font='10px sans-serif';
       ctx.fillText('A, B: xe (đầu xe theo hướng mũi nhọn) · ✸ va chạm · nét đứt: hướng di chuyển · không theo tỷ lệ',8,box.height+15);
-      ctx.fillText(state.base==='sat'?'Nền: Imagery © Esri, Maxar, Earthstar Geographics':vectorAvailable?'Nền: OpenFreeMap © OpenMapTiles · © OpenStreetMap contributors':'Nền bản đồ © OpenStreetMap contributors',8,box.height+30);
+      ctx.fillText(state.base==='sat'?'Nền: Imagery © Esri, Maxar, Earthstar Geographics':(vectorAvailable&&state.base==='osm')?'Nền: OpenFreeMap © OpenMapTiles · © OpenStreetMap contributors':'Nền bản đồ © OpenStreetMap contributors',8,box.height+30);
       return canvas.toDataURL('image/jpeg',.8);
     }
     /* ---- sự kiện ---- */
