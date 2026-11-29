@@ -23157,10 +23157,11 @@ window.TascoCategories = (function () {
       '<div class="tcs-progress" hidden><div><span></span><b></b></div><i><em></em></i></div>' +
       '<div class="tcs-composer"><span class="tcs-lead" aria-hidden="true">' + (planMode ? ICON.plus : ICON.tag) + '</span>' +
       '<textarea name="name" rows="1" maxlength="400" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="' + (planMode ? 'enter' : 'done') + '" placeholder="' + (planMode ? 'Thêm mục cần chụp…' : 'Tên hạng mục…') + '">' + (planMode ? '' : esc(selected)) + '</textarea>' +
+      (planMode ? '<div class="tcs-composer-actions">' : '') +
       '<button type="button" class="tcs-clear" data-cat="clear" aria-label="Xoá chữ đã nhập" hidden>' + ICON.x + '</button>' +
-      '<button type="button" class="tcs-mic" data-cat="mic" aria-label="Nói để nhập hạng mục" aria-pressed="false" hidden>' + ICON.mic + '</button>' +
-      (planMode ? '<button type="button" class="tcs-ai" data-cat="ai" aria-label="Nói hoặc gõ, AI tạo nhanh danh sách hạng mục" title="AI tạo nhanh hạng mục" hidden>' + ICON.spark + '<span>AI</span></button>' : '') +
-      '<button type="submit" class="tcs-submit" aria-label="' + (planMode ? 'Thêm vào danh sách' : 'Dùng hạng mục này') + '" disabled>' + (planMode ? 'Thêm' : 'Dùng') + '</button></div>' +
+      '<button type="button" class="tcs-mic" data-cat="mic" aria-label="Nói để nhập hạng mục" aria-pressed="false" hidden>' + ICON.mic + (planMode ? '<span>Nói</span>' : '') + '</button>' +
+      (planMode ? '<button type="button" class="tcs-ai" data-cat="ai" aria-label="Nói hoặc gõ, AI tạo nhanh danh sách hạng mục" title="AI tạo nhanh hạng mục" hidden>' + ICON.spark + '<span>Tạo AI</span></button>' : '') +
+      '<button type="submit" class="tcs-submit" aria-label="' + (planMode ? 'Thêm vào danh sách' : 'Dùng hạng mục này') + '" disabled>' + (planMode ? 'Thêm' : 'Dùng') + '</button>' + (planMode ? '</div>' : '') + '</div>' +
       '<p class="tcs-voice" role="status" aria-live="polite" hidden></p>' +
       (planMode ? '<p class="tcs-hint">Nhập nhiều mục, ngăn cách bằng dấu phẩy.</p>' : '') +
       '<div class="tcs-body"></div>' +
@@ -23242,7 +23243,7 @@ window.TascoCategories = (function () {
     /* AI tạo nhanh: tách chữ (nói hoặc gõ) thành các hạng mục cần chụp rồi thêm vào danh sách. */
     async function aiBuild(text) {
       text = String(text || '').trim(); if (!text || aiBusy) return;
-      aiBusy = true; aiBtn.disabled = true; aiBtn.classList.add('is-busy'); aiCtl = new AbortController();
+      aiBusy = true; aiBtn.disabled = true; aiBtn.classList.add('is-busy'); aiBtn.setAttribute('aria-busy', 'true'); aiBtn.querySelector('span').textContent = 'Đang tạo'; aiCtl = new AbortController();
       voiceNote.classList.remove('is-error'); voiceNote.hidden = false; voiceNote.textContent = 'AI đang phân tích và tạo danh sách…';
       try {
         var items = await window.TascoAsk.planFromText(text, { signal: aiCtl.signal, existing: plan.slice(), album: opts.title || '' });
@@ -23253,7 +23254,7 @@ window.TascoCategories = (function () {
       } catch (e) {
         if (e && e.name === 'AbortError') { voiceNote.hidden = true; return; }
         voiceNote.classList.add('is-error'); voiceNote.textContent = (e && e.message) || 'AI chưa tạo được danh sách.';
-      } finally { aiBusy = false; aiBtn.disabled = false; aiBtn.classList.remove('is-busy'); aiCtl = null; }
+      } finally { aiBusy = false; aiBtn.disabled = false; aiBtn.classList.remove('is-busy'); aiBtn.removeAttribute('aria-busy'); aiBtn.querySelector('span').textContent = 'Tạo AI'; aiCtl = null; }
     }
     function aiTap() {
       if (aiBusy) { if (aiCtl) aiCtl.abort(); return; }
@@ -23270,11 +23271,11 @@ window.TascoCategories = (function () {
       Voice.start({
         multi: planMode, known: known,
         level: function (v) { micBtn.style.setProperty('--lvl', v.toFixed(2)); },
-        begin: function () { micBtn.classList.add('is-live'); micBtn.setAttribute('aria-pressed', 'true'); voiceNote.classList.remove('is-error'); voiceNote.hidden = false; voiceNote.textContent = aiVoice ? 'Đang nghe… cứ nói tự nhiên các mục cần chụp, xong bấm AI lần nữa' : planMode ? 'Đang nghe… đọc tên các mục, nói "phẩy" giữa các mục' : 'Đang nghe… đọc tên hạng mục'; input.blur(); },
+        begin: function () { micBtn.classList.add('is-live'); micBtn.setAttribute('aria-pressed', 'true'); micBtn.setAttribute('aria-label', 'Dừng nghe'); if (planMode) micBtn.querySelector('span').textContent = 'Dừng'; voiceNote.classList.remove('is-error'); voiceNote.hidden = false; voiceNote.textContent = aiVoice ? 'Đang nghe… cứ nói tự nhiên các mục cần chụp, xong bấm AI lần nữa' : planMode ? 'Đang nghe… đọc tên các mục, nói "phẩy" giữa các mục' : 'Đang nghe… đọc tên hạng mục'; input.blur(); },
         live: function (t) { input.value = join(t); syncInput(); if (t) voiceNote.textContent = 'Đang nghe: ' + t; },
         stopping: function () { voiceNote.textContent = 'Đang xử lý…'; },
         end: function (t) {
-          micBtn.style.removeProperty('--lvl'); micBtn.classList.remove('is-live'); micBtn.setAttribute('aria-pressed', 'false');
+          micBtn.style.removeProperty('--lvl'); micBtn.classList.remove('is-live'); micBtn.setAttribute('aria-pressed', 'false'); micBtn.setAttribute('aria-label', 'Nói để nhập hạng mục'); if (planMode) micBtn.querySelector('span').textContent = 'Nói';
           if (t) { input.value = join(t); syncInput(); voiceNote.hidden = false; voiceNote.textContent = 'Kiểm tra lại rồi bấm ' + (planMode ? 'Thêm' : 'Dùng') + '.'; }
           else voiceNote.hidden = true;
           if (aiVoice) { aiVoice = false; if (t) aiBuild(input.value); }
@@ -23556,11 +23557,21 @@ window.TascoCategories = (function () {
 .tasco-cat-sheet.is-plan .tcs-head{gap:10px;margin-bottom:12px}
 .tasco-cat-sheet.is-plan .tcs-badge{width:38px;height:38px;border-radius:12px}
 .tasco-cat-sheet.is-plan .tcs-head h3{font-size:17px}
-.tasco-cat-sheet.is-plan .tcs-composer{flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px 8px;border-radius:16px}
+.tasco-cat-sheet.is-plan .tcs-composer{display:block;min-height:0;padding:0;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.045)}
 .tasco-cat-sheet.is-plan .tcs-lead{display:none}
-.tasco-cat-sheet.is-plan .tcs-composer textarea{box-sizing:border-box;flex:0 0 100%;width:100%;min-height:40px;padding:8px 6px;line-height:24px}
+.tasco-cat-sheet.is-plan .tcs-composer textarea{box-sizing:border-box;width:100%;min-height:46px;padding:11px 13px;line-height:24px}
+.tasco-cat-sheet.is-plan .tcs-composer-actions{display:flex;align-items:center;gap:7px;padding:8px;border-top:1px solid rgba(170,215,224,.1);background:rgba(4,14,28,.16)}
 .tasco-cat-sheet.is-plan .tcs-composer .tcs-mic,.tasco-cat-sheet.is-plan .tcs-composer .tcs-clear{margin:0}
-.tasco-cat-sheet.is-plan .tcs-submit{margin-left:auto}
+.tasco-cat-sheet.is-plan .tcs-mic{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:68px;height:38px;padding:0 11px;border:1px solid rgba(143,208,216,.22);border-radius:12px;font:inherit;font-size:12px;font-weight:700}
+.tasco-cat-sheet.is-plan .tcs-mic[hidden]{display:none}.tasco-cat-sheet.is-plan .tcs-mic svg{width:16px;height:16px}
+.tasco-cat-sheet.is-plan .tcs-mic.is-live{border-color:#ef898b;color:#fff;transform:none}
+.tasco-cat-sheet.is-plan .tcs-ai{height:38px;min-width:76px;justify-content:center;margin:0;padding:0 11px;border:1px solid rgba(143,208,216,.4);border-radius:12px;background:rgba(143,208,216,.12);color:#a8e3e6;font:inherit;font-size:12px;font-weight:700;box-shadow:none}
+.tasco-cat-sheet.is-plan .tcs-ai[hidden]{display:none}.tasco-cat-sheet.is-plan .tcs-ai.is-busy{opacity:1;color:#d4f3f1;background:rgba(143,208,216,.2)}
+.tasco-cat-sheet.is-plan .tcs-ai.is-busy svg{display:none}.tasco-cat-sheet.is-plan .tcs-ai.is-busy::before{content:"";width:14px;height:14px;flex:none;border:2px solid rgba(212,243,241,.25);border-top-color:#d4f3f1;border-radius:50%;animation:tcsAiSpin .8s linear infinite}
+.tasco-cat-sheet.is-plan .tcs-submit{height:38px;min-width:62px;margin-left:auto;padding:0 13px;border-radius:12px;font-size:12px;box-shadow:none}
+.tasco-cat-sheet.is-plan .tcs-submit:disabled{opacity:1;background:rgba(143,208,216,.15);color:#829ba9}
+.tasco-cat-sheet.is-plan :is(.tcs-mic,.tcs-ai,.tcs-submit,.tcs-clear):focus-visible{outline:2px solid var(--tcs-accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.tasco-cat-sheet.is-plan .tcs-ai.is-busy::before{animation:none}.tasco-cat-sheet.is-plan .tcs-mic.is-live{animation:none;transform:none}}
 .tasco-cat-sheet.is-plan .tcs-hint{margin:6px 3px 0;font-size:11px}
 .tasco-cat-sheet.is-plan .tcs-body{margin-top:10px}
 .tasco-cat-sheet.is-plan .tcs-empty{flex-direction:row;gap:12px;padding:12px;text-align:left;border-style:solid;border-radius:14px}
@@ -23610,7 +23621,7 @@ window.TascoCategories = (function () {
 @keyframes tcsDown{to{transform:translateY(100%)}}
 @keyframes tcsFade{from{opacity:0}}
 @keyframes tcsFadeOut{to{opacity:0}}
-@keyframes tcsRowIn{from{opacity:0;transform:translateY(-6px) scale(.98)}}
+@keyframes tcsRowIn{from{transform:translateY(5px) scale(.99)}}
 @media (prefers-reduced-motion:reduce){.tasco-cat-sheet,.tasco-cat-panel,.tcs-row{animation:none!important;transition:none!important}}
 .custom-camera-modal #cameraAlbumLabel{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .custom-camera-modal .camera-current-category#cameraActiveCategoryText{font-size:16px;font-weight:750;line-height:1.25;color:#fff;letter-spacing:-.1px;text-shadow:0 1px 6px rgba(0,0,0,.45)}
