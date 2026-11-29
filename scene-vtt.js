@@ -148,7 +148,7 @@
     /* Biên bản thỏa thuận: Bên A = lái/chủ xe của mình; Bên B (bên thứ ba) để trống */
     {const d=dmy(v.ngayTonThat);o.ttNgay=d?pad(d.d)+'/'+pad(d.mo)+'/'+d.y:'';o.ttGio=d&&d.h!=null?pad(d.h)+':'+pad(d.mi):'';}
     o.ttDiaDiem=v.diaDiemVTT;o.ttABienSo=v.bienSo;o.ttATen=v.laiXe||owner;o.ttASdt=v.dienThoaiLaiXe||v.vcx.chuXePhone||v.tnds.chuXePhone||'';
-    o.ttNguyenNhan=v.nguyenNhan;o.ttDaTra=true;
+    o.ttNguyenNhan=v.nguyenNhan;o.ttDaTra=false;
     return o;
   }
   function normalizeNotice(raw,defaults){
