@@ -23201,7 +23201,7 @@ window.TascoCategories = (function () {
         html += plan.length
           ? '<section><div class="tcs-sec"><strong>Danh sách</strong><button type="button" data-cat="clearplan">Xoá hết</button></div><ol class="tcs-rows">' + plan.map(row).join('') + '</ol></section>'
           : '<div class="tcs-empty"><span>' + ICON.list + '</span><div><strong>Chưa có hạng mục</strong><p>Nhập tên hoặc chọn từ gợi ý bên dưới.</p></div></div>';
-        go.innerHTML = selected ? ICON.cam + '<span>Chụp · <b>' + esc(selected) + '</b></span>' : '<span>Xong</span>';
+        go.innerHTML = selected ? ICON.cam + '<span>Chụp</span>' : '<span>Xong</span>';
       }
       var sug = album.map(function (n) { return sugg(n, 'album'); }).concat(rec.map(function (n) { return sugg(n, 'recent'); }));
       if (planMode) {
