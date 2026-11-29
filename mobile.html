@@ -11078,6 +11078,18 @@ html.dark #sceneSection .sc-report-item,html.dark #sceneSection .sc-report-item 
 #ntPane .sc-dd-opt svg{width:17px;height:17px;opacity:0;color:var(--app-teal)}
 #ntPane .sc-dd-opt.on{background:color-mix(in srgb,var(--app-teal) 12%,#fff);font-weight:800}#ntPane .sc-dd-opt.on svg{opacity:1}
 html.dark #ntPane .sc-dd-menu{background:var(--ws-surface)}
+/* Ô chọn cùng chất liệu với các trường nhập trong biên bản. */
+#sceneSection #ntPane .sc-dd{margin-bottom:7px}
+#sceneSection #ntPane .sc-dd-cap{margin-bottom:5px;font-size:11.5px;line-height:1.35}
+#sceneSection #ntPane .sc-dd-btn{min-height:46px;padding:8px 9px 8px 12px;border-color:var(--ws-line);border-radius:13px;background:var(--ws-surface);box-shadow:0 2px 6px rgba(24,48,86,.035);font-size:13px;line-height:1.4}
+#sceneSection #ntPane .sc-dd-btn b{font-weight:600;white-space:normal;overflow-wrap:anywhere}
+#sceneSection #ntPane .sc-dd-btn.has-v b{font-weight:700}
+#sceneSection #ntPane .sc-dd-btn svg{box-sizing:border-box;width:28px;height:28px;padding:6px;border-radius:9px;background:var(--ws-soft);color:var(--ws-accent-text)}
+#sceneSection #ntPane .sc-dd-btn:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
+#sceneSection #ntPane .sc-dd-menu{margin-top:5px;padding:5px;border-radius:13px;background:var(--ws-surface)}
+#sceneSection #ntPane .sc-dd-opt{min-height:44px;font-size:13px;line-height:1.4}
+#sceneSection #ntPane .sc-dd-opt.on{background:color-mix(in srgb,var(--app-teal) 14%,var(--ws-surface))}
+@media(prefers-reduced-motion:reduce){#sceneSection #ntPane .sc-dd-btn,#sceneSection #ntPane .sc-dd-btn svg{transition:none}}
 #ntPane .sc-tgs{grid-template-columns:1fr 1fr;gap:6px;margin:0 0 8px}#ntPane .sc-tgs.sc-tgs1{grid-template-columns:1fr}#ntPane .sc-tgs1 .sc-tgl{min-height:44px;font-size:12.5px}#ntPane .sc-seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}#ntPane .sc-hint{margin:0 0 12px;color:var(--ws-muted);font-size:11.5px;line-height:1.4}#ntPane .sc-tgl{min-height:38px;gap:7px;padding:0 9px;border-radius:11px;font-size:12px}#ntPane .sc-tgl i{width:18px;height:18px;border-radius:6px}#ntPane .sc-tgl i svg{width:11px;height:11px}#ntPane .sc-tgl span{min-width:0;overflow-wrap:anywhere;line-height:1.2}
 .sc-tgl{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 13px;border:1px solid var(--ws-line);border-radius:13px;background:var(--ws-bg);color:var(--ws-text);font-size:13.5px;font-weight:700;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sc-tgl i{flex:none;display:grid;place-items:center;width:22px;height:22px;border:1.5px solid var(--ws-line);border-radius:7px;color:transparent}
