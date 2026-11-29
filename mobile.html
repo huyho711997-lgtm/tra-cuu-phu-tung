@@ -10762,6 +10762,8 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-vtt-card summary{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:8px 10px;border:1px solid var(--ws-line);border-radius:11px;background:var(--ws-soft);color:var(--ws-accent-text);font-size:12px;font-weight:700;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
 .sc-vtt-card summary::-webkit-details-marker{display:none}.sc-vtt-card summary span{flex:1;min-width:0}.sc-vtt-card summary svg{width:16px;height:16px;flex:none;transform:rotate(90deg);transition:transform .18s ease}.sc-vtt-card details[open] summary svg{transform:rotate(270deg)}
 .sc-vtt-card summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
+.sc-vtt-photo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--app-teal) 35%,var(--ws-line));border-radius:11px;background:var(--ws-soft);color:var(--ws-accent-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.sc-vtt-photo svg{width:17px;height:17px;flex:none}.sc-vtt-photo:disabled{opacity:.6}.sc-vtt-photo:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.sc-vtt-card summary svg{transition:none}}
 .sc-vtt-dl{display:grid;gap:7px;margin:8px 0 0}.sc-vtt-dl div{display:grid;grid-template-columns:96px 1fr;gap:8px;font-size:12px;line-height:1.5}.sc-vtt-dl dt{color:var(--ws-muted);font-weight:700}.sc-vtt-dl dd{margin:0;overflow-wrap:anywhere}
 .sc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
@@ -12288,6 +12290,7 @@ window.TascoScene=(()=>{
     else if(k==='vtt-toggle'){S.vttOpen=!S.vttOpen;const box=$('scVttBox');if(box){box.hidden=!S.vttOpen;b.setAttribute('aria-expanded',String(!!S.vttOpen));if(S.vttOpen){const ta=$('scVttText');if(ta)setTimeout(()=>{grow(ta);ta.focus();},0);}}}
     else if(k==='vtt-paste'){navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText().then(t=>{const ta=$('scVttText');if(ta){ta.value=t;ta.dispatchEvent(new Event('input',{bubbles:true}));}if(!String(t||'').trim())toast('Bộ nhớ tạm đang trống.');}).catch(()=>toast('Chưa đọc được bộ nhớ tạm. Hãy nhấn giữ ô nhập và chọn Dán.')):toast('Thiết bị chưa hỗ trợ dán tự động. Hãy nhấn giữ ô nhập và chọn Dán.');}
     else if(k==='vtt-tab'&&en&&en.vtt){const v=b.dataset.v==='tb'?'tb':'bb';if(S.tab!==v){cancelSceneVoice();S.tab=v;paintEditor();flush(en);window.scrollTo({top:0,behavior:'smooth'});}}
+    else if(k==='vtt-photo'&&en&&en.vtt){openVttPhoto(en,b);}
     else if(k==='open'){openClaim(b.dataset.k);}
     else if(k==='list'){leave();}
     else if(k==='more'){S.n+=PER;paintList();}
@@ -12360,8 +12363,23 @@ window.TascoScene=(()=>{
       '<div class="sc-vtt-meta">'+esc([car,v.vcx.chuXe||v.tnds.chuXe].filter(Boolean).join(' · ')||'Chưa có thông tin xe')+'</div>'+
       '<details><summary><span>Thông tin vụ tổn thất</span>'+I.chev+'</summary><dl class="sc-vtt-dl">'+dl('Hiện trường',v.hienTruong)+dl('Địa điểm',v.diaDiemVTT)+dl('Nguyên nhân',v.nguyenNhan)+dl('Mô tả tổn thất',v.moTaTonThat)+dl('Ngày tổn thất',v.ngayTonThat)+dl('Ngày thông báo',v.ngayThongBao)+
       dl('Lái xe',[v.laiXe,v.dienThoaiLaiXe].filter(Boolean).join(' - '))+dl('Người liên hệ',[v.nguoiLienHe,v.dienThoaiLienHe].filter(Boolean).join(' - '))+dl('VCX',cov('VCX',v.vcx))+dl('TNDS',cov('TNDS',v.tnds))+
-      dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></details></section>'+
+      dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></details><button type="button" class="sc-vtt-photo" data-sc="vtt-photo">'+ico('<path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/>')+'Album ảnh theo biển số</button></section>'+
       '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo tai nạn'],['bb','Biên bản hiện trường']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';
+  }
+  async function openVttPhoto(en,button){
+    const plate=String(en.notice?.bienSo||en.data?.plate||en.vtt?.bienSo||'').trim().toUpperCase();
+    if(!plate){toast('Chưa có biển số xe. Hãy nhập biển số trước.');return;}
+    if(!window.TascoAppShell?.canCloud()||!window.TascoCloud?.openPlateAlbum){toast('Tài khoản chưa sẵn sàng sử dụng Cloud.');return;}
+    button.disabled=true;
+    try{
+      if(!await flush(en)){toast('Chưa lưu được biên bản. Hãy kiểm tra kết nối rồi thử lại.');return;}
+      if(S.cur!==en)return;
+      window.updateView('cloud');
+      if(document.getElementById('personalCloudSection')?.hidden){toast('Chưa mở được Cloud. Kiểm tra quyền truy cập.');return;}
+      window.TascoCloud.notify('Đang chuẩn bị album '+plate+'…');
+      await window.TascoCloud.openPlateAlbum(plate);
+    }catch(e){window.TascoCloud?.notify(e&&e.message||'Chưa mở được album. Hãy thử lại.');}
+    finally{button.disabled=false;}
   }
   const ntDateFields=new Set(['gplxTu','gplxDen','gcnBbTu','gcnBbDen','gcnTnTu','gcnTnDen','dkTu','dkDen']);
   const nin=(k,o={})=>{
@@ -17440,6 +17458,17 @@ window.TascoCloud = (() => {
     }
     if((await account()).id!==owner.id)throw new Error('Tài khoản đã thay đổi. Mở lại Cloud trước khi tạo album.');state.albums.unshift(album);albumAttempts.delete(attemptKey);await openAlbum(album.id);return album;
   }
+  async function openPlateAlbum(plate){
+    const name=String(plate||'').trim().toUpperCase(),key=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+    if(!key(name))throw new Error('Chưa có biển số xe để tạo album.');
+    if(!hasAccess()||!visible())throw new Error('Chưa kết nối được Cloud. Hãy mở Cloud và thử lại.');
+    await refresh();
+    if(state.root?.closest('[hidden]'))throw new Error('Đã rời khỏi Cloud trước khi mở album.');
+    if(!cloudReady()||state.error)throw new Error(state.error||'Chưa kết nối được Cloud. Hãy thử lại.');
+    const existing=state.albums.find(row=>row.owner_id===state.user?.id&&key(row.name)===key(name));
+    if(existing){await openAlbum(existing.id);notify('Đã mở album '+existing.name+'. Nhấn Chụp ảnh để bắt đầu.');return existing;}
+    const created=await createAlbum(name);notify('Đã tạo album '+created.name+'. Nhấn Chụp ảnh để bắt đầu.');return created;
+  }
   function showAlbumCreator(autoScan=false){
     if(!state.user){notify('Kết nối tài khoản Cloud trước khi tạo album.');return;}
     if(state.albumDialog)return;
@@ -18972,7 +19001,7 @@ window.TascoCloud = (() => {
   /* Quay lại app (iOS mở lại từ nền): tiếp tục gửi ảnh còn trong hàng đợi trên máy. */
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.pending.length&&!state.uploading&&hasAccess()&&state.localReady)processQueue();});
   window.addEventListener('pagehide',()=>{cancelDownloads();state.albumDialog?.cancel();window.TascoPhotoViewer?.close();clearURLs();});
-  return {fillAddress,downloadAlbum:id=>startCloudDownload({albumId:id}),downloadSelected:()=>startCloudDownload({ids:[...state.selected]}),cancelDownloads,isDownloading:()=>Boolean(cloudDownload),configure,mount,revokeAccess,refresh,queuePhotos,processQueue,notify,errorMessage:message,categories:()=>(state.categories||[]).map(c=>c.name),categoryCountsNow,categoryCounts,isReady:cloudReady,isUploadReady:uploadReady,queueReady:()=>state.localReady===true&&state.storageStatus==='ready',albumsNow:()=>(state.albums||[]).filter(row=>row.owner_id===state.user?.id).map(row=>({id:row.id,name:row.name,ownerId:row.owner_id})),userIdNow:()=>state.user?.id||'',isUploading:()=>state.uploading,account,icon,createAlbum,renameAlbum,deleteAlbum,openAlbum,captureContext,releaseCapture,importPhotos,captureNotice:()=>state.storageStatus==='unavailable'?'Cần có mạng để lưu ảnh. Giữ màn hình chụp đến khi Lưu Cloud thành công.':'',capture:captureAlbum};
+  return {fillAddress,downloadAlbum:id=>startCloudDownload({albumId:id}),downloadSelected:()=>startCloudDownload({ids:[...state.selected]}),cancelDownloads,isDownloading:()=>Boolean(cloudDownload),configure,mount,revokeAccess,refresh,queuePhotos,processQueue,notify,errorMessage:message,categories:()=>(state.categories||[]).map(c=>c.name),categoryCountsNow,categoryCounts,isReady:cloudReady,isUploadReady:uploadReady,queueReady:()=>state.localReady===true&&state.storageStatus==='ready',albumsNow:()=>(state.albums||[]).filter(row=>row.owner_id===state.user?.id).map(row=>({id:row.id,name:row.name,ownerId:row.owner_id})),userIdNow:()=>state.user?.id||'',isUploading:()=>state.uploading,account,icon,createAlbum,openPlateAlbum,renameAlbum,deleteAlbum,openAlbum,captureContext,releaseCapture,importPhotos,captureNotice:()=>state.storageStatus==='unavailable'?'Cần có mạng để lưu ảnh. Giữ màn hình chụp đến khi Lưu Cloud thành công.':'',capture:captureAlbum};
 })();
 
 let lastFetchedGpsCoords=null,lastFetchedAddress=null,gpsPermissionDenied=false;
