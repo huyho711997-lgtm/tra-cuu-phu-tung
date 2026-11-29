@@ -4538,6 +4538,7 @@ window.TascoForms=(()=>{
   const KIND_LABEL={word:'WORD',pdf:'PDF',sheet:'EXCEL',other:'TÀI LIỆU',folder:'THƯ MỤC'};
   let options={},user=null,config=null,configState='idle',configAt=0,configError='',stack=[],cache=new Map(),query='',filter='all',list={loading:false,error:'',items:[]},token=0,viewer=null,dialog=null,toastTimer=0,page=1,pageSize=10;
 
+  const $=id=>document.getElementById(id);
   const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
   const PATH={
@@ -7334,6 +7335,7 @@ window.TascoWeekly=(()=>{
     else if(a==='today')pickDay(todayYmd());
   }
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(cal)closeCal();else if(pgp)closePgPick();else if(pgd)closePgDetail();else if(pgm)closePgNote();else if(xp)closeX();else if(msh)closeMsh();});
+  const $=id=>document.getElementById(id);
   const money=v=>Number(v||0).toLocaleString('vi-VN')+' đ';
   const hhmmss=t=>t?new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
   const defs=(p,r)=>{const tr=n=>(n/1e6).toLocaleString('vi-VN');return [['ps','Phát sinh'],['dd','Đã duyệt HSBT'],['cd','Chưa duyệt PASC'],['dntt','Chuyển ĐNTT'],['carpla','Lượng xe Carpla'],['tnds','HS TNDS tồn lũy kế'],
@@ -11260,6 +11262,7 @@ window.TascoScene=(()=>{
   window.addEventListener('pagehide',()=>ENT.forEach(en=>{if(en.dirty&&!en.busy)flush(en);}));
 
   /* ---------- danh sách hồ sơ ---------- */
+  const $=id=>document.getElementById(id);
   function stamp(c){
     const t=String(c.ngayMoHs||'').trim();let m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(t);
     if(m)return Date.UTC(+m[3],+m[2]-1,+m[1]);m=/^(\d{4})-(\d{2})-(\d{2})/.exec(t);if(m)return Date.UTC(+m[1],+m[2]-1,+m[3]);
