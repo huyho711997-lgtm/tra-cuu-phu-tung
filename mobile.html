@@ -26919,10 +26919,9 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-dov .rb-dft{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #e4edf1;background:#fff;box-shadow:0 -8px 24px rgba(20,48,79,.04)}
 .rb-dov .rb-dft .dt-btn{min-width:0;min-height:44px;padding:0 8px;border-radius:12px;justify-content:center;gap:7px;background:#f3f7f9;border-color:transparent;color:#29445e;font-size:12px;white-space:nowrap}
 .rb-dov .rb-dft .dt-btn svg{width:16px;height:16px}
-.rb-dov .rb-dft .rb-editb{order:0;background:#eaf5f6;color:#15586a}
+.rb-dov .rb-dft .rb-editb{background:#eaf5f6;color:#15586a}
 .rb-dov .rb-dft .rb-editb svg{color:#1f8aa0}
-.rb-dov .rb-dft [data-rb="print"]{order:1;background:#192f54;border-color:#192f54;color:#fff;box-shadow:0 5px 12px rgba(20,48,79,.15)}
-.rb-dov .rb-dft [data-rb="xlsx"]{order:2}
+.rb-dov .rb-dft [data-rb="print"]{background:#192f54;border-color:#192f54;color:#fff;box-shadow:0 5px 12px rgba(20,48,79,.15)}
 
 /* hộp xác nhận premium */
 .rb-dlg{width:min(340px,calc(100% - 40px));padding:24px 20px 18px;border:0;border-radius:26px;text-align:center;background:#fff;box-shadow:0 30px 80px -20px rgba(5,15,31,.6),0 0 0 1px rgba(20,48,79,.06);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
@@ -26967,7 +26966,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-more2[open]{gap:2px}
 .rb-tog{font-size:12.5px;white-space:nowrap}
 
-.rb-dov .rb-dft .rb-delb{order:3;background:#fbf4f3;border-color:transparent;color:#a94c49}
+.rb-dov .rb-dft .rb-delb{background:#fbf4f3;border-color:transparent;color:#a94c49}
 .rb-dov .rb-dft .rb-delb svg{color:#b24b48}
 .rb-dov .rb-dft .dt-btn:focus-visible{outline:2px solid #1f8aa0;outline-offset:2px}
 </style>
@@ -27069,7 +27068,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
       '<section class="rb-sec"><h4>Các vụ giám định <em>'+items.length+'</em></h4><div class="rb-list">'+items.map(it=>'<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.bienSo)+'</b><span>'+money(itemTotal(it))+'</span></div><small>'+(it.soHSBT?esc(it.soHSBT)+' · ':'')+esc(fmtDT(it.datetime))+' · '+esc(it.distanceKm)+' km · '+esc(VL[it.vehicle]||it.vehicle||'')+'</small>'+
         '<small>Thù lao '+money(it.calcResult?.finalCost)+(it.travelCost?' · Đi lại '+money(it.travelCost):'')+(it.perDiem?' · Công tác phí '+money(it.perDiem):'')+(it.hotelCost?' · Lưu trú '+money(it.hotelCost):'')+'</small></div>').join('')+'</div></section>'+
       (r.bankAccount?'<section class="rb-sec"><h4>Chuyển khoản</h4><div class="rb-bank"><b>'+esc(r.bankBeneficiary||'')+'</b><span>'+esc(r.bankAccount)+(r.bankName?' · '+esc(r.bankName):'')+'</span></div></section>':'')+'</div>'+
-      '<footer class="rb-ft rb-ft2 rb-dft">'+(canEditRow(r)?'<button type="button" class="dt-btn rb-editb" data-rb="edit" data-id="'+esc(r.id)+'">'+I.edit+'Sửa phiếu</button>':'')+'<button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button>'+(canDeleteRow(r)?'<button type="button" class="dt-btn rb-delb" data-rb="del" data-id="'+esc(r.id)+'">'+I.trash+'Xoá phiếu</button>':'')+'</footer></section>';
+      '<footer class="rb-ft rb-ft2 rb-dft">'+(canEditRow(r)?'<button type="button" class="dt-btn rb-editb" data-rb="edit" data-id="'+esc(r.id)+'">'+I.edit+'Sửa phiếu</button>':'')+(canDeleteRow(r)?'<button type="button" class="dt-btn rb-delb" data-rb="del" data-id="'+esc(r.id)+'">'+I.trash+'Xoá phiếu</button>':'')+'<button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button></footer></section>';
     el.addEventListener('click',e=>{if(e.target===el)closeDetail();});
     document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
   }
