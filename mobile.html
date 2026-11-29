@@ -11523,7 +11523,6 @@ window.TascoScene=(()=>{
   function paintSave(en){
     if(S.cur!==en)return;const n=$('scSave');if(!n)return;
     n.dataset.st=en.st;/* Không hiện nhãn "Đã lưu"/"Đang lưu"; chỉ báo khi lưu lỗi */n.textContent=en.st==='error'?(en.msg||SAVE_TXT.error):'';n.hidden=!n.textContent;
-    n.hidden=en.st==='idle';
     const r=$('scRetry');if(r)r.hidden=en.st!=='error';
   }
   function markDirty(en){
