@@ -96,8 +96,12 @@
     {const p=P0(C(6,1)),bx=on=>on?'☑':'□';
       rewrite(p,[[bx(n.bhTndsbb),'box'],['   TNDSBB                  ','label'],[bx(n.bhVcx),'box'],[' VCX                 ','label'],[bx(n.bhTndsTn),'box'],['  TNDS TN            ','label'],[bx(n.bhTndsHh),'box'],[' TNDS với HH','label']]);}
     /* GCN */
-    setCell(C(7,1),v('gcnBbSo'));setCell(C(7,3),v('gcnBbTu'));setCell(C(7,5),v('gcnBbDen'));
-    addValue(P0(C(8,0)),v('gcnTnSo'));setCell(C(8,2),v('gcnTnTu'));addValue(P0(C(8,3)),v('gcnTnDen'));
+    /* ô hẹp: "14 giờ 00 phút 19/12/2025" → "14:00 19/12/2025" (gọn, 1 dòng) và chữ nhỏ 8pt */
+    const cpt=x=>{x=String(x==null?'':x).trim();const m=x.match(/^(\d{1,2})\s*giờ\s*(\d{1,2})\s*phút\s*(?:ngày\s*)?(.+)$/i);return m?m[1].padStart(2,'0')+':'+m[2].padStart(2,'0')+' '+m[3]:x;};
+    const small=tc=>{tc&&kids(tc,'p').forEach(p=>kids(p,'r').forEach(r=>{const rp=first(r,'rPr');if(!rp)return;for(const nm of ['sz','szCs']){const z=first(rp,nm);if(z)z.setAttributeNS(NS,'w:val','16');}}));};
+    setCell(C(7,1),v('gcnBbSo'));setCell(C(7,3),cpt(v('gcnBbTu')));small(C(7,3));
+    mergeRow(rows(T)[7],5);setCell(C(7,5),cpt(v('gcnBbDen')));small(C(7,5));
+    addValue(P0(C(8,0)),v('gcnTnSo'));setCell(C(8,2),cpt(v('gcnTnTu')));small(C(8,2));addValue(P0(C(8,3)),cpt(v('gcnTnDen')));
     /* --- Thông tin tai nạn --- */
     addValue(P0(C(10,0)),v('ngayGio'));
     rewrite(P0(C(10,1)),[['Số người/ Trọng tải: ','label'],[v('soNguoi')||'…...','value'],[' Người/ ','label'],[v('trongTai')||'…..........','value'],[' Tấn','label']]);
