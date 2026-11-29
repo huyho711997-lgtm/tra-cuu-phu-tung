@@ -26954,6 +26954,26 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-vu-c b{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ws-text)}
 .rb-vu-a{display:flex;gap:8px;justify-content:flex-end;padding-top:10px;border-top:1px dashed var(--ws-line)}
 .rb-vu-a .rb-mini{min-height:38px;padding:0 14px;border-radius:12px}
+/* Thẻ vụ ở bước xác nhận */
+.rb-review-items{gap:14px;padding:16px;background:#fff}
+.rb-review-items h4{letter-spacing:.07em}
+.rb-review-items h4 em{background:#eaf4f6;color:#18677a;box-shadow:inset 0 0 0 1px #d2e8ec}
+.rb-review-items .rb-list{gap:10px}
+.rb-review-items .rb-vu{gap:12px;padding:15px;border:1px solid #e2edf1;border-radius:17px;background:linear-gradient(145deg,#f7fbfc,#f0f6f8);box-shadow:0 5px 16px -14px rgba(20,48,79,.45)}
+.rb-review-items .rb-vu-h{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:start}
+.rb-review-items .rb-vu-n{width:32px;height:32px;border-radius:11px;background:#dceff1;color:#187087}
+.rb-review-items .rb-vu-t{gap:4px}
+.rb-review-items .rb-plate{margin:0;padding:0;border:0;border-radius:0;background:transparent;color:#14304f;font-size:14px;letter-spacing:.03em;overflow-wrap:anywhere}
+.rb-review-items .rb-vu-t small{font-size:11px;line-height:1.45;overflow-wrap:anywhere}
+.rb-review-items .rb-vu-h>strong{padding-top:1px;font-size:14px;text-align:right;white-space:nowrap}
+.rb-review-items .rb-vu-c span{padding:7px 10px;border:1px solid #e5eef1;background:#fff;border-radius:10px}
+.rb-review-items .rb-vu-c b{color:#14304f}
+.rb-review-items .rb-vu-a{gap:6px;padding-top:10px;border-top:1px solid #dce9ed}
+.rb-review-items .rb-vu-a .rb-mini{min-height:38px;padding:0 13px;border:1px solid #dce9ed;background:#fff;color:#24465f}
+.rb-review-items .rb-vu-a .rb-mini.is-del{color:#b24b48}
+.rb-review-items .rb-addmore{min-height:44px;border:1px dashed #b8d8df;border-radius:12px;background:#f3fafb;color:#1c687b}
+.rb-review-items button:focus-visible{outline:2px solid #1f8aa0;outline-offset:2px}
+@media(max-width:350px){.rb-review-items .rb-vu-h{grid-template-columns:32px minmax(0,1fr)}.rb-review-items .rb-vu-h>strong{grid-column:2;text-align:left}}
 .rb-card-bank{position:relative;overflow:hidden;display:grid;gap:4px;padding:16px 18px;border-radius:18px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#2a6a8c 0%,#14304f 55%,#0b1b30 100%);box-shadow:0 14px 26px -18px rgba(11,27,48,.9),inset 0 1px 0 rgba(255,255,255,.14)}
 .rb-card-bank:after{content:"";position:absolute;right:-40px;top:-50px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#3bbccb,transparent 68%);opacity:.28}
 .rb-card-bank small{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.6)}
@@ -27711,7 +27731,7 @@ const FieldRouteImage = (() => {
       const sm=form.items.reduce((o,it)=>{o.t+=Number(it.calcResult&&it.calcResult.finalCost)||0;o.v+=Number(it.travelCost)||0;o.p+=Number(it.perDiem)||0;o.h+=Number(it.hotelCost)||0;return o;},{t:0,v:0,p:0,h:0});
       s.innerHTML=head+'<div class="rb-body">'+
         '<div class="rb-hero"><div class="rb-hero-t"><small>Tổng thanh toán · '+n+' vụ</small><strong id="rbTot">'+money(formTotal())+'</strong></div><div class="rb-bk"><div><small>Thù lao</small><b>'+money(sm.t)+'</b></div><div><small>Đi lại</small><b>'+money(sm.v)+'</b></div><div><small>Công tác phí</small><b>'+money(sm.p)+'</b></div><div><small>Lưu trú</small><b>'+money(sm.h)+'</b></div></div><p class="rb-hero-h">'+(form.editId?'Đang sửa phiếu '+esc(form.editId)+'. Lưu xong phiếu quay về trạng thái chờ duyệt.':'Kiểm tra lại các vụ và thông tin chuyển khoản trước khi gửi.')+'</p></div>'+
-        '<section class="rb-sec"><h4>Các vụ giám định <em>'+n+'</em></h4><div id="rbItems" class="rb-list">'+itemsHtml()+'</div><button type="button" class="dt-btn rb-addmore" data-rb="back">'+I.plus+'Thêm vụ khác</button></section>'+
+        '<section class="rb-sec rb-review-items"><h4>Các vụ giám định <em>'+n+'</em></h4><div id="rbItems" class="rb-list">'+itemsHtml()+'</div><button type="button" class="dt-btn rb-addmore" data-rb="back">'+I.plus+'Thêm vụ khác</button></section>'+
         '<section class="rb-sec"><h4>Chuyển khoản</h4>'+
         '<div class="rb-card-bank" aria-hidden="true"><small>Người thụ hưởng</small><b id="rbBcN">'+esc(form.bank.n||'—')+'</b><div><span id="rbBcA">'+esc(form.bank.a?form.bank.a.replace(/\s+/g,'').replace(/(.{4})/g,'$1 ').trim():'•••• •••• ••••')+'</span><em id="rbBcB">'+esc(form.bank.b||'Ngân hàng')+'</em></div></div>'+
         fld('Người thụ hưởng','rbBn','<input id="rbBn" data-rb-b="n" type="text" autocomplete="off" value="'+esc(form.bank.n)+'">')+fld('Số tài khoản','rbBa','<input id="rbBa" data-rb-b="a" type="text" inputmode="numeric" autocomplete="off" placeholder="Nhập số tài khoản" value="'+esc(form.bank.a)+'">')+fld('Tại ngân hàng','rbBb','<input id="rbBb" data-rb-b="b" type="text" autocomplete="off" placeholder="VD: Vietcombank – CN Đắk Lắk" value="'+esc(form.bank.b)+'">')+'<p class="rb-hint">Thông tin này được lưu làm mặc định cho các lần sau.</p></section></div>'+
