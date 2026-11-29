@@ -79,21 +79,12 @@
       set(P[16],[['- Hình thức giao nhận: ','b'],[(HT||dots(25))+'.'],['  Tình trạng: ','b'],[paid?(tam?'Hai bên xác nhận đã giao và nhận đủ số tiền tạm ứng nêu trên.':'Hai bên xác nhận đã giao và nhận đủ 100% số tiền trên.'):dots(45)+'.']]);}
     if(tam){
       const add=segs=>{const c=P[16].cloneNode(true);set(c,segs);body.insertBefore(c,P[17]);};
-      const D=settleDiff(n),quote=fmtMoney(v('ttBaoGia')),df=D.diff==null?'':fmtMoney(String(D.diff));
       add([['- Gara báo giá: ','b'],['Bên A đưa xe đến gara do Bên A chỉ định: '+val('ttGara',60)+' để lập báo giá sửa chữa chính thức.']]);
       add([['- Nguyên tắc quyết toán: ','b'],['Nếu báo giá cao hơn số tiền tạm ứng thì Bên B tiếp tục chi trả phần còn thiếu cho Bên A; nếu báo giá thấp hơn thì Bên A hoàn lại phần chênh lệch cho Bên B.']]);
-      add([['- Kết quả quyết toán: ','b'],[(quote?'Báo giá '+quote+' đồng; ':'Báo giá '+dots(20)+' đồng; ')+(D.dir==='thieu'?'tiền tạm ứng còn thiếu '+df+' đồng, Bên B chi trả thêm cho Bên A.':D.dir==='thua'?'tiền tạm ứng dư '+df+' đồng, Bên A hoàn lại cho Bên B.':D.dir==='bang'?'báo giá bằng số tiền tạm ứng, không phát sinh chênh lệch.':'chênh lệch '+dots(20)+' đồng, bên '+dots(10)+' chi trả/hoàn lại cho bên '+dots(10)+'.')]]);
       /* Điều 3: nghĩa vụ chỉ chấm dứt sau khi quyết toán xong. */
       for(const t of P[17].getElementsByTagName('w:t')){if(t.textContent.includes('số tiền nêu tại Mục 2')){t.textContent=t.textContent.replace('số tiền nêu tại Mục 2','số tiền nêu tại Mục 2 (kể cả phần chênh lệch sau khi quyết toán theo báo giá, nếu có)');break;}}
     }
     return new Serializer().serializeToString(doc);
-  }
-  /* Quyết toán tạm ứng: so báo giá gara với số tiền tạm ứng. thieu = báo giá cao hơn tạm ứng (Bên B chi thêm), thua = tạm ứng dư (Bên A hoàn lại Bên B). */
-  function settleDiff(n){
-    const num=x=>{const d=String(x||'').replace(/\D/g,'');return d?Number(d):null;};
-    const adv=num(n&&n.ttSoTien),quote=num(n&&n.ttBaoGia);
-    if(adv==null||quote==null)return {adv,quote,diff:null,dir:null};
-    const diff=quote-adv;return {adv,quote,diff:Math.abs(diff),dir:diff>0?'thieu':diff<0?'thua':'bang'};
   }
   async function build(notice,opt){
     opt=opt||{};
@@ -104,5 +95,5 @@
     zip.file('word/document.xml',fillSettleXml(xml,notice,DOMParser,XMLSerializer));
     return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
   }
-  return {fillSettleXml,build,moneyWords,fmtMoney,settleDiff};
+  return {fillSettleXml,build,moneyWords,fmtMoney};
 });
