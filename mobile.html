@@ -11422,7 +11422,7 @@ window.TascoScene=(()=>{
       const record=creating?null:await getNode('/standalone_scene_reports/'+uid+'/items/'+id);if(seq!==S.seq||api.me().uid!==uid)return;if(!creating&&!record)throw new Error('NOTFOUND');
       const key=creating?('sc'+Date.now().toString(36)+Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('')):id,vtt=creating?(init&&init.vtt&&window.TascoVtt?window.TascoVtt.normalizeVtt(init.vtt):null):(record&&record.vtt&&window.TascoVtt?window.TascoVtt.normalizeVtt(record.vtt):null),claim=vtt?window.TascoVtt.toClaim(vtt):{};
       const en={id:key,key,claim,standalone:true,title:S.records?.[key]?.title||'',ownerUid:uid,createdAt:record?.createdAt||Date.now(),data:M.normalize(record?.data,defaultsOf(claim)),map:record?.map||null,vtt,notice:vtt?window.TascoVtt.normalizeNotice(record&&record.notice,window.TascoVtt.noticeDefaults(vtt)):null,ver:0,dirty:false,busy:false,st:'idle',at:'',msg:'',t:0};
-      ENT.set(key,en);S.cur=en;const defaultPhoneAdded=defaultAssessorPhone(en.data);if(defaultPhoneAdded)en.autoAssessorPhone=true;paintEditor();if(creating||defaultPhoneAdded)markDirty(en);
+      ENT.set(key,en);S.cur=en;S.tab=vtt?'tb':'bb';const defaultPhoneAdded=defaultAssessorPhone(en.data);if(defaultPhoneAdded)en.autoAssessorPhone=true;paintEditor();if(creating||defaultPhoneAdded)markDirty(en);
     }catch(e){if(seq!==S.seq)return;S.err='Không mở được biên bản. Hãy kiểm tra kết nối.';S.cur=null;S.mode='list';paint(root,api,true);toast(S.err);}
   }
 
