@@ -12316,8 +12316,8 @@ window.TascoScene=(()=>{
       nin('laiXe',{label:'Họ tên lái xe'})+nin('sdtLaiXe',{label:'SĐT lái xe',mode:'tel'})+
       pair(nin('gplxSo',{label:'GPLX số'}),nin('gplxHang',{label:'Hạng'}))+pair(nin('gplxTu',{label:'GPLX hiệu lực từ',ph:'dd/mm/yyyy'}),nin('gplxDen',{label:'GPLX hiệu lực đến',ph:'dd/mm/yyyy'}))+
       '<div class="sc-sub">Loại hình bảo hiểm tham gia</div><div class="sc-tgs">'+ntg('bhTndsbb','TNDSBB')+ntg('bhVcx','VCX')+ntg('bhTndsTn','TNDS TN')+ntg('bhTndsHh','TNDS với HH')+'</div>'+
-      '<div id="ntInsuranceRequired"'+(n.bhTndsbb?'':' hidden')+'>'+nin('gcnBbSo',{label:'GCN BH bắt buộc số'})+pair(nin('gcnBbTu',{label:'Hiệu lực từ'}),nin('gcnBbDen',{label:'Hiệu lực đến'}))+'</div>'+
-      '<div id="ntInsuranceVoluntary"'+(n.bhVcx||n.bhTndsTn||n.bhTndsHh?'':' hidden')+'>'+nin('gcnTnSo',{label:'GCN BH tự nguyện số'})+pair(nin('gcnTnTu',{label:'Hiệu lực từ'}),nin('gcnTnDen',{label:'Hiệu lực đến'}))+'</div>')+
+      '<div id="ntInsuranceRequired"'+(n.bhTndsbb?'':' hidden')+'>'+nin('gcnBbSo',{label:'GCN BH bắt buộc số'})+nin('gcnBbTu',{label:'Hiệu lực từ (giờ, ngày)'})+nin('gcnBbDen',{label:'Hiệu lực đến'})+'</div>'+
+      '<div id="ntInsuranceVoluntary"'+(n.bhVcx||n.bhTndsTn||n.bhTndsHh?'':' hidden')+'>'+nin('gcnTnSo',{label:'GCN BH tự nguyện số'})+nin('gcnTnTu',{label:'Hiệu lực từ (giờ, ngày)'})+nin('gcnTnDen',{label:'Hiệu lực đến'})+'</div>')+
     sect('Thông tin tai nạn','',
       nin('ngayGio',{label:'Ngày, giờ xảy ra tai nạn'})+pair(nin('soNguoi',{label:'Số người',mode:'numeric'}),nin('trongTai',{label:'Trọng tải (tấn)',mode:'decimal'}))+
       nin('diaDiem',{label:'Địa điểm',area:1,mic:1})+nin('dkSo',{label:'Đăng kiểm số'})+pair(nin('dkTu',{label:'Đăng kiểm từ',ph:'dd/mm/yyyy'}),nin('dkDen',{label:'Đăng kiểm đến',ph:'dd/mm/yyyy'}))+

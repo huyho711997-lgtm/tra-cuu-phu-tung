@@ -29,8 +29,9 @@
     const dt='(?:(\\d{1,2})\\s*gi[oờ]\\s*(\\d{1,2})\\s*ph[uú]t\\s*)?(\\d{1,2}\\/\\d{1,2}\\/\\d{4})';
     const m=new RegExp(dt+'\\s*[-–—]\\s*'+dt,'i').exec(body);
     if(m){
-      out.from=(m[1]?pad(m[1])+' giờ '+pad(m[2])+' phút ':'')+m[3];
-      out.to=(m[4]?pad(m[4])+' giờ '+pad(m[5])+' phút ':'')+m[6];
+      const dd=x=>x.replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/,(_,d,mo,y)=>pad(d)+'/'+pad(mo)+'/'+y);
+      out.from=(m[1]?pad(m[1])+' giờ '+pad(m[2])+' phút ':'')+dd(m[3]);
+      out.to=(m[4]?pad(m[4])+' giờ '+pad(m[5])+' phút ':'')+dd(m[6]);
     }
     return out;
   }
