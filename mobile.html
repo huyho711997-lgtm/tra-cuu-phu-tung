@@ -27037,7 +27037,9 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-rc header{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#14304f}
 .rb-rdot{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;font-style:normal;font-size:12px;font-weight:800;color:#fff;background:#4285f4}.rb-rdot.is-b{background:#ea4335}
 .rb-rs{display:flex;gap:8px}.rb-rs input{flex:1;min-width:0;height:46px;padding:0 14px;border:1.5px solid #cfe3e7;border-radius:14px;background:#f6fafb;font:inherit;font-size:16px;color:#14304f}
-.rb-rb{display:flex;gap:8px;margin-top:8px}.rb-rb .dt-btn{flex:1;min-height:42px;justify-content:center;font-size:13px}
+.rb-rs input::placeholder{font-size:13px;font-weight:600;color:#98a7b7;opacity:1}
+.rb-rc header b{font-size:14px;line-height:1.3}
+.rb-rb{display:flex;gap:8px;margin-top:8px}.rb-rb .dt-btn{flex:1;min-width:0;min-height:42px;padding:0 6px;justify-content:center;font-size:12px}
 .rb-rl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.rb-rl button{width:100%;padding:10px 12px;border:1px solid #dbe7ea;border-radius:12px;background:#fff;font:inherit;font-size:13px;text-align:left;color:#14304f;cursor:pointer}
 .rb-rm{margin:8px 0 0;font-size:12.5px;color:#b24b48}.rb-ri{margin-top:8px;display:grid;gap:2px;font-size:13px;color:#14304f}.rb-ri small{color:var(--ws-muted)}
 .rb-rhint{margin:0 0 6px;font-size:12px;color:var(--ws-muted)}
@@ -27554,7 +27556,7 @@ const FieldRouteImage = (() => {
     let map=null,L=null,line=null,timer=0,dead=false;const mk={a:null,b:null};
     const card=(k,letter,title,hint)=>'<section class="rb-rc"><header><i class="rb-rdot is-'+k+'">'+letter+'</i><b>'+title+'</b></header>'+
       '<div class="rb-rs"><input type="search" data-q="'+k+'" enterkeyhint="search" autocomplete="off" autocapitalize="off" placeholder="'+hint+'"><button type="button" class="rb-ic" data-r="search" data-k="'+k+'" aria-label="Tìm">'+I.search+'</button></div>'+
-      '<div class="rb-rb"><button type="button" class="dt-btn" data-r="paste" data-k="'+k+'">Dán vị trí khách gửi</button>'+(k==='a'?'<button type="button" class="dt-btn" data-r="gps">Vị trí hiện tại</button>':'')+'</div>'+
+      '<div class="rb-rb"><button type="button" class="dt-btn" data-r="paste" data-k="'+k+'">Dán vị trí khách gửi</button><button type="button" class="dt-btn" data-r="gps" data-k="'+k+'">Vị trí hiện tại</button></div>'+
       '<ul class="rb-rl" data-l="'+k+'" hidden></ul><p class="rb-rm" data-m="'+k+'" hidden></p><div class="rb-ri" data-i="'+k+'"></div></section>';
     const ov=document.createElement('div');ov.className='rb-ov rb-rov';
     ov.innerHTML='<section class="rb-sheet rb-rsheet" role="dialog" aria-modal="true" aria-label="Lộ trình đi hiện trường"><div class="rb-grab"></div>'+
@@ -27624,9 +27626,9 @@ const FieldRouteImage = (() => {
       if(r.point){setPoint(k,r.point);return;}if(r.note)msg(k,r.note);
       if(r.items&&r.items.length){b.l.hidden=false;b.l.innerHTML=r.items.map((it,i)=>'<li><button type="button" data-r="pick" data-k="'+k+'" data-n="'+i+'">'+esc(it.label)+'</button></li>').join('');b.l._it=r.items;}
     }
-    function gps(){
-      if(!navigator.geolocation)return msg('a','Thiết bị không hỗ trợ định vị.');msg('a','Đang lấy vị trí…');
-      navigator.geolocation.getCurrentPosition(p=>{msg('a','');setPoint('a',{lat:p.coords.latitude,lon:p.coords.longitude});},e=>msg('a',e&&e.code===1?'Bạn đã từ chối quyền vị trí. Hãy cấp quyền hoặc nhập địa chỉ.':'Không xác định được vị trí. Hãy nhập địa chỉ hoặc chạm bản đồ.'),{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+    function gps(k){
+      if(!navigator.geolocation)return msg(k,'Thiết bị không hỗ trợ định vị.');msg(k,'Đang lấy vị trí…');
+      navigator.geolocation.getCurrentPosition(p=>{if(dead)return;msg(k,'');setPoint(k,{lat:p.coords.latitude,lon:p.coords.longitude});},e=>{if(!dead)msg(k,e&&e.code===1?'Bạn đã từ chối quyền vị trí. Hãy cấp quyền hoặc nhập địa chỉ.':'Không xác định được vị trí. Hãy nhập địa chỉ hoặc chạm bản đồ.');},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
     }
     function showPrev(on){
       U.prev.hidden=!on;U.map.hidden=on;U.cap.hidden=on;U.save.hidden=!on;U.back.hidden=!on;U.km.hidden=on;
@@ -27652,7 +27654,7 @@ const FieldRouteImage = (() => {
       const t=e.target;if(t===ov)return closeRoute();const b=t.closest('[data-r]');if(!b||b.disabled)return;const r=b.dataset.r,k=b.dataset.k;
       if(r==='close')closeRoute();
       else if(r==='tgt'){S.target=k;qa('[data-r=tgt]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));}
-      else if(r==='search')search(k);else if(r==='paste')paste(k);else if(r==='gps')gps();
+      else if(r==='search')search(k);else if(r==='paste')paste(k);else if(r==='gps')gps(k);
       else if(r==='pick'){const bx=P(k),it=bx.l._it&&bx.l._it[+b.dataset.n];if(it){bx.l.hidden=true;setPoint(k,it);}}
       else if(r==='cap')capture();else if(r==='save')save();else if(r==='back'){showPrev(false);sum();}
       else if(r==='km'&&S.route){saveStart(S.a);opt.onApply&&opt.onApply({routeMap:null,km:Math.round(S.route.km)});toast('Đã điền '+Math.round(S.route.km)+' km vào vụ.');closeRoute();}
