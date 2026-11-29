@@ -27017,7 +27017,8 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-rchip{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:7px 11px;border:1px solid #cfe3e7;border-radius:999px;background:#eef8fa;color:#14304f;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .rb-rchip svg{width:15px;height:15px;color:#1f8aa0}
 .rb-it .rb-rchip{margin:6px 0 4px}
-.rb-rov{z-index:9700}.rb-rview{z-index:9700}
+.rb-rov{z-index:9700}.rb-rview{z-index:9700}.rb-print{z-index:9800}
+.rb-rview .rb-ft .dt-btn{width:100%;min-height:48px}
 .rb-rstage{position:relative;border-radius:20px;overflow:hidden;border:1px solid #cfe3e7;background:#e8eaed;isolation:isolate}
 .rb-rmap{height:min(46vh,380px);min-height:260px;width:100%}.rb-rprev img,.rb-rimg{display:block;width:100%;height:auto}
 .rb-rimg{border-radius:16px;border:1px solid #dbe7ea}
@@ -27038,7 +27039,6 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-pin span{display:block}.rb-pin-a span{width:22px;height:22px;box-sizing:border-box;border-radius:50%;background:#fff;border:5px solid #4285f4;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 .rb-pin-b span{position:relative;display:block;width:30px;height:30px;border-radius:50% 50% 50% 0;background:#ea4335;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4);margin-top:2px}
 .rb-pin-b i{position:absolute;inset:9px;border-radius:50%;background:#7f0f0d}
-.rb-dov .rb-dft .rb-rpb{grid-column:1 / -1}
 .rb-rsheet [hidden],.rb-rsheet .rb-rl[hidden],.rb-rsheet .rb-rm[hidden]{display:none!important}
 .rb-rsheet .rb-ft2 .dt-btn{flex:1 1 0;min-height:50px;justify-content:center;white-space:nowrap}
 </style>
@@ -27471,7 +27471,7 @@ const FieldRouteImage = (() => {
       '<section class="rb-sec"><h4>Các vụ giám định <em>'+items.length+'</em></h4><div class="rb-list">'+items.map((it,idx)=>'<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.bienSo)+'</b><span>'+money(itemTotal(it))+'</span></div><small>'+(it.soHSBT?esc(it.soHSBT)+' · ':'')+esc(fmtDT(it.datetime))+' · '+esc(it.distanceKm)+' km · '+esc(VL[it.vehicle]||it.vehicle||'')+'</small>'+
         (it.routeMap&&it.routeMap.url?'<button type="button" class="rb-rchip" data-rb="rview-d" data-id="'+esc(r.id)+'" data-i="'+idx+'">Xem lộ trình · '+kmTxt(it.routeMap.km)+' km</button>':'')+'<small>Thù lao '+money(it.calcResult?.finalCost)+(it.travelCost?' · Đi lại '+money(it.travelCost):'')+(it.perDiem?' · Công tác phí '+money(it.perDiem):'')+(it.hotelCost?' · Lưu trú '+money(it.hotelCost):'')+'</small></div>').join('')+'</div></section>'+
       (r.bankAccount?'<section class="rb-sec"><h4>Chuyển khoản</h4><div class="rb-bank"><b>'+esc(r.bankBeneficiary||'')+'</b><span>'+esc(r.bankAccount)+(r.bankName?' · '+esc(r.bankName):'')+'</span></div></section>':'')+'</div>'+
-      '<footer class="rb-ft rb-ft2 rb-dft">'+(canEditRow(r)?'<button type="button" class="dt-btn rb-editb" data-rb="edit" data-id="'+esc(r.id)+'">'+I.edit+'Sửa phiếu</button>':'')+(canDeleteRow(r)?'<button type="button" class="dt-btn rb-delb" data-rb="del" data-id="'+esc(r.id)+'">'+I.trash+'Xoá phiếu</button>':'')+'<button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button>'+(items.some(it=>it.routeMap&&it.routeMap.url)?'<button type="button" class="dt-btn rb-rpb" data-rb="rprint" data-id="'+esc(r.id)+'">'+I.print+'In lộ trình</button>':'')+'</footer></section>';
+      '<footer class="rb-ft rb-ft2 rb-dft">'+(canEditRow(r)?'<button type="button" class="dt-btn rb-editb" data-rb="edit" data-id="'+esc(r.id)+'">'+I.edit+'Sửa phiếu</button>':'')+(canDeleteRow(r)?'<button type="button" class="dt-btn rb-delb" data-rb="del" data-id="'+esc(r.id)+'">'+I.trash+'Xoá phiếu</button>':'')+'<button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button></footer></section>';
     el.addEventListener('click',e=>{if(e.target===el)closeDetail();});
     document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
   }
@@ -27654,12 +27654,12 @@ const FieldRouteImage = (() => {
     info('a');info('b');sum();ensureMap();if(S.a&&S.b)schedule();
   }
   /* xem ảnh lộ trình đã lưu */
-  function viewRoute(m){
+  function viewRoute(m,it,r){
     if(!m||!m.url)return;const ov=document.createElement('div');ov.className='rb-ov rb-rview';
     ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Ảnh lộ trình"><div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>Lộ trình đã lưu</small><h3>'+kmTxt(m.km)+' km'+(m.minutes?' · '+minTxt(m.minutes):'')+'</h3></div><button type="button" class="rb-ic" data-rv aria-label="Đóng">'+I.x+'</button></header>'+
-      '<div class="rb-body"><img class="rb-rimg" alt="Ảnh lộ trình" src="'+esc(m.url)+'"><div class="rb-rsum"><span>A: '+esc((m.from&&m.from.label)||'—')+'</span><span>B: '+esc((m.to&&m.to.label)||'—')+'</span></div></div></section>';
+      '<div class="rb-body"><img class="rb-rimg" alt="Ảnh lộ trình" src="'+esc(m.url)+'"><div class="rb-rsum"><span>A: '+esc((m.from&&m.from.label)||'—')+'</span><span>B: '+esc((m.to&&m.to.label)||'—')+'</span></div></div><footer class="rb-ft"><button type="button" class="dt-btn is-main" data-rv-print>'+I.print+'In lộ trình</button></footer></section>';
     const x=()=>{ov.remove();if(!form&&!detEl&&!printEl&&!rt)document.documentElement.classList.remove('rb-lock');};
-    ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-rv]'))x();});document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');
+    ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-rv]'))x();else if(e.target.closest('[data-rv-print]'))showPrint('', 'route', {id:(r&&r.id)||'Chưa lưu',items:[{...(it||{}),routeMap:m}]});});document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');
   }
   function routeTile(c){
     const m=c.routeMap;
@@ -27938,8 +27938,8 @@ const FieldRouteImage = (() => {
       '<div style="margin-bottom:16px;font-weight:bold">Thông tin chuyển khoản / <i>information bank:</i><div style="font-weight:normal;margin-top:4px">Người thụ hưởng / <i>Beneficiary name:</i> <b>'+(r.bankBeneficiary?esc(r.bankBeneficiary):dots)+'</b></div><div style="font-weight:normal">Tài khoản / <i>Account number:</i> '+(r.bankAccount?esc(r.bankAccount):dots)+'</div><div style="font-weight:normal">Tại ngân hàng / <i>At bank:</i> '+(r.bankName?esc(r.bankName):dots)+'</div></div>'+
       '<div class="sigs">'+sig('Chữ ký người đề nghị',"Requester's signature")+sig('Xác nhận trưởng bộ phận','Verified by')+sig('Trưởng phòng KT vận hành','Approved')+sig('Lãnh đạo phê duyệt','Approved by')+'</div></body></html>';
   }
-  function showPrint(id,kind){
-    const r=(rows||[]).find(x=>x.id===id);if(!r)return;closePrint();
+  function showPrint(id,kind,record){
+    const r=record||(rows||[]).find(x=>x.id===id);if(!r)return;closePrint();
     printEl=document.createElement('div');printEl.className='rb-ov rb-print';
     printEl.innerHTML='<section class="rb-sheet rb-psheet" role="dialog" aria-modal="true" aria-label="Bản in"><header class="rb-sh"><div><small>Xem trước bản in</small><h3>'+(kind==='route'?'Lộ trình':'Giấy đề nghị')+' · '+esc(r.id)+'</h3></div><button type="button" class="rb-ic" data-rb="pclose" aria-label="Đóng">'+I.x+'</button></header><iframe class="rb-frame" title="Giấy đề nghị thanh toán"></iframe><footer class="rb-ft"><button type="button" class="dt-btn" data-rb="pclose">Đóng</button><button type="button" class="dt-btn is-main" data-rb="pprint">'+I.print+'In / Lưu PDF</button></footer></section>';
     document.body.appendChild(printEl);printEl.querySelector('iframe').srcdoc=kind==='route'?routePrintHtml(r):printHtml(r);
@@ -27957,11 +27957,10 @@ const FieldRouteImage = (() => {
     else if(k==='edit'){const r=(rows||[]).find(x=>x.id===b.dataset.id);if(r&&canEditRow(r)){closeDetail();openForm(r);}else toast('Bạn không có quyền sửa phiếu này.');}
     else if(k==='del'){delRow(b.dataset.id);}
     else if(k==='route'){if(form)openRoute(routeCtx());}
-    else if(k==='rview-c'){if(form)viewRoute(form.cur.routeMap);}
+    else if(k==='rview-c'){if(form){const c=form.cur;viewRoute(c.routeMap,{bienSo:c.bs,soHSBT:c.hsbt,startDatetime:c.start,datetime:c.end,vehicle:c.vehicle},{id:form.editId});}}
     else if(k==='rdel'){if(form){form.cur.routeMap=null;paintForm();}}
-    else if(k==='rview'){const it=form&&form.items[+b.dataset.i];if(it)viewRoute(it.routeMap);}
-    else if(k==='rview-d'){const r=(rows||[]).find(x=>x.id===b.dataset.id),it=r&&(r.items||[])[+b.dataset.i];if(it)viewRoute(it.routeMap);}
-    else if(k==='rprint'){showPrint(b.dataset.id,'route');}
+    else if(k==='rview'){const it=form&&form.items[+b.dataset.i];if(it)viewRoute(it.routeMap,it,{id:form.editId});}
+    else if(k==='rview-d'){const r=(rows||[]).find(x=>x.id===b.dataset.id),it=r&&(r.items||[])[+b.dataset.i];if(it)viewRoute(it.routeMap,it,r);}
     else if(k==='new'){if(perm('create'))openForm();else toast('Bạn chưa có quyền tạo phiếu.');}
     else if(k==='close'){askClose();}
     else if(k==='add')addItem();else if(k==='submit')submit();
