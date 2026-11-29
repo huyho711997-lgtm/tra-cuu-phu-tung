@@ -23160,7 +23160,7 @@ window.TascoCategories = (function () {
       (planMode ? '<div class="tcs-composer-actions">' : '') +
       '<button type="button" class="tcs-clear" data-cat="clear" aria-label="Xoá chữ đã nhập" hidden>' + ICON.x + '</button>' +
       '<button type="button" class="tcs-mic" data-cat="mic" aria-label="Nói để nhập hạng mục" aria-pressed="false" hidden>' + ICON.mic + (planMode ? '<span>Nói</span>' : '') + '</button>' +
-      (planMode ? '<button type="button" class="tcs-ai" data-cat="ai" aria-label="Nói hoặc gõ, AI tạo nhanh danh sách hạng mục" title="AI tạo nhanh hạng mục" hidden>' + ICON.spark + '<span>AI</span></button>' : '') +
+      (planMode ? '<button type="button" class="tcs-ai" data-cat="ai" aria-label="Nói hoặc gõ, AI tạo nhanh danh sách hạng mục" title="AI tạo nhanh hạng mục" hidden>' + ICON.spark + '<span>Tạo AI</span></button>' : '') +
       '<button type="submit" class="tcs-submit" aria-label="' + (planMode ? 'Thêm vào danh sách' : 'Dùng hạng mục này') + '" disabled>' + (planMode ? 'Thêm' : 'Dùng') + '</button>' + (planMode ? '</div>' : '') + '</div>' +
       '<p class="tcs-voice" role="status" aria-live="polite" hidden></p>' +
       (planMode ? '<p class="tcs-hint">Nhập nhiều mục, ngăn cách bằng dấu phẩy.</p>' : '') +
@@ -23254,7 +23254,7 @@ window.TascoCategories = (function () {
       } catch (e) {
         if (e && e.name === 'AbortError') { voiceNote.hidden = true; return; }
         voiceNote.classList.add('is-error'); voiceNote.textContent = (e && e.message) || 'AI chưa tạo được danh sách.';
-      } finally { aiBusy = false; aiBtn.disabled = false; aiBtn.classList.remove('is-busy'); aiBtn.removeAttribute('aria-busy'); aiBtn.querySelector('span').textContent = 'AI'; aiCtl = null; }
+      } finally { aiBusy = false; aiBtn.disabled = false; aiBtn.classList.remove('is-busy'); aiBtn.removeAttribute('aria-busy'); aiBtn.querySelector('span').textContent = 'Tạo AI'; aiCtl = null; }
     }
     function aiTap() {
       if (aiBusy) { if (aiCtl) aiCtl.abort(); return; }
@@ -23613,17 +23613,17 @@ window.TascoCategories = (function () {
 .tasco-cat-sheet.is-plan .tcs-hint{margin:9px 4px 0;font-size:11.5px;color:rgba(174,196,208,.62);display:flex;align-items:center;gap:6px}
 .tasco-cat-sheet.is-plan .tcs-hint::before{content:"";width:5px;height:5px;border-radius:50%;background:#8fd0d8;opacity:.7;flex:none}
 @media(max-width:360px){.tasco-cat-sheet.is-plan .tcs-composer-actions{gap:6px;padding:8px}.tasco-cat-sheet.is-plan .tcs-mic{padding:0 10px}.tasco-cat-sheet.is-plan .tcs-ai{padding:0 11px 0 9px}.tasco-cat-sheet.is-plan .tcs-submit{min-width:58px;padding:0 12px}}
-/* Một hàng gọn cho thao tác nhập danh sách hạng mục. */
-.tasco-cat-sheet.is-plan .tcs-composer{display:flex;align-items:flex-end;gap:4px;padding:5px 6px;overflow:visible;border-radius:15px}
-.tasco-cat-sheet.is-plan .tcs-composer textarea{flex:1 1 auto;width:0;min-width:0;min-height:40px;padding:8px 5px;font-size:16px;line-height:24px}
-.tasco-cat-sheet.is-plan .tcs-composer textarea::placeholder{font-size:12.5px}
-.tasco-cat-sheet.is-plan .tcs-composer-actions{display:contents}
-.tasco-cat-sheet.is-plan .tcs-mic{width:38px;min-width:38px;height:38px;padding:0;border-radius:11px}
-.tasco-cat-sheet.is-plan .tcs-mic span{display:none}
-.tasco-cat-sheet.is-plan .tcs-ai{width:48px;min-width:48px;height:38px;gap:3px;padding:0 5px;border-radius:11px;font-size:11px}
-.tasco-cat-sheet.is-plan .tcs-ai svg{width:14px;height:14px}.tasco-cat-sheet.is-plan .tcs-ai.is-busy span{display:none}
-.tasco-cat-sheet.is-plan .tcs-submit{height:38px;min-width:50px;margin-left:0;padding:0 7px;border-radius:11px;font-size:11px}
-.tasco-cat-sheet.is-plan .tcs-composer .tcs-clear{width:28px;height:28px;align-self:center}
+/* Dành trọn chiều ngang cho nội dung, các thao tác nằm ở hàng riêng. */
+.tasco-cat-sheet.is-plan .tcs-composer{display:block;padding:0;overflow:hidden;border:1px solid rgba(170,215,224,.2);border-radius:15px;background:#182b45;box-shadow:inset 0 1px 0 rgba(255,255,255,.04);backdrop-filter:none;-webkit-backdrop-filter:none}
+.tasco-cat-sheet.is-plan .tcs-composer:focus-within{border-color:rgba(143,208,216,.7);background:#182b45;box-shadow:0 0 0 3px rgba(143,208,216,.1)}
+.tasco-cat-sheet.is-plan .tcs-composer textarea{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 12px;font-size:16px;line-height:24px}
+.tasco-cat-sheet.is-plan .tcs-composer textarea::placeholder{font-size:13px}
+.tasco-cat-sheet.is-plan .tcs-composer-actions{display:flex;align-items:center;gap:6px;padding:7px 8px;border-top:1px solid rgba(170,215,224,.1);background:rgba(4,14,28,.2)}
+.tasco-cat-sheet.is-plan .tcs-mic{width:auto;min-width:64px;height:36px;padding:0 10px;border-radius:10px}
+.tasco-cat-sheet.is-plan .tcs-ai{width:auto;min-width:76px;height:36px;gap:5px;padding:0 10px;border-radius:10px;font-size:12px}
+.tasco-cat-sheet.is-plan .tcs-ai svg{width:15px;height:15px}
+.tasco-cat-sheet.is-plan .tcs-submit{height:36px;min-width:58px;margin-left:auto;padding:0 10px;border-radius:10px;font-size:12px}
+.tasco-cat-sheet.is-plan .tcs-composer .tcs-clear{width:30px;height:30px;margin:0}
 .tasco-cat-sheet.is-plan .tcs-hint{display:none}.tasco-cat-sheet.is-plan.is-typing .tcs-hint{display:flex;margin-top:5px;font-size:10.5px}
 
 .tasco-cat-sheet.is-plan .tcs-name strong{font-size:13.5px}.tasco-cat-sheet.is-plan .tcs-name small{font-size:11px}
