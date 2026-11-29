@@ -61,9 +61,10 @@
     set(P[13],[['1. Sự việc: ','b'],['Vào lúc '+timeTxt()+(v('ttGio')?'':' phút')+' ngày '+dateTxt()+', tại '+val('ttDiaDiem',70)+' đã xảy ra va chạm giao thông giữa hai phương tiện nêu trên làm hư hỏng xe của Bên A. Nguyên nhân/lỗi va chạm do: '+val('ttNguyenNhan',90)]]);
     /* Xác định lỗi + phương án thỏa thuận: thêm 2 đoạn ngay sau "1. Sự việc" (nhân bản định dạng của đoạn đó). */
     {const mk=segs=>{const c=P[13].cloneNode(true);set(c,segs);body.insertBefore(c,P[14]);};
-      const li=v('ttLoiDo'),pa=v('ttPhuongAn');
-      mk([['- Xác định lỗi: ','b'],[box(li==='a')+' Bên A   '+box(li==='b')+' Bên B   '+box(li==='ca')+' Cả hai bên   '+box(li==='kxd')+' Chưa xác định. Cụ thể: '+val('ttLoiMoTa',60)]]);
-      mk([['- Phương án thỏa thuận: ','b'],[box(pa==='b')+' Bên B bồi thường cho Bên A   '+box(pa==='chia')+' Chia tỷ lệ   '+box(pa==='tuchiu')+' Mỗi bên tự chịu   '+box(pa==='khac')+' Khác. Nội dung: '+val('ttPhuongAnCt',60)]]);}
+      const LI={a:'Lỗi thuộc về Bên A',b:'Lỗi thuộc về Bên B',ca:'Cả hai bên cùng có lỗi',kxd:'Chưa xác định được lỗi'},PA={b:'Bên B bồi thường cho Bên A',chia:'Hai bên chia tỷ lệ chịu trách nhiệm',tuchiu:'Mỗi bên tự chịu thiệt hại của mình'};
+      const line=(head,pick,txt,dots)=>{const parts=[pick,String(txt||'').trim()].filter(Boolean).map(x=>/[.!?…]$/.test(x)?x:x+'.');return [[head,'b'],[parts.length?parts.join(' '):dots]];};
+      mk(line('- Xác định lỗi: ',LI[v('ttLoiDo')],v('ttLoiMoTa'),'.'.repeat(70)));
+      mk(line('- Phương án thỏa thuận: ',PA[v('ttPhuongAn')],v('ttPhuongAnCt'),'.'.repeat(70)));}
     const money=fmtMoney(v('ttSoTien')),words=v('ttBangChu')||(money?moneyWords(money):'');
     set(P[15],[['- Số tiền: ','b'],[(money||dots(30))+' đồng '],['(Bằng chữ: '+(words||dots(70))+').','i']]);
     set(P[16],[['- Hình thức giao nhận:   ','b'],[box(v('ttHinhThuc')==='tm')+' Tiền mặt       '+box(v('ttHinhThuc')==='ck')+' Chuyển khoản'],['   |   Tình trạng: ','b'],[box(n&&n.ttDaTra!==false)+' Đã giao và nhận đủ 100% số tiền.']]);
