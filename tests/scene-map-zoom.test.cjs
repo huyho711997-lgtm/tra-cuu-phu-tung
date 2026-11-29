@@ -18,6 +18,8 @@ test('vehicle maintains relative map scale and its rotation and anchor',()=>{
 test('map avoids enlarging tiles beyond their native zoom',()=>{
   assert.match(source,/osm:.*max:19,native:19/);
   assert.match(source,/sat:.*max:19,native:19/);
-  assert.match(source,/maxZoom:19,zoomSnap:1/);
+  assert.match(source,/map\.setMaxZoom\(useVector\?22:19\)/);
+  assert.match(source,/if\(map\.getZoom\(\)>\(useVector\?22:19\)\)map\.setZoom\(19/);
+  assert.match(source,/if\(!gl\.loaded\(\)\|\|vectorFailed\)throw Error/);
   assert.match(source,/ctx\.scale\(carScale\(map\.getZoom\(\),o\.sizeZoom/);
 });
