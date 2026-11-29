@@ -126,6 +126,8 @@
     /* đề xuất khác: 2 dòng của mẫu, dư thì xuống dòng thêm trong ô thứ hai */
     {const l=wrap(v('deXuat'),100);const a=C(30,0),r31=rows(T)[31],b=mergeRow(r31,0);putLines(a,b,l);}
     /* --- Phụ lục --- */
+    /* gợi ý ngắt trang cũ của Word (lastRenderedPageBreak) làm trình xem trước ngắt trang hai lần → bỏ hết */
+    Array.from(doc.getElementsByTagNameNS(NS,'lastRenderedPageBreak')).forEach(n=>n.parentNode.removeChild(n));
     /* tiêu đề "PHỤ LỤC" không được mồ côi cuối trang 1: ép sang trang mới cùng bảng */
     {let n=A.previousSibling;while(n){if(n.nodeType===1&&n.localName==='p'&&/PHỤ\s*LỤC/i.test(textOf(n))){let pp=first(n,'pPr');if(!pp){pp=el('pPr');n.insertBefore(pp,n.firstChild);}
           if(!first(pp,'pageBreakBefore')){const pb=el('pageBreakBefore');const ps=first(pp,'pStyle');pp.insertBefore(pb,ps?ps.nextSibling:pp.firstChild);}
