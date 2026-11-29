@@ -44,7 +44,7 @@
     const val=(k,len)=>v(k)||dots(len);
     const el=(name,attrs)=>{const e=doc.createElementNS(NS,'w:'+name);for(const a in attrs||{})e.setAttributeNS(NS,'w:'+a,attrs[a]);return e;};
     const rpr=st=>{const r=el('rPr');if(/b/.test(st))r.appendChild(el('b'));if(/i/.test(st))r.appendChild(el('i'));return r;};
-    const run=(t,st)=>{const r=el('r');r.appendChild(rpr(st||''));const x=el('t');x.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');x.textContent=t;r.appendChild(x);return r;};
+    const run=(t,st)=>{const r=el('r');if(t==='\n'){r.appendChild(el('br'));return r;}r.appendChild(rpr(st||''));const x=el('t');x.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');x.textContent=t;r.appendChild(x);return r;};
     const set=(p,segs)=>{Array.from(p.childNodes).forEach(c=>{if(!(c.nodeType===1&&c.localName==='pPr'))p.removeChild(c);});segs.forEach(([t,st])=>p.appendChild(run(t,st)));};
     const box=on=>on?'☑':'☐';
     const dateTxt=()=>{const d=v('ttNgay');return d?d:'....../....../202....';};
@@ -57,7 +57,7 @@
     };
     side(5,'1. BÊN NHẬN BỒI THƯỜNG (BÊN A) – Chủ/Lái xe biển số: ','ttABienSo','ttATen','ttASdt','ttACccd','ttADiaChi');
     side(8,'2. BÊN BỒI THƯỜNG (BÊN B) – Chủ/Lái xe biển số: ','ttBBienSo','ttBTen','ttBSdt','ttBCccd','ttBDiaChi');
-    set(P[11],[['3. NGƯỜI LÀM CHỨNG (nếu có): ','b'],['Họ tên: '+val('ttLamChung',40)+'   CCCD/SĐT: '+val('ttLamChungLh',30)]]);
+    set(P[11],[['3. NGƯỜI LÀM CHỨNG (nếu có): ','b'],['Họ và tên: '+val('ttLamChung',40)+'   SĐT: '+val('ttLamChungLh',22)],['\n'],['- Số CCCD: '+val('ttCCccd',30)+'   Địa chỉ (hoặc theo ảnh CCCD): '+val('ttCDiaChi',40)]]);
     set(P[13],[['1. Sự việc: ','b'],['Vào lúc '+timeTxt()+(v('ttGio')?'':' phút')+' ngày '+dateTxt()+', tại '+val('ttDiaDiem',70)+' đã xảy ra va chạm giao thông giữa hai phương tiện nêu trên làm hư hỏng xe của Bên A. Nguyên nhân/lỗi va chạm do: '+val('ttNguyenNhan',90)]]);
     const money=fmtMoney(v('ttSoTien')),words=v('ttBangChu')||(money?moneyWords(money):'');
     set(P[15],[['- Số tiền: ','b'],[(money||dots(30))+' đồng '],['(Bằng chữ: '+(words||dots(70))+').','i']]);
