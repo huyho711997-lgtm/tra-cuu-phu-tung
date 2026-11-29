@@ -12525,7 +12525,7 @@ window.TascoScene=(()=>{
       dl('Lái xe',[v.laiXe,v.dienThoaiLaiXe].filter(Boolean).join(' - '))+dl('Người liên hệ',[v.nguoiLienHe,v.dienThoaiLienHe].filter(Boolean).join(' - '))+dl('VCX',cov('VCX',v.vcx))+dl('TNDS',cov('TNDS',v.tnds))+
       dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></div></details><button type="button" class="sc-vtt-icon" data-sc="vtt-photo" aria-label="Album ảnh theo biển số" title="Album ảnh theo biển số">'+ico('<path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/>')+'</button>';
   }
-  function vttCard(){return '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo'],['tt','Thỏa thuận'],['bb','Hiện trường']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';}
+  function vttCard(){return '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo'],['bb','Hiện trường'],['tt','Thỏa thuận']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';}
   async function openVttPhoto(en,button){
     const plate=String(en.notice?.bienSo||en.data?.plate||en.vtt?.bienSo||'').trim().toUpperCase();
     if(!plate){toast('Chưa có biển số xe. Hãy nhập biển số trước.');return;}
