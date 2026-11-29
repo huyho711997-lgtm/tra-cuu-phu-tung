@@ -26884,7 +26884,7 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-tog{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:1.5px solid var(--ws-line);border-radius:14px;background:#fff;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s,border-color .2s,color .2s}
 .rb-tog i{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ws-line);color:transparent;transition:.2s}.rb-tog i svg{width:12px;height:12px;stroke-width:3}
 .rb-tog[aria-pressed=true]{border-color:#1f8aa0;background:#e8f6f8;color:#14304f}.rb-tog[aria-pressed=true] i{background:#1f8aa0;border-color:#1f8aa0;color:#fff}
-.rb-veh{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rb-veh{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .rb-veh button{min-height:44px;padding:0 4px;border:1.5px solid transparent;border-radius:13px;background:#f4f8fa;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:.2s}
 .rb-veh button[aria-pressed=true]{background:#fff;border-color:#1f8aa0;color:#14304f;box-shadow:0 4px 12px -6px rgba(31,138,160,.6)}
 .rb-more2{border-radius:20px;background:#fff;box-shadow:0 1px 0 rgba(20,48,79,.04),0 10px 24px -18px rgba(20,48,79,.3);overflow:hidden}
@@ -27363,7 +27363,7 @@ const FieldRouteImage = (() => {
     return {baseFee:base,multiplier:mult,maxCap:cap,finalCost:fin,isAfterHours:after,isWeekendOrHoliday:Boolean(holiday||sunday)};
   }
   function personalTravel(km){km=Number(km);if(!Number.isFinite(km)||km<=0)return 0;const rt=km*2;return Math.round(rt*(rt<100?4000:3000));}
-  const VEH=['Phương tiện cá nhân','Ô tô cơ quan','Xe khách','Taxi','Tàu hỏa','Máy bay'];
+  const VEH=['Phương tiện cá nhân','Taxi'];
   function words(n){
     if(!n)return 'Không đồng';const u=['','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'],pl=['','nghìn','triệu','tỷ','nghìn tỷ','triệu tỷ'];
     let s='',p=0,x=Math.floor(n);
@@ -27727,7 +27727,7 @@ const FieldRouteImage = (() => {
         '<div class="rb-tg">'+tog('holiday','Ngày nghỉ / lễ',c.holiday)+tog('special','Ca đặc thù',c.special)+'</div></section>'+
       '<section class="rb-sec"><h4>Di chuyển</h4><div class="rb-veh" role="group" aria-label="Phương tiện">'+VEH.map(v=>'<button type="button" data-rb="veh" data-v="'+esc(v)+'" aria-pressed="'+(v===c.vehicle)+'">'+VL[v]+'</button>').join('')+'</div>'+
         routeTile(c)+'<div class="rb-g2">'+fld('Khoảng cách 1 chiều','rbKm',num('rbKm',c.km,'VD: 35','km'))+fld('Chi phí đi lại','rbTravel',num('rbTravel',c.travel,'0','đ'))+'</div>'+
-        '<p class="rb-hint">Xe cá nhân: tự tính theo km (đi về). Phương tiện khác: nhập số tiền thực tế.</p></section>'+
+        '<p class="rb-hint">Xe cá nhân: tự tính theo km (đi về). Taxi: nhập số tiền thực tế.</p></section>'+
       '<details class="rb-more2"'+(more?' open':'')+'><summary data-rb="more">Công tác phí &amp; lưu trú (nếu có)</summary><div class="rb-g2">'+fld('Công tác phí (&gt; 15 giờ)','rbPerDiem',num('rbPerDiem',c.perDiem,'0','đ'))+fld('Lưu trú','rbHotel',num('rbHotel',c.hotel,'0','đ'))+'</div>'+
         '<div id="rbLocWrap"'+(pv.ho>0?'':' hidden')+'>'+fld('Địa bàn giám định (bắt buộc khi có lưu trú)','rbLocation','<input id="rbLocation" data-rb-f="location" type="text" placeholder="Nhập địa bàn" value="'+esc(c.location)+'">')+'</div></details></div>'+
       '<footer class="rb-ft rb-ft2">'+(n?'<button type="button" class="rb-rv" data-rb="review"><span>Xem phiếu</span><b>'+n+' vụ · '+money(formTotal())+'</b>'+I.chev+'</button>':'')+'<button type="button" class="dt-btn is-main rb-submit rb-addb" data-rb="add">'+(form.editIdx>=0?I.ok+'Cập nhật vụ này':I.plus+'Thêm vụ này')+'</button></footer>';
@@ -27811,7 +27811,7 @@ const FieldRouteImage = (() => {
   }
   function editItem(i){
     const it=form.items[i];if(!it)return;
-    form.cur={bs:it.bienSo||'',hsbt:it.soHSBT||'',start:it.startDatetime||'',end:it.datetime||'',holiday:Boolean(it.isHolidayChecked),special:Boolean(it.isSpecialCase),vehicle:it.vehicle||VEH[0],km:String(it.distanceKm??''),travel:String(it.travelCost||''),perDiem:String(it.perDiem||''),hotel:String(it.hotelCost||''),location:it.location||'',routeMap:it.routeMap||null};
+    form.cur={bs:it.bienSo||'',hsbt:it.soHSBT||'',start:it.startDatetime||'',end:it.datetime||'',holiday:Boolean(it.isHolidayChecked),special:Boolean(it.isSpecialCase),vehicle:VEH.includes(it.vehicle)?it.vehicle:VEH[0],km:String(it.distanceKm??''),travel:String(it.travelCost||''),perDiem:String(it.perDiem||''),hotel:String(it.hotelCost||''),location:it.location||'',routeMap:it.routeMap||null};
     form.editIdx=i;form.step='add';paintForm();sheet().querySelector('.rb-body').scrollTo({top:0});
   }
   async function submit(){
