@@ -11280,6 +11280,12 @@ html.dark #sceneSection .sc-stp.on i{background:var(--app-teal);color:#0b1b30}
 #sceneSection #ntPane .sc-voice-head>.sc-fh .sc-location-icon{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:9px;background:color-mix(in srgb,var(--app-teal) 8%,var(--ws-surface));color:var(--ws-accent-text);cursor:pointer}
 #sceneSection #ntPane .sc-location-icon svg{width:16px;height:16px}#sceneSection #ntPane .sc-location-icon:disabled{opacity:.55;cursor:wait}#sceneSection #ntPane .sc-location-icon:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
 #sceneSection #ntPane .sc-location-icon span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+#sceneSection #ntPane .sc-location-icon.is-locating{opacity:1;background:var(--ws-accent);color:var(--ws-accent-text)}
+#sceneSection #ntPane .sc-location-icon.is-locating svg{animation:sc-loc-pulse 1.3s ease-in-out infinite}
+#sceneSection .sc-location-progress{display:flex;align-items:center;gap:8px;margin-top:7px;padding:7px 10px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-soft);color:var(--ws-accent-text);font-size:11.5px;font-weight:650;line-height:1.4}
+#sceneSection .sc-location-progress i{flex:0 0 15px;width:15px;height:15px;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--app-teal) 25%,transparent);border-top-color:var(--ws-accent-text);border-radius:50%;animation:sc-loc-spin .8s linear infinite}
+@keyframes sc-loc-spin{to{transform:rotate(360deg)}}@keyframes sc-loc-pulse{50%{transform:scale(1.18);opacity:.65}}
+@media(prefers-reduced-motion:reduce){#sceneSection #ntPane .sc-location-icon.is-locating svg,#sceneSection .sc-location-progress i{animation:none}}
 #sceneSection #ntPane .sc-voice-head>.sc-fh .sc-voice-mic.is-live{background:#a33d41;color:#fff}
 #sceneSection #ntPane .sc-voice-input{position:relative;display:block;min-width:0}
 #sceneSection #ntPane .sc-voice-input>.sc-in{box-sizing:border-box;padding-right:13px}
@@ -11812,7 +11818,7 @@ window.TascoScene=(()=>{
   const voiceField=(p,html,value,withMic=true,label=null,withLocation=false)=>{
     const clear='<button type="button" class="sc-field-clear" data-sc="clear-field" data-field="'+esc(p)+'" aria-label="Xóa nội dung" title="Xóa nội dung"'+(String(value||'').length?'':' hidden')+'>'+clearIcon+'</button>';
     const mic=withMic?'<button type="button" class="sc-voice-mic" data-sc="voice" data-field="'+esc(p)+'" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói">'+micIcon+'</button>':'';
-    const location=withLocation?'<button type="button" class="sc-location-icon" data-nt="current-location" aria-label="Lấy vị trí hiện tại" title="Lấy vị trí hiện tại">'+I.pin+'<span>Vị trí hiện tại</span></button>':'';
+    const location=withLocation?'<button type="button" class="sc-location-icon" data-nt="current-location" data-field="'+esc(p)+'" aria-label="Lấy vị trí hiện tại" title="Lấy vị trí hiện tại">'+I.pin+'<span>Vị trí hiện tại</span></button>':'';
     const actions=x=>'<span class="sc-field-actions">'+x+'</span>';
     return '<span class="sc-voice-field'+(label!==null?' sc-voice-head':'')+(html.startsWith('<textarea')?' sc-voice-area'+(html.includes('sc-auto-field')?'':' sc-voice-long'):'')+(withMic?' has-mic':'')+(String(value||'').length?' has-value':'')+'">'+(label!==null?'<span class="sc-fh"><label for="'+fid(p)+'">'+esc(label)+'</label>'+actions(clear+location+mic)+'</span><span class="sc-voice-input">'+html+'</span>':html+actions(clear+mic))+'</span>';
   };
@@ -12428,14 +12434,17 @@ window.TascoScene=(()=>{
     if(!S.cur||button.disabled)return;
     if(!window.isSecureContext||!navigator.geolocation?.getCurrentPosition){toast('Thiết bị chưa hỗ trợ định vị ở trang này. Hãy nhập địa chỉ.');return;}
     const owner=S.cur,field=document.getElementById(fid(fieldKey));if(!field)return;
-    const original=field.value,label=button.querySelector('span');let edited=false;const markEdited=()=>{edited=true;};field.addEventListener('input',markEdited);button.disabled=true;label.textContent='Đang lấy vị trí…';
+    const original=field.value,label=button.querySelector('span'),oldLabel=button.getAttribute('aria-label');let edited=false;const markEdited=()=>{edited=true;};field.addEventListener('input',markEdited);button.disabled=true;button.setAttribute('aria-busy','true');button.classList.add('is-locating');
+    const host=button.classList.contains('sc-location-icon')?field.closest('.sc-f'):null,progress=host?document.createElement('div'):null;
+    if(progress){progress.className='sc-location-progress';progress.setAttribute('role','status');progress.setAttribute('aria-live','polite');progress.innerHTML='<i aria-hidden="true"></i><span></span>';host.appendChild(progress);}
+    const status=text=>{if(label)label.textContent=text;if(progress)progress.querySelector('span').textContent=text;button.setAttribute('aria-label',text);};status('Đang lấy tọa độ…');
     const current=()=>S.cur===owner&&field.isConnected&&button.isConnected;
-    const finish=()=>{field.removeEventListener('input',markEdited);if(button.isConnected){button.disabled=false;label.textContent='Vị trí hiện tại';}};
+    const finish=()=>{field.removeEventListener('input',markEdited);progress?.remove();if(button.isConnected){button.disabled=false;button.removeAttribute('aria-busy');button.classList.remove('is-locating');if(label)label.textContent='Vị trí hiện tại';if(oldLabel===null)button.removeAttribute('aria-label');else button.setAttribute('aria-label',oldLabel);}};
     navigator.geolocation.getCurrentPosition(async position=>{
       if(!current()){finish();return;}
       const lat=position.coords.latitude,lon=position.coords.longitude;
       if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){finish();toast('Không lấy được tọa độ hợp lệ. Hãy thử lại.');return;}
-      label.textContent='Đang tìm địa chỉ…';
+      status('Đã có tọa độ · đang tìm địa chỉ…');
       let address='';try{const found=await window.reverseGeocodeAddress?.(lat,lon);address=String(typeof found==='string'?found:found?.address||'').trim();}catch(_){}
       if(!current()){finish();return;}
       if(edited||field.value!==original){finish();toast('Ô địa điểm đã được chỉnh sửa, vị trí mới chưa được áp dụng.');return;}
@@ -12916,7 +12925,7 @@ window.TascoScene=(()=>{
     if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));const dd=b.closest('.sc-dd-multi');if(dd){dd.querySelector('[data-dd-val]').textContent=ntIncidentSummary(en.notice);dd.querySelector('.sc-dd-btn').classList.toggle('has-v',ntIncidentOptions.some(([key])=>en.notice[key]));}const required=document.getElementById('ntInsuranceRequired'),voluntary=document.getElementById('ntInsuranceVoluntary');if(required)required.hidden=!en.notice.bhTndsbb;if(voluntary)voluntary.hidden=!(en.notice.bhVcx||en.notice.bhTndsTn||en.notice.bhTndsHh);applyVcxOnly(en);markDirty(en);}
     else if(a==='related-add'){if(!Array.isArray(en.notice.ttRelated))en.notice.ttRelated=[];const index=en.notice.ttRelated.length;en.notice.ttRelated.push({name:'',role:'',plate:'',phone:'',idNumber:'',address:''});const state=ttPartyOpen.get(en.notice)||{};state['related-'+index]=true;ttPartyOpen.set(en.notice,state);markDirty(en);refreshRelatedPane(index);}
     else if(a==='related-remove'){const index=Number(b.dataset.index),items=en.notice.ttRelated;if(!Array.isArray(items)||!Number.isInteger(index)||index<0||index>=items.length)return;if(Object.values(items[index]).some(v=>String(v||'').trim())&&!window.confirm('Xoá bên liên quan này khỏi biên bản?'))return;items.splice(index,1);const state=ttPartyOpen.get(en.notice)||{};for(const key of Object.keys(state))if(key.startsWith('related-'))delete state[key];ttPartyOpen.set(en.notice,state);markDirty(en);refreshRelatedPane();}
-    else if(a==='current-location'){useReportLocation(b,'nt.ttDiaDiem');}
+    else if(a==='current-location'){const field=b.dataset.field;if(['nt.ttDiaDiem','nt.tnLapTai','nt.tnDiaDiem'].includes(field))useReportLocation(b,field);}
     else if(a==='pick-date'){const k=b.dataset.ntF;if(!ntDateFields.has(k)||typeof api.pickDate!=='function')return;const value=String(en.notice[k]||'').trim(),d=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),ymd=d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):(/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'');api.pickDate({title:b.dataset.label||'Chọn ngày',value:ymd,onPick:v=>{if(S.cur!==en||!b.isConnected)return;b.value=v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4);b.dispatchEvent(new Event('input',{bubbles:true}));}});}
     else if(a==='pick-time'){const k=b.dataset.ntF;if(!ntTimeFields.has(k))return;pickTime(b,{value:String(en.notice[k]||''),onPick:v=>{if(S.cur!==en||!b.isConnected)return;b.value=v;b.dispatchEvent(new Event('input',{bubbles:true}));}});}
     else if(a==='vu'){const v=b.dataset.v;if(!['mot','hai','nhieu'].includes(v))return;en.notice.vuCount=v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});const extra=document.getElementById('ntVuNhieu');if(extra)extra.hidden=v!=='nhieu';markDirty(en);}
