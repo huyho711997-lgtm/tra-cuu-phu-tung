@@ -17562,7 +17562,7 @@ window.TascoCloud = (() => {
     if(!state.albums.length){showAlbumCreator();return;}scrollToAlbums();
   }
   function scrollToAlbums(){const panel=state.root?.querySelector('.cloud-albums-panel');panel?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});panel?.querySelector('h2')?.focus({preventScroll:true});}
-  function captureAlbum(){if(!cloudReady()){if(!state.busy)refresh();return;}if(!uploadReady()){storageSettings();return;}const context=captureContext();if(context)state.config.capture(context.albumName,context);else chooseAlbum();}
+  function captureAlbum(category,expected){if(!cloudReady()){if(!state.busy)refresh();return;}if(!uploadReady()){storageSettings();return;}const context=captureContext();if(expected&&(!context||context.albumId!==expected.albumId||context.ownerId!==expected.ownerId)){notify('Album đã thay đổi. Hãy mở lại danh sách hạng mục.');return;}if(context)state.config.capture(context.albumName,context,category);else chooseAlbum();}
   const albumAttempts=new Map();
   async function createAlbum(name){
     if(!hasAccess())throw new Error('CLOUD_FORBIDDEN');
@@ -18198,7 +18198,7 @@ window.TascoCloud = (() => {
       if(action==='delete-selected')requestDelete([...state.selected]);
       
       if(action==='capture')captureAlbum();
-      if(action==='plan'){const c=captureContext();if(window.tascoEditPlan)window.tascoEditPlan(c?{albumId:c.albumId,albumName:c.albumName}:null);}
+      if(action==='plan'){const c=captureContext();if(window.tascoEditPlan)window.tascoEditPlan(c);}
       if(action==='upload-photos')importPhotos();
       if(action==='storage-capacity')showStorageCapacity();
       if(action==='gallery-settings')showGalleryPreferences();
@@ -19630,7 +19630,7 @@ window.tascoEditPlan=function(ctx){
   TascoCategories.open({current:'',extra:(window.TascoCloud?.categories?.()||[]),plan:read(),counts:total,done:n=>total(n)>0,
     onPlanChange:list=>{list=list.slice(0,60);try{localStorage.setItem(key,JSON.stringify(list));}catch(_){}try{window.TascoPlanSync?.push(albumId,list);}catch(_){}
       if((mobileCameraAlbum?.albumId||'all')===albumId)try{renderCameraCategory();}catch(_){}},
-    title:'Hạng mục cần chụp',subtitle:ctx&&ctx.albumName?'Album '+ctx.albumName:'Chụp lẻ, không thuộc album',onPick:()=>{}});
+    title:'Hạng mục cần chụp',subtitle:ctx&&ctx.albumName?'Album '+ctx.albumName:'Chụp lẻ, không thuộc album',onPick:(name,action)=>{if(name&&(action==='pick'||action==='done'))window.TascoCloud?.capture(name,ctx);}});
 };
 /* Vuốt ngang trên khung hình: đổi hạng mục kế tiếp / trước đó. Chạm (không vuốt) vẫn để lấy nét. */
 (function(){
@@ -20057,7 +20057,7 @@ function cameraAutoUpload(file){
 }
 function cameraSyncLocalPrefs(){const box=document.querySelector('[data-camera-local="autoUpload"]');if(box)box.checked=cameraAutoUploadEnabled();}
 document.addEventListener('change',event=>{const box=event.target?.closest?.('[data-camera-local="autoUpload"]');if(!box)return;try{localStorage.setItem('tasco_camera_autoupload_v1',box.checked?'1':'0');}catch(_){}updateCustomCameraDoneBtn();});
-async function openMobileCamera(title,albumContext){
+async function openMobileCamera(title,albumContext,initialCategory){
   if(!window.TascoAppShell?.canCloud()){TascoCloud.notify('Admin chưa cấp quyền Cloud cho tài khoản này.');return;}
   const selectedAlbum=albumContext===undefined?TascoCloud.captureContext():albumContext;
   const sessionAlbum=selectedAlbum?Object.freeze({...selectedAlbum}):null;
@@ -20072,7 +20072,7 @@ async function openMobileCamera(title,albumContext){
   {const label=document.getElementById('cameraAlbumLabel');if(label){const text='TASCO DLK · '+(mobileCameraAlbum?.albumName?'ALBUM '+mobileCameraAlbum.albumName:'ẢNH HỒ SƠ');label.textContent=text.toUpperCase();label.title=mobileCameraTitle;}}
   const modal=document.getElementById('customCameraModal');
   if(modal){modal.style.display='flex';modal.style.pointerEvents='';}
-  restoreCameraCategory();try{window.TascoPlanSync?.pull(true).then(changed=>{if(changed)renderCameraCategory();});}catch(_){}cameraSyncLocalPrefs();onCustomCameraOpen();renderCustomCameraPreviewStrip();updateCustomCameraDoneBtn();startCustomCameraStream();prefetchGpsCoordinates();
+  restoreCameraCategory();if(initialCategory)setCameraCategory(initialCategory,false);try{window.TascoPlanSync?.pull(true).then(changed=>{if(changed)renderCameraCategory();});}catch(_){}cameraSyncLocalPrefs();onCustomCameraOpen();renderCustomCameraPreviewStrip();updateCustomCameraDoneBtn();startCustomCameraStream();prefetchGpsCoordinates();
   const captureNotice=TascoCloud.captureNotice?.();if(captureNotice)TascoCloud.notify(captureNotice);
 }
 async function startCustomCameraStream(){
@@ -23216,7 +23216,7 @@ window.TascoCategories = (function () {
     function syncInput() { var has = !!input.value.trim(); clearBtn.hidden = !input.value; submitBtn.disabled = !has; wrap.classList.toggle('is-typing', has); fitInput(); }
     function savePlan() { if (opts.onPlanChange) opts.onPlanChange(plan.slice()); }
     function close() { if (aiCtl) aiCtl.abort(); Voice.stop(); wrap.classList.add('is-leaving'); setTimeout(function () { wrap.remove(); }, 180); }
-    function finish(name) { name = clean(name); close(); if (name) remember(name); if (opts.onPick) opts.onPick(name); }
+    function finish(name, action) { name = clean(name); close(); if (name) remember(name); if (opts.onPick) opts.onPick(name, action); }
     function add(items) {
       var added = 0;
       items.forEach(function (n) { n = clean(n); if (n && !inPlan(n) && plan.length < 60) { plan.push(n); fresh[n.toLowerCase()] = 1; added++; } if (n) remember(n); });
@@ -23284,12 +23284,12 @@ window.TascoCategories = (function () {
       });
     }
     wrap.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-cat]'); if (!b) { if (e.target === wrap) planMode ? finish(selected) : close(); return; }
+      var b = e.target.closest('[data-cat]'); if (!b) { if (e.target === wrap) planMode ? finish(selected, 'close') : close(); return; }
       var a = b.dataset.cat, n = b.dataset.name;
-      if (a === 'close') { if (planMode) finish(selected); else close(); }
-      if (a === 'done') finish(selected);
-      if (a === 'pick') finish(n);
-      if (a === 'none') finish('');
+      if (a === 'close') { if (planMode) finish(selected, 'close'); else close(); }
+      if (a === 'done') finish(selected, 'done');
+      if (a === 'pick') finish(n, 'pick');
+      if (a === 'none') finish('', 'none');
       if (a === 'add') { add([n]); }
       if (a === 'clear') { input.value = ''; syncInput(); input.focus(); }
       if (a === 'mic') { dictate(); }
