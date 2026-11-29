@@ -10899,6 +10899,10 @@ html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-nt-contact summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 11px;color:var(--ws-accent-text);font-size:12px;font-weight:700;list-style:none;cursor:pointer}
 .sc-nt-contact summary::-webkit-details-marker{display:none}.sc-nt-contact summary span{flex:1}.sc-nt-contact summary svg{width:16px;height:16px;transform:rotate(90deg);transition:transform .18s}.sc-nt-contact[open] summary svg{transform:rotate(270deg)}
 .sc-nt-contact summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:-2px;border-radius:12px}.sc-nt-contact .sc-nt-pair{padding:0 10px}
+#sceneSection #ntPane .sc-nt-contact{overflow:hidden;margin:0 0 8px;border-color:var(--ws-line);border-radius:13px;background:var(--ws-surface)}
+#sceneSection #ntPane .sc-nt-contact summary{box-sizing:border-box;min-height:42px;padding:9px 11px;background:var(--ws-soft)}
+#sceneSection #ntPane .sc-nt-contact[open] summary{border-bottom:1px solid var(--ws-line)}
+#sceneSection #ntPane .sc-nt-contact .sc-nt-pair{box-sizing:border-box;margin:0;padding:6px 10px 10px}
 @media(prefers-reduced-motion:reduce){.sc-nt-contact summary svg{transition:none}}
 .sc-ocr .dt-btn{width:100%}
 .sc-ocr-busy{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--ws-line);border-radius:13px;background:var(--ws-bg);color:var(--ws-text);font-size:12.5px;font-weight:700;line-height:1.4}
