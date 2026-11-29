@@ -12266,9 +12266,8 @@ window.TascoScene=(()=>{
         // Nghỉ ~1 giây sau khi nói, hoặc cụm dài quá 14 giây (hay 7 giây nếu không đo được âm lượng) thì cắt và chép.
         const pause=!blind&&seg.speechMs>=500&&now-seg.lastVoice>=1000,tooLong=segAge>(blind?7000:14000)&&(blind||seg.speechMs>=300);
         if(pause||tooLong){const c=cut(seg,false);seg=c.next;}
-        if(!heard&&elapsed>15000){finish();return;}              // 15 giây không nói gì
-        if(heard&&now-last>20000&&!pending){finish();return;}    // im lặng lâu sau khi nói xong
-        if(elapsed>180000)finish();
+        /* Chỉ dừng khi người dùng bấm Dừng; chỉ chặn trần 15 phút để không ghi âm vô hạn. */
+        if(elapsed>900000)finish();
       },60);
     }catch(error){if(sceneVoice===v){cancelSceneVoice();toast(/NotAllowed|Permission|denied/i.test((error&&error.name||'')+(error&&error.message||''))?'Chưa được cấp quyền micro. Hãy cho phép micro rồi thử lại.':'Không mở được micro. Hãy thử lại.');}}
   }
@@ -12290,7 +12289,7 @@ window.TascoScene=(()=>{
       target.value=(glue+x).slice(0,limit);target.dispatchEvent(new Event('input',{bubbles:true}));return true;
     };
     VI.start({
-      multi:false,known:SCENE_VOCAB,onlyKnown:true,silenceMs:6500,   /* kể diễn biến dài: ngắt giữa câu vẫn chưa dừng; bấm Dừng để xong */
+      multi:false,known:SCENE_VOCAB,onlyKnown:true,manualStop:true,   /* chỉ dừng khi người dùng bấm Dừng */
       begin:()=>{if(sceneVoice!==v)return;status('Đang nghe… nói đến đâu chữ hiện đến đó');button.classList.add('is-live');},
       live:t=>{put(t);},
       stopping:()=>{if(sceneVoice===v)status('Đang xử lý…');},
@@ -23137,6 +23136,7 @@ window.TascoCategories = (function () {
         tick = setInterval(function () {
           var now = Date.now();
           if (stopRequested) return;
+          if (ui.manualStop) return;                                                          // chế độ chỉ dừng khi người dùng bấm Dừng
           if (now - startedAt > MAX_MS) { requestStop(); return; }                          // iOS cắt mỗi lần nghe sau ~1 phút
           if (last && lastChange && now - lastChange > (ui.silenceMs || SILENCE_MS)) { requestStop(); return; }  // nói xong, im lặng: tự dừng
           if (!last && !parts.length && now - startedAt > NO_SPEECH_MS) { requestStop(); }     // không nói gì: tự dừng
@@ -23167,7 +23167,7 @@ window.TascoCategories = (function () {
               if (!e || e.state !== 'stopped' || done) return;
               winding = false;
               /* iOS tự kết thúc khi người nói ngừng lâu: nếu chưa bấm dừng thì nghe tiếp, ghép chữ lại. */
-              if (!stopRequested && e.reason !== 'error' && restarts < MAX_RESTARTS && Date.now() - startedAt < MAX_MS) {
+              if (!stopRequested && e.reason !== 'error' && (ui.manualStop || (restarts < MAX_RESTARTS && Date.now() - startedAt < MAX_MS))) {
                 restarts++; if (last) { parts.push(last); last = ''; }
                 try { await native.start(opts); lastChange = 0; return; } catch (_) {}
               }
@@ -23262,6 +23262,7 @@ window.TascoCategories = (function () {
             if (thr && rms > thr) { speech = true; lastVoice = now; }
             if (elapsed > 1200 && !sawSignal) blind = true;   // không đọc được mức âm: chỉ dừng khi bấm tay hoặc hết giờ
             if (stopRequested) return;
+            if (ui.manualStop) return;
             if (elapsed > MAX_MS) requestStop();
             else if (!blind) { if (speech && now - lastVoice > SILENCE) requestStop(); else if (!speech && elapsed > NO_SPEECH_MS) requestStop(); }
           }, 80);
