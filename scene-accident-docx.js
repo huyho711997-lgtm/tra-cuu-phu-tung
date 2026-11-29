@@ -22,6 +22,10 @@
   const table=(widths,cells)=>'<w:tbl><w:tblPr><w:tblW w:w="'+widths.reduce((a,b)=>a+b,0)+'" w:type="dxa"/>'+NOB+'<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>'+widths.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid><w:tr>'+cells.map((c,i)=>cell(widths[i],c)).join('')+'</w:tr></w:tbl>';
   const LOGO='<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="1363980" cy="550545"/><wp:docPr id="1" name="Logo"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="Logo"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="1363980" cy="550545"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
 
+  const QUICK={
+    xetNghiem:'Yêu cầu lái xe đi xét nghiệm nồng độ cồn và ma túy; thời gian lấy mẫu xét nghiệm trong vòng 06 (sáu) giờ kể từ khi xảy ra tai nạn.',
+    boiThuong:'Bảo hiểm sẽ bồi thường lại chi phí khắc phục tài sản của bên thứ ba theo chi phí sửa chữa hợp lý, giá duyệt theo giá thị trường; khấu hao các phụ tùng thay mới được tính theo năm sản xuất của tài sản bên thứ ba.'
+  };
   function documentXml(n){
     const v=k=>String(n&&n[k]!=null?n[k]:'').replace(/[ \t]+/g,' ').trim();
     const val=(k,len)=>v(k)||dots(len);
@@ -37,6 +41,12 @@
       const rel=(Array.isArray(n&&n.tnRel)?n.tnRel:[]).map(x=>({name:String(x&&x.name||'').trim(),role:String(x&&x.role||'').trim()}));
       while(rel.length<2)rel.push({name:'',role:''});
       return rel.map((x,i)=>para([[(i+3)+'. Đại diện Bên liên quan (Ông/Bà): '+(x.name||dots(38))+'  Chức vụ: '+(x.role||dots(22))]])).join('');
+    };
+    const resolveLines=()=>{
+      const lines=String(n&&n.tnGiaiQuyet||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      if(n&&n.tnXetNghiem)lines.push(QUICK.xetNghiem);
+      if(n&&n.tnBhBoiThuong)lines.push(QUICK.boiThuong);
+      return lines.length?lines.map(x=>para([[x]])).join(''):[1,2,3,4].map(()=>para([[dots(120)]])).join('');
     };
     const head=table([3200,6700],[LOGO,
       para([['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM','b']],{jc:'center',after:20})+para([['Độc lập – Tự do – Hạnh phúc','b']],{jc:'center',after:20})+para([['-----***-----','b']],{jc:'center',after:0})]);
@@ -56,7 +66,7 @@
       longField('Lỗi các bên liên quan:','tnLoi',3),
       longField('Hậu quả:','tnHauQua',3),
       para([['Sau khi thoả thuận trên tinh thần tự nguyện, các bên liên quan trong vụ tai nạn trên thống nhất giải quyết như sau:']]),
-      (v('tnGiaiQuyet')?String(n.tnGiaiQuyet).split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map(x=>para([[x]])).join(''):[1,2,3,4].map(()=>para([[dots(120)]])).join('')),
+      resolveLines(),
       para([['Các bên liên quan trong vụ tai nạn này hoàn toàn đồng ý với cách giải quyết như trên và cùng thống nhất ký tên xác nhận dưới đây đồng thời cam kết chịu trách nhiệm trước pháp luật về nội dung biên bản này.']]),
       table([3300,3300,3300],[
         para([['Xác nhận của Chủ Xe/lái xe','b']],{jc:'center',after:0})+para([['(Ký, ghi rõ họ tên)','i']],{jc:'center'})+para([['']],{after:600}),
@@ -75,5 +85,5 @@
     zip.file('word/document.xml',documentXml(notice));
     return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
   }
-  return {documentXml,build};
+  return {documentXml,build,QUICK};
 });

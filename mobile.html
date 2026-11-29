@@ -11484,10 +11484,10 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 <script src="scene-standalone-map.js?v=8"></script>
 <script src="tasco-dt.js?v=1"></script>
 <script src="tasco-profile.js?v=7"></script>
-<script src="scene-vtt.js?v=17"></script>
+<script src="scene-vtt.js?v=18"></script>
 <script src="scene-notice-docx.js?v=3"></script>
 <script src="scene-settle-docx.js?v=7"></script>
-<script src="scene-accident-docx.js?v=4"></script>
+<script src="scene-accident-docx.js?v=5"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
   /* Biên bản hiện trường (BM.TASCO.XCG.01.04) trên điện thoại: dùng CHUNG logic với webapp giám định
@@ -12764,7 +12764,7 @@ window.TascoScene=(()=>{
       return tnFold('tnrel-'+i,'Bên liên quan '+(i+1),'',f('name','Họ và tên (Ông/Bà)')+f('role','Chức vụ / vai trò')+'<button type="button" class="sc-related-remove" data-nt="tnrel-remove" data-index="'+i+'">Xoá bên liên quan</button>');}).join('')+
     '<button type="button" class="sc-related-add" data-nt="tnrel-add">'+ico('<path d="M12 5v14M5 12h14"/>')+'Thêm bên liên quan</button>'+
     sect('Vụ tai nạn','',pair(nin('tnXeA',{label:'Xe (biển số)'}),nin('tnXeB',{label:'Với xe (biển số)'}))+pair(nin('tnGio',{label:'Xảy ra lúc (giờ)',ph:'08:30'}),nin('tnNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('tnDiaDiem',{label:'Tại (nơi xảy ra tai nạn)',area:1,mic:1,location:true})+
-      nin('tnDienBien',{label:'Nội dung diễn biến tai nạn',area:3,mic:1})+nin('tnNguyenNhan',{label:'Nguyên nhân tai nạn',area:2,mic:1})+nin('tnLoi',{label:'Lỗi các bên liên quan',area:2,mic:1})+nin('tnHauQua',{label:'Hậu quả',area:2,mic:1})+nin('tnGiaiQuyet',{label:'Các bên thống nhất giải quyết như sau',area:2,mic:1}))+
+      nin('tnDienBien',{label:'Nội dung diễn biến tai nạn',area:3,mic:1})+nin('tnNguyenNhan',{label:'Nguyên nhân tai nạn',area:2,mic:1})+nin('tnLoi',{label:'Lỗi các bên liên quan',area:2,mic:1})+nin('tnHauQua',{label:'Hậu quả',area:2,mic:1})+nin('tnGiaiQuyet',{label:'Các bên thống nhất giải quyết như sau',area:2,mic:1})+'<div class="sc-tgs sc-tgs1">'+ntg('tnXetNghiem','Yêu cầu lái xe xét nghiệm cồn, ma túy trong 6 giờ')+ntg('tnBhBoiThuong','Bảo hiểm bồi thường tài sản bên thứ ba theo giá thị trường')+'</div>')+
     '<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
   }
   function settlePane(){
