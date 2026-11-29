@@ -10889,6 +10889,7 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
 .sc-tab{min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.sc-tab.on{background:var(--app-navy);color:#fff}
 html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
+.sc-idscan{display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid #c9e4e8;border-radius:16px;background:linear-gradient(135deg,#e5f4f5,#f3fafa);color:#183b54;font:inherit;text-align:left;cursor:pointer}.sc-idscan>span{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#cde9eb;color:#277b89}.sc-idscan svg{width:20px;height:20px}.sc-idscan b{font-size:13px;font-weight:750}.sc-idscan small{color:#5e8190;font-size:11.5px}.sc-idscan.busy{opacity:.6}html.dark .sc-idscan{background:#16304a;border-color:#274b61;color:#e3f0f3}
 .sc-nt-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc-nt-pair>.sc-f{min-width:0}
 .sc-nt-contact{margin:0 0 10px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-bg)}
 .sc-nt-contact summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 11px;color:var(--ws-accent-text);font-size:12px;font-weight:700;list-style:none;cursor:pointer}
@@ -11418,7 +11419,8 @@ window.TascoScene=(()=>{
     print:ico('<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'),
     x:ico('<path d="M18 6 6 18M6 6l12 12"/>'),sync:ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
     spark:ico('<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/>'),
-    plus:ico('<path d="M12 5v14M5 12h14"/>')
+    plus:ico('<path d="M12 5v14M5 12h14"/>'),
+    idcard:ico('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.6-1.6 1.8-2.2 3-2.2s2.4.6 3 2.2M14.5 10h4M14.5 13.5h3"/>')
   };
   const lsGet=k=>{try{return localStorage.getItem(k);}catch(_){return null;}};
   const lsSet=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
@@ -12608,9 +12610,19 @@ window.TascoScene=(()=>{
     if(ch.length)markDirty(en);paintOcr();toast(ch.length?'Đã điền '+ch.length+' mục. Hãy kiểm tra lại.':'Thông tin trên giấy tờ trùng với biểu mẫu.');
   }
   /* ---------- Biên bản thỏa thuận bồi thường (tab "Thỏa thuận") ---------- */
+  const ttWitInit=new WeakSet();
+  /* Người làm chứng mặc định = người đang dùng app (hồ sơ cá nhân); chỉ điền một lần cho mỗi vụ, khi đang trống. */
+  function ttWitnessDefault(n){
+    if(ttWitInit.has(n))return;ttWitInit.add(n);if(n.ttLamChung||n.ttLamChungLh)return;
+    let p={};try{p=(window.TascoProfile&&window.TascoProfile.get())||{};}catch(_){}
+    let name=String(p.fullName||'').trim(),lh=String(p.phone||p.idNumber||'').trim();
+    if(!name){try{const u=(window.TascoProfile&&window.TascoProfile.account&&window.TascoProfile.account())||{};name=String(u.fullName||u.name||'').trim();}catch(_){}}
+    ntLim();if(name)n.ttLamChung=name.toLocaleUpperCase('vi-VN').slice(0,TV().LIM['nt.ttLamChung']||120);if(lh)n.ttLamChungLh=lh.slice(0,TV().LIM['nt.ttLamChungLh']||80);
+    if(name||lh)markDirty(S.cur);
+  }
   function settlePane(){
-    ntLim();const n=S.cur.notice,hf=n.ttHinhThuc||'';
-    const party=(pre,t,sub)=>sect(t,sub,pair(nin(pre+'BienSo',{label:'Biển số xe'}),nin(pre+'Sdt',{label:'Số điện thoại',mode:'tel'}))+nin(pre+'Ten',{label:'Họ và tên'})+nin(pre+'Cccd',{label:'CCCD số',mode:'numeric'})+nin(pre+'DiaChi',{label:'Địa chỉ',area:1,mic:1}));
+    ntLim();const n=S.cur.notice,hf=n.ttHinhThuc||'';ttWitnessDefault(n);
+    const party=(pre,t,sub)=>sect(t,sub,'<button type="button" class="sc-idscan" data-nt="idscan" data-pre="'+pre+'"><span>'+I.idcard+'</span><b>Quét CCCD bằng AI</b><small>Chụp hoặc chọn ảnh, tự điền họ tên, số CCCD, địa chỉ</small></button>'+pair(nin(pre+'BienSo',{label:'Biển số xe'}),nin(pre+'Sdt',{label:'Số điện thoại',mode:'tel'}))+nin(pre+'Ten',{label:'Họ và tên'})+nin(pre+'Cccd',{label:'CCCD số',mode:'numeric'})+nin(pre+'DiaChi',{label:'Địa chỉ',area:1,mic:1}));
     return sect('Thời gian, địa điểm','Tự lấy từ vụ tổn thất; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('ttGio',{label:'Lúc (giờ)',ph:'08:30'}),nin('ttNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('ttDiaDiem',{label:'Tại (địa điểm)',area:1,mic:1}))+
     party('ttA','Bên A (bên gây thiệt hại)','Mặc định lấy lái xe của vụ này.')+
     party('ttB','Bên B (bên bị thiệt hại)','')+
@@ -12618,8 +12630,24 @@ window.TascoScene=(()=>{
     sect('Nội dung thỏa thuận','',nin('ttNguyenNhan',{label:'Nguyên nhân / lỗi vụ việc',area:2,mic:1})+nin('ttSoTien',{label:'Số tiền bồi thường (đồng)',mode:'numeric'})+nin('ttBangChu',{label:'Bằng chữ',area:1,ph:'Tự điền khi nhập số tiền'})+
       '<div class="sc-sub">Hình thức giao nhận</div><div class="sc-seg" role="group" aria-label="Hình thức giao nhận">'+[['tm','Tiền mặt'],['ck','Chuyển khoản'],['','Điền tay']].map(([k,l])=>'<button type="button" class="sc-sg'+(hf===k?' on':'')+'" data-nt="ttform" data-v="'+k+'" aria-pressed="'+(hf===k)+'">'+l+'</button>').join('')+'</div>'+
       '<div class="sc-tgs">'+ntg('ttDaTra','Đã giao nhận đủ số tiền')+'</div>')+
-    '<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
+    '<input type="file" id="ntIdFile" accept="image/*" hidden>'+'<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
   }
+  let idPre='';
+  async function idScan(file){
+    const en=S.cur,pre=idPre,btn=document.querySelector('#ntPane [data-nt="idscan"][data-pre="'+pre+'"]');if(!en||!en.notice||!file||!pre)return;
+    if(!window.TascoAsk||!window.TascoAsk.readIdCard){toast('Chưa dùng được AI đọc ảnh. Hãy tải lại trang.');return;}
+    if(btn){btn.disabled=true;btn.classList.add('busy');}toast('AI đang đọc CCCD…');
+    try{
+      const r=await window.TascoAsk.readIdCard(file),f=r.fields||{};if(S.cur!==en)return;
+      const val={Ten:String(f.fullName||'').trim().toLocaleUpperCase('vi-VN'),Cccd:String(f.idNumber||'').replace(/\D/g,''),DiaChi:String(f.residence||f.hometown||'').trim()};
+      let c=0;ntLim();
+      for(const k of Object.keys(val)){const v=val[k];if(!v)continue;const key=pre+k,lim=(TV().LIM['nt.'+key])||120;en.notice[key]=v.slice(0,lim);c++;const i=document.getElementById(fid('nt.'+key));if(i){i.value=en.notice[key];syncFieldTools(i);if(i.tagName==='TEXTAREA')grow(i);}}
+      if(c){markDirty(en);flush(en);}
+      toast(c?'Đã điền '+c+' mục từ CCCD. Hãy kiểm tra lại.':'Không đọc được thông tin trên ảnh.');
+    }catch(e){toast(e&&e.message||'Chưa đọc được CCCD.');}
+    finally{if(btn){btn.disabled=false;btn.classList.remove('busy');}}
+  }
+  document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='ntIdFile'){const f=t.files&&t.files[0];t.value='';if(f)idScan(f);}});
   function noticePane(){
     ntLim();const en=S.cur,n=en.notice,vu=n.vuCount;
     if(TV().isVcxOnly(n))TV().VCX_ONLY_KEYS.forEach(k=>{if(!n[k])n[k]='Không';});
@@ -12747,6 +12775,7 @@ window.TascoScene=(()=>{
     else if(a==='pick-date'){const k=b.dataset.ntF;if(!ntDateFields.has(k)||typeof api.pickDate!=='function')return;const value=String(en.notice[k]||'').trim(),d=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),ymd=d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):(/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'');api.pickDate({title:b.dataset.label||'Chọn ngày',value:ymd,onPick:v=>{if(S.cur!==en||!b.isConnected)return;b.value=v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4);b.dispatchEvent(new Event('input',{bubbles:true}));}});}
     else if(a==='vu'){const v=b.dataset.v;if(!['mot','hai','nhieu'].includes(v))return;en.notice.vuCount=v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});const extra=document.getElementById('ntVuNhieu');if(extra)extra.hidden=v!=='nhieu';markDirty(en);}
     else if(a==='ttform'){en.notice.ttHinhThuc=b.dataset.v||'';document.querySelectorAll('#ntPane [data-nt="ttform"]').forEach(x=>{const on=x.dataset.v===en.notice.ttHinhThuc;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});markDirty(en);}
+    else if(a==='idscan'){idPre=b.dataset.pre||'';const f=$('ntIdFile');if(f){f.value='';f.click();}}
     else if(a==='ocr-set'){ocrSettingsOpen();}
     else if(a==='ocr-model-pick'){const o=en.ocr,id=b.dataset.id||'';b.disabled=true;window.TascoAsk.setDocModel(id).then(()=>{if(o&&o.models)o.models.selected=id;if(S.cur===en)paintOcr();toast(id?'Đã chọn mô hình đọc giấy tờ.':'Đã về chế độ Tự động.');}).catch(err=>{b.disabled=false;toast(err&&err.message||'Không lưu được lựa chọn.');});}
     else if(a==='ocr-pick'){const f=$('ntOcrFile');if(f){f.value='';f.click();}}

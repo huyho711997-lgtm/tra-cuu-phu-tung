@@ -37,7 +37,8 @@
     const v=get(),n=Object.keys(v).length;
     sub.textContent=!n?'Họ tên, liên hệ, căn cước công dân':(v.idNumber?'CCCD '+mask(v.idNumber)+' · ':'')+(v.fullName||'Đã cập nhật')+(!v.idNumber&&v.phone?' · '+v.phone:'');
   }
-  function setUser(u){const e=String(u&&u.email||'').toLowerCase();if(e!==email){email=e;paintRow();}if(u&&u.fullName&&email){/* gợi ý họ tên từ tài khoản, chỉ khi chưa có */}}
+  let acct={};
+  function setUser(u){acct=u||{};const e=String(u&&u.email||'').toLowerCase();if(e!==email){email=e;paintRow();}if(u&&u.fullName&&email){/* gợi ý họ tên từ tài khoản, chỉ khi chưa có */}}
   function validate(v){
     const err={};
     if(v.idNumber&&!/^(\d{9}|\d{12})$/.test(v.idNumber))err.idNumber='Số CCCD gồm 12 chữ số (CMND cũ 9 số).';
@@ -178,5 +179,5 @@
     setTimeout(()=>{const f=ov.querySelector('input:not([type=file]):not([readonly])');if(f&&!cur.fullName)f.focus({preventScroll:true});},60);
   }
   if(root.document){const init=()=>paintRow();if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',init);else init();}
-  return {open,get,set,clear,mask,setUser,fields:()=>FIELDS.map(f=>f.k),onChange:fn=>{if(typeof fn==='function')listeners.push(fn);return()=>{listeners=listeners.filter(x=>x!==fn);};}};
+  return {open,get,set,account:()=>acct,clear,mask,setUser,fields:()=>FIELDS.map(f=>f.k),onChange:fn=>{if(typeof fn==='function')listeners.push(fn);return()=>{listeners=listeners.filter(x=>x!==fn);};}};
 });
