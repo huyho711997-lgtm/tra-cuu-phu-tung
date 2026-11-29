@@ -12356,7 +12356,7 @@ window.TascoScene=(()=>{
     const p='nt.'+k,v=S.cur.notice[k],a=o.ph?' placeholder="'+esc(o.ph)+'"':'';
     const f=o.area?'<textarea id="'+fid(p)+'" class="sc-in sc-ta'+(o.big?'':' sc-auto-field')+'" data-nt-f="'+k+'"'+(o.big?'':' data-sc-expand')+' rows="'+(o.rows||1)+'"'+a+'>'+esc(v)+'</textarea>'
       :'<input id="'+fid(p)+'" class="sc-in" data-nt-f="'+k+'" value="'+esc(v)+'"'+a+(o.mode?' inputmode="'+o.mode+'"':'')+(ntDateFields.has(k)?' readonly role="button" aria-haspopup="dialog" data-nt="pick-date" data-label="'+esc(o.label)+'"':'')+' enterkeyhint="next" autocomplete="off">';
-    return '<div class="sc-f">'+voiceField(p,f,v,!!o.mic,o.label)+'</div>';
+    return '<div class="sc-f">'+voiceField(p,f,v,true,o.label)+'</div>';
   };
   const ntg=(k,label)=>{const on=!!S.cur.notice[k];return '<button type="button" class="sc-tgl'+(on?' on':'')+'" data-nt="tg" data-k="'+k+'" aria-pressed="'+on+'"><i>'+I.ok+'</i><span>'+esc(label)+'</span></button>';};
   const pair=(a,b)=>'<div class="sc-nt-pair">'+a+b+'</div>';
