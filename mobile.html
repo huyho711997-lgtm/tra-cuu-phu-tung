@@ -10886,7 +10886,7 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-vtt-bar .sc-save{padding:4px 6px;font-size:10px}
 @media(prefers-reduced-motion:reduce){.sc-vtt-card summary svg{transition:none}}
 .sc-vtt-dl{display:grid;gap:7px;margin:8px 0 0}.sc-vtt-dl div{display:grid;grid-template-columns:96px 1fr;gap:8px;font-size:12px;line-height:1.5}.sc-vtt-dl dt{color:var(--ws-muted);font-weight:700}.sc-vtt-dl dd{margin:0;overflow-wrap:anywhere}
-.sc-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
+.sc-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
 .sc-tab{min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.sc-tab.on{background:var(--app-navy);color:#fff}
 html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-idscan{display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid #c9e4e8;border-radius:16px;background:linear-gradient(135deg,#e5f4f5,#f3fafa);color:#183b54;font:inherit;text-align:left;cursor:pointer}.sc-idscan>span{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#cde9eb;color:#277b89}.sc-idscan svg{width:20px;height:20px}.sc-idscan b{font-size:13px;font-weight:750}.sc-idscan small{color:#5e8190;font-size:11.5px}.sc-idscan.busy{opacity:.6}html.dark .sc-idscan{background:#16304a;border-color:#274b61;color:#e3f0f3}
@@ -11467,9 +11467,10 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 <script src="scene-standalone-map.js?v=8"></script>
 <script src="tasco-dt.js?v=1"></script>
 <script src="tasco-profile.js?v=7"></script>
-<script src="scene-vtt.js?v=14"></script>
+<script src="scene-vtt.js?v=15"></script>
 <script src="scene-notice-docx.js?v=3"></script>
 <script src="scene-settle-docx.js?v=7"></script>
+<script src="scene-accident-docx.js?v=1"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
   /* Biên bản hiện trường (BM.TASCO.XCG.01.04) trên điện thoại: dùng CHUNG logic với webapp giám định
@@ -12060,7 +12061,7 @@ window.TascoScene=(()=>{
     if(state==='error'){b.innerHTML='<div class="sc-ed">'+head+'<div class="dr-empty"><b>Chưa mở được</b>'+esc(S.err)+'<div class="dr-acts"><button type="button" class="dt-btn is-main" data-sc="open" data-k="'+esc(k)+'">Thử lại</button></div></div></div>';return;}
     if(!S.cur||!M)return;
     const vt=S.cur.vtt&&window.TascoVtt?vttCard():'';
-    if(S.cur.vtt&&S.cur.notice&&(S.tab==='tb'||S.tab==='tt')){b.innerHTML='<div class="sc-ed">'+head+vt+'<div id="ntPane">'+(S.tab==='tt'?settlePane():noticePane())+'</div></div>';paintSave(S.cur);requestAnimationFrame(()=>document.querySelectorAll('#ntPane textarea.sc-ta').forEach(grow));return;}
+    if(S.cur.vtt&&S.cur.notice&&(S.tab==='tb'||S.tab==='tt'||S.tab==='tn')){b.innerHTML='<div class="sc-ed">'+head+vt+'<div id="ntPane">'+(S.tab==='tt'?settlePane():S.tab==='tn'?accidentPane():noticePane())+'</div></div>';paintSave(S.cur);requestAnimationFrame(()=>document.querySelectorAll('#ntPane textarea.sc-ta').forEach(grow));return;}
     b.innerHTML='<div class="sc-ed">'+head+vt+'<div class="sc-steps" id="scSteps">'+stepsHtml()+'</div><div id="scPane">'+(S.step===1?step1():S.step===2?step2():step3())+'</div>'+navHtml()+'</div>';
     paintDone();if(S.step===3)paintReview();paintSave(S.cur);growAll();
   }
@@ -12517,7 +12518,7 @@ window.TascoScene=(()=>{
     else if(k==='vtt-ai'){createVttAi(b);}
     else if(k==='vtt-toggle'){S.vttOpen=!S.vttOpen;const box=$('scVttBox');if(box){box.hidden=!S.vttOpen;b.setAttribute('aria-expanded',String(!!S.vttOpen));if(S.vttOpen){const ta=$('scVttText');if(ta)setTimeout(()=>{grow(ta);ta.focus();},0);}}}
     else if(k==='vtt-paste'){navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText().then(t=>{const ta=$('scVttText');if(ta){ta.value=t;ta.dispatchEvent(new Event('input',{bubbles:true}));}if(!String(t||'').trim())toast('Bộ nhớ tạm đang trống.');}).catch(()=>toast('Chưa đọc được bộ nhớ tạm. Hãy nhấn giữ ô nhập và chọn Dán.')):toast('Thiết bị chưa hỗ trợ dán tự động. Hãy nhấn giữ ô nhập và chọn Dán.');}
-    else if(k==='vtt-tab'&&en&&en.vtt){const v=['tb','tt'].includes(b.dataset.v)?b.dataset.v:'bb';if(S.tab!==v){cancelSceneVoice();S.tab=v;paintEditor();flush(en);window.scrollTo({top:0,behavior:'smooth'});}}
+    else if(k==='vtt-tab'&&en&&en.vtt){const v=['tb','tt','tn'].includes(b.dataset.v)?b.dataset.v:'bb';if(S.tab!==v){cancelSceneVoice();S.tab=v;paintEditor();flush(en);window.scrollTo({top:0,behavior:'smooth'});}}
     else if(k==='vtt-photo'&&en&&en.vtt){openVttPhoto(en,b);}
     else if(k==='open'){openClaim(b.dataset.k);}
     else if(k==='list'){leave();}
@@ -12591,7 +12592,7 @@ window.TascoScene=(()=>{
       dl('Lái xe',[v.laiXe,v.dienThoaiLaiXe].filter(Boolean).join(' - '))+dl('Người liên hệ',[v.nguoiLienHe,v.dienThoaiLienHe].filter(Boolean).join(' - '))+dl('VCX',cov('VCX',v.vcx))+dl('TNDS',cov('TNDS',v.tnds))+
       dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></div></details><button type="button" class="sc-vtt-icon" data-sc="vtt-photo" aria-label="Album ảnh theo biển số" title="Album ảnh theo biển số">'+ico('<path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/>')+'</button>';
   }
-  function vttCard(){return '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo'],['bb','Hiện trường'],['tt','Thỏa thuận']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';}
+  function vttCard(){return '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo'],['bb','Hiện trường'],['tt','Thỏa thuận'],['tn','Biên bản']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';}
   async function openVttPhoto(en,button){
     const plate=String(en.notice?.bienSo||en.data?.plate||en.vtt?.bienSo||'').trim().toUpperCase();
     if(!plate){toast('Chưa có biển số xe. Hãy nhập biển số trước.');return;}
@@ -12610,8 +12611,8 @@ window.TascoScene=(()=>{
     }catch(e){window.TascoCloud?.notify(e&&e.message||'Chưa mở được album. Hãy thử lại.');}
     finally{button.disabled=false;}
   }
-  const ntDateFields=new Set(['gplxTu','gplxDen','gcnBbTu','gcnBbDen','gcnTnTu','gcnTnDen','dkTu','dkDen','ttNgay']);
-  const ntTimeFields=new Set(['ttGio']);
+  const ntDateFields=new Set(['gplxTu','gplxDen','gcnBbTu','gcnBbDen','gcnTnTu','gcnTnDen','dkTu','dkDen','ttNgay','tnNgay','tnLapNgay']);
+  const ntTimeFields=new Set(['ttGio','tnGio','tnLapGio']);
   const nin=(k,o={})=>{
     const p='nt.'+k,v=S.cur.notice[k],a=o.ph?' placeholder="'+esc(o.ph)+'"':'';
     const f=o.area?'<textarea id="'+fid(p)+'" class="sc-in sc-ta'+(o.big?'':' sc-auto-field')+'" data-nt-f="'+k+'"'+(o.big?'':' data-sc-expand')+' rows="'+(o.rows||1)+'"'+a+'>'+esc(v)+'</textarea>'
@@ -12707,6 +12708,28 @@ window.TascoScene=(()=>{
   const ntIncidentOptions=[['dbXuocSat','Va chạm xước sát khi lưu hành'],['dbVatCoDinh','Va chạm với vật thể cố định'],['dbBaoNgay','Khi xảy ra báo ngay'],['dbKhongBaoNgay','Khi xảy ra không báo ngay']];
   function ntIncidentSummary(n){const chosen=ntIncidentOptions.filter(([key])=>n[key]).map(([,label])=>label);return chosen.length?chosen[0]+(chosen.length>1?' · +'+(chosen.length-1)+' mục':''):'Chọn một hoặc nhiều mục';}
   function ntIncidentDropdown(n){const selected=ntIncidentOptions.some(([key])=>n[key]);return '<div class="sc-dd sc-dd-multi"><span class="sc-dd-cap" id="ntIncidentLabel">Diễn biến và nguyên nhân</span><button type="button" class="sc-dd-btn'+(selected?' has-v':'')+'" data-nt="dd" aria-expanded="false" aria-controls="ntIncidentMenu" aria-labelledby="ntIncidentLabel ntIncidentValue"><b id="ntIncidentValue" data-dd-val>'+esc(ntIncidentSummary(n))+'</b>'+ddChev+'</button><div class="sc-dd-menu" id="ntIncidentMenu" role="group" aria-labelledby="ntIncidentLabel" hidden>'+ntIncidentOptions.map(([key,label])=>ntg(key,label)).join('')+'</div></div>';}
+  /* Biên bản tai nạn (BM.Tasco.XCG.01.05): lần đầu mở thì điền sẵn từ dữ liệu vụ việc / thỏa thuận; ô nào đã có nội dung thì giữ nguyên. */
+  const tnInit=new WeakSet();
+  function tnDefaults(n){
+    if(tnInit.has(n))return;tnInit.add(n);ntLim();const L=k=>TV().LIM['nt.'+k]||120;
+    const put=(k,v)=>{v=String(v||'').trim();if(v&&!n[k])n[k]=v.slice(0,L(k));};
+    const LI={a:'Lỗi thuộc về Bên A',b:'Lỗi thuộc về Bên B',ca:'Cả hai bên cùng có lỗi',kxd:'Chưa xác định được lỗi'};
+    const PA={b:'Bên B bồi thường cho Bên A',chia:'Hai bên chia tỷ lệ chịu trách nhiệm',tuchiu:'Mỗi bên tự chịu thiệt hại của mình',tamung:'Bên B tạm ứng cho Bên A, sau đó quyết toán theo báo giá sửa chữa tại gara do Bên A chỉ định',khac:''};
+    put('tnLapGio',n.ttGio);put('tnLapNgay',n.ttNgay);put('tnLapTai',n.ttDiaDiem);put('tnGio',n.ttGio);put('tnNgay',n.ttNgay);put('tnDiaDiem',n.ttDiaDiem);
+    put('tnChuXe',n.ttATen);put('tnLq1',n.ttBTen);put('tnXeA',n.ttABienSo);put('tnXeB',n.ttBBienSo);put('tnDienBien',n.ttNguyenNhan);
+    put('tnLoi',[LI[n.ttLoiDo]||'',n.ttLoiMoTa].filter(Boolean).join('. '));
+    const mo=SDmoney(n.ttSoTien);
+    put('tnGiaiQuyet',[PA[n.ttPhuongAn]||'',n.ttPhuongAnCt,mo&&n.ttPhuongAn?'Số tiền: '+mo+' đồng.':''].filter(Boolean).join('. '));
+  }
+  const SDmoney=v=>{try{return window.TascoSettleDocx?window.TascoSettleDocx.fmtMoney(v):String(v||'');}catch(_){return '';}};
+  function accidentPane(){
+    ntLim();const n=S.cur.notice;tnDefaults(n);
+    return sect('Thời gian, địa điểm lập biên bản','Tự điền từ thỏa thuận; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('tnLapGio',{label:'Hồi (giờ)',ph:'08:30'}),nin('tnLapNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('tnLapTai',{label:'Tại (địa điểm lập biên bản)',area:1,mic:1,location:true}))+
+    sect('Thành phần tham gia','',nin('tnChuXe',{label:'Đại diện chủ xe (Ông/Bà)'})+nin('tnBaoHiem',{label:'Đại diện Bảo hiểm (Ông/Bà)'})+pair(nin('tnLq1',{label:'Đại diện bên liên quan 1'}),nin('tnLq1Cv',{label:'Chức vụ'}))+pair(nin('tnLq2',{label:'Đại diện bên liên quan 2'}),nin('tnLq2Cv',{label:'Chức vụ'})))+
+    sect('Vụ tai nạn','',pair(nin('tnXeA',{label:'Xe (biển số)'}),nin('tnXeB',{label:'Với xe (biển số)'}))+pair(nin('tnGio',{label:'Xảy ra lúc (giờ)',ph:'08:30'}),nin('tnNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('tnDiaDiem',{label:'Tại (nơi xảy ra tai nạn)',area:1,mic:1,location:true})+
+      nin('tnDienBien',{label:'Nội dung diễn biến tai nạn',area:3,mic:1})+nin('tnNguyenNhan',{label:'Nguyên nhân tai nạn',area:2,mic:1})+nin('tnLoi',{label:'Lỗi các bên liên quan',area:2,mic:1})+nin('tnHauQua',{label:'Hậu quả',area:2,mic:1})+nin('tnGiaiQuyet',{label:'Các bên thống nhất giải quyết như sau',area:2,mic:1}))+
+    '<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
+  }
   function settlePane(){
     ntLim();const n=S.cur.notice,hf=n.ttHinhThuc||'';ttWitnessDefault(n);if(n.ttSoTien&&!n.ttBangChu)ttSyncWords(S.cur,'',null);
     const fold=(key,title,sub,fields,scanPre='')=>'<div class="sc-party-wrap"><details class="sc-card2 sc-party-fold'+(scanPre?' has-scan':'')+'" data-tt-party="'+key+'"'+(ttPartyOpen.get(n)?.[key]?' open':'')+'><summary><span class="sc-party-avatar" aria-hidden="true">'+ico('<circle cx="12" cy="8" r="3.3"/><path d="M5.5 20v-1.2a6.5 6.5 0 0 1 13 0V20"/>')+'</span><span class="sc-party-copy"><b>'+esc(title)+'</b><small data-tt-party-summary="'+key+'">'+esc(ttPartySummary(n,key))+'</small></span><span class="sc-party-chevron" aria-hidden="true">'+I.chev+'</span></summary>'+(sub?'<div class="sc-sh"><p>'+esc(sub)+'</p></div>':'')+fields+'</details>'+(scanPre?'<button type="button" class="sc-party-scan" data-nt="idscan" data-pre="'+scanPre+'" aria-label="Quét CCCD bằng AI cho '+esc(title)+'" title="Quét CCCD bằng AI">'+I.idcard+'</button>':'')+'</div>';
@@ -12806,11 +12829,11 @@ window.TascoScene=(()=>{
     const en=S.cur;if(!en||!en.notice||S.pv)return;if(btn)btn.disabled=true;
     try{
       await flush(en);
-      const el=document.createElement('div');el.className='sc-pv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');const tt=S.tab==='tt',DOC=tt?'Bản in biên bản thỏa thuận':'Bản in thông báo tai nạn',CODE=tt?'Thỏa thuận bồi thường':TV().CODE;el.setAttribute('aria-label',DOC);
+      const el=document.createElement('div');el.className='sc-pv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');const tn=S.tab==='tn',tt=S.tab==='tt'||tn,LIB=tn?window.TascoAccidentDocx:window.TascoSettleDocx,DOC=tn?'Bản in biên bản tai nạn':tt?'Bản in biên bản thỏa thuận':'Bản in thông báo tai nạn',CODE=tn?'BM.Tasco.XCG.01.05':tt?'Thỏa thuận bồi thường':TV().CODE;el.setAttribute('aria-label',DOC);
       let ok=false,holder=null;
       try{
-        if(!(tt?window.TascoSettleDocx:window.TascoNoticeDocx))throw new Error('no docx');
-        const blob=await (tt?window.TascoSettleDocx:window.TascoNoticeDocx).build(clone(en.notice));await loadDocxPreview();
+        if(!(tt?LIB:window.TascoNoticeDocx))throw new Error('no docx');
+        const blob=await (tt?LIB:window.TascoNoticeDocx).build(clone(en.notice));await loadDocxPreview();
         holder=document.createElement('div');holder.className='sc-pv-docx';
         el.innerHTML='<header><b>'+DOC+'</b><span>'+esc(CODE)+'</span><button type="button" data-sc="pvclose" aria-label="Đóng">'+I.x+'</button></header><div class="sc-pv-stage"><div class="sc-pv-sheet"></div></div>'+
           '<footer><button type="button" class="dt-btn" data-sc="pvprint">'+I.print+'In / PDF</button><button type="button" class="dt-btn is-main" data-nt="word">'+I.word+'Gửi file Word</button></footer>';
@@ -12834,11 +12857,11 @@ window.TascoScene=(()=>{
   async function ntWord(btn){
     const en=S.cur;if(!en||!en.notice||ntWordBusy)return;ntWordBusy=true;if(btn)btn.disabled=true;
     try{
-      toast('Đang tạo file Word…');await flush(en);const tt=S.tab==='tt';
+      toast('Đang tạo file Word…');await flush(en);const tn=S.tab==='tn',tt=S.tab==='tt'||tn;
       const slug=String(en.notice.bienSo||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').replace(/[^A-Za-z0-9.-]+/g,'').slice(0,30);
       let file=null;
       try{
-        if(tt){const blob=await window.TascoSettleDocx.build(clone(en.notice));file=new File([blob],'Bien-ban-thoa-thuan'+(slug?'-'+slug:'')+'.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
+        if(tt){const blob=await (tn?window.TascoAccidentDocx:window.TascoSettleDocx).build(clone(en.notice));file=new File([blob],(tn?'Bien-ban-tai-nan':'Bien-ban-thoa-thuan')+(slug?'-'+slug:'')+'.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
         else if(window.TascoNoticeDocx){const blob=await window.TascoNoticeDocx.build(clone(en.notice));
           file=new File([blob],'Thong-bao-tai-nan'+(slug?'-'+slug:'')+'.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
       }catch(err){if(tt)throw err;console.warn('docx mẫu lỗi, dùng bản HTML',err);file=null;}
@@ -12847,7 +12870,7 @@ window.TascoScene=(()=>{
       const html=TV().noticeHtml(clone(en.notice),{logoUrl:logo,title:noticeTitle(),word:true}).replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="ProgId" content="Word.Document">');
       file=new File(['﻿'+html],'Thong-bao-tai-nan'+(slug?'-'+slug:'')+'.doc',{type:'application/msword'});
       }
-      if(window.TascoNativeShare){try{const done=await window.TascoNativeShare(file,{dir:'tasco-thongbao',title:tt?'Biên bản thỏa thuận':'Thông báo tai nạn'});if(done)return;}catch(_){}}
+      if(window.TascoNativeShare){try{const done=await window.TascoNativeShare(file,{dir:'tasco-thongbao',title:tn?'Biên bản tai nạn':tt?'Biên bản thỏa thuận':'Thông báo tai nạn'});if(done)return;}catch(_){}}
       if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}}
       const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
     }catch(e){toast('Không tạo được file Word: '+(e&&e.message||'lỗi'));}
