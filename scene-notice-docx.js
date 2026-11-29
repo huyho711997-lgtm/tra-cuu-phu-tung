@@ -25,7 +25,7 @@
       if(!src){const pp=first(p,'pPr');src=pp&&first(pp,'rPr');}
       const rp=src?src.cloneNode(true):el('rPr');
       for(const nm of ['b','bCs','i','iCs','u'])kids(rp,nm).forEach(x=>rp.removeChild(x));
-      let col=first(rp,'color');if(!col){col=el('color');rp.appendChild(col);}col.setAttributeNS(NS,'w:val','000000');
+      let col=first(rp,'color');if(!col){col=el('color');rp.appendChild(col);}col.setAttributeNS(NS,'w:val','000000');for(const t of ['themeColor','themeShade','themeTint'])col.removeAttributeNS(NS,t);
       /* ô trống của mẫu không khai báo phông → Word dùng phông mặc định khác nhãn; ép Times New Roman 9pt như nhãn */
       let f=first(rp,'rFonts');if(!f){f=el('rFonts');rp.insertBefore(f,rp.firstChild);}
       for(const a of ['ascii','hAnsi','cs','eastAsia'])f.setAttributeNS(NS,'w:'+a,'Times New Roman');
@@ -128,7 +128,24 @@
     /* --- Phụ lục --- */
     {const lines=wrap(v('phuLuc'),96),trs=rows(A);
       while(trs.length<lines.length){const nr=trs[trs.length-1].cloneNode(true);trs[trs.length-1].parentNode.appendChild(nr);trs.push(nr);}
-      trs.forEach((tr,i)=>{const c=mergeRow(tr,0);setCell(c,lines[i]||'');});}
+      /* bỏ các dòng trống thừa (giữ tối thiểu 1 dòng) */
+      const keep=Math.max(1,lines.length);
+      trs.forEach((tr,i)=>{if(i>=keep){tr.parentNode.removeChild(tr);return;}const c=mergeRow(tr,0);setCell(c,lines[i]||'');});
+      /* chữ ký cuối phụ lục: thay các đoạn "Ngày… Chủ xe" của mẫu bằng bảng 2 cột Người khai | Chủ xe, có chỗ ký */
+      {const tail=[];let n=A.nextSibling;while(n&&!(n.nodeType===1&&n.localName==='sectPr')){if(n.nodeType===1&&n.localName==='p')tail.push(n);n=n.nextSibling;}
+        const body=A.parentNode,ref=tail.length?tail[0]:null;
+        const rp=(b,i,sz)=>{const r=el('rPr');if(b)r.appendChild(el('b'));if(i)r.appendChild(el('i'));r.appendChild(el('color',{val:'002060'}));r.appendChild(el('sz',{val:String(sz)}));r.appendChild(el('szCs',{val:String(sz)}));return r;};
+        const cellOf=lines=>{const tc=el('tc');const pr=el('tcPr');pr.appendChild(el('tcW',{w:'4900',type:'dxa'}));tc.appendChild(pr);
+          lines.forEach(([t,b,i,sz])=>{const p=el('p');const pp=el('pPr');pp.appendChild(el('jc',{val:'center'}));p.appendChild(pp);if(t)p.appendChild(run(t,rp(b,i,sz)));tc.appendChild(p);});return tc;};
+        const tbl=el('tbl');const tp=el('tblPr');tp.appendChild(el('tblW',{w:'9800',type:'dxa'}));const bd=el('tblBorders');for(const k of ['top','left','bottom','right','insideH','insideV'])bd.appendChild(el(k,{val:'nil'}));tp.appendChild(bd);tbl.appendChild(tp);
+        const g=el('tblGrid');g.appendChild(el('gridCol',{w:'4900'}));g.appendChild(el('gridCol',{w:'4900'}));tbl.appendChild(g);
+        const tr=el('tr');
+        const blk=who=>[['Ngày..............tháng..............năm 20...',0,1,20],[who,1,1,20],[who==='Người khai'?'(Ký, ghi rõ họ tên)':'(Ký tên, đóng dấu)',0,1,16],['',0,0,20],['',0,0,20],['',0,0,20]];
+        tr.appendChild(cellOf(blk('Người khai')));tr.appendChild(cellOf(blk('Chủ xe')));tbl.appendChild(tr);
+        const sp=el('p');
+        tail.forEach(p=>body.removeChild(p));
+        body.insertBefore(sp,n);body.insertBefore(tbl,n);body.insertBefore(el('p'),n);}
+    }
     return new Serializer().serializeToString(doc);
   }
 
