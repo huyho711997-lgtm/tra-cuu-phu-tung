@@ -12330,7 +12330,7 @@ window.TascoScene=(()=>{
       nin('tsLoai',{label:'Thiệt hại tài sản bên thứ 3: loại tài sản',area:1,mic:1})+pair(nin('tsCoQuan',{label:'Cơ quan giải quyết'}),nin('tsLienHe',{label:'Người liên hệ'}))+
       pair(nin('nguoiTuVong',{label:'Số người tử vong',mode:'numeric'}),nin('nguoiBiThuong',{label:'Số người bị thương',mode:'numeric'}))+nin('deXuat',{label:'Đề xuất khác của chủ xe (nơi sửa chữa, người thụ hưởng…)',area:2,mic:1}))+
     sect('Phụ lục kê khai vụ tai nạn','Bấm micro và kể lại diễn biến vụ tai nạn; AI chuyển thành chữ vào phụ lục.',
-      nin('phuLuc',{label:'Diễn biến chi tiết',area:1,big:1,rows:8,mic:1}))+
+      nin('phuLuc',{label:'Diễn biến chi tiết',area:1,rows:1,mic:1}))+
     '<div class="sc-acts" style="margin-top:12px"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
   }
   const noticeTitle=()=>'Thông báo tai nạn'+(S.cur&&S.cur.notice&&S.cur.notice.bienSo?' - '+S.cur.notice.bienSo:'');
