@@ -11024,12 +11024,15 @@ html.dark #sceneSection .sc-stp.on i{background:var(--app-teal);color:#0b1b30}
 #sceneSection .sc-voice-field.sc-voice-long .sc-field-actions button{width:32px;height:30px;border-radius:9px;background:color-mix(in srgb,var(--app-teal) 10%,var(--ws-surface))}
 #sceneSection .sc-voice-field.sc-voice-long .sc-field-actions .sc-voice-mic.is-live{background:#a33d41;color:#fff}
 #sceneSection .sc-field-actions button[hidden]{display:none}
-#sceneSection #ntPane .sc-voice-head>.sc-fh{min-height:36px;margin-bottom:3px}
+#sceneSection #ntPane .sc-voice-head>.sc-fh{min-height:28px;margin-bottom:3px}
 #sceneSection #ntPane .sc-voice-head>.sc-fh label{min-width:0;line-height:1.3}
-#sceneSection #ntPane .sc-voice-head .sc-field-actions{position:static;flex:none;gap:2px}
-#sceneSection #ntPane .sc-voice-head .sc-field-actions button{width:34px;height:34px;background:color-mix(in srgb,var(--app-teal) 8%,var(--ws-surface))}
-#sceneSection #ntPane .sc-voice-head .sc-field-actions .sc-voice-mic.is-live{background:#a33d41;color:#fff}
-#sceneSection #ntPane .sc-voice-head>.sc-in{padding-right:13px}
+#sceneSection #ntPane .sc-voice-head>.sc-fh .sc-field-actions{position:static;flex:none;gap:2px}
+#sceneSection #ntPane .sc-voice-head>.sc-fh .sc-voice-mic{width:34px;height:34px;background:color-mix(in srgb,var(--app-teal) 8%,var(--ws-surface))}
+#sceneSection #ntPane .sc-voice-head>.sc-fh .sc-voice-mic.is-live{background:#a33d41;color:#fff}
+#sceneSection #ntPane .sc-voice-input{position:relative;display:block;min-width:0}
+#sceneSection #ntPane .sc-voice-input>.sc-in{box-sizing:border-box;padding-right:13px}
+#sceneSection #ntPane .sc-voice-head.has-value .sc-voice-input>.sc-in{padding-right:40px}
+#sceneSection #ntPane .sc-voice-input>.sc-field-actions{position:absolute;top:6px;right:5px}
 #sceneSection .sc-branch>.sc-voice-field+.sc-voice-field{margin-top:8px}
 
 /* Give names and roles enough room beside their field controls on phones. */
@@ -11523,7 +11526,12 @@ window.TascoScene=(()=>{
   const fid=p=>'scf_'+p.replace(/[^a-zA-Z0-9_]/g,'_');
   const micIcon=ico('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>');
   const clearIcon=ico('<path d="m7 7 10 10M17 7 7 17"/>');
-  const voiceField=(p,html,value,withMic=true,label=null)=>{const actions='<span class="sc-field-actions"><button type="button" class="sc-field-clear" data-sc="clear-field" data-field="'+esc(p)+'" aria-label="Xóa nội dung" title="Xóa nội dung"'+(String(value||'').length?'':' hidden')+'>'+clearIcon+'</button>'+(withMic?'<button type="button" class="sc-voice-mic" data-sc="voice" data-field="'+esc(p)+'" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói">'+micIcon+'</button>':'')+'</span>';return '<span class="sc-voice-field'+(label!==null?' sc-voice-head':'')+(html.startsWith('<textarea')?' sc-voice-area'+(html.includes('sc-auto-field')?'':' sc-voice-long'):'')+(withMic?' has-mic':'')+(String(value||'').length?' has-value':'')+'">'+(label!==null?'<span class="sc-fh"><label for="'+fid(p)+'">'+esc(label)+'</label>'+actions+'</span>'+html:html+actions)+'</span>';};
+  const voiceField=(p,html,value,withMic=true,label=null)=>{
+    const clear='<button type="button" class="sc-field-clear" data-sc="clear-field" data-field="'+esc(p)+'" aria-label="Xóa nội dung" title="Xóa nội dung"'+(String(value||'').length?'':' hidden')+'>'+clearIcon+'</button>';
+    const mic=withMic?'<button type="button" class="sc-voice-mic" data-sc="voice" data-field="'+esc(p)+'" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói">'+micIcon+'</button>':'';
+    const actions=x=>'<span class="sc-field-actions">'+x+'</span>';
+    return '<span class="sc-voice-field'+(label!==null?' sc-voice-head':'')+(html.startsWith('<textarea')?' sc-voice-area'+(html.includes('sc-auto-field')?'':' sc-voice-long'):'')+(withMic?' has-mic':'')+(String(value||'').length?' has-value':'')+'">'+(label!==null?'<span class="sc-fh"><label for="'+fid(p)+'">'+esc(label)+'</label>'+actions(mic)+'</span><span class="sc-voice-input">'+html+actions(clear)+'</span>':html+actions(clear+mic))+'</span>';
+  };
   const inp=(p,v,a)=>{
     const single=p==='plate'||/\.phone$/.test(p);
     const field=single?'<input id="'+fid(p)+'" class="sc-in" data-sc-f="'+esc(p)+'" value="'+esc(v)+'" enterkeyhint="next" '+(a||'')+'>':'<textarea id="'+fid(p)+'" class="sc-in sc-ta sc-auto-field" data-sc-f="'+esc(p)+'" data-sc-expand rows="1" '+(a||'')+'>'+esc(v)+'</textarea>';
