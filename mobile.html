@@ -12254,7 +12254,7 @@ window.TascoScene=(()=>{
   // Chữ chạy bằng AI (Gemini qua máy trung gian): tự cắt theo quãng nghỉ, mỗi cụm câu gửi đi chép riêng nên chữ hiện dần và chính xác hơn bộ nhận dạng của iPhone.
   async function aiLiveSceneVoice(field,button){
     const TA=window.TascoAsk,target=document.getElementById(fid(field));if(!TA||!target||!S.cur)return;
-    const owner=S.cur,limit=M.LIM[field]||120,base=target.value,glue=base.trim()?base.replace(/\s+$/,'')+' ':'';
+    const owner=S.cur,limit=M.LIM[field]||(target.maxLength>0?target.maxLength:120),base=target.value,glue=base.trim()?base.replace(/\s+$/,'')+' ':'';
     const v=sceneVoice={field,button,target,owner,abort:new AbortController(),chunks:[],cancelled:false,live:true,base,finished:false};
     const panel=document.createElement('div');v.panel=panel;panel.className='sc-voice-panel';panel.setAttribute('role','status');
     panel.innerHTML=svMarkup(true);svStart(panel);
@@ -12358,7 +12358,7 @@ window.TascoScene=(()=>{
   // Nói đến đâu chữ chạy đến đó (bộ nhận dạng của iPhone/trình duyệt). Không dùng được thì nhánh ghi âm cũ bên dưới vẫn chạy.
   function liveSceneVoice(field,button){
     const VI=window.TascoVoiceInput,target=document.getElementById(fid(field));if(!VI||!target||!S.cur)return;
-    const owner=S.cur,limit=M.LIM[field]||120,base=target.value,glue=base.trim()?base.replace(/\s+$/,'')+' ':'';
+    const owner=S.cur,limit=M.LIM[field]||(target.maxLength>0?target.maxLength:120),base=target.value,glue=base.trim()?base.replace(/\s+$/,'')+' ':'';
     const v=sceneVoice={field,button,target,owner,abort:new AbortController(),chunks:[],cancelled:false,live:true,base,finished:false};
     const panel=document.createElement('div');v.panel=panel;panel.className='sc-voice-panel';panel.setAttribute('role','status');
     panel.innerHTML=svMarkup(false);svStart(panel);
@@ -12422,7 +12422,7 @@ window.TascoScene=(()=>{
           if(sceneVoice!==v||v.cancelled)return;
           if(S.cur!==v.owner||!v.target.isConnected){cancelSceneVoice();return;}
           const before=v.target.value,combined=(before.trim()?before.replace(/\s+$/,'')+' ':'')+text;
-          const limit=M.LIM[v.field]||(/\.(name|role)$/.test(v.field)?120:120);v.target.value=combined.slice(0,limit);
+          const limit=M.LIM[v.field]||(v.target.maxLength>0?v.target.maxLength:120);v.target.value=combined.slice(0,limit);
           v.target.dispatchEvent(new Event('input',{bubbles:true}));cancelSceneVoice();toast(combined.length>limit?'Nội dung vượt giới hạn, đã nhập phần đầu. Hãy kiểm tra lại.':'Đã nhập nội dung. Hãy kiểm tra lại.');
         }catch(error){if(sceneVoice===v&&!v.abort.signal.aborted){cancelSceneVoice();toast(error?.message||'Không chuyển được giọng nói.');}}
       };
@@ -12760,7 +12760,7 @@ window.TascoScene=(()=>{
     return sect('Thời gian, địa điểm lập biên bản','Tự điền từ thỏa thuận; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('tnLapGio',{label:'Hồi (giờ)',ph:'08:30'}),nin('tnLapNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('tnLapTai',{label:'Tại (địa điểm lập biên bản)',area:1,mic:1,location:true}))+
     tnFold('tnChuXe','Chủ xe hoặc lái xe gây tai nạn','',nin('tnChuXe',{label:'Họ và tên (Ông/Bà)'})+nin('tnChuXeCv',{label:'Chức vụ / vai trò'}))+
     tnFold('tnBaoHiem','Đại diện Bảo hiểm','',nin('tnBaoHiem',{label:'Họ và tên (Ông/Bà)'})+nin('tnBaoHiemCv',{label:'Chức vụ'}))+
-    (n.tnRel||[]).map((x,i)=>{const f=(key,label)=>'<div class="sc-f"><div class="sc-fh"><label for="tn-rel-'+i+'-'+key+'">'+label+'</label></div><input class="sc-in" id="tn-rel-'+i+'-'+key+'" data-tn-rel-index="'+i+'" data-tn-rel-field="'+key+'" maxlength="120" value="'+esc(x[key]||'')+'" autocomplete="off"></div>';
+    (n.tnRel||[]).map((x,i)=>{const f=(key,label)=>{const path='nt.tnRel.'+i+'.'+key,value=x[key]||'',input='<input class="sc-in" id="'+fid(path)+'" data-tn-rel-index="'+i+'" data-tn-rel-field="'+key+'" maxlength="120" value="'+esc(value)+'" autocomplete="off">';return '<div class="sc-f">'+voiceField(path,input,value,true,label)+'</div>';};
       return tnFold('tnrel-'+i,'Bên liên quan '+(i+1),'',f('name','Họ và tên (Ông/Bà)')+f('role','Chức vụ / vai trò')+'<button type="button" class="sc-related-remove" data-nt="tnrel-remove" data-index="'+i+'">Xoá bên liên quan</button>');}).join('')+
     '<button type="button" class="sc-related-add" data-nt="tnrel-add">'+ico('<path d="M12 5v14M5 12h14"/>')+'Thêm bên liên quan</button>'+
     sect('Vụ tai nạn','',pair(nin('tnXeA',{label:'Xe (biển số)'}),nin('tnXeB',{label:'Với xe (biển số)'}))+pair(nin('tnGio',{label:'Xảy ra lúc (giờ)',ph:'08:30'}),nin('tnNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('tnDiaDiem',{label:'Tại (nơi xảy ra tai nạn)',area:1,mic:1,location:true})+
@@ -12771,7 +12771,7 @@ window.TascoScene=(()=>{
     ntLim();const n=S.cur.notice,hf=n.ttHinhThuc||'';ttWitnessDefault(n);if(n.ttSoTien&&!n.ttBangChu)ttSyncWords(S.cur,'',null);
     const fold=(key,title,sub,fields,scanPre='')=>'<div class="sc-party-wrap"><details class="sc-card2 sc-party-fold'+(scanPre?' has-scan':'')+'" data-tt-party="'+key+'"'+(ttPartyOpen.get(n)?.[key]?' open':'')+'><summary><span class="sc-party-avatar" aria-hidden="true">'+ico('<circle cx="12" cy="8" r="3.3"/><path d="M5.5 20v-1.2a6.5 6.5 0 0 1 13 0V20"/>')+'</span><span class="sc-party-copy"><b>'+esc(title)+'</b><small data-tt-party-summary="'+key+'">'+esc(ttPartySummary(n,key))+'</small></span><span class="sc-party-chevron" aria-hidden="true">'+I.chev+'</span></summary>'+(sub?'<div class="sc-sh"><p>'+esc(sub)+'</p></div>':'')+fields+'</details>'+(scanPre?'<button type="button" class="sc-party-scan" data-nt="idscan" data-pre="'+scanPre+'" aria-label="Quét CCCD bằng AI cho '+esc(title)+'" title="Quét CCCD bằng AI">'+I.idcard+'</button>':'')+'</div>';
     const party=(pre,t,sub)=>fold(pre,t,sub,pair(nin(pre+'BienSo',{label:'Biển số xe'}),nin(pre+'Sdt',{label:'Số điện thoại',mode:'tel'}))+nin(pre+'Ten',{label:'Họ và tên'})+nin(pre+'Cccd',{label:'CCCD số',mode:'numeric'})+nin(pre+'DiaChi',{label:'Địa chỉ',area:1,mic:1}),pre);
-    const related=(n.ttRelated||[]).map((p,i)=>{const field=(key,label,max,mode)=>'<div class="sc-f"><div class="sc-fh"><label for="tt-related-'+i+'-'+key+'">'+label+'</label></div><input class="sc-in" id="tt-related-'+i+'-'+key+'" data-related-index="'+i+'" data-related-field="'+key+'" maxlength="'+max+'"'+(mode?' inputmode="'+mode+'"':'')+' value="'+esc(p[key]||'')+'" autocomplete="off"></div>';return fold('related-'+i,'Bên liên quan '+(i+1),'',field('name','Họ và tên',120)+field('role','Vai trò / liên quan',120)+pair(field('plate','Biển số xe',40),field('phone','Số điện thoại',40,'tel'))+field('idNumber','CCCD số',30,'numeric')+field('address','Địa chỉ',300)+'<button type="button" class="sc-related-remove" data-nt="related-remove" data-index="'+i+'">Xoá bên liên quan</button>','related-'+i);}).join('');
+    const related=(n.ttRelated||[]).map((p,i)=>{const field=(key,label,max,mode)=>{const path='nt.ttRelated.'+i+'.'+key,value=p[key]||'',input='<input class="sc-in" id="'+fid(path)+'" data-related-index="'+i+'" data-related-field="'+key+'" maxlength="'+max+'"'+(mode?' inputmode="'+mode+'"':'')+' value="'+esc(value)+'" autocomplete="off">';return '<div class="sc-f">'+voiceField(path,input,value,true,label)+'</div>';};return fold('related-'+i,'Bên liên quan '+(i+1),'',field('name','Họ và tên',120)+field('role','Vai trò / liên quan',120)+pair(field('plate','Biển số xe',40),field('phone','Số điện thoại',40,'tel'))+field('idNumber','CCCD số',30,'numeric')+field('address','Địa chỉ',300)+'<button type="button" class="sc-related-remove" data-nt="related-remove" data-index="'+i+'">Xoá bên liên quan</button>','related-'+i);}).join('');
     return sect('Thời gian, địa điểm','Tự lấy từ vụ tổn thất; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('ttGio',{label:'Lúc (giờ)',ph:'08:30'}),nin('ttNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('ttDiaDiem',{label:'Tại (địa điểm)',area:1,mic:1,location:true}))+
     party('ttA','Bên A (bên nhận bồi thường)','Mặc định lấy lái xe của vụ này.')+
     party('ttB','Bên B (bên bồi thường)','')+
@@ -12786,7 +12786,8 @@ window.TascoScene=(()=>{
   }
   function refreshRelatedPane(focusIndex){
     const pane=$('ntPane');if(!pane)return;const paintFn=S.tab==='tn'?accidentPane:settlePane;const scroll=[];for(let p=pane.parentElement;p;p=p.parentElement)scroll.push([p,p.scrollTop]);const x=window.scrollX,y=window.scrollY;
-    pane.innerHTML=paintFn();requestAnimationFrame(()=>{pane.querySelectorAll('textarea.sc-ta').forEach(grow);scroll.forEach(([p,top])=>{p.scrollTop=top;});window.scrollTo(x,y);if(focusIndex!=null)document.getElementById('tt-related-'+focusIndex+'-name')?.focus();});
+    if(sceneVoice?.target&&pane.contains(sceneVoice.target))cancelSceneVoice();
+    pane.innerHTML=paintFn();requestAnimationFrame(()=>{pane.querySelectorAll('textarea.sc-ta').forEach(grow);scroll.forEach(([p,top])=>{p.scrollTop=top;});window.scrollTo(x,y);if(focusIndex!=null)document.getElementById(fid('nt.ttRelated.'+focusIndex+'.name'))?.focus();});
   }
   let idPre='';
   async function idScan(file){
@@ -12799,7 +12800,7 @@ window.TascoScene=(()=>{
       let c=0;ntLim();
       if(pre.startsWith('related-')){
         const idx=Number(pre.slice(8)),item=Array.isArray(en.notice.ttRelated)?en.notice.ttRelated[idx]:null;
-        if(item){for(const [k,key,max] of [['Ten','name',120],['Cccd','idNumber',30],['DiaChi','address',300]]){const v=val[k];if(!v)continue;item[key]=v.slice(0,max);c++;const i=document.getElementById('tt-related-'+idx+'-'+key);if(i)i.value=item[key];}}
+        if(item){for(const [k,key,max] of [['Ten','name',120],['Cccd','idNumber',30],['DiaChi','address',300]]){const v=val[k];if(!v)continue;item[key]=v.slice(0,max);c++;const i=document.getElementById(fid('nt.ttRelated.'+idx+'.'+key));if(i){i.value=item[key];syncFieldTools(i);}}}
         if(c){syncTtPartySummary(en.notice);markDirty(en);flush(en);}
         toast(c?'Đã điền '+c+' mục từ CCCD. Hãy kiểm tra lại.':'Không đọc được thông tin trên ảnh.');return;
       }
@@ -12916,8 +12917,8 @@ window.TascoScene=(()=>{
   document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.isConnected&&el.matches&&el.matches('#ntPane [data-tt-party]')&&S.cur?.notice){const state=ttPartyOpen.get(S.cur.notice)||{};state[el.dataset.ttParty]=el.open;ttPartyOpen.set(S.cur.notice,state);if(el.open)requestAnimationFrame(()=>el.querySelectorAll('textarea.sc-ta').forEach(grow));}},true);
   document.addEventListener('input',e=>{
     if(e.target&&e.target.id==='ntDocModelSearch'){const term=e.target.value.trim().toLocaleLowerCase();const list=e.target.closest('.sc-ocr-model-panel');if(list)list.querySelectorAll('.sc-ocr-model-list button').forEach(b=>{b.hidden=!b.textContent.toLocaleLowerCase().includes(term);});return;}
-    if(e.target?.dataset?.tnRelField!==undefined&&e.target.closest('#ntPane')&&S.cur?.notice){const el=e.target,x=S.cur.notice.tnRel?.[Number(el.dataset.tnRelIndex)];if(!x||!['name','role'].includes(el.dataset.tnRelField))return;x[el.dataset.tnRelField]=el.value.slice(0,120);syncTtPartySummary(S.cur.notice);markDirty(S.cur);return;}
-    if(e.target?.dataset?.relatedField&&e.target.closest('#ntPane')&&S.cur?.notice){const el=e.target,key=el.dataset.relatedField,index=Number(el.dataset.relatedIndex),p=S.cur.notice.ttRelated?.[index];if(!p||!['name','role','plate','phone','idNumber','address'].includes(key))return;p[key]=el.value;syncTtPartySummary(S.cur.notice);markDirty(S.cur);return;}
+    if(e.target?.dataset?.tnRelField!==undefined&&e.target.closest('#ntPane')&&S.cur?.notice){const el=e.target,x=S.cur.notice.tnRel?.[Number(el.dataset.tnRelIndex)];if(!x||!['name','role'].includes(el.dataset.tnRelField))return;x[el.dataset.tnRelField]=el.value.slice(0,120);syncFieldTools(el);syncTtPartySummary(S.cur.notice);markDirty(S.cur);return;}
+    if(e.target?.dataset?.relatedField&&e.target.closest('#ntPane')&&S.cur?.notice){const el=e.target,key=el.dataset.relatedField,index=Number(el.dataset.relatedIndex),p=S.cur.notice.ttRelated?.[index];if(!p||!['name','role','plate','phone','idNumber','address'].includes(key))return;p[key]=el.value;syncFieldTools(el);syncTtPartySummary(S.cur.notice);markDirty(S.cur);return;}
     const t=e.target,k=t&&t.dataset&&t.dataset.ntF,en=S.cur;if(!k||!en||!en.notice||!t.closest('#ntPane'))return;
     ntLim();const lim=(TV().LIM['nt.'+k])||120,val=String(t.value).slice(0,lim);if(t.value!==val)t.value=val;
     const before=en.notice[k];en.notice[k]=val;syncFieldTools(t);if(t.tagName==='TEXTAREA')grow(t);if(['ttATen','ttABienSo','ttBTen','ttBBienSo','ttLamChung','tnChuXe','tnChuXeCv','tnBaoHiem','tnBaoHiemCv'].includes(k))syncTtPartySummary(en.notice);
