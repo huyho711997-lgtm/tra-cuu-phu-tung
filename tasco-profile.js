@@ -71,7 +71,31 @@
 .tpf-help{min-height:16px;font-size:11px;color:#627b91}.tpf-help.err{color:#d4474f}
 .tpf-foot{display:grid;grid-template-columns:auto 1fr 1.3fr;gap:8px;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #d5e6ea;background:#fff}
 .tpf-foot button{min-height:46px;padding:0 14px;border:1px solid #cfe1e6;border-radius:13px;background:#eef5f7;color:#183056;font:750 13px inherit}.tpf-foot .pri{border-color:#18345e;background:#18345e;color:#fff}.tpf-foot .del{color:#b53a41}.tpf-foot button:disabled{opacity:.55}
-.dark .tpf{background:#101c2e;color:#e6eefb}.dark .tpf-sec,.dark .tpf-foot{background:#16243a;border-color:#2a3d5a}.dark .tpf-f input,.dark .tpf-f textarea,.dark .tpf-seg button,.dark .tpf-foot button{background:#0f1b2e;border-color:#2a3d5a;color:#e6eefb}.dark .tpf-f label{color:#a9bdd9}.dark .tpf-note{background:#16304a;color:#a9d3dc}`;
+.dark .tpf{background:#101c2e;color:#e6eefb}.dark .tpf-sec,.dark .tpf-foot{background:#16243a;border-color:#2a3d5a}.dark .tpf-f input,.dark .tpf-f textarea,.dark .tpf-seg button,.dark .tpf-foot button{background:#0f1b2e;border-color:#2a3d5a;color:#e6eefb}.dark .tpf-f label{color:#a9bdd9}.dark .tpf-note{background:#16304a;color:#a9d3dc}
+/* Biểu mẫu cá nhân: cùng nhịp khoảng cách và màu sắc với các màn hình trong app. */
+.tpf,.tpf *{box-sizing:border-box}
+.tpf{max-height:min(94dvh,920px);border:1px solid rgba(206,227,233,.7);border-bottom:0;border-radius:24px 24px 0 0;background:#f1f7f8;box-shadow:0 -12px 38px rgba(6,22,42,.24)}
+.tpf-head{position:relative;gap:12px;padding:22px 16px 16px;background:linear-gradient(130deg,#183056,#1c4064);border-bottom:1px solid rgba(255,255,255,.1)}
+.tpf-head:before{content:'';position:absolute;top:7px;left:50%;width:34px;height:4px;border-radius:4px;background:rgba(225,243,246,.32);transform:translateX(-50%)}
+.tpf-head i{flex:0 0 40px;background:rgba(155,215,223,.15);color:#b7e6ea;border:1px solid rgba(185,230,234,.18)}
+.tpf-head strong{font-size:15px;letter-spacing:-.02em}.tpf-head small{margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bfd1e0;opacity:1}
+.tpf-x{flex:0 0 36px;border:1px solid rgba(219,239,243,.16);background:rgba(255,255,255,.08);cursor:pointer}
+.tpf-body{gap:10px;padding:14px 14px 18px;overscroll-behavior:contain}
+.tpf-note{align-items:flex-start;margin:0;padding:11px 12px;border:1px solid #d5e9ec;border-radius:14px;background:#e8f4f5;color:#4a6f7d;font-size:11px;line-height:1.5}
+.tpf-sec{padding:15px 13px;border-color:#dfedf0;border-radius:18px;box-shadow:0 3px 12px rgba(25,67,85,.035)}
+.tpf-sec>h3{min-height:22px;margin-bottom:12px;font-size:10.5px;letter-spacing:.09em;color:#4a7e8e}
+.tpf-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 9px}.tpf-f{gap:6px}.tpf-f label{font-size:11px;line-height:1.35;color:#55728a}
+.tpf-f input,.tpf-f textarea{min-height:44px;padding:10px 11px;border-color:#d7e8ec;border-radius:12px;background:#f4f8f9;color:#183056;font-family:inherit;font-size:16px;font-weight:500;line-height:1.35}
+.tpf-f input::placeholder,.tpf-f textarea::placeholder{color:#94a6b5;opacity:1}.tpf-f textarea{min-height:68px}
+.tpf-seg{gap:4px}.tpf-seg button{min-width:0;min-height:44px;padding:0 3px;border-radius:11px;font-family:inherit;font-size:11px;font-weight:650}.tpf-seg button[aria-pressed=true]{box-shadow:0 3px 8px rgba(24,48,86,.16)}
+.tpf-scan{min-height:34px;padding:0 10px;border:1px solid #b6e1e5;border-radius:11px;background:#e1f2f3;color:#1b6b78;font-family:inherit;font-size:11px;font-weight:700}
+.tpf-help:empty{display:none}.tpf-help{line-height:1.45}
+.tpf-foot{grid-template-columns:auto minmax(0,.8fr) minmax(0,1.3fr);gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -5px 18px rgba(24,48,86,.05)}
+.tpf-foot button{min-width:0;min-height:44px;padding:0 12px;border-radius:12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}.tpf-foot .del{background:#fff5f4;border-color:#f2dedd}.tpf-foot .del.armed{font-size:10px;white-space:normal;line-height:1.2}
+.tpf :is(button,input,textarea):focus-visible{outline:2px solid #5ca9b4;outline-offset:2px}
+@media(max-width:350px){.tpf-sec>h3{flex-wrap:wrap}.tpf-foot button{padding:0 8px}.tpf-seg button{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.tpf *{transition:none!important}}
+.dark .tpf{background:#101c2e;border-color:#2a3d5a}.dark .tpf-sec,.dark .tpf-foot{background:#16243a;border-color:#2a3d5a}.dark .tpf-note{background:#16304a;border-color:#274b61;color:#c1dce2}.dark .tpf-f input,.dark .tpf-f textarea,.dark .tpf-seg button,.dark .tpf-foot button{background:#0f1b2e;border-color:#2a3d5a;color:#e6eefb}.dark .tpf-seg button[aria-pressed=true]{background:#76bdc7;border-color:#76bdc7;color:#0c2537}.dark .tpf-foot .pri{background:#76bdc7;border-color:#76bdc7;color:#0c2537}.dark .tpf-foot .del{color:#f2a5a4}.dark .tpf-f label{color:#b4c9dc}`;
     root.document.head.appendChild(st);
   }
   const ICO={id:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.9-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3"/></svg>',lock:'<svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',cam:'<svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.4-2h5l1.4 2h1.6A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>'};
