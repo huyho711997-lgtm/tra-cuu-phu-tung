@@ -22,6 +22,13 @@
     const ph=/^x+$/i.test(m[2]||'')?'':String(m[2]||'').replace(/[^0-9+]/g,'');
     return {name:str(m[1],120),phone:ph};
   }
+  /* dd/mm/yyyy luôn đủ 2 chữ số; giờ dạng "HH giờ MM phút". Chạy lại nhiều lần vẫn cho cùng kết quả. */
+  function normDt(x){
+    return String(x==null?'':x)
+      .replace(/(\d{1,2})\s*gi[oờ]\s*(\d{1,2})\s*ph[uú]t/gi,(_,h,m)=>pad(h)+' giờ '+pad(m)+' phút')
+      .replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g,(_,d,mo,y)=>pad(d)+'/'+pad(mo)+'/'+y);
+  }
+  const DT_KEYS=['gplxTu','gplxDen','gcnBbTu','gcnBbDen','gcnTnTu','gcnTnDen','dkTu','dkDen'];
   function parseValidity(v){
     const t=str(v,300),out={from:'',to:'',soGcn:''};
     const g=/\(\s*s[oố]\s*gcn\s*bh\s*:\s*([^)]+)\)/i.exec(t);if(g)out.soGcn=str(g[1],80);
@@ -104,7 +111,7 @@
     const S=(k,n)=>str(raw[k],n);
     for(const k of ['gdht','gdct','hienTruong','bienSo','diaDiemVTT','nguyenNhan','moTaTonThat','ngayThongBao','ngayTonThat','laiXe','dienThoaiLaiXe','nguoiLienHe','dienThoaiLienHe','maVuTonThat','canBoXuLy'])base[k]=S(k,k==='moTaTonThat'?1500:400);
     for(const g of ['vcx','tnds']){const r=raw[g]&&typeof raw[g]==='object'?raw[g]:{},c=base[g];
-      c.has=r.has===true;for(const k of ['clauses','from','to','soGcn','hangXe','hieuXe','donViCapDon','chuXe','chuXePhone'])c[k]=str(r[k],200);}
+      c.has=r.has===true;for(const k of ['clauses','from','to','soGcn','hangXe','hieuXe','donViCapDon','chuXe','chuXePhone'])c[k]=str(r[k],200);c.from=normDt(c.from);c.to=normDt(c.to);}
     return base;
   }
 
@@ -135,6 +142,7 @@
     const r=raw&&typeof raw==='object'?raw:{},d=defaults&&typeof defaults==='object'?defaults:{},o={};
     for(const k of Object.keys(TEXT_KEYS)){const has=Object.prototype.hasOwnProperty.call(r,k);o[k]=str(has?r[k]:d[k],TEXT_KEYS[k]);}
     for(const k of BOOL_KEYS){const has=Object.prototype.hasOwnProperty.call(r,k);o[k]=has?r[k]===true:d[k]===true;}
+    for(const k of DT_KEYS)if(o[k])o[k]=normDt(o[k]);
     o.vuCount=r.vuCount&&VU.includes(r.vuCount)?r.vuCount:'mot';
     o.manual=r.manual&&typeof r.manual==='object'?Object.assign({},r.manual):{};
     return o;
@@ -144,7 +152,8 @@
     const changed=[];
     for(const [k,val] of Object.entries(fields||{})){
       if(!(k in TEXT_KEYS))continue;const t=str(val,TEXT_KEYS[k]);
-      if(t&&n[k]!==t){n[k]=t;changed.push(k);}
+      const tv=DT_KEYS.includes(k)?normDt(t):t;
+      if(tv&&n[k]!==tv){n[k]=tv;changed.push(k);}
     }
     return changed;
   }
