@@ -136,7 +136,8 @@
     {const lines=wrap(v('phuLuc'),96),trs=rows(A);
       while(trs.length<lines.length){const nr=trs[trs.length-1].cloneNode(true);trs[trs.length-1].parentNode.appendChild(nr);trs.push(nr);}
       /* bỏ các dòng trống thừa (giữ tối thiểu 1 dòng) */
-      const keep=Math.max(1,lines.length);
+      /* để trống → giữ nguyên các dòng kẻ của mẫu cho người khai viết tay */
+      const keep=String(v('phuLuc')||'').trim()?Math.max(1,lines.length):trs.length;
       trs.forEach((tr,i)=>{if(i>=keep){tr.parentNode.removeChild(tr);return;}const c=mergeRow(tr,0);setCell(c,lines[i]||'');});
       /* chữ ký cuối phụ lục: thay các đoạn "Ngày… Chủ xe" của mẫu bằng bảng 2 cột Người khai | Chủ xe, có chỗ ký */
       {const tail=[];let n=A.nextSibling;while(n&&!(n.nodeType===1&&n.localName==='sectPr')){if(n.nodeType===1&&n.localName==='p')tail.push(n);n=n.nextSibling;}
