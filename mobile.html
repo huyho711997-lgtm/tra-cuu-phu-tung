@@ -10759,7 +10759,10 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-vtt-card{margin:0 0 10px;padding:13px 14px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface)}
 .sc-vtt-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.sc-vtt-top b{font-size:13.5px;font-weight:800;overflow-wrap:anywhere}.sc-vtt-top span{flex:none;padding:3px 9px;border-radius:99px;background:var(--ws-soft);font-size:12px;font-weight:800}
 .sc-vtt-meta{margin-top:4px;font-size:12px;line-height:1.5;color:var(--ws-muted)}
-.sc-vtt-card summary{margin-top:8px;font-size:12px;font-weight:700;color:var(--ws-accent-text);cursor:pointer}
+.sc-vtt-card summary{display:flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:8px 10px;border:1px solid var(--ws-line);border-radius:11px;background:var(--ws-soft);color:var(--ws-accent-text);font-size:12px;font-weight:700;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}
+.sc-vtt-card summary::-webkit-details-marker{display:none}.sc-vtt-card summary span{flex:1;min-width:0}.sc-vtt-card summary svg{width:16px;height:16px;flex:none;transform:rotate(90deg);transition:transform .18s ease}.sc-vtt-card details[open] summary svg{transform:rotate(270deg)}
+.sc-vtt-card summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.sc-vtt-card summary svg{transition:none}}
 .sc-vtt-dl{display:grid;gap:7px;margin:8px 0 0}.sc-vtt-dl div{display:grid;grid-template-columns:96px 1fr;gap:8px;font-size:12px;line-height:1.5}.sc-vtt-dl dt{color:var(--ws-muted);font-weight:700}.sc-vtt-dl dd{margin:0;overflow-wrap:anywhere}
 .sc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
 .sc-tab{min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.sc-tab.on{background:var(--app-navy);color:#fff}
@@ -12354,7 +12357,7 @@ window.TascoScene=(()=>{
     const car=[v.vcx.hangXe||v.tnds.hangXe,v.vcx.hieuXe||v.tnds.hieuXe].filter(Boolean).join(' ');
     return '<section class="sc-vtt-card"><div class="sc-vtt-top"><b>'+esc(v.maVuTonThat||'Vụ tổn thất')+'</b>'+(v.bienSo?'<span>'+esc(v.bienSo)+'</span>':'')+'</div>'+
       '<div class="sc-vtt-meta">'+esc([car,v.vcx.chuXe||v.tnds.chuXe].filter(Boolean).join(' · ')||'Chưa có thông tin xe')+'</div>'+
-      '<details><summary>Thông tin vụ tổn thất</summary><dl class="sc-vtt-dl">'+dl('Hiện trường',v.hienTruong)+dl('Địa điểm',v.diaDiemVTT)+dl('Nguyên nhân',v.nguyenNhan)+dl('Mô tả tổn thất',v.moTaTonThat)+dl('Ngày tổn thất',v.ngayTonThat)+dl('Ngày thông báo',v.ngayThongBao)+
+      '<details><summary><span>Thông tin vụ tổn thất</span>'+I.chev+'</summary><dl class="sc-vtt-dl">'+dl('Hiện trường',v.hienTruong)+dl('Địa điểm',v.diaDiemVTT)+dl('Nguyên nhân',v.nguyenNhan)+dl('Mô tả tổn thất',v.moTaTonThat)+dl('Ngày tổn thất',v.ngayTonThat)+dl('Ngày thông báo',v.ngayThongBao)+
       dl('Lái xe',[v.laiXe,v.dienThoaiLaiXe].filter(Boolean).join(' - '))+dl('Người liên hệ',[v.nguoiLienHe,v.dienThoaiLienHe].filter(Boolean).join(' - '))+dl('VCX',cov('VCX',v.vcx))+dl('TNDS',cov('TNDS',v.tnds))+
       dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></details></section>'+
       '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo tai nạn'],['bb','Biên bản hiện trường']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';
