@@ -18,6 +18,8 @@ window.TascoSceneMap=(()=>{
     sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',max:20,native:19,attr:'Imagery © Esri, Maxar, Earthstar Geographics'}
   };
   const uid=()=>Math.random().toString(36).slice(2,9);
+  const uiIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
+  const UI={close:uiIcon('<path d="m6 6 12 12M18 6 6 18"/>'),search:uiIcon('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>'),pin:uiIcon('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),car:uiIcon('<path d="m5 12 1.5-4A2 2 0 0 1 8.4 6.7h7.2A2 2 0 0 1 17.5 8l1.5 4"/><rect x="4" y="12" width="16" height="5.5" rx="1.7"/><path d="M7 17.5V19M17 17.5V19M8 14.8h.01M16 14.8h.01"/>'),hit:uiIcon('<path d="m12 2 1.8 6.1L19 5l-3.1 5.2L22 12l-6.1 1.8L19 19l-5.2-3.1L12 22l-1.8-6.1L5 19l3.1-5.2L2 12l6.1-1.8L5 5l5.2 3.1L12 2Z"/>'),path:uiIcon('<path d="M4 19 18 5M11 5h7v7"/><circle cx="5" cy="18" r="1"/>'),fixed:uiIcon('<path d="M4 20h16M7 20V5l5-2 5 2v15M10 8h4M10 12h4"/>'),note:uiIcon('<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h6"/>'),undo:uiIcon('<path d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6"/>'),trash:uiIcon('<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/>')};
   /* dữ liệu cũ (A1/A2/A, B1/B2/B theo điểm) → đối tượng mới */
   function migrate(saved){
     const st=Object.assign({center:[12.68,108.05],zoom:6,base:'osm',objs:[],paths:[]},saved||{});
@@ -51,19 +53,20 @@ window.TascoSceneMap=(()=>{
     opts=opts||{};
     const L=await load(),previous=document.activeElement,overlay=document.createElement('div');overlay.className='scmap-overlay';
     overlay.innerHTML='<div class="scmap-dialog" role="dialog" aria-modal="true" aria-label="Sơ đồ hiện trường">'+
-      '<header><div><small>SƠ ĐỒ HIỆN TRƯỜNG</small><strong>Bản đồ và vẽ phác</strong></div><button type="button" data-action="close" aria-label="Đóng">×</button></header>'+
-      '<div class="scmap-search"><input type="search" data-q placeholder="Tìm địa chỉ / đường / xã…" aria-label="Tìm địa chỉ"><button type="button" data-action="find">Tìm</button><button type="button" data-action="gps" aria-label="Vị trí hiện tại">⌖</button></div>'+
+      '<header><div><small>SƠ ĐỒ HIỆN TRƯỜNG</small><strong>Bản đồ và vẽ phác</strong></div><button type="button" data-action="close" aria-label="Đóng">'+UI.close+'</button></header><div class="scmap-content">'+
+      '<div class="scmap-search"><input type="search" data-q placeholder="Tìm địa chỉ / đường / xã…" aria-label="Tìm địa chỉ"><button type="button" data-action="find" aria-label="Tìm địa chỉ">'+UI.search+'</button><button type="button" data-action="gps" aria-label="Vị trí hiện tại">'+UI.pin+'</button></div>'+
       '<div class="scmap-seg" role="group" aria-label="Nền bản đồ"><button type="button" data-base="osm">Đường phố</button><button type="button" data-base="sat">Vệ tinh</button></div>'+
-      '<div class="scmap-tools">'+
-        '<button data-add="carA">+ Xe A</button><button data-add="carB">+ Xe B</button><button data-add="hit">✸ Va chạm</button>'+
-        '<button data-path="a">↗ Hướng xe A</button><button data-path="b">↗ Hướng xe B</button><button data-add="fixed">▣ Vật cố định</button>'+
-        '<button data-add="note">✎ Ghi chú</button><button data-action="undo">↶ Hoàn tác</button><button data-action="clear">Xóa hết</button></div>'+
       '<div class="scmap-map" aria-label="Bản đồ hiện trường"></div>'+
       '<div class="scmap-sel" hidden><b data-seltitle></b><input type="text" data-seltext maxlength="40" placeholder="Nội dung" hidden>'+
         '<label>Xoay <input type="range" min="0" max="359" step="1" data-rot></label><button type="button" data-action="rotl">−15°</button><button type="button" data-action="rotr">+15°</button><button type="button" data-action="del">Xóa</button></div>'+
       '<div class="scmap-help" role="status">Tìm đúng đoạn đường, thêm xe rồi kéo vào vị trí và xoay theo hướng đầu xe.</div>'+
-      '<div class="scmap-actions"><button type="button" data-action="pathdone" hidden>Xong hướng đi</button><button class="scmap-primary" data-action="save">Lưu sơ đồ</button></div>'+
-      '<p class="scmap-note">Sơ đồ do người lập mô tả, không theo tỷ lệ; hướng xe cần được kiểm tra lại. Nền bản đồ: © OpenStreetMap contributors / Esri.</p></div>';
+      '<div class="scmap-tool-head"><strong>Thêm vào sơ đồ</strong><span>Chọn để đặt trên bản đồ</span></div>'+
+      '<div class="scmap-tools">'+
+        '<button type="button" data-add="carA">'+UI.car+'<span>Xe A</span></button><button type="button" data-add="carB">'+UI.car+'<span>Xe B</span></button><button type="button" data-add="hit">'+UI.hit+'<span>Va chạm</span></button>'+
+        '<button type="button" data-path="a">'+UI.path+'<span>Hướng xe A</span></button><button type="button" data-path="b">'+UI.path+'<span>Hướng xe B</span></button><button type="button" data-add="fixed">'+UI.fixed+'<span>Vật cố định</span></button></div>'+
+      '<div class="scmap-utilities"><button type="button" data-add="note">'+UI.note+'Ghi chú</button><button type="button" data-action="undo">'+UI.undo+'Hoàn tác</button><button type="button" data-action="clear">'+UI.trash+'Xóa hết</button></div>'+
+      '<p class="scmap-note">Sơ đồ do người lập mô tả, không theo tỷ lệ; hướng xe cần được kiểm tra lại. Nền bản đồ: © OpenStreetMap contributors / Esri.</p></div>'+
+      '<footer class="scmap-actions"><button type="button" data-action="pathdone" hidden>Xong hướng đi</button><button type="button" class="scmap-primary" data-action="save">Lưu sơ đồ</button></footer></div>';
     document.body.appendChild(overlay);
     const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
     let closed=false,pathMode=null,selId=null,failed=0;
@@ -216,7 +219,7 @@ window.TascoSceneMap=(()=>{
       const q=String(opts.location||'').trim();if(q)$('[data-q]').value=q;
       (async()=>{let ok=false;if(q)ok=await find(q);if(!ok&&!closed)gps(null);})();
     }
-    $('[data-q]').focus({preventScroll:true});
+    $('[data-action="close"]').focus({preventScroll:true});
   }
   return {open};
 })();

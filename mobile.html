@@ -11326,8 +11326,8 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 @media(max-width:350px){#sceneSection .sc-ai-btns .sc-ai-processing{gap:3px;padding-inline:5px;font-size:10px}.sc-ai-cancel-label{padding-left:4px}}
 @media(prefers-reduced-motion:reduce){.sc-ai-dots i{animation:none;opacity:.8}}
 </style>
-<link rel="stylesheet" href="scene-standalone-map.css?v=3">
-<script src="scene-standalone-map.js?v=3"></script>
+<link rel="stylesheet" href="scene-standalone-map.css?v=4">
+<script src="scene-standalone-map.js?v=4"></script>
 <script src="tasco-dt.js?v=1"></script>
 <script src="scene-vtt.js?v=8"></script>
 <script src="scene-notice-docx.js?v=1"></script>
@@ -23155,7 +23155,7 @@ window.TascoCategories = (function () {
       (planMode ? '<button type="button" class="tcs-ai" data-cat="ai" aria-label="Nói hoặc gõ, AI tạo nhanh danh sách hạng mục" title="AI tạo nhanh hạng mục" hidden>' + ICON.spark + '<span>AI</span></button>' : '') +
       '<button type="submit" class="tcs-submit" aria-label="' + (planMode ? 'Thêm vào danh sách' : 'Dùng hạng mục này') + '" disabled>' + (planMode ? 'Thêm' : 'Dùng') + '</button></div>' +
       '<p class="tcs-voice" role="status" aria-live="polite" hidden></p>' +
-      (planMode ? '<p class="tcs-hint">Gõ nhiều mục ngăn cách bằng dấu phẩy, hoặc bấm <b>AI</b> rồi nói tự nhiên để tạo nhanh</p>' : '') +
+      (planMode ? '<p class="tcs-hint">Nhập nhiều mục, ngăn cách bằng dấu phẩy.</p>' : '') +
       '<div class="tcs-body"></div>' +
       '<footer class="tcs-foot"><button type="button" class="tcs-none" data-cat="none">Không phân loại</button>' + (planMode ? '<button type="button" class="tcs-go" data-cat="done"></button>' : '') + '</footer></form>';
     var input = wrap.querySelector('textarea[name=name]'), clearBtn = wrap.querySelector('.tcs-clear'), submitBtn = wrap.querySelector('.tcs-submit'), body = wrap.querySelector('.tcs-body'), go = wrap.querySelector('.tcs-go'), prog = wrap.querySelector('.tcs-progress');
@@ -23192,14 +23192,14 @@ window.TascoCategories = (function () {
         }
         html += plan.length
           ? '<section><div class="tcs-sec"><strong>Danh sách</strong><button type="button" data-cat="clearplan">Xoá hết</button></div><ol class="tcs-rows">' + plan.map(row).join('') + '</ol></section>'
-          : '<div class="tcs-empty"><span>' + ICON.list + '</span><strong>Chưa có danh sách</strong><p>Gõ các mục cần chụp ở ô trên, ví dụ <em>Cản trước, Đèn pha trái, Tai xe</em>. Chụp tới đâu app đánh dấu tới đó.</p></div>';
+          : '<div class="tcs-empty"><span>' + ICON.list + '</span><div><strong>Chưa có hạng mục</strong><p>Nhập tên hoặc chọn từ gợi ý bên dưới.</p></div></div>';
         go.innerHTML = selected ? ICON.cam + '<span>Chụp · <b>' + esc(selected) + '</b></span>' : '<span>Xong</span>';
       }
       var sug = album.map(function (n) { return sugg(n, 'album'); }).concat(rec.map(function (n) { return sugg(n, 'recent'); }));
       if (planMode) {
         /* Chụp: mục đã có ảnh trong album hiện số ảnh, chạm là chụp tiếp; gợi ý gần đây chạm để thêm vào danh sách. */
         if (album.length) html += '<section><div class="tcs-sec"><strong>Đã có trong album · chạm để chụp tiếp</strong></div><div class="tcs-chips">' + album.map(function (n) { return sugg(n, 'album'); }).join('') + '</div></section>';
-        if (rec.length) html += '<section><div class="tcs-sec"><strong>Gợi ý · chạm để thêm</strong></div><div class="tcs-chips">' + rec.map(function (n) { return sugg(n, 'recent'); }).join('') + '</div></section>';
+        if (rec.length) html += '<section><details class="tcs-suggestions"><summary><span>Gợi ý hạng mục</span><small>' + rec.length + ' mục</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="tcs-chips">' + rec.map(function (n) { return sugg(n, 'recent'); }).join('') + '</div></details></section>';
       } else if (sug.length) html += '<section><div class="tcs-sec"><strong>Đã dùng</strong></div><div class="tcs-chips">' + sug.join('') + '</div></section>';
       if (!planMode && !sug.length) html = '<div class="tcs-empty is-small"><p>Chưa có hạng mục nào. Gõ tên ở trên để tạo.</p></div>';
       body.innerHTML = html; fresh = {};
@@ -23207,15 +23207,16 @@ window.TascoCategories = (function () {
     function fitInput() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 132) + 'px'; }
     function syncInput() { var has = !!input.value.trim(); clearBtn.hidden = !input.value; submitBtn.disabled = !has; wrap.classList.toggle('is-typing', has); fitInput(); }
     function savePlan() { if (opts.onPlanChange) opts.onPlanChange(plan.slice()); }
-    function close() { Voice.stop(); wrap.classList.add('is-leaving'); setTimeout(function () { wrap.remove(); }, 180); }
+    function close() { if (aiCtl) aiCtl.abort(); Voice.stop(); wrap.classList.add('is-leaving'); setTimeout(function () { wrap.remove(); }, 180); }
     function finish(name) { name = clean(name); close(); if (name) remember(name); if (opts.onPick) opts.onPick(name); }
     function add(items) {
       var added = 0;
-      items.forEach(function (n) { if (!inPlan(n)) { plan.push(n); fresh[n.toLowerCase()] = 1; added++; } remember(n); });
-      if (!selected) selected = (plan.find(function (n) { return !isDone(n); }) || items[0]);  // chưa chọn thì chụp mục chưa chụp đầu tiên
+      items.forEach(function (n) { n = clean(n); if (n && !inPlan(n) && plan.length < 60) { plan.push(n); fresh[n.toLowerCase()] = 1; added++; } if (n) remember(n); });
+      if (!selected && plan.length) selected = plan.find(function (n) { return !isDone(n); }) || plan[0];
       if (added) savePlan();
       render();
       var last = body.querySelector('.tcs-row.is-new'); if (last) last.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return added;
     }
     wrap.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -23240,8 +23241,8 @@ window.TascoCategories = (function () {
         var items = await window.TascoAsk.planFromText(text, { signal: aiCtl.signal, existing: plan.slice(), album: opts.title || '' });
         var fresh2 = items.filter(function (n) { return !inPlan(n); });
         if (!fresh2.length) { voiceNote.textContent = 'Không có hạng mục mới — các mục này đã có trong danh sách.'; return; }
-        add(fresh2); input.value = ''; syncInput();
-        voiceNote.textContent = 'AI đã thêm ' + fresh2.length + ' hạng mục. Kiểm tra lại, bỏ mục không cần bằng dấu ×.';
+        var added = add(fresh2); input.value = ''; syncInput();
+        voiceNote.textContent = added ? 'Đã thêm ' + added + ' hạng mục. Chạm × để bỏ mục không cần.' : 'Chưa thêm được hạng mục; hãy kiểm tra danh sách hoặc giới hạn 60 mục.';
       } catch (e) {
         if (e && e.name === 'AbortError') { voiceNote.hidden = true; return; }
         voiceNote.classList.add('is-error'); voiceNote.textContent = (e && e.message) || 'AI chưa tạo được danh sách.';
@@ -23302,7 +23303,7 @@ window.TascoCategories = (function () {
     if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); new MutationObserver(function (m, o) { if (!wrap.isConnected) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); o.disconnect(); } }).observe(document.body, { childList: true, subtree: true }); fit(); }
     render(); syncInput();
     document.body.append(wrap); /* luôn gắn vào body: modal camera tự xoay theo hướng cầm máy, gắn bên trong sẽ làm bảng xoay ngang theo trong khi bàn phím vẫn đứng */
-    setTimeout(function () { if (planMode ? !plan.length : !opts.current) input.focus(); }, 80);
+    setTimeout(function () { if (planMode) wrap.querySelector('.tcs-close')?.focus({ preventScroll: true }); else if (!opts.current) input.focus(); }, 80);
   }
   /* Bảng nhắc khi bấm Xong mà danh sách còn mục chưa chụp (thay hộp thoại hệ thống).
      missing({ missing: [..], total, photos }) -> Promise<{ action: 'save' } | { action: 'shoot', name }> */
@@ -23545,6 +23546,26 @@ window.TascoCategories = (function () {
 .tcs-empty em{font-style:normal;color:#cfe2e8}
 .tcs-empty.is-small{padding:16px}
 .tcs-empty+section{margin-top:18px}
+.tasco-cat-sheet.is-plan .tcs-head{gap:10px;margin-bottom:12px}
+.tasco-cat-sheet.is-plan .tcs-badge{width:38px;height:38px;border-radius:12px}
+.tasco-cat-sheet.is-plan .tcs-head h3{font-size:17px}
+.tasco-cat-sheet.is-plan .tcs-composer{flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px 8px;border-radius:16px}
+.tasco-cat-sheet.is-plan .tcs-lead{display:none}
+.tasco-cat-sheet.is-plan .tcs-composer textarea{box-sizing:border-box;flex:0 0 100%;width:100%;min-height:40px;padding:8px 6px;line-height:24px}
+.tasco-cat-sheet.is-plan .tcs-composer .tcs-mic,.tasco-cat-sheet.is-plan .tcs-composer .tcs-clear{margin:0}
+.tasco-cat-sheet.is-plan .tcs-submit{margin-left:auto}
+.tasco-cat-sheet.is-plan .tcs-hint{margin:6px 3px 0;font-size:11px}
+.tasco-cat-sheet.is-plan .tcs-body{margin-top:10px}
+.tasco-cat-sheet.is-plan .tcs-empty{flex-direction:row;gap:12px;padding:12px;text-align:left;border-style:solid;border-radius:14px}
+.tasco-cat-sheet.is-plan .tcs-empty>span{width:36px;height:36px;flex:none;margin:0;border-radius:11px}
+.tasco-cat-sheet.is-plan .tcs-empty>span svg{width:18px;height:18px}
+.tasco-cat-sheet.is-plan .tcs-empty strong{font-size:13px}.tasco-cat-sheet.is-plan .tcs-empty p{margin:2px 0 0;font-size:11.5px;line-height:1.4}
+.tasco-cat-sheet.is-plan .tcs-empty+section{margin-top:10px}
+.tcs-suggestions{border:1px solid var(--tcs-line);border-radius:14px;background:rgba(255,255,255,.035)}
+.tcs-suggestions summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;color:#d8e8ed;font-size:12px;font-weight:700;list-style:none;cursor:pointer}
+.tcs-suggestions summary::-webkit-details-marker{display:none}.tcs-suggestions summary span{flex:1}.tcs-suggestions summary small{color:var(--tcs-mute);font-size:11px;font-weight:600}.tcs-suggestions summary svg{width:15px;height:15px;color:var(--tcs-accent);transform:rotate(90deg);transition:transform .18s}
+.tcs-suggestions[open] summary svg{transform:rotate(270deg)}.tcs-suggestions .tcs-chips{padding:0 10px 10px}
+.tcs-suggestions summary:focus-visible{outline:2px solid var(--tcs-accent);outline-offset:-2px;border-radius:13px}
 .tcs-foot{display:flex;gap:10px;margin:0 -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(170,215,224,.08);background:linear-gradient(180deg,rgba(8,18,31,.6),#08121f)}
 .tasco-cat-sheet:not(.is-plan) .tcs-foot{justify-content:center}
 .tcs-none{min-height:50px;padding:0 16px;border:1px solid rgba(255,255,255,.12);border-radius:16px;background:rgba(255,255,255,.04);color:#a9c1cd;font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap}
