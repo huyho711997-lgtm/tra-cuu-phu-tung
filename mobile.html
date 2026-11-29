@@ -12741,7 +12741,7 @@ window.TascoScene=(()=>{
     put('tnChuXe',n.ttBTen);put('tnLq1',n.ttATen);if(['Bên B (bên bồi thường)','Bên A (bên nhận bồi thường)'].includes(n.tnLq1Cv))n.tnLq1Cv='';
     put('tnLq1Cv',n.ttABienSo?'Chủ phương tiện biển số '+n.ttABienSo:'Chủ phương tiện');
     {const r=(Array.isArray(n.ttRelated)?n.ttRelated:[]).find(x=>x&&x.name);if(r){put('tnLq2',r.name);put('tnLq2Cv',r.role||'Bên liên quan');}
-     else if(n.ttLamChung&&n.ttLamChung!==n.ttATen){put('tnLq2',n.ttLamChung);put('tnLq2Cv','Người làm chứng');}}
+     else if(n.tnLq2&&n.tnLq2===n.ttLamChung&&n.tnLq2Cv==='Người làm chứng'){n.tnLq2='';n.tnLq2Cv='';}}/* bỏ mặc định cũ lấy người làm chứng */
     put('tnBaoHiem',n.ttLamChung);put('tnXeA',n.ttABienSo);put('tnXeB',n.ttBBienSo);put('tnDienBien',n.ttNguyenNhan);
     put('tnLoi',[LI[n.ttLoiDo]||'',n.ttLoiMoTa].filter(Boolean).join('. '));
     const mo=SDmoney(n.ttSoTien);
@@ -12755,7 +12755,7 @@ window.TascoScene=(()=>{
     tnFold('tnChuXe','Chủ xe hoặc lái xe gây tai nạn','Lấy từ Bên B (bên bồi thường) của biên bản thỏa thuận.',nin('tnChuXe',{label:'Họ và tên (Ông/Bà) – chủ xe / lái xe gây tai nạn'}))+
     tnFold('tnBaoHiem','Đại diện Bảo hiểm','Mặc định lấy từ thông tin cá nhân của bạn.',nin('tnBaoHiem',{label:'Họ và tên (Ông/Bà)'}))+
     tnFold('tnLq1','Bên liên quan 1','Mặc định là Bên A (bên nhận bồi thường) của biên bản thỏa thuận.',nin('tnLq1',{label:'Họ và tên (Ông/Bà)'})+nin('tnLq1Cv',{label:'Chức vụ / vai trò'}))+
-    tnFold('tnLq2','Bên liên quan 2','Lấy từ bên liên quan hoặc người làm chứng của thỏa thuận.',nin('tnLq2',{label:'Họ và tên (Ông/Bà)'})+nin('tnLq2Cv',{label:'Chức vụ / vai trò'}))+
+    tnFold('tnLq2','Bên liên quan 2','Lấy từ bên liên quan đã thêm ở biên bản thỏa thuận.',nin('tnLq2',{label:'Họ và tên (Ông/Bà)'})+nin('tnLq2Cv',{label:'Chức vụ / vai trò'}))+
     sect('Vụ tai nạn','',pair(nin('tnXeA',{label:'Xe (biển số)'}),nin('tnXeB',{label:'Với xe (biển số)'}))+pair(nin('tnGio',{label:'Xảy ra lúc (giờ)',ph:'08:30'}),nin('tnNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('tnDiaDiem',{label:'Tại (nơi xảy ra tai nạn)',area:1,mic:1,location:true})+
       nin('tnDienBien',{label:'Nội dung diễn biến tai nạn',area:3,mic:1})+nin('tnNguyenNhan',{label:'Nguyên nhân tai nạn',area:2,mic:1})+nin('tnLoi',{label:'Lỗi các bên liên quan',area:2,mic:1})+nin('tnHauQua',{label:'Hậu quả',area:2,mic:1})+nin('tnGiaiQuyet',{label:'Các bên thống nhất giải quyết như sau',area:2,mic:1}))+
     '<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
