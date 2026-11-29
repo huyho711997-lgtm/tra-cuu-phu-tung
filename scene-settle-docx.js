@@ -58,6 +58,13 @@
     side(5,'1. BÊN NHẬN BỒI THƯỜNG (BÊN A) – Chủ/Lái xe biển số: ','ttABienSo','ttATen','ttASdt','ttACccd','ttADiaChi');
     side(8,'2. BÊN BỒI THƯỜNG (BÊN B) – Chủ/Lái xe biển số: ','ttBBienSo','ttBTen','ttBSdt','ttBCccd','ttBDiaChi');
     set(P[11],[['3. NGƯỜI LÀM CHỨNG (nếu có): ','b'],['Họ và tên: '+val('ttLamChung',40)+'   SĐT: '+val('ttLamChungLh',22)],['\n'],['- Số CCCD: '+val('ttCCccd',30)+'   Địa chỉ (hoặc theo ảnh CCCD): '+val('ttCDiaChi',40)]]);
+    (Array.isArray(n&&n.ttRelated)?n.ttRelated:[]).forEach((person,i)=>{
+      if(!person||typeof person!=='object')return;
+      const read=k=>String(person[k]||'').replace(/\s+/g,' ').trim(),parts=[read('name'),read('role'),read('plate'),read('phone'),read('idNumber'),read('address')];
+      if(!parts.some(Boolean))return;
+      const p=P[11].cloneNode(true),items=[['BÊN LIÊN QUAN '+(i+1)+': ','b'],['Họ và tên: '+(parts[0]||dots(25))+'   Vai trò: '+(parts[1]||dots(20))],['\n'],['Biển số: '+(parts[2]||dots(15))+'   SĐT: '+(parts[3]||dots(15))],['\n'],['CCCD: '+(parts[4]||dots(20))+'   Địa chỉ: '+(parts[5]||dots(25))],['\n'],['Ký, ghi rõ họ tên: '+dots(30)]];
+      set(p,items);body.insertBefore(p,P[12]);
+    });
     set(P[13],[['1. Sự việc: ','b'],['Vào lúc '+timeTxt()+(v('ttGio')?'':' phút')+' ngày '+dateTxt()+', tại '+val('ttDiaDiem',70)+' đã xảy ra va chạm giao thông giữa hai phương tiện nêu trên làm hư hỏng xe của Bên A. Nguyên nhân/lỗi va chạm do: '+val('ttNguyenNhan',90)]]);
     /* Xác định lỗi + phương án thỏa thuận: thêm 2 đoạn ngay sau "1. Sự việc" (nhân bản định dạng của đoạn đó). */
     {const mk=segs=>{const c=P[13].cloneNode(true);set(c,segs);body.insertBefore(c,P[14]);};

@@ -1,5 +1,12 @@
 const assert=require('node:assert/strict');
 const V=require('../scene-vtt.js');
+{
+  const parties=[{name:'Nguyễn Văn C',role:'Chủ xe',plate:'47A12345',phone:'0901234567',idNumber:'123456789012',address:'Đắk Lắk'},{name:'Trần Thị D',role:'Đại diện'}];
+  const saved=V.normalizeNotice({ttRelated:parties});
+  assert.equal(saved.ttRelated.length,2);assert.equal(saved.ttRelated[0].name,parties[0].name);assert.equal(saved.ttRelated[1].role,'Đại diện');
+  assert.deepEqual(V.normalizeNotice(JSON.parse(JSON.stringify(saved))).ttRelated,saved.ttRelated);
+  assert.deepEqual(V.normalizeNotice({ttRelated:'invalid'}).ttRelated,[]);
+}
 const SAMPLE=`GĐHT:
 GĐCT:
 

@@ -10892,6 +10892,7 @@ html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-idscan{display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid #c9e4e8;border-radius:16px;background:linear-gradient(135deg,#e5f4f5,#f3fafa);color:#183b54;font:inherit;text-align:left;cursor:pointer}.sc-idscan>span{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#cde9eb;color:#277b89}.sc-idscan svg{width:20px;height:20px}.sc-idscan b{font-size:13px;font-weight:750}.sc-idscan small{color:#5e8190;font-size:11.5px}.sc-idscan.busy{opacity:.6}html.dark .sc-idscan{background:#16304a;border-color:#274b61;color:#e3f0f3}
 .sc-party-fold>summary{display:flex;align-items:center;gap:12px;min-height:44px;list-style:none;cursor:pointer}.sc-party-fold>summary::-webkit-details-marker{display:none}.sc-party-fold>summary>span:first-child{flex:1;min-width:0}.sc-party-fold>summary b{display:block;color:var(--ws-text);font-size:13px;line-height:1.4}.sc-party-fold>summary small{display:block;margin-top:3px;color:var(--ws-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}.sc-party-fold .sc-party-chevron{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-surface);color:var(--ws-text)}.sc-party-fold .sc-party-chevron svg{width:16px;height:16px;transition:transform .2s}.sc-party-fold[open] .sc-party-chevron svg{transform:rotate(90deg)}.sc-party-fold[open]>summary{margin-bottom:12px}.sc-party-fold>summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:4px;border-radius:8px}@media(prefers-reduced-motion:reduce){.sc-party-fold .sc-party-chevron svg{transition:none}}
 .sc-party-wrap{position:relative}.sc-party-fold.has-scan>summary>span:first-child{padding-right:42px}.sc-party-scan{position:absolute;top:19px;right:55px;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid #c8e4e8;border-radius:11px;background:#e2f2f3;color:#247889;cursor:pointer}.sc-party-scan svg{width:19px;height:19px}.sc-party-scan.busy,.sc-party-scan:disabled{opacity:.55}.sc-party-scan:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}html.dark .sc-party-scan{background:#193b4d;border-color:#31596a;color:#b8e5e9}
+.sc-related-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:0 0 10px;border:1px dashed #a9d2da;border-radius:14px;background:var(--ws-soft);color:var(--ws-accent-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.sc-related-add svg{width:16px;height:16px}.sc-related-remove{display:block;margin:4px 0 0 auto;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:#b44747;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}.sc-related-add:focus-visible,.sc-related-remove:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
 .sc-nt-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc-nt-pair>.sc-f{min-width:0}
 .sc-nt-contact{margin:0 0 10px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-bg)}
 .sc-nt-contact summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 11px;color:var(--ws-accent-text);font-size:12px;font-weight:700;list-style:none;cursor:pointer}
@@ -11423,9 +11424,9 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 <script src="scene-standalone-map.js?v=8"></script>
 <script src="tasco-dt.js?v=1"></script>
 <script src="tasco-profile.js?v=7"></script>
-<script src="scene-vtt.js?v=12"></script>
+<script src="scene-vtt.js?v=13"></script>
 <script src="scene-notice-docx.js?v=3"></script>
-<script src="scene-settle-docx.js?v=4"></script>
+<script src="scene-settle-docx.js?v=5"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
   /* Biên bản hiện trường (BM.TASCO.XCG.01.04) trên điện thoại: dùng CHUNG logic với webapp giám định
@@ -12641,7 +12642,7 @@ window.TascoScene=(()=>{
   }
   const ttWitInit=new WeakMap();
   const ttPartyOpen=new WeakMap();
-  const ttPartySummary=(n,key)=>{const fields=key==='witness'?[n.ttLamChung]:[n[key+'Ten'],n[key+'BienSo']];return fields.map(x=>String(x||'').trim()).filter(Boolean).join(' · ')||'Chạm để xem và chỉnh sửa';};
+  const ttPartySummary=(n,key)=>{const r=key.startsWith('related-')?(n.ttRelated||[])[Number(key.slice(8))]:null;const fields=key==='witness'?[n.ttLamChung]:r?[r.name,r.role]:[n[key+'Ten'],n[key+'BienSo']];return fields.map(x=>String(x||'').trim()).filter(Boolean).join(' · ')||'Chạm để xem và chỉnh sửa';};
   function syncTtPartySummary(n){document.querySelectorAll('#ntPane [data-tt-party-summary]').forEach(el=>{el.textContent=ttPartySummary(n,el.dataset.ttPartySummary);});}
   /* Người làm chứng mặc định = người đang dùng app (hồ sơ cá nhân); chỉ điền một lần cho mỗi vụ, khi đang trống. */
   function ttWitnessDefault(n){
@@ -12660,16 +12661,22 @@ window.TascoScene=(()=>{
     ntLim();const n=S.cur.notice,hf=n.ttHinhThuc||'';ttWitnessDefault(n);if(n.ttSoTien&&!n.ttBangChu)ttSyncWords(S.cur,'',null);
     const fold=(key,title,sub,fields,scanPre='')=>'<div class="sc-party-wrap"><details class="sc-card2 sc-party-fold'+(scanPre?' has-scan':'')+'" data-tt-party="'+key+'"'+(ttPartyOpen.get(n)?.[key]?' open':'')+'><summary><span><b>'+esc(title)+'</b><small data-tt-party-summary="'+key+'">'+esc(ttPartySummary(n,key))+'</small></span><span class="sc-party-chevron" aria-hidden="true">'+I.chev+'</span></summary>'+(sub?'<div class="sc-sh"><p>'+esc(sub)+'</p></div>':'')+fields+'</details>'+(scanPre?'<button type="button" class="sc-party-scan" data-nt="idscan" data-pre="'+scanPre+'" aria-label="Quét CCCD bằng AI cho '+esc(title)+'" title="Quét CCCD bằng AI">'+I.idcard+'</button>':'')+'</div>';
     const party=(pre,t,sub)=>fold(pre,t,sub,pair(nin(pre+'BienSo',{label:'Biển số xe'}),nin(pre+'Sdt',{label:'Số điện thoại',mode:'tel'}))+nin(pre+'Ten',{label:'Họ và tên'})+nin(pre+'Cccd',{label:'CCCD số',mode:'numeric'})+nin(pre+'DiaChi',{label:'Địa chỉ',area:1,mic:1}),pre);
+    const related=(n.ttRelated||[]).map((p,i)=>{const field=(key,label,max,mode)=>'<div class="sc-f"><div class="sc-fh"><label for="tt-related-'+i+'-'+key+'">'+label+'</label></div><input class="sc-in" id="tt-related-'+i+'-'+key+'" data-related-index="'+i+'" data-related-field="'+key+'" maxlength="'+max+'"'+(mode?' inputmode="'+mode+'"':'')+' value="'+esc(p[key]||'')+'" autocomplete="off"></div>';return fold('related-'+i,'Bên liên quan '+(i+1),'',field('name','Họ và tên',120)+field('role','Vai trò / liên quan',120)+pair(field('plate','Biển số xe',40),field('phone','Số điện thoại',40,'tel'))+field('idNumber','CCCD số',30,'numeric')+field('address','Địa chỉ',300)+'<button type="button" class="sc-related-remove" data-nt="related-remove" data-index="'+i+'">Xoá bên liên quan</button>');}).join('');
     return sect('Thời gian, địa điểm','Tự lấy từ vụ tổn thất; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('ttGio',{label:'Lúc (giờ)',ph:'08:30'}),nin('ttNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('ttDiaDiem',{label:'Tại (địa điểm)',area:1,mic:1}))+
     party('ttA','Bên A (bên nhận bồi thường)','Mặc định lấy lái xe của vụ này.')+
     party('ttB','Bên B (bên bồi thường)','')+
     fold('witness','Người làm chứng','Mặc định lấy từ thông tin cá nhân của bạn.',nin('ttLamChung',{label:'Họ và tên'})+pair(nin('ttLamChungLh',{label:'Số điện thoại',mode:'tel'}),nin('ttCCccd',{label:'CCCD số',mode:'numeric'}))+nin('ttCDiaChi',{label:'Địa chỉ',area:1,mic:1}),'ttC')+
+    related+'<button type="button" class="sc-related-add" data-nt="related-add">'+ico('<path d="M12 5v14M5 12h14"/>')+'Thêm bên liên quan</button>'+
     sect('Nội dung thỏa thuận','',nin('ttNguyenNhan',{label:'Nguyên nhân / diễn biến vụ việc',area:2,mic:1})+
       '<div class="sc-sub">Lỗi do ai</div>'+ttPick('ttLoiDo',[['a','Bên A'],['b','Bên B'],['ca','Cả hai bên'],['kxd','Chưa xác định']])+nin('ttLoiMoTa',{label:'Lỗi như thế nào',area:2,mic:1,ph:'VD: Bên B lùi xe không quan sát'})+
       '<div class="sc-sub">Các bên đồng ý theo phương án</div>'+ttPick('ttPhuongAn',[['b','Bên B bồi thường'],['chia','Chia tỷ lệ'],['tuchiu','Mỗi bên tự chịu'],['khac','Khác']])+nin('ttPhuongAnCt',{label:'Nội dung phương án',area:2,mic:1,ph:'VD: Bên B chịu 100% chi phí sửa chữa; hoặc Bên A 30% - Bên B 70%'})+nin('ttSoTien',{label:'Số tiền bồi thường (đồng)',mode:'numeric'})+nin('ttBangChu',{label:'Bằng chữ',area:1,ph:'Tự điền khi nhập số tiền'})+
       '<div class="sc-sub">Hình thức giao nhận</div><div class="sc-seg sc-seg2" role="group" aria-label="Hình thức giao nhận">'+[['tm','Tiền mặt'],['ck','Chuyển khoản']].map(([k,l])=>'<button type="button" class="sc-sg'+(hf===k?' on':'')+'" data-nt="ttpick" data-k="ttHinhThuc" data-v="'+k+'" aria-pressed="'+(hf===k)+'">'+l+'</button>').join('')+'</div><p class="sc-hint">Không chọn: ô tích trên giấy để trống, hai bên tự tích khi ký.</p>'+
       '<div class="sc-tgs sc-tgs1">'+ntg('ttDaTra','Hai bên đã giao nhận đủ số tiền')+'</div>')+
     '<input type="file" id="ntIdFile" accept="image/*" hidden>'+'<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
+  }
+  function refreshRelatedPane(focusIndex){
+    const pane=$('ntPane');if(!pane)return;const scroll=[];for(let p=pane.parentElement;p;p=p.parentElement)scroll.push([p,p.scrollTop]);const x=window.scrollX,y=window.scrollY;
+    pane.innerHTML=settlePane();requestAnimationFrame(()=>{pane.querySelectorAll('textarea.sc-ta').forEach(grow);scroll.forEach(([p,top])=>{p.scrollTop=top;});window.scrollTo(x,y);if(focusIndex!=null)document.getElementById('tt-related-'+focusIndex+'-name')?.focus();});
   }
   let idPre='';
   async function idScan(file){
@@ -12778,7 +12785,7 @@ window.TascoScene=(()=>{
         if(tt){const blob=await window.TascoSettleDocx.build(clone(en.notice));file=new File([blob],'Bien-ban-thoa-thuan'+(slug?'-'+slug:'')+'.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
         else if(window.TascoNoticeDocx){const blob=await window.TascoNoticeDocx.build(clone(en.notice));
           file=new File([blob],'Thong-bao-tai-nan'+(slug?'-'+slug:'')+'.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
-      }catch(err){console.warn('docx mẫu lỗi, dùng bản HTML',err);file=null;}
+      }catch(err){if(tt)throw err;console.warn('docx mẫu lỗi, dùng bản HTML',err);file=null;}
       if(!file){
       let logo=LOGO();try{const r=await fetch(logo);if(r.ok){const b=await r.blob();logo=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b);});}}catch(_){logo='';}
       const html=TV().noticeHtml(clone(en.notice),{logoUrl:logo,title:noticeTitle(),word:true}).replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="ProgId" content="Word.Document">');
@@ -12793,6 +12800,7 @@ window.TascoScene=(()=>{
   document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.isConnected&&el.matches&&el.matches('#ntPane [data-tt-party]')&&S.cur?.notice){const state=ttPartyOpen.get(S.cur.notice)||{};state[el.dataset.ttParty]=el.open;ttPartyOpen.set(S.cur.notice,state);if(el.open)requestAnimationFrame(()=>el.querySelectorAll('textarea.sc-ta').forEach(grow));}},true);
   document.addEventListener('input',e=>{
     if(e.target&&e.target.id==='ntDocModelSearch'){const term=e.target.value.trim().toLocaleLowerCase();const list=e.target.closest('.sc-ocr-model-panel');if(list)list.querySelectorAll('.sc-ocr-model-list button').forEach(b=>{b.hidden=!b.textContent.toLocaleLowerCase().includes(term);});return;}
+    if(e.target?.dataset?.relatedField&&e.target.closest('#ntPane')&&S.cur?.notice){const el=e.target,key=el.dataset.relatedField,index=Number(el.dataset.relatedIndex),p=S.cur.notice.ttRelated?.[index];if(!p||!['name','role','plate','phone','idNumber','address'].includes(key))return;p[key]=el.value;syncTtPartySummary(S.cur.notice);markDirty(S.cur);return;}
     const t=e.target,k=t&&t.dataset&&t.dataset.ntF,en=S.cur;if(!k||!en||!en.notice||!t.closest('#ntPane'))return;
     ntLim();const lim=(TV().LIM['nt.'+k])||120,val=String(t.value).slice(0,lim);if(t.value!==val)t.value=val;
     const before=en.notice[k];en.notice[k]=val;syncFieldTools(t);if(t.tagName==='TEXTAREA')grow(t);if(['ttATen','ttABienSo','ttBTen','ttBBienSo','ttLamChung'].includes(k))syncTtPartySummary(en.notice);
@@ -12809,6 +12817,8 @@ window.TascoScene=(()=>{
     const b=e.target.closest&&e.target.closest('[data-nt]');if(!b||!(b.closest('#sceneSection')||b.closest('.sc-pv')))return;
     const en=S.cur,a=b.dataset.nt;if(!en||!en.notice)return;
     if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));const required=document.getElementById('ntInsuranceRequired'),voluntary=document.getElementById('ntInsuranceVoluntary');if(required)required.hidden=!en.notice.bhTndsbb;if(voluntary)voluntary.hidden=!(en.notice.bhVcx||en.notice.bhTndsTn||en.notice.bhTndsHh);applyVcxOnly(en);markDirty(en);}
+    else if(a==='related-add'){if(!Array.isArray(en.notice.ttRelated))en.notice.ttRelated=[];const index=en.notice.ttRelated.length;en.notice.ttRelated.push({name:'',role:'',plate:'',phone:'',idNumber:'',address:''});const state=ttPartyOpen.get(en.notice)||{};state['related-'+index]=true;ttPartyOpen.set(en.notice,state);markDirty(en);refreshRelatedPane(index);}
+    else if(a==='related-remove'){const index=Number(b.dataset.index),items=en.notice.ttRelated;if(!Array.isArray(items)||!Number.isInteger(index)||index<0||index>=items.length)return;if(Object.values(items[index]).some(v=>String(v||'').trim())&&!window.confirm('Xoá bên liên quan này khỏi biên bản?'))return;items.splice(index,1);const state=ttPartyOpen.get(en.notice)||{};for(const key of Object.keys(state))if(key.startsWith('related-'))delete state[key];ttPartyOpen.set(en.notice,state);markDirty(en);refreshRelatedPane();}
     else if(a==='pick-date'){const k=b.dataset.ntF;if(!ntDateFields.has(k)||typeof api.pickDate!=='function')return;const value=String(en.notice[k]||'').trim(),d=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),ymd=d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):(/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'');api.pickDate({title:b.dataset.label||'Chọn ngày',value:ymd,onPick:v=>{if(S.cur!==en||!b.isConnected)return;b.value=v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4);b.dispatchEvent(new Event('input',{bubbles:true}));}});}
     else if(a==='vu'){const v=b.dataset.v;if(!['mot','hai','nhieu'].includes(v))return;en.notice.vuCount=v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});const extra=document.getElementById('ntVuNhieu');if(extra)extra.hidden=v!=='nhieu';markDirty(en);}
     else if(a==='ttpick'){const k=b.dataset.k;if(!['ttHinhThuc','ttLoiDo','ttPhuongAn'].includes(k))return;en.notice[k]=en.notice[k]===b.dataset.v?'':(b.dataset.v||'');b.parentNode.querySelectorAll('[data-nt="ttpick"]').forEach(x=>{const on=x.dataset.v===en.notice[k];x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});markDirty(en);}
