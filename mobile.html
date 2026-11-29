@@ -10890,6 +10890,7 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-tab{min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.sc-tab.on{background:var(--app-navy);color:#fff}
 html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-idscan{display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;width:100%;margin:0 0 12px;padding:10px 12px;border:1px solid #c9e4e8;border-radius:16px;background:linear-gradient(135deg,#e5f4f5,#f3fafa);color:#183b54;font:inherit;text-align:left;cursor:pointer}.sc-idscan>span{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#cde9eb;color:#277b89}.sc-idscan svg{width:20px;height:20px}.sc-idscan b{font-size:13px;font-weight:750}.sc-idscan small{color:#5e8190;font-size:11.5px}.sc-idscan.busy{opacity:.6}html.dark .sc-idscan{background:#16304a;border-color:#274b61;color:#e3f0f3}
+.sc-party-fold>summary{display:flex;align-items:center;gap:12px;min-height:44px;list-style:none;cursor:pointer}.sc-party-fold>summary::-webkit-details-marker{display:none}.sc-party-fold>summary>span:first-child{flex:1;min-width:0}.sc-party-fold>summary b{display:block;color:var(--ws-text);font-size:13px;line-height:1.4}.sc-party-fold>summary small{display:block;margin-top:3px;color:var(--ws-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}.sc-party-fold .sc-party-chevron{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-surface);color:var(--ws-text)}.sc-party-fold .sc-party-chevron svg{width:16px;height:16px;transition:transform .2s}.sc-party-fold[open] .sc-party-chevron svg{transform:rotate(90deg)}.sc-party-fold[open]>summary{margin-bottom:12px}.sc-party-fold>summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:4px;border-radius:8px}@media(prefers-reduced-motion:reduce){.sc-party-fold .sc-party-chevron svg{transition:none}}
 .sc-nt-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc-nt-pair>.sc-f{min-width:0}
 .sc-nt-contact{margin:0 0 10px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-bg)}
 .sc-nt-contact summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 11px;color:var(--ws-accent-text);font-size:12px;font-weight:700;list-style:none;cursor:pointer}
@@ -12611,6 +12612,9 @@ window.TascoScene=(()=>{
   }
   /* ---------- Biên bản thỏa thuận bồi thường (tab "Thỏa thuận") ---------- */
   const ttWitInit=new WeakSet();
+  const ttPartyOpen=new WeakMap();
+  const ttPartySummary=n=>[n.ttATen,n.ttABienSo].map(x=>String(x||'').trim()).filter(Boolean).join(' · ')||'Chạm để xem và chỉnh sửa';
+  function syncTtPartySummary(n){const el=document.querySelector('#ntPane [data-tt-party-summary]');if(el)el.textContent=ttPartySummary(n);}
   /* Người làm chứng mặc định = người đang dùng app (hồ sơ cá nhân); chỉ điền một lần cho mỗi vụ, khi đang trống. */
   function ttWitnessDefault(n){
     if(ttWitInit.has(n))return;ttWitInit.add(n);if(n.ttLamChung||n.ttLamChungLh)return;
@@ -12622,7 +12626,7 @@ window.TascoScene=(()=>{
   }
   function settlePane(){
     ntLim();const n=S.cur.notice,hf=n.ttHinhThuc||'';ttWitnessDefault(n);
-    const party=(pre,t,sub)=>sect(t,sub,'<button type="button" class="sc-idscan" data-nt="idscan" data-pre="'+pre+'"><span>'+I.idcard+'</span><b>Quét CCCD bằng AI</b><small>Chụp hoặc chọn ảnh, tự điền họ tên, số CCCD, địa chỉ</small></button>'+pair(nin(pre+'BienSo',{label:'Biển số xe'}),nin(pre+'Sdt',{label:'Số điện thoại',mode:'tel'}))+nin(pre+'Ten',{label:'Họ và tên'})+nin(pre+'Cccd',{label:'CCCD số',mode:'numeric'})+nin(pre+'DiaChi',{label:'Địa chỉ',area:1,mic:1}));
+    const party=(pre,t,sub)=>{const fields='<button type="button" class="sc-idscan" data-nt="idscan" data-pre="'+pre+'"><span>'+I.idcard+'</span><b>Quét CCCD bằng AI</b><small>Chụp hoặc chọn ảnh, tự điền họ tên, số CCCD, địa chỉ</small></button>'+pair(nin(pre+'BienSo',{label:'Biển số xe'}),nin(pre+'Sdt',{label:'Số điện thoại',mode:'tel'}))+nin(pre+'Ten',{label:'Họ và tên'})+nin(pre+'Cccd',{label:'CCCD số',mode:'numeric'})+nin(pre+'DiaChi',{label:'Địa chỉ',area:1,mic:1});if(pre!=='ttA')return sect(t,sub,fields);return '<details class="sc-card2 sc-party-fold" data-tt-party'+(ttPartyOpen.get(n)?' open':'')+'><summary><span><b>'+esc(t)+'</b><small data-tt-party-summary>'+esc(ttPartySummary(n))+'</small></span><span class="sc-party-chevron" aria-hidden="true">'+I.chev+'</span></summary><div class="sc-sh"><p>'+esc(sub)+'</p></div>'+fields+'</details>';};
     return sect('Thời gian, địa điểm','Tự lấy từ vụ tổn thất; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('ttGio',{label:'Lúc (giờ)',ph:'08:30'}),nin('ttNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('ttDiaDiem',{label:'Tại (địa điểm)',area:1,mic:1}))+
     party('ttA','Bên A (bên gây thiệt hại)','Mặc định lấy lái xe của vụ này.')+
     party('ttB','Bên B (bên bị thiệt hại)','')+
@@ -12642,7 +12646,7 @@ window.TascoScene=(()=>{
       const val={Ten:String(f.fullName||'').trim().toLocaleUpperCase('vi-VN'),Cccd:String(f.idNumber||'').replace(/\D/g,''),DiaChi:String(f.residence||f.hometown||'').trim()};
       let c=0;ntLim();
       for(const k of Object.keys(val)){const v=val[k];if(!v)continue;const key=pre+k,lim=(TV().LIM['nt.'+key])||120;en.notice[key]=v.slice(0,lim);c++;const i=document.getElementById(fid('nt.'+key));if(i){i.value=en.notice[key];syncFieldTools(i);if(i.tagName==='TEXTAREA')grow(i);}}
-      if(c){markDirty(en);flush(en);}
+      if(c){if(pre==='ttA')syncTtPartySummary(en.notice);markDirty(en);flush(en);}
       toast(c?'Đã điền '+c+' mục từ CCCD. Hãy kiểm tra lại.':'Không đọc được thông tin trên ảnh.');
     }catch(e){toast(e&&e.message||'Chưa đọc được CCCD.');}
     finally{if(btn){btn.disabled=false;btn.classList.remove('busy');}}
@@ -12750,11 +12754,12 @@ window.TascoScene=(()=>{
     }catch(e){toast('Không tạo được file Word: '+(e&&e.message||'lỗi'));}
     finally{ntWordBusy=false;if(btn)btn.disabled=false;}
   }
+  document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.isConnected&&el.matches&&el.matches('#ntPane [data-tt-party]')&&S.cur?.notice)ttPartyOpen.set(S.cur.notice,el.open);},true);
   document.addEventListener('input',e=>{
     if(e.target&&e.target.id==='ntDocModelSearch'){const term=e.target.value.trim().toLocaleLowerCase();const list=e.target.closest('.sc-ocr-model-panel');if(list)list.querySelectorAll('.sc-ocr-model-list button').forEach(b=>{b.hidden=!b.textContent.toLocaleLowerCase().includes(term);});return;}
     const t=e.target,k=t&&t.dataset&&t.dataset.ntF,en=S.cur;if(!k||!en||!en.notice||!t.closest('#ntPane'))return;
     ntLim();const lim=(TV().LIM['nt.'+k])||120,val=String(t.value).slice(0,lim);if(t.value!==val)t.value=val;
-    en.notice[k]=val;syncFieldTools(t);if(t.tagName==='TEXTAREA')grow(t);
+    en.notice[k]=val;syncFieldTools(t);if(t.tagName==='TEXTAREA')grow(t);if(k==='ttATen'||k==='ttABienSo')syncTtPartySummary(en.notice);
     if(k==='ttSoTien'&&window.TascoSettleDocx){
       const SD=window.TascoSettleDocx,prev=SD.fmtMoney(t.dataset.prev||''),auto=!en.notice.ttBangChu||en.notice.ttBangChu===(prev?SD.moneyWords(prev):'');
       const f=SD.fmtMoney(val);t.value=f;en.notice.ttSoTien=f;t.dataset.prev=f;
