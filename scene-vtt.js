@@ -162,11 +162,14 @@
       const tv=DT_KEYS.includes(k)?normDt(t):t;
       if(tv&&n[k]!==tv){n[k]=tv;changed.push(k);}
     }
+    if(fields&&fields.gcnTnSo&&!n.bhVcx&&!n.bhTndsTn&&!n.bhTndsHh){n.bhVcx=true;changed.push('bhVcx');}
+    if(fields&&fields.gcnBbSo&&!n.bhTndsbb){n.bhTndsbb=true;changed.push('bhTndsbb');}
     return changed;
   }
   const OCR_LABEL={laiXe:'Họ tên lái xe',gplxSo:'GPLX số',gplxHang:'Hạng GPLX',gplxTu:'GPLX có hiệu lực từ',gplxDen:'GPLX có hiệu lực đến',
     dkSo:'Đăng kiểm số',dkTu:'Đăng kiểm từ',dkDen:'Đăng kiểm đến',bienSo:'Biển số',soKhung:'Số khung',hieuLoai:'Hiệu/loại xe',tenXe:'Tên xe',
-    soNguoi:'Số người',trongTai:'Trọng tải',chuXe:'Chủ xe',diaChi:'Địa chỉ chủ xe'};
+    soNguoi:'Số người',trongTai:'Trọng tải',chuXe:'Chủ xe',diaChi:'Địa chỉ chủ xe',
+    gcnTnSo:'GCN BH tự nguyện số',gcnTnTu:'GCN tự nguyện từ',gcnTnDen:'GCN tự nguyện đến',gcnBbSo:'GCN BH bắt buộc số',gcnBbTu:'GCN bắt buộc từ',gcnBbDen:'GCN bắt buộc đến',deXuat:'Người thụ hưởng'};
   const OCR_ORDER=Object.keys(OCR_LABEL);
 
   /* Cảnh báo để đối chiếu, không kết luận hiệu lực hay quyền điều khiển. */
@@ -211,7 +214,7 @@
     if(!d||typeof d!=='object'||Array.isArray(d))throw new Error('Kết quả OCR không hợp lệ.');
     const g=(o,k)=>{const x=o&&typeof o==='object'?o[k]:'';const t=str(x&&typeof x==='object'?x.value:x,120);return /^(null|undefined|n\/a|unknown|không rõ)$/i.test(t)?'':t;};
     const date=t=>{const m=/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/.exec(t);return m?pad(m[1])+'/'+pad(m[2])+'/'+m[3]:'';};
-    const type=['license','inspection','registration'].includes(d.type)?d.type:'other',L=d.license||{},I=d.inspection||{},R=d.registration||{},f={};
+    const type=['license','inspection','registration','insurance'].includes(d.type)?d.type:'other',L=d.license||{},I=d.inspection||{},R=d.registration||{},G=d.insurance||{},f={};
     if(type==='license'||g(L,'number')){f.gplxSo=g(L,'number').replace(/\s+/g,'');f.gplxHang=g(L,'class').toUpperCase();f.gplxTu=date(g(L,'validFrom'));f.gplxDen=date(g(L,'validTo'));f.laiXe=g(L,'name');}
     if(type==='inspection'||g(I,'number')){f.dkSo=g(I,'number');f.dkTu=date(g(I,'validFrom'));f.dkDen=date(g(I,'validTo'));
       f.bienSo=normPlate(g(I,'plate'));f.soKhung=g(I,'vin').replace(/\s+/g,'').toUpperCase();f.hieuLoai=g(I,'brand');f.tenXe=g(I,'model');
@@ -220,6 +223,16 @@
       f.chuXe=f.chuXe||g(R,'owner');f.diaChi=g(R,'address');
       if(!f.bienSo)f.bienSo=normPlate(g(R,'plate'));if(!f.soKhung)f.soKhung=g(R,'vin').replace(/\s+/g,'').toUpperCase();
       if(!f.hieuLoai)f.hieuLoai=g(R,'brand');if(!f.tenXe)f.tenXe=g(R,'model');}
+    if(type==='insurance'||g(G,'number')){
+      const kind=/compuls|bat buoc|bắt buộc/i.test(String(G.kind||''))?'Bb':'Tn',dt=t=>{const m=/(?:(\d{1,2})\s*gi[oờ]\s*(\d{1,2})\s*ph[uú]t\s*)?(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/i.exec(t);return m?(m[1]?pad(m[1])+' giờ '+pad(m[2])+' phút ':'')+pad(m[3])+'/'+pad(m[4])+'/'+m[5]:'';};
+      f['gcn'+kind+'So']=g(G,'number').replace(/\s+/g,'');f['gcn'+kind+'Tu']=dt(g(G,'validFrom'));f['gcn'+kind+'Den']=dt(g(G,'validTo'));
+      f.chuXe=f.chuXe||g(G,'owner');f.diaChi=f.diaChi||g(G,'address');
+      if(!f.bienSo)f.bienSo=normPlate(g(G,'plate'));if(!f.soKhung)f.soKhung=g(G,'vin').replace(/\s+/g,'').toUpperCase();
+      if(!f.hieuLoai)f.hieuLoai=g(G,'brand');if(!f.tenXe)f.tenXe=g(G,'model');
+      if(!f.soNguoi)f.soNguoi=g(G,'seats').replace(/[^0-9]/g,'');
+      const pl=g(G,'payload').replace(/[^0-9.,]/g,'');if(!f.trongTai&&pl&&!/^0([.,]0+)?$/.test(pl))f.trongTai=g(G,'payload');
+      const bn=g(G,'beneficiary');if(bn)f.deXuat='Người thụ hưởng: '+bn;
+    }
     Object.keys(f).forEach(k=>{if(!f[k]||!(k in TEXT_KEYS))delete f[k];});
     return {type,fields:f};
   }
