@@ -1743,6 +1743,7 @@ html[data-tasco-page=cloud] body.tasco-workspace::before { content: ''; position
 .cloud-gallery-heading .cloud-gallery-actions { display: flex; align-items: center; gap: 8px; }
 .tasco-workspace #personalCloudSection [data-cloud-total] { padding: 4px 0; background: transparent !important; color: var(--ws-muted) !important; font-size: 11px; font-weight: 400; white-space: nowrap; }
 .tasco-workspace #personalCloudSection .cloud-gallery-actions [data-action=selection] { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 13px; border: 1px solid var(--ws-line); border-radius: 99px; background: var(--ws-surface); color: var(--ws-text); font-size: 12px; font-weight: 500; }
+.cloud-gallery-actions [data-action=selection][hidden]{display:none!important}
 .cloud-gallery-actions [data-action=selection] svg { width: 12px; height: 12px; }
 .cloud-gallery-actions [data-action=selection][aria-pressed=true] { border-color: var(--app-teal) !important; background: var(--ws-accent) !important; }
 .tasco-workspace #personalCloudSection .personal-cloud > .cloud-grid { display: block; margin: 0 22px; }
@@ -18398,7 +18399,7 @@ window.TascoCloud = (() => {
     const bar=root.querySelector('[data-cloud-selection]');bar.hidden=!state.selecting;
     {const c=root.querySelector('[data-selected-count]'),n=state.selected.size;c.innerHTML='<b>'+n+'</b><span>đã chọn</span>';c.dataset.empty=String(n===0);}
     root.querySelector('[data-selection-label]').textContent=state.selecting?'Xong':'Chọn ảnh';
-    const selectionButton=root.querySelector('[data-action="selection"]');selectionButton.disabled=state.deleting||(!state.selecting&&(state.busy||!state.user||(!state.rows.length&&!visiblePending().length)));selectionButton.setAttribute('aria-pressed',String(state.selecting));
+    const selectionButton=root.querySelector('[data-action="selection"]');selectionButton.hidden=!state.selecting&&!state.rows.length&&!visiblePending().length;selectionButton.disabled=state.deleting||(!state.selecting&&(state.busy||!state.user||(!state.rows.length&&!visiblePending().length)));selectionButton.setAttribute('aria-pressed',String(state.selecting));
     const remove=root.querySelector('[data-action="delete-selected"]');remove.disabled=!state.selected.size||state.deleting||state.uploading;remove.querySelector('span').textContent='Xoá';remove.setAttribute('aria-label','Xoá '+state.selected.size+' ảnh đã chọn');
     const download=root.querySelector('[data-action="download-selected"]');download.disabled=!state.selected.size||state.busy||state.deleting||state.uploading||Boolean(cloudDownload);download.querySelector('span').textContent='Tải về';download.setAttribute('aria-label','Tải '+state.selected.size+' ảnh đã chọn');
     {const total=state.rows.length+visiblePending().length;bar.dataset.all=String(total>0&&state.selected.size>=total);}
