@@ -10958,7 +10958,7 @@ html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 
 .sc-pv{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;background:var(--ws-surface,#e9eef2);color:var(--ws-text)}
 .sc-pv header{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px;border-bottom:1px solid var(--ws-line);background:var(--ws-bg)}
-.sc-pv header button{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-bg);color:var(--ws-text);cursor:pointer}
+.sc-pv header button{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-bg);color:var(--ws-text);cursor:pointer}
 .sc-pv header button svg{width:18px;height:18px}
 .sc-pv header b{flex:1;font-size:15px;font-weight:800}
 .sc-pv header span{font-size:11px;font-weight:700;color:var(--ws-muted)}
@@ -12528,7 +12528,7 @@ window.TascoScene=(()=>{
         if(!window.TascoNoticeDocx)throw new Error('no docx');
         const blob=await window.TascoNoticeDocx.build(clone(en.notice));await loadDocxPreview();
         holder=document.createElement('div');holder.className='sc-pv-docx';
-        el.innerHTML='<header><button type="button" data-sc="pvclose" aria-label="Đóng">'+I.x+'</button><b>Bản in thông báo tai nạn</b><span>'+esc(TV().CODE)+'</span></header><div class="sc-pv-stage"><div class="sc-pv-sheet"></div></div>'+
+        el.innerHTML='<header><b>Bản in thông báo tai nạn</b><span>'+esc(TV().CODE)+'</span><button type="button" data-sc="pvclose" aria-label="Đóng">'+I.x+'</button></header><div class="sc-pv-stage"><div class="sc-pv-sheet"></div></div>'+
           '<footer><button type="button" class="dt-btn" data-sc="pvprint">'+I.print+'In / PDF</button><button type="button" class="dt-btn is-main" data-nt="word">'+I.word+'Gửi file Word</button></footer>';
         el.querySelector('.sc-pv-sheet').appendChild(holder);document.body.appendChild(el);S.pv=el;document.body.style.overflow='hidden';
         holder.style.cssText='background:#fff;width:max-content';
@@ -12538,7 +12538,7 @@ window.TascoScene=(()=>{
       }catch(err){console.warn('xem trước docx lỗi, dùng bản HTML',err);if(S.pv===el){el.remove();S.pv=null;document.body.style.overflow='';}}
       if(ok)return;
       const html=TV().noticeHtml(clone(en.notice),{logoUrl:LOGO(),title:noticeTitle()});
-      el.innerHTML='<header><button type="button" data-sc="pvclose" aria-label="Đóng">'+I.x+'</button><b>Bản in thông báo tai nạn</b><span>'+esc(TV().CODE)+'</span></header><div class="sc-pv-stage"><div class="sc-pv-sheet"><iframe title="Bản in thông báo tai nạn" sandbox="allow-same-origin allow-modals"></iframe></div></div>'+
+      el.innerHTML='<header><b>Bản in thông báo tai nạn</b><span>'+esc(TV().CODE)+'</span><button type="button" data-sc="pvclose" aria-label="Đóng">'+I.x+'</button></header><div class="sc-pv-stage"><div class="sc-pv-sheet"><iframe title="Bản in thông báo tai nạn" sandbox="allow-same-origin allow-modals"></iframe></div></div>'+
         '<footer><button type="button" class="dt-btn" data-sc="pvprint">'+I.print+'In / PDF</button><button type="button" class="dt-btn is-main" data-nt="word">'+I.word+'Gửi file Word</button></footer>';
       document.body.appendChild(el);S.pv=el;document.body.style.overflow='hidden';
       const fr=el.querySelector('iframe');fr.addEventListener('load',()=>fitPreview(el),{once:true});fr.srcdoc=html;addEventListener('resize',onResizePv);
