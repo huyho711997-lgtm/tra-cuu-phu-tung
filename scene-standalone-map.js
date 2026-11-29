@@ -16,8 +16,8 @@ window.TascoSceneMap=(()=>{
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const COLOR={a:'#18345e',b:'#c05d37',hit:'#d62839',fixed:'#5b6b7a',note:'#39808b'};
   const BASES={
-    osm:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:22,native:19,attr:'© OpenStreetMap contributors'},
-    sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',max:22,native:19,attr:'Imagery © Esri, Maxar, Earthstar Geographics'}
+    osm:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:19,native:19,attr:'© OpenStreetMap contributors'},
+    sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',max:19,native:19,attr:'Imagery © Esri, Maxar, Earthstar Geographics'}
   };
   const uid=()=>Math.random().toString(36).slice(2,9);
   const uiIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
@@ -39,10 +39,13 @@ window.TascoSceneMap=(()=>{
     delete st.points;return st;
   }
   const carSvg=(c,l)=>'<svg viewBox="0 0 28 52" width="28" height="52"><rect x="2" y="2" width="24" height="48" rx="7" fill="'+c+'" stroke="#fff" stroke-width="2"/><path d="M5 14 L9 8 H19 L23 14 Z" fill="#cfe6f2" opacity=".9"/><rect x="6" y="38" width="16" height="6" rx="2" fill="#cfe6f2" opacity=".7"/><text x="14" y="30" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="12" fill="#fff">'+l+'</text></svg>';
-  function iconOf(L,o,selected,vrot){
+  // Xe giữ tỷ lệ theo mức phóng khi đặt. Giới hạn để vẫn dễ thao tác.
+  const carScale=(zoom,reference)=>Math.max(.25,Math.min(4,Math.pow(2,zoom-reference)));
+  function iconOf(L,o,selected,vrot,scale=1){
     const ring=selected?'<i class="scmap-ring"></i>':'';
     if(o.t==='carA'||o.t==='carB'){const k=o.t==='carA'?'a':'b';
-      return L.divIcon({className:'scmap-obj',html:'<div class="scmap-rot" style="transform:rotate('+(((o.rot||0)+(vrot||0)))+'deg)">'+carSvg(COLOR[k],k.toUpperCase())+'</div>'+ring,iconSize:[28,52],iconAnchor:[14,26]});}
+      const w=28*scale,h=52*scale;
+      return L.divIcon({className:'scmap-obj',html:'<div class="scmap-rot" style="width:'+w+'px;height:'+h+'px;transform:rotate('+(((o.rot||0)+(vrot||0)))+'deg)"><div style="transform:scale('+scale+');transform-origin:top left">'+carSvg(COLOR[k],k.toUpperCase())+'</div></div>'+ring,iconSize:[w,h],iconAnchor:[w/2,h/2]});}
     if(o.t==='hit')return L.divIcon({className:'scmap-obj',html:'<div class="scmap-hit">✸</div>'+ring,iconSize:[34,34],iconAnchor:[17,17]});
     if(o.t==='fixed')return L.divIcon({className:'scmap-obj',html:'<div class="scmap-fixed">'+esc((o.txt||'VC').slice(0,8))+'</div>'+ring,iconSize:[44,26],iconAnchor:[22,13]});
     return L.divIcon({className:'scmap-obj',html:'<div class="scmap-note">'+esc((o.txt||'Ghi chú').slice(0,40))+'</div>'+ring,iconSize:[110,24],iconAnchor:[55,12]});
@@ -68,14 +71,19 @@ window.TascoSceneMap=(()=>{
         '<button type="button" data-add="carA">'+UI.car+'<span>Xe A</span></button><button type="button" data-add="carB">'+UI.car+'<span>Xe B</span></button><button type="button" data-add="hit">'+UI.hit+'<span>Va chạm</span></button>'+
         '<button type="button" data-path="a">'+UI.path+'<span>Hướng xe A</span></button><button type="button" data-path="b">'+UI.path+'<span>Hướng xe B</span></button><button type="button" data-add="fixed">'+UI.fixed+'<span>Vật cố định</span></button></div>'+
       '<div class="scmap-utilities"><button type="button" data-add="note">'+UI.note+'Ghi chú</button><button type="button" data-action="undo">'+UI.undo+'Hoàn tác</button><button type="button" data-action="clear">'+UI.trash+'Xóa hết</button></div>'+
-      '<p class="scmap-note">Sơ đồ do người lập mô tả, không theo tỷ lệ; hướng xe cần được kiểm tra lại. Nền bản đồ: © OpenStreetMap contributors / Esri.</p></div>'+
+      '<p class="scmap-note">Sơ đồ do người lập mô tả, xe thay đổi theo mức phóng; kích thước và hướng xe cần được kiểm tra lại. Nền bản đồ: © OpenStreetMap contributors / Esri.</p></div>'+
       '<footer class="scmap-actions"><button type="button" data-action="pathdone" hidden>Xong hướng đi</button><button type="button" class="scmap-primary" data-action="save">Lưu sơ đồ</button></footer></div>';
     document.body.appendChild(overlay);
     const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
     let closed=false,pathMode=null,selId=null,failed=0;
-    const state=migrate(saved);const $=s=>overlay.querySelector(s);const help=$('.scmap-help');
+    const state=migrate(saved);
+    // Sơ đồ cũ chưa có mốc kích thước: lấy đúng mức zoom từng lưu trước khi giới hạn nền.
+    const oldZoom=Number.isFinite(Number(state.zoom))?Number(state.zoom):19;
+    state.objs.forEach(o=>{if((o.t==='carA'||o.t==='carB')&&!Number.isFinite(o.sizeZoom))o.sizeZoom=oldZoom;});
+    state.zoom=Math.min(19,oldZoom);
+    const $=s=>overlay.querySelector(s);const help=$('.scmap-help');
     const canRot=!!(L.Map.prototype.setBearing);
-    const map=L.map($('.scmap-map'),Object.assign({zoomControl:true,doubleClickZoom:false,maxZoom:22,zoomSnap:.5,zoomDelta:1,wheelPxPerZoomLevel:90},canRot?{rotate:true,bearing:+state.bearing||0,touchRotate:true,rotateControl:false}:{})).setView(state.center,state.zoom);
+    const map=L.map($('.scmap-map'),Object.assign({zoomControl:true,doubleClickZoom:false,maxZoom:19,zoomSnap:1,zoomDelta:1,wheelPxPerZoomLevel:90},canRot?{rotate:true,bearing:+state.bearing||0,touchRotate:true,rotateControl:false}:{})).setView(state.center,state.zoom);
     /* Góc đầu hướng Bắc trên màn hình (0 khi chưa xoay): xe/đối tượng quay theo = rot + góc này. */
     const northDeg=()=>{if(!canRot)return 0;const c=map.getCenter(),a=map.latLngToContainerPoint(c),b=map.latLngToContainerPoint([c.lat+0.0005,c.lng]);return Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI;};
     let tiles=null;
@@ -100,7 +108,7 @@ window.TascoSceneMap=(()=>{
         else L.circleMarker(pts[0],{radius:4,color:c}).addTo(layers);
       }
       for(const o of state.objs){
-        const m=L.marker(o.ll,{draggable:true,icon:iconOf(L,o,o.id===selId,northDeg()),zIndexOffset:o.id===selId?1000:0}).addTo(layers);
+        const m=L.marker(o.ll,{draggable:true,icon:iconOf(L,o,o.id===selId,northDeg(),carScale(map.getZoom(),o.sizeZoom??map.getZoom())),zIndexOffset:o.id===selId?1000:0}).addTo(layers);
         m.on('click',e=>{L.DomEvent.stopPropagation(e);if(!pathMode)select(o.id);});
         m.on('dragend',()=>{const q=m.getLatLng();o.ll=[q.lat,q.lng];select(o.id);});
       }
@@ -118,6 +126,7 @@ window.TascoSceneMap=(()=>{
     function add(t){
       const sz=map.getSize(),n=state.objs.length,c=map.containerPointToLatLng([sz.x/2+((n%3)-1)*46,sz.y/2+((Math.floor(n/3)%3)-1)*46]),o={id:uid(),t,ll:[c.lat,c.lng],rot:0,txt:''};
       if(t==='carA'||t==='carB'){const had=state.objs.find(x=>x.t===t);if(had){help.textContent=NAME[t]+' đã có trên sơ đồ — kéo để đổi vị trí.';select(had.id);return;}}
+      if(t==='carA'||t==='carB')o.sizeZoom=map.getZoom();
       state.objs.push(o);select(o.id);help.textContent='Đã thêm '+NAME[t]+' ở giữa bản đồ. Kéo tới đúng vị trí'+(t==='carA'||t==='carB'?', xoay đầu xe theo hướng đi.':'.');
     }
     function pathStart(k){
@@ -174,7 +183,7 @@ window.TascoSceneMap=(()=>{
       for(const o of state.objs){
         const p=map.latLngToContainerPoint(o.ll);ctx.save();ctx.translate(p.x,p.y);
         if(o.t==='carA'||o.t==='carB'){
-          const k=o.t==='carA'?'a':'b';ctx.rotate(((o.rot||0)+northDeg())*Math.PI/180);
+          const k=o.t==='carA'?'a':'b';ctx.scale(carScale(map.getZoom(),o.sizeZoom??map.getZoom()),carScale(map.getZoom(),o.sizeZoom??map.getZoom()));ctx.rotate(((o.rot||0)+northDeg())*Math.PI/180);
           ctx.fillStyle=COLOR[k];ctx.strokeStyle='#fff';ctx.lineWidth=2;
           if(ctx.roundRect){ctx.beginPath();ctx.roundRect(-12,-24,24,48,7);ctx.fill();ctx.stroke();}else{ctx.fillRect(-12,-24,24,48);ctx.strokeRect(-12,-24,24,48);}
           ctx.fillStyle='rgba(207,230,242,.9)';ctx.beginPath();ctx.moveTo(-9,-12);ctx.lineTo(-5,-18);ctx.lineTo(5,-18);ctx.lineTo(9,-12);ctx.closePath();ctx.fill();ctx.fillRect(-8,12,16,6);
