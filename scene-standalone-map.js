@@ -7,22 +7,24 @@ window.TascoSceneMap=(()=>{
     pending=new Promise((resolve,reject)=>{
       const css=document.createElement('link');css.rel='stylesheet';css.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';document.head.appendChild(css);
       const js=document.createElement('script');js.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';
-      js.onload=()=>window.L?.map?resolve(window.L):reject(Error('Không tải được bản đồ'));js.onerror=()=>reject(Error('Không tải được bản đồ'));document.head.appendChild(js);
+      /* Plugin xoay bản đồ nạp sau Leaflet; nạp lỗi thì vẫn dùng bản đồ không xoay được. */
+      const rot=()=>new Promise(done=>{const r=document.createElement('script');r.src='https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js';r.onload=r.onerror=()=>done();document.head.appendChild(r);});
+      js.onload=()=>window.L?.map?rot().then(()=>resolve(window.L)):reject(Error('Không tải được bản đồ'));js.onerror=()=>reject(Error('Không tải được bản đồ'));document.head.appendChild(js);
     });
     pending.catch(()=>pending=null);return pending;
   }
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const COLOR={a:'#18345e',b:'#c05d37',hit:'#d62839',fixed:'#5b6b7a',note:'#39808b'};
   const BASES={
-    osm:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:19,native:19,attr:'© OpenStreetMap contributors'},
-    sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',max:20,native:19,attr:'Imagery © Esri, Maxar, Earthstar Geographics'}
+    osm:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:22,native:19,attr:'© OpenStreetMap contributors'},
+    sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',max:22,native:19,attr:'Imagery © Esri, Maxar, Earthstar Geographics'}
   };
   const uid=()=>Math.random().toString(36).slice(2,9);
   const uiIcon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
   const UI={close:uiIcon('<path d="m6 6 12 12M18 6 6 18"/>'),search:uiIcon('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>'),pin:uiIcon('<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),car:uiIcon('<path d="m5 12 1.5-4A2 2 0 0 1 8.4 6.7h7.2A2 2 0 0 1 17.5 8l1.5 4"/><rect x="4" y="12" width="16" height="5.5" rx="1.7"/><path d="M7 17.5V19M17 17.5V19M8 14.8h.01M16 14.8h.01"/>'),hit:uiIcon('<path d="m12 2 1.8 6.1L19 5l-3.1 5.2L22 12l-6.1 1.8L19 19l-5.2-3.1L12 22l-1.8-6.1L5 19l3.1-5.2L2 12l6.1-1.8L5 5l5.2 3.1L12 2Z"/>'),path:uiIcon('<path d="M4 19 18 5M11 5h7v7"/><circle cx="5" cy="18" r="1"/>'),fixed:uiIcon('<path d="M4 20h16M7 20V5l5-2 5 2v15M10 8h4M10 12h4"/>'),note:uiIcon('<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h6"/>'),undo:uiIcon('<path d="M9 7 4 12l5 5M4 12h9a6 6 0 0 1 6 6"/>'),trash:uiIcon('<path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v5M14 11v5"/>')};
   /* dữ liệu cũ (A1/A2/A, B1/B2/B theo điểm) → đối tượng mới */
   function migrate(saved){
-    const st=Object.assign({center:[12.68,108.05],zoom:6,base:'osm',objs:[],paths:[]},saved||{});
+    const st=Object.assign({center:[12.68,108.05],zoom:6,base:'osm',bearing:0,objs:[],paths:[]},saved||{});
     st.objs=Array.isArray(st.objs)?st.objs.slice():[];st.paths=Array.isArray(st.paths)?st.paths.slice():[];
     const p=saved&&saved.points;
     if(p&&!st.objs.length&&!st.paths.length){
@@ -37,10 +39,10 @@ window.TascoSceneMap=(()=>{
     delete st.points;return st;
   }
   const carSvg=(c,l)=>'<svg viewBox="0 0 28 52" width="28" height="52"><rect x="2" y="2" width="24" height="48" rx="7" fill="'+c+'" stroke="#fff" stroke-width="2"/><path d="M5 14 L9 8 H19 L23 14 Z" fill="#cfe6f2" opacity=".9"/><rect x="6" y="38" width="16" height="6" rx="2" fill="#cfe6f2" opacity=".7"/><text x="14" y="30" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="12" fill="#fff">'+l+'</text></svg>';
-  function iconOf(L,o,selected){
+  function iconOf(L,o,selected,vrot){
     const ring=selected?'<i class="scmap-ring"></i>':'';
     if(o.t==='carA'||o.t==='carB'){const k=o.t==='carA'?'a':'b';
-      return L.divIcon({className:'scmap-obj',html:'<div class="scmap-rot" style="transform:rotate('+(o.rot||0)+'deg)">'+carSvg(COLOR[k],k.toUpperCase())+'</div>'+ring,iconSize:[28,52],iconAnchor:[14,26]});}
+      return L.divIcon({className:'scmap-obj',html:'<div class="scmap-rot" style="transform:rotate('+(((o.rot||0)+(vrot||0)))+'deg)">'+carSvg(COLOR[k],k.toUpperCase())+'</div>'+ring,iconSize:[28,52],iconAnchor:[14,26]});}
     if(o.t==='hit')return L.divIcon({className:'scmap-obj',html:'<div class="scmap-hit">✸</div>'+ring,iconSize:[34,34],iconAnchor:[17,17]});
     if(o.t==='fixed')return L.divIcon({className:'scmap-obj',html:'<div class="scmap-fixed">'+esc((o.txt||'VC').slice(0,8))+'</div>'+ring,iconSize:[44,26],iconAnchor:[22,13]});
     return L.divIcon({className:'scmap-obj',html:'<div class="scmap-note">'+esc((o.txt||'Ghi chú').slice(0,40))+'</div>'+ring,iconSize:[110,24],iconAnchor:[55,12]});
@@ -57,6 +59,7 @@ window.TascoSceneMap=(()=>{
       '<div class="scmap-search"><input type="search" data-q placeholder="Tìm địa chỉ / đường / xã…" aria-label="Tìm địa chỉ"><button type="button" data-action="find" aria-label="Tìm địa chỉ">'+UI.search+'</button><button type="button" data-action="gps" aria-label="Vị trí hiện tại">'+UI.pin+'</button></div>'+
       '<div class="scmap-seg" role="group" aria-label="Nền bản đồ"><button type="button" data-base="osm">Đường phố</button><button type="button" data-base="sat">Vệ tinh</button></div>'+
       '<div class="scmap-map" aria-label="Bản đồ hiện trường"></div>'+
+      '<div class="scmap-rotbar" hidden><span>Xoay bản đồ</span><input type="range" min="0" max="359" step="1" value="0" data-bearing aria-label="Xoay bản đồ"><button type="button" data-action="north" aria-label="Đưa bản đồ về hướng Bắc">Bắc ↑</button></div>'+
       '<div class="scmap-sel" hidden><b data-seltitle></b><input type="text" data-seltext maxlength="40" placeholder="Nội dung" hidden>'+
         '<label>Xoay <input type="range" min="0" max="359" step="1" data-rot></label><button type="button" data-action="rotl">−15°</button><button type="button" data-action="rotr">+15°</button><button type="button" data-action="del">Xóa</button></div>'+
       '<div class="scmap-help" role="status">Tìm đúng đoạn đường, thêm xe rồi kéo vào vị trí và xoay theo hướng đầu xe.</div>'+
@@ -71,8 +74,12 @@ window.TascoSceneMap=(()=>{
     const oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';
     let closed=false,pathMode=null,selId=null,failed=0;
     const state=migrate(saved);const $=s=>overlay.querySelector(s);const help=$('.scmap-help');
-    const map=L.map($('.scmap-map'),{zoomControl:true,doubleClickZoom:false}).setView(state.center,state.zoom);
+    const canRot=!!(L.Map.prototype.setBearing);
+    const map=L.map($('.scmap-map'),Object.assign({zoomControl:true,doubleClickZoom:false,maxZoom:22,zoomSnap:.5,zoomDelta:1,wheelPxPerZoomLevel:90},canRot?{rotate:true,bearing:+state.bearing||0,touchRotate:true,rotateControl:false}:{})).setView(state.center,state.zoom);
+    /* Góc đầu hướng Bắc trên màn hình (0 khi chưa xoay): xe/đối tượng quay theo = rot + góc này. */
+    const northDeg=()=>{if(!canRot)return 0;const c=map.getCenter(),a=map.latLngToContainerPoint(c),b=map.latLngToContainerPoint([c.lat+0.0005,c.lng]);return Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI;};
     let tiles=null;
+    if(canRot){const rb=$('.scmap-rotbar');rb.hidden=false;$('[data-bearing]').value=String(Math.round(((state.bearing||0)%360+360)%360));}
     function setBase(k){
       state.base=BASES[k]?k:'osm';const b=BASES[state.base];if(tiles)map.removeLayer(tiles);
       tiles=L.tileLayer(b.url,{maxZoom:b.max,maxNativeZoom:b.native,crossOrigin:'anonymous',attribution:b.attr}).addTo(map);tiles.bringToBack();
@@ -93,7 +100,7 @@ window.TascoSceneMap=(()=>{
         else L.circleMarker(pts[0],{radius:4,color:c}).addTo(layers);
       }
       for(const o of state.objs){
-        const m=L.marker(o.ll,{draggable:true,icon:iconOf(L,o,o.id===selId),zIndexOffset:o.id===selId?1000:0}).addTo(layers);
+        const m=L.marker(o.ll,{draggable:true,icon:iconOf(L,o,o.id===selId,northDeg()),zIndexOffset:o.id===selId?1000:0}).addTo(layers);
         m.on('click',e=>{L.DomEvent.stopPropagation(e);if(!pathMode)select(o.id);});
         m.on('dragend',()=>{const q=m.getLatLng();o.ll=[q.lat,q.lng];select(o.id);});
       }
@@ -120,6 +127,7 @@ window.TascoSceneMap=(()=>{
     }
     function pathEnd(){pathMode=null;overlay.querySelectorAll('[data-path]').forEach(b=>b.setAttribute('aria-pressed','false'));$('[data-action="pathdone"]').hidden=true;state.paths=state.paths.filter(p=>p.pts.length);render();help.textContent='Đã xong hướng đi.';}
     map.on('zoomend',render);
+    if(canRot){const sl=$('[data-bearing]');map.on('rotate',()=>{render();if(sl)sl.value=String(Math.round(((map.getBearing()%360)+360)%360));});}
     map.on('click',e=>{
       if(pathMode){const pa=state.paths.find(x=>x.k===pathMode);pa.pts.push([e.latlng.lat,e.latlng.lng]);render();return;}
       select(null);
@@ -144,11 +152,16 @@ window.TascoSceneMap=(()=>{
       canvas.width=Math.round(box.width*2);canvas.height=Math.round(box.height*2+84);
       const ctx=canvas.getContext('2d');ctx.scale(2,2);ctx.fillStyle='#eaf1f2';ctx.fillRect(0,0,box.width,box.height+42);
       let count=0;
-      for(const img of overlay.querySelectorAll('.leaflet-tile-loaded')){
-        if(!img.complete||!img.naturalWidth)continue;
+      ctx.save();ctx.beginPath();ctx.rect(0,0,box.width,box.height);ctx.clip();
+      const bearingRad=northDeg()*Math.PI/180;
+      for(const t of Object.values(tiles._tiles||{})){
+        const img=t.el;if(!t.current||!img||!img.complete||!img.naturalWidth)continue;
         if(state.base==='osm'&&blockedTile(img))throw Error('Nhà cung cấp đang chặn bản đồ. Hãy thử mạng khác.');
-        const r=img.getBoundingClientRect();ctx.drawImage(img,r.left-box.left,r.top-box.top,r.width,r.height);count++;
+        const sc=map.getZoomScale(map.getZoom(),t.coords.z),sz=tiles.getTileSize().x*sc;
+        const p=map.layerPointToContainerPoint(tiles._getTilePos(t.coords));
+        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(bearingRad);ctx.drawImage(img,0,0,sz+.6,sz+.6);ctx.restore();count++;
       }
+      ctx.restore();
       if(!count||failed)throw Error('Chưa tải đủ nền bản đồ. Kiểm tra mạng rồi thử lại.');
       /* hướng đi */
       for(const pa of state.paths){
@@ -161,11 +174,11 @@ window.TascoSceneMap=(()=>{
       for(const o of state.objs){
         const p=map.latLngToContainerPoint(o.ll);ctx.save();ctx.translate(p.x,p.y);
         if(o.t==='carA'||o.t==='carB'){
-          const k=o.t==='carA'?'a':'b';ctx.rotate((o.rot||0)*Math.PI/180);
+          const k=o.t==='carA'?'a':'b';ctx.rotate(((o.rot||0)+northDeg())*Math.PI/180);
           ctx.fillStyle=COLOR[k];ctx.strokeStyle='#fff';ctx.lineWidth=2;
           if(ctx.roundRect){ctx.beginPath();ctx.roundRect(-12,-24,24,48,7);ctx.fill();ctx.stroke();}else{ctx.fillRect(-12,-24,24,48);ctx.strokeRect(-12,-24,24,48);}
           ctx.fillStyle='rgba(207,230,242,.9)';ctx.beginPath();ctx.moveTo(-9,-12);ctx.lineTo(-5,-18);ctx.lineTo(5,-18);ctx.lineTo(9,-12);ctx.closePath();ctx.fill();ctx.fillRect(-8,12,16,6);
-          ctx.rotate(-(o.rot||0)*Math.PI/180);ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(k.toUpperCase(),0,4);
+          ctx.rotate(-((o.rot||0)+northDeg())*Math.PI/180);ctx.fillStyle='#fff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(k.toUpperCase(),0,4);
         }else if(o.t==='hit'){
           ctx.fillStyle=COLOR.hit;ctx.font='bold 30px sans-serif';ctx.textAlign='center';ctx.shadowColor='#fff';ctx.shadowBlur=6;ctx.fillText('✸',0,10);
         }else if(o.t==='fixed'){
@@ -182,6 +195,7 @@ window.TascoSceneMap=(()=>{
     }
     /* ---- sự kiện ---- */
     overlay.addEventListener('input',e=>{
+      if(e.target.matches('[data-bearing]')){if(canRot)map.setBearing(+e.target.value);return;}
       const o=objOf(selId);if(!o)return;
       if(e.target.matches('[data-rot]')){o.rot=+e.target.value;render();}
       else if(e.target.matches('[data-seltext]')){o.txt=e.target.value;render();}
@@ -194,6 +208,7 @@ window.TascoSceneMap=(()=>{
       if(b.dataset.path){pathMode===b.dataset.path?pathEnd():pathStart(b.dataset.path);return;}
       const a=b.dataset.action;
       if(a==='close')close();
+      else if(a==='north'){if(canRot)map.setBearing(0);}
       else if(a==='find')find($('[data-q]').value);
       else if(a==='gps')gps(b);
       else if(a==='pathdone')pathEnd();
@@ -208,7 +223,7 @@ window.TascoSceneMap=(()=>{
         if(pathMode)pathEnd();
         if(!state.objs.length&&!state.paths.some(p=>p.pts.length>1)){help.textContent='Hãy thêm ít nhất một xe hoặc vẽ một hướng đi.';return;}
         b.disabled=true;
-        try{const c=map.getCenter();const next={center:[c.lat,c.lng],zoom:map.getZoom(),base:state.base,objs:state.objs,paths:state.paths,imageDataUrl:await capture(),updatedAt:Date.now()};await onSave(next);close();}
+        try{const c=map.getCenter();const next={center:[c.lat,c.lng],zoom:map.getZoom(),bearing:canRot?map.getBearing():0,base:state.base,objs:state.objs,paths:state.paths,imageDataUrl:await capture(),updatedAt:Date.now()};await onSave(next);close();}
         catch(err){help.textContent=err.message||'Chưa lưu được sơ đồ.';b.disabled=false;}
       }
     });

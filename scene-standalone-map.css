@@ -38,3 +38,5 @@
 .scmap-dialog button:focus-visible,.scmap-dialog input:focus-visible{outline:2px solid #1f8aa0;outline-offset:2px}
 @media(min-width:600px){.scmap-dialog{height:min(94dvh,900px);border-radius:22px 22px 0 0}}
 @media(prefers-reduced-motion:reduce){.scmap-dialog *{scroll-behavior:auto!important}}
+
+.scmap-rotbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin-top:8px;padding:6px 10px;border:1px solid #cce0e5;border-radius:12px;background:#f4fafb;color:#355468;font-size:12px}.scmap-rotbar[hidden]{display:none}.scmap-rotbar input{width:100%;min-width:0}.scmap-rotbar button{min-height:32px;padding:0 12px;border:1px solid #c7dde3;border-radius:9px;background:#fff;color:#173255;font:inherit;font-weight:700;cursor:pointer}
