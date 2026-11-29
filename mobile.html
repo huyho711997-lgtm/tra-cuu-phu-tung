@@ -12290,7 +12290,7 @@ window.TascoScene=(()=>{
       target.value=(glue+x).slice(0,limit);target.dispatchEvent(new Event('input',{bubbles:true}));return true;
     };
     VI.start({
-      multi:false,known:SCENE_VOCAB,onlyKnown:true,
+      multi:false,known:SCENE_VOCAB,onlyKnown:true,silenceMs:6500,   /* kể diễn biến dài: ngắt giữa câu vẫn chưa dừng; bấm Dừng để xong */
       begin:()=>{if(sceneVoice!==v)return;status('Đang nghe… nói đến đâu chữ hiện đến đó');button.classList.add('is-live');},
       live:t=>{put(t);},
       stopping:()=>{if(sceneVoice===v)status('Đang xử lý…');},
@@ -23138,7 +23138,7 @@ window.TascoCategories = (function () {
           var now = Date.now();
           if (stopRequested) return;
           if (now - startedAt > MAX_MS) { requestStop(); return; }                          // iOS cắt mỗi lần nghe sau ~1 phút
-          if (last && lastChange && now - lastChange > SILENCE_MS) { requestStop(); return; }  // nói xong, im lặng: tự dừng
+          if (last && lastChange && now - lastChange > (ui.silenceMs || SILENCE_MS)) { requestStop(); return; }  // nói xong, im lặng: tự dừng
           if (!last && !parts.length && now - startedAt > NO_SPEECH_MS) { requestStop(); }     // không nói gì: tự dừng
         }, 300);
       }
@@ -23200,7 +23200,7 @@ window.TascoCategories = (function () {
       /* Ghi âm + tự dừng khi im lặng (đo mức âm bằng AnalyserNode), rồi gửi tasco-stt. */
       function runCloud(fallback) {
         var stream = null, mr = null, chunks = [], ctx = null, analyser = null, buf = null, vad = 0, speech = false, lastVoice = 0, t0 = Date.now(), floor = [], thr = 0, blind = false, sawSignal = false, stopAsked = false, mime = '';
-        var SILENCE = ui.sttContext === 'search' ? 1100 : 1800;   // câu tra cứu ngắn: dừng sớm hơn (bấm mic để dừng tay vẫn được)
+        var SILENCE = ui.silenceMs || (ui.sttContext === 'search' ? 1100 : 1800);   // câu tra cứu ngắn: dừng sớm hơn (bấm mic để dừng tay vẫn được)
         cloudCtl = { stop: function () { stopAsked = true; if (mr && mr.state !== 'inactive') { try { mr.stop(); } catch (_) { release(); finish(); } } else if (!mr && !stream) { /* chưa mở micro xong: then() sẽ xử lý */ } } };
         function release() {
           clearInterval(vad);
