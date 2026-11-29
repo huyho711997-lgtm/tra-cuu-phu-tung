@@ -10764,6 +10764,14 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-vtt-card summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
 .sc-vtt-photo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--app-teal) 35%,var(--ws-line));border-radius:11px;background:var(--ws-soft);color:var(--ws-accent-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .sc-vtt-photo svg{width:17px;height:17px;flex:none}.sc-vtt-photo:disabled{opacity:.6}.sc-vtt-photo:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
+.sc-bar.sc-vtt-bar{position:relative;gap:7px}
+.sc-vtt-bar .sc-vtt-icon,.sc-vtt-bar .sc-vtt-info>summary{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-soft);color:var(--ws-accent-text);cursor:pointer;list-style:none}
+.sc-vtt-bar .sc-vtt-info{flex:none}.sc-vtt-bar .sc-vtt-info>summary::-webkit-details-marker{display:none}
+.sc-vtt-bar .sc-vtt-icon svg,.sc-vtt-bar .sc-vtt-info>summary svg{width:18px;height:18px}
+.sc-vtt-bar .sc-vtt-icon:disabled{opacity:.5}.sc-vtt-bar .sc-vtt-icon:focus-visible,.sc-vtt-bar .sc-vtt-info>summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
+.sc-vtt-info-panel{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;max-height:min(60vh,460px);overflow:auto;padding:14px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface);box-shadow:0 16px 35px rgba(20,48,79,.18)}
+.sc-vtt-info-panel strong{display:block;color:var(--ws-text);font-size:13px}.sc-vtt-info-panel .sc-vtt-meta{margin-top:3px}
+.sc-vtt-bar .sc-save{padding:4px 6px;font-size:10px}
 @media(prefers-reduced-motion:reduce){.sc-vtt-card summary svg{transition:none}}
 .sc-vtt-dl{display:grid;gap:7px;margin:8px 0 0}.sc-vtt-dl div{display:grid;grid-template-columns:96px 1fr;gap:8px;font-size:12px;line-height:1.5}.sc-vtt-dl dt{color:var(--ws-muted);font-weight:700}.sc-vtt-dl dd{margin:0;overflow-wrap:anywhere}
 .sc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
@@ -11834,7 +11842,7 @@ window.TascoScene=(()=>{
   function paintEditor(state,k){
     const b=$('scBody');if(!b)return;
     const c=S.cur?.claim||(k&&api.claims()[k])||{};
-    const head='<div class="sc-bar"><button type="button" class="sc-back" data-sc="list" aria-label="Về danh sách biên bản">'+I.back+'</button><div class="sc-ttl"><b>'+esc(S.cur?.standalone?(S.cur.title||S.cur.data.plate||'Biên bản hiện trường'):(c.bienSo||(S.cur?'—':'Biên bản hiện trường')))+'</b><small>'+esc(S.cur?.standalone?(S.cur.vtt?(S.cur.vtt.maVuTonThat||'Vụ tổn thất'):'Biên bản độc lập'):c.soHoSoBoiThuong||'')+'</small></div><span class="sc-save" id="scSave" hidden></span><button type="button" class="sc-retry" id="scRetry" data-sc="resave" hidden>Thử lại</button></div>';
+    const head='<div class="sc-bar'+(S.cur?.vtt?' sc-vtt-bar':'')+'"><button type="button" class="sc-back" data-sc="list" aria-label="Về danh sách biên bản">'+I.back+'</button><div class="sc-ttl"><b>'+esc(S.cur?.standalone?(S.cur.title||S.cur.data.plate||'Biên bản hiện trường'):(c.bienSo||(S.cur?'—':'Biên bản hiện trường')))+'</b><small>'+esc(S.cur?.standalone?(S.cur.vtt?(S.cur.vtt.maVuTonThat||'Vụ tổn thất'):'Biên bản độc lập'):c.soHoSoBoiThuong||'')+'</small></div>'+(S.cur?.vtt?vttActions():'')+'<span class="sc-save" id="scSave" hidden></span><button type="button" class="sc-retry" id="scRetry" data-sc="resave" hidden>Thử lại</button></div>';
     if(state==='loading'){b.innerHTML='<div class="sc-ed">'+head+'<div class="wk-load">Đang mở biên bản…</div><div class="dr-skel"><i></i><i></i><i></i></div></div>';return;}
     if(state==='error'){b.innerHTML='<div class="sc-ed">'+head+'<div class="dr-empty"><b>Chưa mở được</b>'+esc(S.err)+'<div class="dr-acts"><button type="button" class="dt-btn is-main" data-sc="open" data-k="'+esc(k)+'">Thử lại</button></div></div></div>';return;}
     if(!S.cur||!M)return;
@@ -12355,17 +12363,15 @@ window.TascoScene=(()=>{
     catch(e){toast(e&&e.message||'AI chưa tách được thông tin.');}
     finally{vttAiBusy=false;if(btn){btn.disabled=false;btn.classList.remove('sc-vtt-ai-loading');btn.removeAttribute('aria-busy');btn.innerHTML=buttonLabel;}if(st)st.hidden=true;}
   }
-  function vttCard(){
+  function vttActions(){
     const v=S.cur.vtt,dl=(l,x)=>x?'<div><dt>'+esc(l)+'</dt><dd>'+esc(x)+'</dd></div>':'';
     const cov=(n,c)=>c.has?[n+': Có'+(c.clauses?' ('+c.clauses+')':''),c.soGcn&&'GCN '+c.soGcn,(c.from||c.to)&&('hiệu lực '+c.from+' – '+c.to)].filter(Boolean).join(' · '):'';
     const car=[v.vcx.hangXe||v.tnds.hangXe,v.vcx.hieuXe||v.tnds.hieuXe].filter(Boolean).join(' ');
-    return '<section class="sc-vtt-card"><div class="sc-vtt-top"><b>'+esc(v.maVuTonThat||'Vụ tổn thất')+'</b>'+(v.bienSo?'<span>'+esc(v.bienSo)+'</span>':'')+'</div>'+
-      '<div class="sc-vtt-meta">'+esc([car,v.vcx.chuXe||v.tnds.chuXe].filter(Boolean).join(' · ')||'Chưa có thông tin xe')+'</div>'+
-      '<details><summary><span>Thông tin vụ tổn thất</span>'+I.chev+'</summary><dl class="sc-vtt-dl">'+dl('Hiện trường',v.hienTruong)+dl('Địa điểm',v.diaDiemVTT)+dl('Nguyên nhân',v.nguyenNhan)+dl('Mô tả tổn thất',v.moTaTonThat)+dl('Ngày tổn thất',v.ngayTonThat)+dl('Ngày thông báo',v.ngayThongBao)+
+    return '<details class="sc-vtt-info"><summary aria-label="Thông tin vụ tổn thất" title="Thông tin vụ tổn thất">'+ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>')+'</summary><div class="sc-vtt-info-panel"><strong>'+esc(v.maVuTonThat||'Vụ tổn thất')+'</strong><div class="sc-vtt-meta">'+esc([v.bienSo,car,v.vcx.chuXe||v.tnds.chuXe].filter(Boolean).join(' · ')||'Chưa có thông tin xe')+'</div><dl class="sc-vtt-dl">'+dl('Hiện trường',v.hienTruong)+dl('Địa điểm',v.diaDiemVTT)+dl('Nguyên nhân',v.nguyenNhan)+dl('Mô tả tổn thất',v.moTaTonThat)+dl('Ngày tổn thất',v.ngayTonThat)+dl('Ngày thông báo',v.ngayThongBao)+
       dl('Lái xe',[v.laiXe,v.dienThoaiLaiXe].filter(Boolean).join(' - '))+dl('Người liên hệ',[v.nguoiLienHe,v.dienThoaiLienHe].filter(Boolean).join(' - '))+dl('VCX',cov('VCX',v.vcx))+dl('TNDS',cov('TNDS',v.tnds))+
-      dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></details><button type="button" class="sc-vtt-photo" data-sc="vtt-photo">'+ico('<path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/>')+'Album ảnh theo biển số</button></section>'+
-      '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo tai nạn'],['bb','Biên bản hiện trường']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';
+      dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></div></details><button type="button" class="sc-vtt-icon" data-sc="vtt-photo" aria-label="Album ảnh theo biển số" title="Album ảnh theo biển số">'+ico('<path d="M4 7h4l2-3h4l2 3h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/>')+'</button>';
   }
+  function vttCard(){return '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo tai nạn'],['bb','Biên bản hiện trường']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';}
   async function openVttPhoto(en,button){
     const plate=String(en.notice?.bienSo||en.data?.plate||en.vtt?.bienSo||'').trim().toUpperCase();
     if(!plate){toast('Chưa có biển số xe. Hãy nhập biển số trước.');return;}
