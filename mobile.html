@@ -10669,7 +10669,7 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-addrow{display:flex;gap:8px;margin:0 0 12px}.sc-addrow .dt-btn{min-width:0}.sc-addrow .dt-btn.is-main{flex:1.4 1 0}.sc-addrow .dt-btn:not(.is-main){flex:1 1 0}
 .sc-vtt{margin:0 0 12px;padding:14px;border:1px solid color-mix(in srgb,var(--app-teal) 32%,var(--ws-line));border-radius:18px;background:color-mix(in srgb,var(--app-teal) 7%,var(--ws-bg))}
 .sc-vtt-h b{display:block;font-size:14.5px;font-weight:800;color:var(--ws-text)}.sc-vtt-h small{display:block;margin:3px 0 10px;font-size:11.5px;line-height:1.5;color:var(--ws-muted)}
-.sc-vtt textarea{width:100%;min-height:108px;margin-bottom:10px;font-size:13px;line-height:1.5}
+.sc-vtt textarea{width:100%;min-height:108px;margin-bottom:10px;font-size:13px;line-height:1.5;overflow-y:hidden;resize:none}
 .sc-vtt .sc-acts{display:flex;gap:8px}.sc-vtt .sc-acts .dt-btn{flex:1;min-width:0}
 .sc-vtt-card{margin:0 0 10px;padding:13px 14px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface)}
 .sc-vtt-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.sc-vtt-top b{font-size:13.5px;font-weight:800;overflow-wrap:anywhere}.sc-vtt-top span{flex:none;padding:3px 9px;border-radius:99px;background:var(--ws-soft);font-size:12px;font-weight:800}
@@ -11344,7 +11344,7 @@ window.TascoScene=(()=>{
     return '<div class="sc-root">'+
       '<div class="sc-addrow"><button type="button" class="dt-btn is-main" data-sc="vtt-toggle" aria-expanded="'+!!S.vttOpen+'" aria-controls="scVttBox">'+I.plus+'Thêm vụ tổn thất</button><button type="button" class="dt-btn" data-sc="standalone-new">Biên bản trống</button></div>'+
       '<section class="sc-vtt" id="scVttBox"'+(S.vttOpen?'':' hidden')+'><div class="sc-vtt-h"><b>Tạo vụ tổn thất</b><small>Dán thông tin tổn thất có sẵn: app tự mở biên bản hiện trường và thông báo tai nạn.</small></div>'+
-      '<textarea id="scVttText" class="sc-in sc-ta" rows="5" spellcheck="false" autocomplete="off" placeholder="GĐHT:&#10;- Hiện trường: Có / BSX: ...&#10;- Địa điểm VTT: ...&#10;- Mã số vụ tổn thất: VTT/XCG/...">'+esc(S.vttText)+'</textarea>'+
+      '<textarea id="scVttText" class="sc-in sc-ta" data-sc-expand rows="5" spellcheck="false" autocomplete="off" placeholder="GĐHT:&#10;- Hiện trường: Có / BSX: ...&#10;- Địa điểm VTT: ...&#10;- Mã số vụ tổn thất: VTT/XCG/...">'+esc(S.vttText)+'</textarea>'+
       '<div class="sc-acts"><button type="button" class="dt-btn" data-sc="vtt-paste">Dán từ bộ nhớ tạm</button><button type="button" class="dt-btn is-main" data-sc="vtt-create">'+I.plus+'Tạo vụ tổn thất</button></div></section>'+
       '<label class="dr-search">'+I.search+'<input id="scSearch" type="search" placeholder="Tên biên bản, biển số, địa điểm…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tìm biên bản" value="'+esc(S.q)+'"></label>'+
       '<div class="dr-count" id="scCount"></div><div class="sc-list" id="scList"></div><div id="scMore"></div></div>';
@@ -12105,7 +12105,7 @@ window.TascoScene=(()=>{
   const inScene=e=>e.target.closest&&e.target.closest('#sceneSection');
   document.addEventListener('input',e=>{
     const t=e.target;if(t.id==='scSearch'){S.q=t.value;S.n=PER;paintList();return;}
-    if(t.id==='scVttText'){S.vttText=t.value.slice(0,20000);return;}
+    if(t.id==='scVttText'){S.vttText=t.value.slice(0,20000);if(t.value!==S.vttText)t.value=S.vttText;grow(t);return;}
     const p=t.dataset?.scF,en=S.cur;if(!p||!en||!t.closest('#scPane'))return;
     const lim=M.LIM[p]||(/\.(name|role)$/.test(p)?120:/\.phone$/.test(p)?40:120);
     const val=String(t.value).slice(0,lim),d=en.data;if(t.value!==val)t.value=val;
@@ -12179,8 +12179,8 @@ window.TascoScene=(()=>{
     else if(k==='ai-apply'){aiApply();}
     else if(k==='ai-drop'){const ai=en&&en.ai;if(ai){ai.res=null;ai.err='';paintAI();}}
     else if(k==='vtt-create'){createVtt();}
-    else if(k==='vtt-toggle'){S.vttOpen=!S.vttOpen;const box=$('scVttBox');if(box){box.hidden=!S.vttOpen;b.setAttribute('aria-expanded',String(!!S.vttOpen));if(S.vttOpen){const ta=$('scVttText');if(ta)setTimeout(()=>ta.focus(),0);}}}
-    else if(k==='vtt-paste'){navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText().then(t=>{const ta=$('scVttText');if(ta){ta.value=t;S.vttText=t;}if(!String(t||'').trim())toast('Bộ nhớ tạm đang trống.');}).catch(()=>toast('Chưa đọc được bộ nhớ tạm. Hãy nhấn giữ ô nhập và chọn Dán.')):toast('Thiết bị chưa hỗ trợ dán tự động. Hãy nhấn giữ ô nhập và chọn Dán.');}
+    else if(k==='vtt-toggle'){S.vttOpen=!S.vttOpen;const box=$('scVttBox');if(box){box.hidden=!S.vttOpen;b.setAttribute('aria-expanded',String(!!S.vttOpen));if(S.vttOpen){const ta=$('scVttText');if(ta)setTimeout(()=>{grow(ta);ta.focus();},0);}}}
+    else if(k==='vtt-paste'){navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText().then(t=>{const ta=$('scVttText');if(ta){ta.value=t;ta.dispatchEvent(new Event('input',{bubbles:true}));}if(!String(t||'').trim())toast('Bộ nhớ tạm đang trống.');}).catch(()=>toast('Chưa đọc được bộ nhớ tạm. Hãy nhấn giữ ô nhập và chọn Dán.')):toast('Thiết bị chưa hỗ trợ dán tự động. Hãy nhấn giữ ô nhập và chọn Dán.');}
     else if(k==='vtt-tab'&&en&&en.vtt){const v=b.dataset.v==='tb'?'tb':'bb';if(S.tab!==v){cancelSceneVoice();S.tab=v;paintEditor();flush(en);window.scrollTo({top:0,behavior:'smooth'});}}
     else if(k==='open'){openClaim(b.dataset.k);}
     else if(k==='list'){leave();}
@@ -12411,7 +12411,7 @@ window.TascoScene=(()=>{
       else if(!b.querySelector('.sc-ed'))paintEditor(S.err?'error':'loading',S.cur?.id);
       return;
     }
-    if(force||!b.querySelector('.sc-root')){b.innerHTML=listShell();}
+    if(force||!b.querySelector('.sc-root')){b.innerHTML=listShell();if(S.vttOpen){const ta=$('scVttText');if(ta)requestAnimationFrame(()=>grow(ta));}}
     if(S.records===null&&!S.recordsBusy&&!S.recordsError)loadStandalone();else paintList();
   }
   function reset(){cancelSceneVoice();ENT.forEach(en=>clearTimeout(en.t));ENT.clear();S.mode='list';S.cur=null;S.q='';S.n=PER;S.seq++;S.records=null;S.recordsBusy=false;S.recordsError='';S.deletedIds.clear();closePreview();closeTime();M=null;modelP=null;docxFn=null;}
