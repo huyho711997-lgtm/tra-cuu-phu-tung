@@ -12729,9 +12729,11 @@ window.TascoScene=(()=>{
   function ntIncidentSummary(n){const chosen=ntIncidentOptions.filter(([key])=>n[key]).map(([,label])=>label);return chosen.length?chosen[0]+(chosen.length>1?' · +'+(chosen.length-1)+' mục':''):'Chọn một hoặc nhiều mục';}
   function ntIncidentDropdown(n){const selected=ntIncidentOptions.some(([key])=>n[key]);return '<div class="sc-dd sc-dd-multi"><span class="sc-dd-cap" id="ntIncidentLabel">Diễn biến và nguyên nhân</span><button type="button" class="sc-dd-btn'+(selected?' has-v':'')+'" data-nt="dd" aria-expanded="false" aria-controls="ntIncidentMenu" aria-labelledby="ntIncidentLabel ntIncidentValue"><b id="ntIncidentValue" data-dd-val>'+esc(ntIncidentSummary(n))+'</b>'+ddChev+'</button><div class="sc-dd-menu" id="ntIncidentMenu" role="group" aria-labelledby="ntIncidentLabel" hidden>'+ntIncidentOptions.map(([key,label])=>ntg(key,label)).join('')+'</div></div>';}
   /* Biên bản tai nạn (BM.Tasco.XCG.01.05): lần đầu mở thì điền sẵn từ dữ liệu vụ việc / thỏa thuận; ô nào đã có nội dung thì giữ nguyên. */
-  const tnInit=new WeakSet();
+  const tnInit=new WeakMap();
   function tnDefaults(n){
-    if(tnInit.has(n))return;tnInit.add(n);ntLim();const L=k=>TV().LIM['nt.'+k]||120;
+    let pf={},ac={};try{pf=(window.TascoProfile&&window.TascoProfile.get())||{};ac=(window.TascoProfile&&window.TascoProfile.account&&window.TascoProfile.account())||{};}catch(_){}
+    /* Chạy lại khi hồ sơ cá nhân thay đổi (chỉ điền ô còn trống). */
+    const sig=JSON.stringify([pf.fullName,pf.position,ac.fullName,ac.name]);if(tnInit.get(n)===sig)return;tnInit.set(n,sig);ntLim();const L=k=>TV().LIM['nt.'+k]||120;
     const put=(k,v)=>{v=String(v||'').trim();if(v&&!n[k])n[k]=v.slice(0,L(k));};
     const LI={a:'Lỗi thuộc về Bên A',b:'Lỗi thuộc về Bên B',ca:'Cả hai bên cùng có lỗi',kxd:'Chưa xác định được lỗi'};
     const PA={b:'Bên B bồi thường cho Bên A',chia:'Hai bên chia tỷ lệ chịu trách nhiệm',tuchiu:'Mỗi bên tự chịu thiệt hại của mình',tamung:'Bên B tạm ứng cho Bên A, sau đó quyết toán theo báo giá sửa chữa tại gara do Bên A chỉ định',khac:''};
@@ -12746,7 +12748,7 @@ window.TascoScene=(()=>{
       n.tnRel=base.slice(0,10).map(x=>({name:String(x.name||'').slice(0,120),role:String(x.role||'').slice(0,120)}));
       while(n.tnRel.length<3)n.tnRel.push({name:'',role:''});
     }
-    put('tnBaoHiem',n.ttLamChung);put('tnXeA',n.ttABienSo);put('tnXeB',n.ttBBienSo);put('tnDienBien',n.ttNguyenNhan);
+    put('tnBaoHiem',String(pf.fullName||ac.fullName||ac.name||n.ttLamChung||'').trim().toLocaleUpperCase('vi-VN'));put('tnBaoHiemCv',pf.position);put('tnXeA',n.ttABienSo);put('tnXeB',n.ttBBienSo);put('tnDienBien',n.ttNguyenNhan);
     put('tnLoi',[LI[n.ttLoiDo]||'',n.ttLoiMoTa].filter(Boolean).join('. '));
     const mo=SDmoney(n.ttSoTien);
     put('tnGiaiQuyet',[PA[n.ttPhuongAn]||'',n.ttPhuongAnCt,mo&&n.ttPhuongAn?'Số tiền: '+mo+' đồng.':''].filter(Boolean).join('. '));
