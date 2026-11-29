@@ -26911,9 +26911,9 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-card:active{transform:scale(.985)}
 .rb-main{padding:14px 14px 14px 16px;min-height:64px}
 .rb-main>svg{flex:none;width:16px;height:16px;color:#9aa9ba;margin-left:-2px}
-.rb-dov>.rb-sheet{width:100%;height:100%;height:100dvh;border-radius:0;box-shadow:none}
-.rb-dov>.rb-sheet>.rb-grab{display:none}
-.rb-dov>.rb-sheet>.rb-sh{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.rb-dov>.rb-sheet,.rb-formov>.rb-sheet{width:100%;height:100%;height:100dvh;border-radius:0;box-shadow:none}
+.rb-dov>.rb-sheet>.rb-grab,.rb-formov>.rb-sheet>.rb-grab{display:none}
+.rb-dov>.rb-sheet>.rb-sh,.rb-formov>.rb-sheet>.rb-sh{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 .rb-dov .rb-hero-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .rb-dov .rb-it{padding:12px 14px;border-radius:14px;background:#f4f8fa;display:grid;gap:3px}
 .rb-dov .rb-it-h{display:flex;justify-content:space-between;gap:10px}
@@ -27687,7 +27687,7 @@ const FieldRouteImage = (() => {
     const E=edit&&edit.id?edit:null,bk=E?{n:E.bankBeneficiary||'',a:E.bankAccount||'',b:E.bankName||''}:{n:ls('savedBankBeneficiary')||prof?.displayName||api.me().name||'',a:ls('savedBankAccount'),b:ls('savedBankName')};
     form={items:E?JSON.parse(JSON.stringify(E.items||[])):[],cur:blank(),step:E?'review':'add',more:false,editId:E?E.id:'',editRow:E,bank:bk,bankOpen:!(bk.n&&bk.a&&bk.b),busy:false,editIdx:-1};
     form.snap=JSON.stringify([form.items,form.bank]);
-    const ov=document.createElement('div');ov.className='rb-ov';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Tạo phiếu thanh toán"></section>';
+    const ov=document.createElement('div');ov.className='rb-ov rb-formov';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Tạo phiếu thanh toán"></section>';
     document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
   }
   /* hộp xác nhận của app (cùng kiểu sc-rename-dialog), không dùng confirm() của hệ thống */
