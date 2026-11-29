@@ -10681,7 +10681,8 @@ html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-nt-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc-nt-pair>.sc-f{min-width:0}
 .sc-ocr .dt-btn{width:100%}
 .sc-ocr-busy{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--ws-line);border-radius:13px;background:var(--ws-bg);color:var(--ws-text);font-size:12.5px;font-weight:700;line-height:1.4}
-.sc-ocr-busy .fm-spinner{box-sizing:border-box;width:22px;height:22px;border-width:2px}
+.sc-ocr-busy .sc-ocr-spinner{display:block;width:22px;height:22px;color:var(--app-teal);animation:fm-spin .8s linear infinite}
+@media(prefers-reduced-motion:reduce){.sc-ocr-busy .sc-ocr-spinner{animation:none}}
 .sc-ocr-busy span:nth-child(2){min-width:0;overflow-wrap:anywhere}
 .sc-ocr .sc-ocr-busy .dt-btn{width:auto;min-width:56px;min-height:38px;padding:0 12px;border-radius:10px;font-size:12px}
 .sc-ocr-row{display:flex;gap:8px}.sc-ocr-row .dt-btn.is-main{flex:1;min-width:0}.sc-ocr-gear{flex:none;width:46px;padding:0;display:grid;place-items:center}.sc-ocr-gear svg{width:19px;height:19px}
@@ -12219,7 +12220,7 @@ window.TascoScene=(()=>{
       '<details><summary>Thông tin vụ tổn thất</summary><dl class="sc-vtt-dl">'+dl('Hiện trường',v.hienTruong)+dl('Địa điểm',v.diaDiemVTT)+dl('Nguyên nhân',v.nguyenNhan)+dl('Mô tả tổn thất',v.moTaTonThat)+dl('Ngày tổn thất',v.ngayTonThat)+dl('Ngày thông báo',v.ngayThongBao)+
       dl('Lái xe',[v.laiXe,v.dienThoaiLaiXe].filter(Boolean).join(' - '))+dl('Người liên hệ',[v.nguoiLienHe,v.dienThoaiLienHe].filter(Boolean).join(' - '))+dl('VCX',cov('VCX',v.vcx))+dl('TNDS',cov('TNDS',v.tnds))+
       dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></details></section>'+
-      '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['bb','Biên bản hiện trường'],['tb','Thông báo tai nạn']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';
+      '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo tai nạn'],['bb','Biên bản hiện trường']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';
   }
   const nin=(k,o={})=>{
     const p='nt.'+k,v=S.cur.notice[k],a=o.ph?' placeholder="'+esc(o.ph)+'"':'';
@@ -12246,7 +12247,7 @@ window.TascoScene=(()=>{
   function ocrHtml(){
     const en=S.cur,o=ocrOf(en),T=TV();
     const pick='<input id="ntOcrFile" type="file" accept="image/*" multiple hidden>';
-    if(o.busy)return '<div class="sc-ocr-busy" role="status"><span class="fm-spinner" aria-hidden="true"></span><span>Đang đọc giấy tờ '+Math.min(o.done+1,o.total)+'/'+o.total+'…</span><button type="button" class="dt-btn" data-nt="ocr-cancel">Huỷ</button></div>';
+    if(o.busy)return '<div class="sc-ocr-busy" role="status"><svg class="sc-ocr-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".2" stroke-width="2.5"/><path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>Đang đọc giấy tờ '+Math.min(o.done+1,o.total)+'/'+o.total+'…</span><button type="button" class="dt-btn" data-nt="ocr-cancel">Huỷ</button></div>';
     if(o.res){
       const rows=T.OCR_ORDER.filter(k=>o.res.fields[k]).map(k=>{const cur=en.notice[k],nv=o.res.fields[k];return '<li><span>'+esc(T.OCR_LABEL[k])+'</span><b>'+esc(nv)+'</b>'+(cur&&cur!==nv?'<small>Đang có: '+esc(cur)+'</small>':'')+'</li>';}).join('');
       const cnt=rows.split('<li>').length-1;
