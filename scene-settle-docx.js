@@ -74,7 +74,8 @@
       mk(line('- Phương án thỏa thuận: ',PA[v('ttPhuongAn')],v('ttPhuongAnCt'),'.'.repeat(70)));}
     const money=fmtMoney(v('ttSoTien')),words=v('ttBangChu')||(money?moneyWords(money):'');
     set(P[15],[['- Số tiền: ','b'],[(money||dots(30))+' đồng '],['(Bằng chữ: '+(words||dots(70))+').','i']]);
-    set(P[16],[['- Hình thức giao nhận:   ','b'],[box(v('ttHinhThuc')==='tm')+' Tiền mặt       '+box(v('ttHinhThuc')==='ck')+' Chuyển khoản'],['   |   Tình trạng: ','b'],[box(n&&n.ttDaTra!==false)+' Đã giao và nhận đủ 100% số tiền.']]);
+    {const HT={tm:'Tiền mặt',ck:'Chuyển khoản'}[v('ttHinhThuc')],paid=!!(n&&n.ttDaTra);
+      set(P[16],[['- Hình thức giao nhận: ','b'],[(HT||dots(25))+'.'],['  Tình trạng: ','b'],[paid?'Hai bên xác nhận đã giao và nhận đủ 100% số tiền trên.':dots(45)+'.']]);}
     return new Serializer().serializeToString(doc);
   }
   async function build(notice,opt){

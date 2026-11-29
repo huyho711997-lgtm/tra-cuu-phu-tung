@@ -8,7 +8,7 @@ const D=require('../scene-settle-docx.js'),V=require('../scene-vtt.js');
   const xml=await zip.file('word/document.xml').async('string');
   const n=V.normalizeNotice({ttATen:'NGUYỄN VĂN A',ttABienSo:'47A-123.45',ttBTen:'TRẦN THỊ B',ttSoTien:'5000000',ttHinhThuc:'tm',ttDaTra:true,ttNguyenNhan:'Lùi xe va quẹt'});
   const out=D.fillSettleXml(xml,n,DOMParser,XMLSerializer);
-  for(const s of ['NGUYỄN VĂN A','47A-123.45','TRẦN THỊ B','5.000.000','Năm triệu đồng chẵn','Lùi xe va quẹt','☑'])assert.ok(out.includes(s),s);
+  for(const s of ['NGUYỄN VĂN A','47A-123.45','TRẦN THỊ B','5.000.000','Năm triệu đồng chẵn','Lùi xe va quẹt','Tiền mặt.','đã giao và nhận đủ 100%'])assert.ok(out.includes(s),s);
   const blank=D.fillSettleXml(xml,V.normalizeNotice({}),DOMParser,XMLSerializer);assert.ok(blank.length>1000);
   console.log('scene-settle-docx ok');
 })().catch(e=>{console.error(e);process.exit(1)});
