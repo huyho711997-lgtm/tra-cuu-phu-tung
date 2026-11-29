@@ -11262,6 +11262,7 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 <script src="scene-standalone-map.js"></script>
 <script src="tasco-dt.js?v=1"></script>
 <script src="scene-vtt.js?v=8"></script>
+<script src="scene-notice-docx.js?v=1"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
   /* Biên bản hiện trường (BM.TASCO.XCG.01.04) trên điện thoại: dùng CHUNG logic với webapp giám định
@@ -12483,10 +12484,17 @@ window.TascoScene=(()=>{
     const en=S.cur;if(!en||!en.notice||ntWordBusy)return;ntWordBusy=true;if(btn)btn.disabled=true;
     try{
       toast('Đang tạo file Word…');await flush(en);
+      const slug=String(en.notice.bienSo||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').replace(/[^A-Za-z0-9.-]+/g,'').slice(0,30);
+      let file=null;
+      try{
+        if(window.TascoNoticeDocx){const blob=await window.TascoNoticeDocx.build(clone(en.notice));
+          file=new File([blob],'Thong-bao-tai-nan'+(slug?'-'+slug:'')+'.docx',{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
+      }catch(err){console.warn('docx mẫu lỗi, dùng bản HTML',err);file=null;}
+      if(!file){
       let logo=LOGO();try{const r=await fetch(logo);if(r.ok){const b=await r.blob();logo=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b);});}}catch(_){logo='';}
       const html=TV().noticeHtml(clone(en.notice),{logoUrl:logo,title:noticeTitle(),word:true}).replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="ProgId" content="Word.Document">');
-      const slug=String(en.notice.bienSo||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').replace(/[^A-Za-z0-9.-]+/g,'').slice(0,30);
-      const file=new File(['﻿'+html],'Thong-bao-tai-nan'+(slug?'-'+slug:'')+'.doc',{type:'application/msword'});
+      file=new File(['﻿'+html],'Thong-bao-tai-nan'+(slug?'-'+slug:'')+'.doc',{type:'application/msword'});
+      }
       if(window.TascoNativeShare){try{const done=await window.TascoNativeShare(file,{dir:'tasco-thongbao',title:'Thông báo tai nạn'});if(done)return;}catch(_){}}
       if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}}
       const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
