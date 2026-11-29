@@ -2845,45 +2845,8 @@ html.dark .fm-scroll{background:#06111d}
 .fm-viewer-hint span{flex:1;min-width:180px}
 .fm-viewer-hint a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:8px 13px;border-radius:99px;background:var(--app-teal);color:var(--app-navy);font-size:11px;font-weight:650;text-decoration:none;white-space:nowrap}
 .fm-viewer-hint a svg{width:15px;height:15px}
-.fm-vbtn--sign{background:rgba(238,0,51,.15);border-color:rgba(238,0,51,.4);color:#ff4d6d}
-.fm-vbtn--sign:active{background:rgba(238,0,51,.25)}
 .fm-viewer-hint-actions{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
-.fm-hint-sign-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:8px 14px;border:0;border-radius:99px;background:#ee0033;color:#fff;font:inherit;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;touch-action:manipulation;box-shadow:0 4px 14px -3px rgba(238,0,51,.5)}
-.fm-hint-sign-btn:active{transform:scale(.95)}
-.fm-hint-sign-btn svg{width:15px;height:15px}
-.fm-mysign-sheet{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(14,32,55,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fm-fade .18s ease-out}
-.fm-mysign-sheet[hidden]{display:none}
 @keyframes fm-fade{from{opacity:0}to{opacity:1}}
-.fm-mysign-panel{display:flex;flex-direction:column;gap:13px;max-height:85%;padding:18px 20px calc(20px + env(safe-area-inset-bottom,0px));border:1px solid var(--ws-line);border-bottom:0;border-radius:26px 26px 0 0;background:var(--ws-surface);box-shadow:0 -24px 60px -30px rgba(10,25,45,.6);animation:fm-rise .22s ease-out;overflow-y:auto}
-.fm-mysign-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.fm-mysign-brand{display:flex;align-items:center;gap:12px}
-.fm-mysign-logo{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:rgba(238,0,51,.12);color:#ee0033}
-.fm-mysign-logo svg{width:22px;height:22px}
-.fm-mysign-brand strong{display:block;font-size:16px;font-weight:700;letter-spacing:-.3px;color:var(--ws-text)}
-.fm-mysign-brand small{display:block;font-size:11px;font-weight:600;color:#ee0033}
-.fm-mysign-doc{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
-.fm-mysign-meta{flex:1;min-width:0}
-.fm-mysign-meta strong{display:block;font-size:13px;font-weight:650;color:var(--ws-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fm-mysign-meta small{display:block;margin-top:2px;font-size:11px;color:var(--ws-muted)}
-.fm-mysign-guide{padding:12px 14px;border-radius:12px;background:rgba(14,32,55,.04);font-size:12px;line-height:1.6;color:var(--ws-muted)}
-html.dark .fm-mysign-guide{background:rgba(255,255,255,.04)}
-.fm-mysign-guide ol{margin:0;padding-left:18px}
-.fm-mysign-guide li{margin-bottom:4px}
-.fm-mysign-guide li:last-child{margin-bottom:0}
-.fm-mysign-guide b{color:var(--ws-text)}
-.fm-mysign-note{padding:10px 12px;border-radius:10px;background:rgba(234,179,8,.1);border:1px solid rgba(234,179,8,.25);font-size:11px;color:#a16207;line-height:1.5}
-html.dark .fm-mysign-note{color:#facc15;background:rgba(234,179,8,.12)}
-.fm-mysign-alert{padding:10px 12px;border-radius:10px;background:rgba(238,0,51,.1);border:1px solid rgba(238,0,51,.25);font-size:12px;color:#ee0033;line-height:1.5}
-.fm-mysign-actions{display:flex;flex-direction:column;gap:10px;margin-top:4px}
-.fm-btn-mysign,button.fm-btn-mysign[type=button]{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:12px 18px;border:0;border-radius:14px;background:#ee0033;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;box-shadow:0 8px 20px -6px rgba(238,0,51,.5);transition:transform .12s}
-.fm-btn-mysign:active{transform:scale(.98)}
-.fm-btn-mysign:disabled{opacity:.6;cursor:not-allowed}
-button.fm-btn-mysign[type=button]:disabled{background:#ee0033;color:#fff;opacity:.55}
-.fm-btn-mysign svg{width:18px;height:18px}
-.fm-mysign-subactions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fm-btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:8px 12px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-surface);color:var(--ws-text);font:inherit;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer;touch-action:manipulation;transition:background .15s}
-.fm-btn-outline:active{transform:scale(.97)}
-.fm-btn-outline svg{width:15px;height:15px}
 
 /* Bảng chọn trang */
 .fm-sheet{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(14,32,55,.5);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
@@ -4584,11 +4547,11 @@ window.TascoForms=(()=>{
     sheet:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8 13h8M8 17h8M11.5 11v8"/>',
     other:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-    back:'<path d="M19 12H5m6-6-6 6 6 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',download:'<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',
+    share:'<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/>',back:'<path d="M19 12H5m6-6-6 6 6 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',download:'<path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/>',
     chevron:'<path d="m9 5 7 7-7 7"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',alert:'<path d="M12 8v5m0 3.5h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
     grid:'<rect x="4" y="4" width="7" height="7" rx="1.6"/><rect x="13" y="4" width="7" height="7" rx="1.6"/><rect x="4" y="13" width="7" height="7" rx="1.6"/><rect x="13" y="13" width="7" height="7" rx="1.6"/>',plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',left:'<path d="m15 5-7 7 7 7"/>',
-    check:'<path d="m5 12 4 4L19 6"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',plug:'<path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',sign:'<path d="m18 2 4 4-14 14H4v-4L18 2z"/><path d="m14.5 5.5 4 4"/><path d="M4 22h16"/>'
+    check:'<path d="m5 12 4 4L19 6"/>',lock:'<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',plug:'<path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
   };
   const icon=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(PATH[name]||'')+'</svg>';
 
@@ -5063,7 +5026,6 @@ window.TascoForms=(()=>{
         setStatus(st,'Đang tải biểu mẫu…',0);
         const buffer=await fetchBytes(file,p=>setStatus(st,'Đang tải biểu mẫu… '+Math.round(p*100)+'%',p),st.controller.signal);
         if(st.destroyed)return true;
-        st.buffer=buffer;   // giữ bản gốc cho ký số MySign
         setStatus(st,'Đang chuyển sang PDF…');
         const res=await fetch(base+'/convert?ext='+ext.toLowerCase(),{method:'POST',body:buffer,headers:{'Content-Type':'application/octet-stream'},signal:anySignal([st.controller.signal,AbortSignal.timeout(150000)])});
         if(!res.ok)throw new Error('Máy chuyển đổi trả lỗi '+res.status);
@@ -5088,7 +5050,6 @@ window.TascoForms=(()=>{
     try{
       setStatus(st,'Đang tải biểu mẫu…',0);
       const buffer=await fetchBytes(file,p=>setStatus(st,'Đang tải biểu mẫu… '+Math.round(p*100)+'%',p),st.controller.signal);
-      st.buffer=buffer;
       if(st.destroyed)return;setStatus(st,'Đang dựng trang…');
       await (st.mode==='pdf'?runPdf(st,buffer):runDocx(st,buffer));
       if(st.destroyed)return;
@@ -5106,7 +5067,7 @@ window.TascoForms=(()=>{
   }
 
   /* Chia sẻ file thật qua iOS (như app Tệp): ghi file vào bộ nhớ tạm của app rồi mở bảng chia sẻ.
-     navigator.share của WKWebView đưa file qua WebKit nên MySign nhận xong tự đóng; plugin native thì đưa file:// thật.
+     plugin native đưa file:// thật cho bảng chia sẻ (thay vì navigator.share của WKWebView).
      Trả về true nếu đã xử lý (kể cả người dùng bấm huỷ), false nếu app chưa có plugin → dùng cách web. */
   window.TascoNativeShare=nativeShareFile;
   async function nativeShareFile(file,opts){
@@ -5115,7 +5076,7 @@ window.TascoForms=(()=>{
     const FS=cap.Plugins&&cap.Plugins.Filesystem,SH=cap.Plugins&&cap.Plugins.Share;
     if(!FS||!SH)return false;
     if(!file.size)throw new Error('Tệp rỗng');
-    const dir=(opts&&opts.dir)||'mysign',safe=String(file.name||'bieu-mau.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_');
+    const dir=(opts&&opts.dir)||'tasco-share',safe=String(file.name||'bieu-mau.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_');
     /* Ghi theo từng đoạn 3 MB (bội số của 3 byte để base64 không bị đệm giữa chừng): video hàng chục MB không bị nạp cả vào bộ nhớ. */
     const CH=3*1024*1024;let saved=null;
     for(let off=0;off<file.size;off+=CH){
@@ -5125,7 +5086,7 @@ window.TascoForms=(()=>{
       else await FS.appendFile({path:dir+'/'+safe,data:btoa(bin),directory:'CACHE'});
     }
     try{
-      await SH.share({files:[saved.uri],dialogTitle:(opts&&opts.title)||'Ký số Viettel MySign'});
+      await SH.share({files:[saved.uri],dialogTitle:(opts&&opts.title)||'Chia sẻ tệp'});
     }catch(err){
       if(/cancel/i.test(String(err&&(err.message||err.errorMessage)||err)))return 'cancelled';  // người dùng đóng bảng chia sẻ
       throw err;
@@ -5133,174 +5094,19 @@ window.TascoForms=(()=>{
     return true;
   }
 
-  /* ---------- Ký số qua Viettel MySign (Share Sheet / Web) ---------- */
-  async function openMySignDialog(st){
-    if(st.destroyed)return;
-    const file=st.file,focus=document.activeElement;
-    const dialog=document.createElement('div');
-    dialog.className='fm-mysign-sheet';
-    dialog.setAttribute('role','dialog');
-    dialog.setAttribute('aria-modal','true');
-    dialog.setAttribute('aria-labelledby','fmMySignTitle');
-
-    const kind=kindOf(file);
-    const isDoc=/\.docx?$/i.test(file.name)||file.mimeType==='application/msword'||file.mimeType==='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-
-    dialog.innerHTML=`<div class="fm-mysign-panel">
-      <div class="fm-mysign-head">
-        <div class="fm-mysign-brand">
-          <span class="fm-mysign-logo">${icon('sign')}</span>
-          <div>
-            <strong id="fmMySignTitle">Ký số qua Viettel MySign</strong>
-            <small>Chữ ký số từ xa Cloud CA</small>
-          </div>
-        </div>
-        <button type="button" class="fm-tbtn" data-mysign="close" aria-label="Đóng">${icon('close')}</button>
-      </div>
-
-      <div class="fm-mysign-doc">
-        <span class="fm-ico fm-ico--${kind}">${icon(kind)}</span>
-        <div class="fm-mysign-meta">
-          <strong>${esc(displayName(file.name))}</strong>
-          <small data-mysign-status>Đang chuẩn bị tệp…</small>
-        </div>
-      </div>
-
-      <div class="fm-mysign-guide">
-        <ol>
-          <li>Nhấn <b>“Chuyển sang Viettel MySign”</b> bên dưới.</li>
-          <li>Trong bảng chia sẻ của điện thoại, chọn biểu tượng <b>Viettel MySign</b>.</li>
-          <li>Kéo chữ ký vào biểu mẫu và xác thực bằng <b>Face ID / Mã PIN</b> trên app MySign.</li>
-        </ol>
-      </div>
-
-      ${isDoc?`<div class="fm-mysign-note">💡 <b>Lưu ý:</b> Một số phiên bản MySign yêu cầu file PDF. Nếu app MySign báo lỗi định dạng, bạn hãy tải file về và xuất sang PDF trước khi ký.</div>`:''}
-
-      <div class="fm-mysign-alert" hidden data-mysign-alert></div>
-
-      <div class="fm-mysign-actions">
-        <button type="button" class="fm-btn-mysign" data-mysign="share">
-          ${icon('sign')}
-          <span data-mysign-share-label>Chuyển sang Viettel MySign</span>
-        </button>
-        <div class="fm-mysign-subactions">
-          <a class="fm-btn-outline" data-mysign="web" href="https://mysign.viettel.vn" target="_blank" rel="noopener">
-            Mở Web MySign
-          </a>
-          <a class="fm-btn-outline" data-mysign="download" href="${esc(downloadUrl(file))}" download rel="noopener">
-            ${icon('download')} Tải về máy
-          </a>
-        </div>
-      </div>
-    </div>`;
-
-    const statusEl=dialog.querySelector('[data-mysign-status]');
-    const alertEl=dialog.querySelector('[data-mysign-alert]');
-    let closed=false;
-
-    function closeDialog(){
-      if(closed)return;closed=true;
-      dialog.remove();
-      if(focus?.isConnected)focus.focus({preventScroll:true});
-    }
-
-    dialog.addEventListener('click',async event=>{
-      const target=event.target.closest('[data-mysign]');
-      if(!target||closed)return;
-      const action=target.dataset.mysign;
-      if(action==='close'){closeDialog();return;}
-      if(action==='share'){
-        if(!st.signingFile){
-          toast('Đang chuẩn bị tệp, vui lòng đợi giây lát…');
-          return;
-        }
-        try{
-          let handled=false;
-          try{handled=await nativeShareFile(st.signingFile);}
-          catch(nativeErr){console.warn('Chia sẻ native lỗi, dùng cách web:',nativeErr);}
-          if(handled==='cancelled'){
-            /* người dùng đóng bảng chia sẻ: giữ nguyên hộp thoại để bấm lại */
-          }else if(handled){
-            toast('Đã mở bảng chia sẻ sang Viettel MySign!');
-            closeDialog();
-          }else if(navigator.share&&navigator.canShare?.({files:[st.signingFile]})){
-            await navigator.share({files:[st.signingFile]});  // iOS: kèm title/text thì bảng chia sẻ ưu tiên chữ, ẩn app chỉ nhận PDF như MySign
-            toast('Đã mở bảng chia sẻ sang Viettel MySign!');
-            closeDialog();
-          }else{
-            alertEl.hidden=false;
-            alertEl.innerHTML='Thiết bị hoặc trình duyệt này chưa hỗ trợ mở trực tiếp app từ web. Vui lòng bấm <b>“Tải về máy”</b> rồi nạp vào cổng <a href="https://mysign.viettel.vn" target="_blank" style="text-decoration:underline">mysign.viettel.vn</a> để ký.';
-            toast('Thiết bị chưa hỗ trợ chia sẻ tệp trực tiếp.');
-          }
-        }catch(err){
-          if(err.name!=='AbortError'){
-            alertEl.hidden=false;
-            alertEl.textContent='Không thể mở bảng chia sẻ: '+(err.message||err);
-          }
-        }
-      }
-    });
-
-    dialog.addEventListener('keydown',event=>{
-      if(event.key==='Escape'){event.preventDefault();closeDialog();}
-    });
-
-    const shareBtn=dialog.querySelector('[data-mysign="share"]');
-    if(!st.signingFile)shareBtn.disabled=true;
-    st.overlay.append(dialog);
-    dialog.querySelector('[data-mysign="close"]').focus({preventScroll:true});
-
-    // Chuẩn bị tệp ký
+  /* Chia sẻ nhanh: gửi liên kết tải trực tiếp (người nhận bấm là tải về ngay) qua bảng chia sẻ của điện thoại → chọn Zalo.
+     Cần tệp trên Drive đang bật "Bất kỳ ai có đường liên kết". Không hỗ trợ bảng chia sẻ thì sao chép liên kết để dán vào Zalo. */
+  async function shareFile(file){
+    const url=downloadUrl(file),title=displayName(file.name),text='Biểu mẫu: '+title+'\nBấm để tải về: '+url;
     try{
-      if(!st.signingFile){
-        let buffer=st.buffer&&st.buffer.byteLength>0?st.buffer:null;  // buffer đã bị detach (0 byte) thì tải lại
-        if(!buffer){
-          statusEl.textContent='Đang tải nội dung tệp…';
-          if(config?.apiKey){
-            try{buffer=await fetchBytes(file,p=>statusEl.textContent='Đang tải tệp… '+Math.round(p*100)+'%',st.controller.signal);}catch(_){}
-          }
-          if(!buffer){
-            const isGDoc=String(file.mimeType||'').startsWith('application/vnd.google-apps.');
-            const url=isGDoc?`https://docs.google.com/document/d/${encodeURIComponent(file.id)}/export?format=pdf`:downloadUrl(file);
-            const res=await fetch(url,{signal:st.controller.signal});
-            if(!res.ok)throw new Error('Chưa tải được tệp');
-            buffer=await res.arrayBuffer();
-          }
-          st.buffer=buffer;
-        }
-
-        const isGDoc=String(file.mimeType||'').startsWith('application/vnd.google-apps.');
-        const isPdf=file.mimeType==='application/pdf'||/\.pdf$/i.test(file.name);
-        let finalName=file.name||'bieu-mau.pdf';
-        let finalMime=file.mimeType||'application/pdf';
-
-        if(isGDoc){
-          finalName=finalName.replace(/\.[^.]+$/, '')+'.pdf';
-          finalMime='application/pdf';
-        }else if(isPdf){
-          if(!/\.pdf$/i.test(finalName))finalName+='.pdf';
-          finalMime='application/pdf';
-        }else if(/\.docx$/i.test(finalName)){
-          finalMime='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        }else if(/\.doc$/i.test(finalName)){
-          finalMime='application/msword';
-        }
-
-        if(!buffer.byteLength)throw new Error('Tệp rỗng');
-        st.signingFile=new File([buffer],finalName,{type:finalMime,lastModified:Date.now()});
-      }
-
-      if(!closed){
-        statusEl.textContent=`Sẵn sàng chuyển (${bytes(st.signingFile.size)}) · ${st.signingFile.name}`;
-        shareBtn.disabled=false;
-      }
+      const cap=window.Capacitor,SH=cap&&cap.Plugins&&cap.Plugins.Share;
+      if(SH&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform()){await SH.share({title,text,dialogTitle:'Chia sẻ qua Zalo'});return;}
+      if(navigator.share){await navigator.share({title,text});return;}
     }catch(err){
-      if(!closed){
-        statusEl.textContent='Không tải được tệp tự động.';
-        alertEl.hidden=false;
-        alertEl.textContent='Không tải được dữ liệu trực tiếp. Bạn có thể bấm nút “Tải về máy” để lưu và ký thủ công.';
-      }
+      if(err&&(err.name==='AbortError'||/cancel/i.test(String(err.message||err))))return;   // người dùng đóng bảng chia sẻ
     }
+    try{await navigator.clipboard.writeText(url);toast('Đã sao chép liên kết tải. Dán vào Zalo để gửi.');}
+    catch(_){window.prompt('Sao chép liên kết tải để gửi qua Zalo:',url);}
   }
 
   function openViewer(file){
@@ -5309,14 +5115,14 @@ window.TascoForms=(()=>{
     closeViewer(true);
     const kind=kindOf(file),focus=document.activeElement,overflow=document.body.style.overflow,overlay=document.createElement('div');
     overlay.className='fm-viewer';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','fmViewerTitle');
-    overlay.innerHTML=`<header class="fm-viewer-bar"><button type="button" class="fm-vbtn" data-fmv="close" aria-label="Đóng biểu mẫu">${icon('back')}</button><div class="fm-viewer-title"><small>BIỂU MẪU · ${KIND_LABEL[kind]}<span data-fmv-meta></span></small><strong id="fmViewerTitle">${esc(displayName(file.name))}</strong></div><button type="button" class="fm-vbtn fm-vbtn--sign" data-fmv="sign" aria-label="Ký số Viettel MySign" title="Ký số bằng Viettel MySign">${icon('sign')}</button><a class="fm-vbtn" data-fmv="download" href="${esc(downloadUrl(file))}" download rel="noopener" aria-label="Tải về ${esc(file.name)}">${icon('download')}</a></header><div class="fm-tools" hidden role="toolbar" aria-label="Công cụ xem tài liệu"><button type="button" class="fm-tbtn" data-fmv="sheet" aria-label="Danh sách trang">${icon('grid')}</button><div class="fm-pager" role="group" aria-label="Chuyển trang"><button type="button" data-fmv="prev" aria-label="Trang trước">${icon('left')}</button><label><input type="text" inputmode="numeric" value="1" aria-label="Số trang hiện tại"><span>/ <b data-fmv-total>1</b></span></label><button type="button" data-fmv="next" aria-label="Trang sau">${icon('chevron')}</button></div><div class="fm-zoom" role="group" aria-label="Thu phóng"><button type="button" data-fmv="zout" aria-label="Thu nhỏ">${icon('minus')}</button><button type="button" data-fmv="fit" aria-label="Về vừa khít chiều rộng">100%</button><button type="button" data-fmv="zin" aria-label="Phóng to">${icon('plus')}</button></div></div><div class="fm-viewer-stage"><div class="fm-scroll" tabindex="0" aria-label="Nội dung biểu mẫu"><div class="fm-doc"></div></div><div class="fm-viewer-loading" role="status"><span class="fm-spinner"></span><span data-fmv-status>Đang tải biểu mẫu…</span><div class="fm-progress" hidden><i></i></div></div><div class="fm-pill" aria-hidden="true"></div><div class="fm-sheet" hidden><div class="fm-sheet-panel" role="dialog" aria-label="Danh sách trang"><div class="fm-sheet-head"><strong>Các trang</strong><button type="button" class="fm-tbtn" data-fmv="sheet-close" aria-label="Đóng danh sách trang">${icon('close')}</button></div><div class="fm-thumbs"></div></div></div><div class="fm-viewer-hint" hidden><span></span><div class="fm-viewer-hint-actions"><button type="button" class="fm-hint-sign-btn" data-fmv="sign">${icon('sign')}Ký MySign</button><a href="${esc(downloadUrl(file))}" download rel="noopener">${icon('download')}Tải về</a></div></div></div>`;
+    overlay.innerHTML=`<header class="fm-viewer-bar"><button type="button" class="fm-vbtn" data-fmv="close" aria-label="Đóng biểu mẫu">${icon('back')}</button><div class="fm-viewer-title"><small>BIỂU MẪU · ${KIND_LABEL[kind]}<span data-fmv-meta></span></small><strong id="fmViewerTitle">${esc(displayName(file.name))}</strong></div><button type="button" class="fm-vbtn" data-fmv="share" aria-label="Chia sẻ nhanh qua Zalo" title="Chia sẻ nhanh qua Zalo">${icon('share')}</button><a class="fm-vbtn" data-fmv="download" href="${esc(downloadUrl(file))}" download rel="noopener" aria-label="Tải về ${esc(file.name)}">${icon('download')}</a></header><div class="fm-tools" hidden role="toolbar" aria-label="Công cụ xem tài liệu"><button type="button" class="fm-tbtn" data-fmv="sheet" aria-label="Danh sách trang">${icon('grid')}</button><div class="fm-pager" role="group" aria-label="Chuyển trang"><button type="button" data-fmv="prev" aria-label="Trang trước">${icon('left')}</button><label><input type="text" inputmode="numeric" value="1" aria-label="Số trang hiện tại"><span>/ <b data-fmv-total>1</b></span></label><button type="button" data-fmv="next" aria-label="Trang sau">${icon('chevron')}</button></div><div class="fm-zoom" role="group" aria-label="Thu phóng"><button type="button" data-fmv="zout" aria-label="Thu nhỏ">${icon('minus')}</button><button type="button" data-fmv="fit" aria-label="Về vừa khít chiều rộng">100%</button><button type="button" data-fmv="zin" aria-label="Phóng to">${icon('plus')}</button></div></div><div class="fm-viewer-stage"><div class="fm-scroll" tabindex="0" aria-label="Nội dung biểu mẫu"><div class="fm-doc"></div></div><div class="fm-viewer-loading" role="status"><span class="fm-spinner"></span><span data-fmv-status>Đang tải biểu mẫu…</span><div class="fm-progress" hidden><i></i></div></div><div class="fm-pill" aria-hidden="true"></div><div class="fm-sheet" hidden><div class="fm-sheet-panel" role="dialog" aria-label="Danh sách trang"><div class="fm-sheet-head"><strong>Các trang</strong><button type="button" class="fm-tbtn" data-fmv="sheet-close" aria-label="Đóng danh sách trang">${icon('close')}</button></div><div class="fm-thumbs"></div></div></div><div class="fm-viewer-hint" hidden><span></span><div class="fm-viewer-hint-actions"><a href="${esc(downloadUrl(file))}" download rel="noopener">${icon('download')}Tải về</a></div></div></div>`;
     const st={file,mode:viewerKind(file),overlay,scroll:overlay.querySelector('.fm-scroll'),doc:overlay.querySelector('.fm-doc'),controller:new AbortController(),zoom:1,total:0,current:1,destroyed:false,pageEls:[],cleanup:[]};
     overlay.addEventListener('click',event=>{
-      const node=event.target.closest('[data-fmv],[data-fmv-page]');if(!node||!st.total&&!['close','sign'].includes(node.dataset.fmv))return;
+      const node=event.target.closest('[data-fmv],[data-fmv-page]');if(!node||!st.total&&!['close','share'].includes(node.dataset.fmv))return;
       if(node.dataset.fmvPage){closeSheet(st);st.scroll.focus({preventScroll:true});goTo(st,node.dataset.fmvPage);return;}
       switch(node.dataset.fmv){
         case 'close':closeViewer();break;
-        case 'sign':openMySignDialog(st);break;
+        case 'share':shareFile(st.file);break;
         case 'prev':goTo(st,st.current-1);break;
         case 'next':goTo(st,st.current+1);break;
         case 'zin':stepZoom(st,1);break;
@@ -5362,7 +5168,7 @@ window.TascoForms=(()=>{
       if(st.raf){cancelAnimationFrame(st.raf);st.raf=0;}if(st.pzr){cancelAnimationFrame(st.pzr);st.pzr=0;}
       try{st.thumbIO&&st.thumbIO.disconnect();}catch(_){}
       try{st.cleanup.forEach(fn=>fn());}catch(_){}
-      setTimeout(()=>{try{st.pdf&&st.pdf.destroy&&st.pdf.destroy();}catch(_){}st.pageEls=[];st.pageObjs=[];st.buffer=null;},0);
+      setTimeout(()=>{try{st.pdf&&st.pdf.destroy&&st.pdf.destroy();}catch(_){}st.pageEls=[];st.pageObjs=[];},0);
     }
   }
   window.addEventListener('popstate',()=>{
@@ -10818,12 +10624,12 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-rename-dialog h3{margin:0;font-size:16px}.sc-rename-dialog p{margin:6px 0 14px;color:var(--ws-muted);font-size:12px;line-height:1.5}
 .sc-rename-dialog input{box-sizing:border-box;width:100%;min-height:46px;padding:0 12px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-bg);color:var(--ws-text);font:inherit;font-size:16px}
 .sc-rename-dialog input:focus{outline:2px solid var(--app-teal);outline-offset:1px}
-.sc-rename-dialog .sc-rename-error{margin:8px 0 0;color:#b24b48;font-size:11px}
+.sc-rename-dialog .sc-rename-error{margin:8px 0 0;color:#e5232f;font-size:11px}
 .sc-rename-actions{display:flex;gap:8px;margin-top:14px}.sc-rename-actions button{flex:1;min-height:42px}
 #sceneSection .scmap-card-actions{display:flex;gap:8px}
 #sceneSection .scmap-card-actions .dt-btn{min-width:0;flex:1;width:auto}
 #sceneSection .scmap-card-actions .scmap-delete{flex:0 0 auto;padding-inline:13px;color:#a64b4b}
-.sc-rename-actions .sc-delete-confirm{background:#a64747;border-color:#a64747;color:#fff}
+.sc-rename-actions .sc-delete-confirm{background:#e5232f;border-color:#e5232f;color:#fff}
 .sc-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;background:var(--ws-soft,var(--ws-line));color:var(--ws-muted);font-size:11px;font-weight:700;white-space:nowrap}
 .sc-pill svg{width:12px;height:12px}
 .sc-pill.is-full{background:color-mix(in srgb,#2f8f6f 16%,var(--ws-bg));color:#2f8f6f}
@@ -26939,13 +26745,13 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 @keyframes rbPop{from{opacity:0;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}
 .rb-dlg::backdrop{background:rgba(5,15,31,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .rb-dlg-ic{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 14px;border-radius:18px;background:linear-gradient(135deg,#e8f6f8,#cfeaf0);color:#1f8aa0;box-shadow:inset 0 0 0 1px rgba(31,138,160,.15)}
-.rb-dlg-ic.is-danger{background:linear-gradient(135deg,#fdeeee,#f8d9d9);color:#b24b48;box-shadow:inset 0 0 0 1px rgba(178,75,72,.18)}
+.rb-dlg-ic.is-danger{background:linear-gradient(135deg,#ffe9ea,#ffc9cd);color:#e5232f;box-shadow:inset 0 0 0 1px rgba(229,35,47,.28)}
 .rb-dlg-ic svg{width:26px;height:26px}
 .rb-dlg h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em;color:#14304f}
 .rb-dlg p{margin:8px 0 0;font-size:13px;line-height:1.55;color:var(--ws-muted)}
 .rb-dlg .sc-rename-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
 .rb-dlg .sc-rename-actions .dt-btn{min-height:50px;border-radius:15px;font-size:14px;font-weight:700;justify-content:center;white-space:nowrap}
-.rb-dlg .sc-rename-actions .sc-delete-confirm{background:linear-gradient(135deg,#c25a57,#a64747);border-color:transparent;box-shadow:0 12px 22px -14px rgba(166,71,71,.9)}
+.rb-dlg .sc-rename-actions .sc-delete-confirm{background:linear-gradient(135deg,#ff4d57,#e5232f);border-color:transparent;box-shadow:0 12px 22px -12px rgba(229,35,47,.85)}
 .rb-dlg{box-sizing:border-box;width:min(340px,calc(100vw - 40px))}
 .rb-dlg .sc-rename-actions .sc-delete-confirm,.rb-dlg .sc-rename-actions .is-main{color:#fff}
 .rb-dlg .sc-rename-actions [data-cancel]{background:#fff;color:#14304f}
