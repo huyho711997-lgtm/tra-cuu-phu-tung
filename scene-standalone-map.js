@@ -3,13 +3,22 @@
 window.TascoSceneMap=(()=>{
   let pending=null;
   function load(){
-    if(window.L?.map)return Promise.resolve(window.L);if(pending)return pending;
+    if(window.L?.map&&window.L?.maplibreGL&&window.maplibregl)return Promise.resolve(window.L);if(pending)return pending;
     pending=new Promise((resolve,reject)=>{
       const css=document.createElement('link');css.rel='stylesheet';css.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';document.head.appendChild(css);
       const js=document.createElement('script');js.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';
       /* Plugin xoay bản đồ nạp sau Leaflet; nạp lỗi thì vẫn dùng bản đồ không xoay được. */
       const rot=()=>new Promise(done=>{const r=document.createElement('script');r.src='https://cdn.jsdelivr.net/npm/leaflet-rotate@0.2.8/dist/leaflet-rotate.js';r.onload=r.onerror=()=>done();document.head.appendChild(r);});
-      js.onload=()=>window.L?.map?rot().then(()=>resolve(window.L)):reject(Error('Không tải được bản đồ'));js.onerror=()=>reject(Error('Không tải được bản đồ'));document.head.appendChild(js);
+      const vector=()=>new Promise(done=>{
+        if(window.maplibregl&&window.L?.maplibreGL)return done();
+        const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdn.jsdelivr.net/npm/maplibre-gl@5.12.0/dist/maplibre-gl.css';document.head.appendChild(c);
+        const g=document.createElement('script');g.src='https://cdn.jsdelivr.net/npm/maplibre-gl@5.12.0/dist/maplibre-gl.js';
+        g.onerror=()=>done();g.onload=()=>{const p=document.createElement('script');p.src='https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js';p.onload=p.onerror=()=>done();document.head.appendChild(p);};document.head.appendChild(g);
+      });
+      js.onload=()=>window.L?.map?rot().then(vector).then(()=>resolve(window.L)):reject(Error('Không tải được bản đồ'));
+      js.onerror=()=>reject(Error('Không tải được bản đồ'));
+      if(window.L?.map)rot().then(vector).then(()=>resolve(window.L));
+      else document.head.appendChild(js);
     });
     pending.catch(()=>pending=null);return pending;
   }
@@ -80,18 +89,44 @@ window.TascoSceneMap=(()=>{
     // Sơ đồ cũ chưa có mốc kích thước: lấy đúng mức zoom từng lưu trước khi giới hạn nền.
     const oldZoom=Number.isFinite(Number(state.zoom))?Number(state.zoom):19;
     state.objs.forEach(o=>{if((o.t==='carA'||o.t==='carB')&&!Number.isFinite(o.sizeZoom))o.sizeZoom=oldZoom;});
-    state.zoom=Math.min(19,oldZoom);
+    let vectorAvailable=!!(L.maplibreGL&&window.maplibregl);
+    if(vectorAvailable){
+      try{
+        const probe=document.createElement('canvas').getContext('webgl');
+        vectorAvailable=!!probe;
+        probe?.getExtension('WEBGL_lose_context')?.loseContext();
+      }catch(_){vectorAvailable=false;}
+    }
+    state.zoom=Math.min(state.base==='osm'&&vectorAvailable?22:19,oldZoom);
     const $=s=>overlay.querySelector(s);const help=$('.scmap-help');
     const canRot=!!(L.Map.prototype.setBearing);
-    const map=L.map($('.scmap-map'),Object.assign({zoomControl:true,doubleClickZoom:false,maxZoom:19,zoomSnap:1,zoomDelta:1,wheelPxPerZoomLevel:90},canRot?{rotate:true,bearing:+state.bearing||0,touchRotate:true,rotateControl:false}:{})).setView(state.center,state.zoom);
+    const map=L.map($('.scmap-map'),Object.assign({zoomControl:true,doubleClickZoom:false,maxZoom:22,zoomSnap:1,zoomDelta:1,wheelPxPerZoomLevel:90},canRot?{rotate:true,bearing:+state.bearing||0,touchRotate:true,rotateControl:false}:{})).setView(state.center,state.zoom);
     /* Góc đầu hướng Bắc trên màn hình (0 khi chưa xoay): xe/đối tượng quay theo = rot + góc này. */
     const northDeg=()=>{if(!canRot)return 0;const c=map.getCenter(),a=map.latLngToContainerPoint(c),b=map.latLngToContainerPoint([c.lat+0.0005,c.lng]);return Math.atan2(b.x-a.x,-(b.y-a.y))*180/Math.PI;};
     let tiles=null;
     if(canRot){const rb=$('.scmap-rotbar');rb.hidden=false;$('[data-bearing]').value=String(Math.round(((state.bearing||0)%360+360)%360));}
+    let vectorFailed=false;
     function setBase(k){
-      state.base=BASES[k]?k:'osm';const b=BASES[state.base];if(tiles)map.removeLayer(tiles);
-      tiles=L.tileLayer(b.url,{maxZoom:b.max,maxNativeZoom:b.native,crossOrigin:'anonymous',attribution:b.attr}).addTo(map);tiles.bringToBack();
-      tiles.on('loading',()=>{failed=0;});tiles.on('tileerror',()=>failed++);
+      const target=BASES[k]?k:'osm',useVector=target==='osm'&&vectorAvailable;
+      if(tiles)map.removeLayer(tiles);
+      state.base=target;failed=0;vectorFailed=false;
+      map.setMaxZoom(useVector?22:19);
+      if(map.getZoom()>(useVector?22:19))map.setZoom(19,{animate:false});
+      if(useVector){
+        tiles=L.maplibreGL({style:'https://tiles.openfreemap.org/styles/positron',padding:0.5,interactive:false,
+          canvasContextAttributes:{preserveDrawingBuffer:true},
+          attribution:'© OpenMapTiles · © OpenStreetMap contributors'}).addTo(map);
+        const gl=tiles.getMaplibreMap();
+        const activeLayer=tiles;
+        gl.on('error',()=>{if(tiles===activeLayer){vectorFailed=true;help.textContent='Bản đồ nét cao chưa tải đủ. Kiểm tra mạng rồi mở lại sơ đồ.';}});
+        gl.on('webglcontextlost',()=>{if(tiles===activeLayer){vectorFailed=true;help.textContent='Thiết bị không thể hiển thị bản đồ nét cao. Hãy mở lại sơ đồ.';}});
+      }else{
+        const b=BASES[target];
+        tiles=L.tileLayer(b.url,{maxZoom:b.max,maxNativeZoom:b.native,crossOrigin:'anonymous',attribution:b.attr}).addTo(map);
+        tiles.bringToBack();
+        tiles.on('loading',()=>{failed=0;});tiles.on('tileerror',()=>failed++);
+        if(target==='osm'&&!vectorAvailable)help.textContent='Không tải được bản đồ nét cao. Đang dùng nền đường phố cơ bản.';
+      }
       overlay.querySelectorAll('[data-base]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.base===state.base)));
     }
     setBase(state.base);
@@ -163,12 +198,22 @@ window.TascoSceneMap=(()=>{
       let count=0;
       ctx.save();ctx.beginPath();ctx.rect(0,0,box.width,box.height);ctx.clip();
       const bearingRad=northDeg()*Math.PI/180;
-      for(const t of Object.values(tiles._tiles||{})){
-        const img=t.el;if(!t.current||!img||!img.complete||!img.naturalWidth)continue;
-        if(state.base==='osm'&&blockedTile(img))throw Error('Nhà cung cấp đang chặn bản đồ. Hãy thử mạng khác.');
-        const sc=map.getZoomScale(map.getZoom(),t.coords.z),sz=tiles.getTileSize().x*sc;
-        const p=map.layerPointToContainerPoint(tiles._getTilePos(t.coords));
-        ctx.save();ctx.translate(p.x,p.y);ctx.rotate(bearingRad);ctx.drawImage(img,0,0,sz+.6,sz+.6);ctx.restore();count++;
+      if(typeof tiles.getMaplibreMap==='function'){
+        const gl=tiles.getMaplibreMap();
+        if(!gl.loaded()||vectorFailed)throw Error('Bản đồ nét cao chưa tải đủ. Hãy chờ rồi thử lại.');
+        const canvasGL=gl.getCanvas(),container=tiles.getContainer();
+        const pos=map.layerPointToContainerPoint(L.DomUtil.getPosition(container));
+        const width=container.clientWidth,height=container.clientHeight;
+        ctx.save();ctx.translate(pos.x,pos.y);ctx.rotate(bearingRad);
+        ctx.drawImage(canvasGL,0,0,width,height);ctx.restore();count++;
+      }else{
+        for(const t of Object.values(tiles._tiles||{})){
+          const img=t.el;if(!t.current||!img||!img.complete||!img.naturalWidth)continue;
+          if(state.base==='osm'&&blockedTile(img))throw Error('Nhà cung cấp đang chặn bản đồ. Hãy thử mạng khác.');
+          const sc=map.getZoomScale(map.getZoom(),t.coords.z),sz=tiles.getTileSize().x*sc;
+          const p=map.layerPointToContainerPoint(tiles._getTilePos(t.coords));
+          ctx.save();ctx.translate(p.x,p.y);ctx.rotate(bearingRad);ctx.drawImage(img,0,0,sz+.6,sz+.6);ctx.restore();count++;
+        }
       }
       ctx.restore();
       if(!count||failed)throw Error('Chưa tải đủ nền bản đồ. Kiểm tra mạng rồi thử lại.');
@@ -199,7 +244,7 @@ window.TascoSceneMap=(()=>{
       }
       ctx.fillStyle='#173255';ctx.textAlign='left';ctx.font='10px sans-serif';
       ctx.fillText('A, B: xe (đầu xe theo hướng mũi nhọn) · ✸ va chạm · nét đứt: hướng di chuyển · không theo tỷ lệ',8,box.height+15);
-      ctx.fillText(state.base==='sat'?'Nền: Imagery © Esri, Maxar, Earthstar Geographics':'Nền bản đồ © OpenStreetMap contributors',8,box.height+30);
+      ctx.fillText(state.base==='sat'?'Nền: Imagery © Esri, Maxar, Earthstar Geographics':vectorAvailable?'Nền: OpenFreeMap © OpenMapTiles · © OpenStreetMap contributors':'Nền bản đồ © OpenStreetMap contributors',8,box.height+30);
       return canvas.toDataURL('image/jpeg',.8);
     }
     /* ---- sự kiện ---- */
