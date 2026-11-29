@@ -129,7 +129,7 @@
     tonVcx:1200,tonHangHoa:600,loaiHh:200,tsLoai:300,tsCoQuan:300,tsLienHe:200,nguoiTuVong:40,nguoiBiThuong:40,deXuat:800,phuLuc:3000,ngayKy:40,
     ttGio:20,ttNgay:20,ttDiaDiem:400,ttABienSo:40,ttATen:120,ttASdt:40,ttACccd:30,ttADiaChi:300,ttBBienSo:40,ttBTen:120,ttBSdt:40,ttBCccd:30,ttBDiaChi:300,
     ttLamChung:120,ttLamChungLh:40,ttCCccd:30,ttCDiaChi:300,ttNguyenNhan:600,ttSoTien:24,ttBangChu:300,ttHinhThuc:4,ttLoiDo:4,ttLoiMoTa:600,ttPhuongAn:6,ttPhuongAnCt:600,ttGara:200,
-    tnLapGio:20,tnLapNgay:20,tnLapTai:300,tnChuXe:120,tnBaoHiem:120,tnLq1:120,tnLq1Cv:80,tnLq2:120,tnLq2Cv:80,tnXeA:60,tnXeB:60,tnGio:20,tnNgay:20,tnDiaDiem:400,tnDienBien:2000,tnNguyenNhan:800,tnLoi:800,tnHauQua:800,tnGiaiQuyet:1200};
+    tnLapGio:20,tnLapNgay:20,tnLapTai:300,tnChuXe:120,tnChuXeCv:120,tnBaoHiem:120,tnBaoHiemCv:120,tnLq1:120,tnLq1Cv:80,tnLq2:120,tnLq2Cv:80,tnXeA:60,tnXeB:60,tnGio:20,tnNgay:20,tnDiaDiem:400,tnDienBien:2000,tnNguyenNhan:800,tnLoi:800,tnHauQua:800,tnGiaiQuyet:1200};
   const BOOL_KEYS=['bhTndsbb','bhVcx','bhTndsTn','bhTndsHh','dbXuocSat','dbVatCoDinh','dbBaoNgay','dbKhongBaoNgay','ttDaTra'];
   const VU=['','mot','hai','nhieu'];
   const LIM={};Object.keys(TEXT_KEYS).forEach(k=>{LIM['nt.'+k]=TEXT_KEYS[k];});
