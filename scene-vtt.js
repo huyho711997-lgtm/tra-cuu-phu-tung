@@ -175,15 +175,15 @@
 
   /* ---------- bản in ---------- */
   function noticeHtml(n,opt){
-    opt=opt||{};n=normalizeNotice(n);
-    const E=esc,box=on=>on?'&#9745;':'&#9744;',dots=(v,w)=>v?E(v):'<span class="dt">'+'.'.repeat(w||24)+'</span>';
+    opt=opt||{};n=normalizeNotice(n);const W=!!opt.word;
+    const E=esc,box=on=>W?'<span style="font-family:\'Segoe UI Symbol\',\'MS Gothic\',Arial">'+(on?'&#9745;':'&#9744;')+'</span>':(on?'&#9745;':'&#9744;'),dots=(v,w)=>v?E(v):'<span class="dt">'+'.'.repeat(w||24)+'</span>';
     const row=(l,v,w)=>'<span class="lb">'+l+'</span> '+dots(v,w);
     const vu=n.vuCount;
     const lines=String(n.phuLuc||'').split('\n').flatMap(t=>{const out=[];let s=t;while(s.length>96){let k=s.lastIndexOf(' ',96);if(k<40)k=96;out.push(s.slice(0,k));s=s.slice(k).trim();}out.push(s);return out;});
     while(lines.length<11)lines.push('');
-    const rowsHtml=(arr)=>arr.map(t=>'<div class="ln">'+(t?E(t):'&nbsp;')+'</div>').join('');
+    const rowsHtml=(arr)=>arr.map(t=>W?'<p class="ln" style="margin:0;height:20px;line-height:20px;border-bottom:1px dashed #333">'+(t?E(t):'&nbsp;')+'</p>':'<div class="ln">'+(t?E(t):'&nbsp;')+'</div>').join('');
     const two=(t)=>{const a=String(t||'').split('\n').flatMap(x=>x.match(/.{1,100}(\s|$)/g)||['']).map(x=>x.trim());while(a.length<2)a.push('');return rowsHtml(a);};
-    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>'+E(opt.title||'Thông báo tai nạn và yêu cầu bồi thường')+'</title><style>'+
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>'+E(opt.title||'Thông báo tai nạn và yêu cầu bồi thường')+'</title><style>'+(W?'body{font:10pt "Times New Roman",serif;color:#111}td{font-size:10pt;line-height:12pt;padding:1pt 4pt}p{margin:0}':'')+
       '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{margin:0;padding:14px 20px;width:826px;font:13px/1.45 "Times New Roman",Times,serif;color:#111;background:#fff}'+
       '.head{display:flex;align-items:center;gap:14px;margin-bottom:6px}.head img{height:46px}.head h1{flex:1;margin:0;text-align:center;font-size:16px;color:#1f3a6b;font-weight:700}'+
       '.warn{margin:0 0 8px;text-align:center;font-size:10.5px;font-style:italic;font-weight:700;color:#1f3a6b}'+
@@ -192,10 +192,10 @@
       '.sign{display:flex;justify-content:space-between;margin:10px 18px 0;color:#1f3a6b;font-style:italic}.sign div{text-align:center;min-width:230px}.sign b{display:block;color:#111}'+
       '.pl{page-break-before:always;padding-top:14px}.pl h2{margin:0 0 12px;text-align:center;font-size:16px}.pl .box{border:1px solid #222;padding:0 6px}.pl .ln{min-height:24px;line-height:22px}'+
       '.foot{margin-top:18px;font-size:10.5px;color:#999;font-style:italic}</style></head><body>'+
-      '<div class="head">'+(opt.logoUrl?'<img src="'+E(opt.logoUrl)+'" alt="TASCO Insurance">':'')+'<h1>THÔNG BÁO TAI NẠN VÀ YÊU CẦU BỒI THƯỜNG</h1></div>'+
+      (W?'<table width="100%" border="0" cellspacing="0" cellpadding="0" style="border-collapse:collapse"><tr><td width="150" style="border:0;vertical-align:middle">'+(opt.logoUrl?'<img src="'+E(opt.logoUrl)+'" width="140" alt="TASCO Insurance">':'')+'</td><td style="border:0;vertical-align:middle;text-align:center"><p style="margin:0;text-align:center;font-size:15pt;font-weight:bold;color:#1f3a6b">THÔNG BÁO TAI NẠN VÀ YÊU CẦU BỒI THƯỜNG</p></td></tr></table>':'<div class="head">'+(opt.logoUrl?'<img src="'+E(opt.logoUrl)+'" alt="TASCO Insurance">':'')+'<h1>THÔNG BÁO TAI NẠN VÀ YÊU CẦU BỒI THƯỜNG</h1></div>')+
       '<p class="warn">( Lưu ý quan trọng: Người kê khai phải đọc và hiểu rõ những yêu cầu trước khi kê khai. Bảo hiểm Tasco có quyền từ chối hoặc giảm số tiền bồi thường nếu nội dung kê khai trên đây không đúng sự thật)</p>'+
-      '<table>'+
-      '<tr><td class="sec" colspan="4">Thông tin chủ xe (người được bảo hiểm)</td></tr>'+
+      (W?'<table width="100%" border="1" cellspacing="0" cellpadding="2" bordercolor="#222222" style="border-collapse:collapse;border:1px solid #222">':'<table>')+
+      '<tr><td class="sec" colspan="4"'+(W?' bgcolor="#dce6f1"':'')+'>Thông tin chủ xe (người được bảo hiểm)</td></tr>'+
       '<tr><td colspan="3">'+row('Tên Chủ xe:',n.chuXe)+'</td><td>'+row('SĐT:',n.sdtChuXe,10)+'</td></tr>'+
       '<tr><td colspan="3">'+row('Địa chỉ:',n.diaChi)+'</td><td>'+row('Email:',n.email,10)+'</td></tr>'+
       '<tr><td>'+row('Biển số xe/ Số khung:',[n.bienSo,n.soKhung].filter(Boolean).join(' / '),14)+'</td><td>'+row('Hiệu/loại xe:',n.hieuLoai,10)+'</td><td colspan="2">'+row('Tên xe:',n.tenXe,10)+'</td></tr>'+
@@ -204,31 +204,31 @@
       '<tr><td colspan="4"><span class="lb">Loại hình BH tham gia:</span> &nbsp; '+box(n.bhTndsbb)+' TNDSBB &nbsp; '+box(n.bhVcx)+' VCX &nbsp; '+box(n.bhTndsTn)+' TNDS TN &nbsp; '+box(n.bhTndsHh)+' TNDS với HH</td></tr>'+
       '<tr><td colspan="2">'+row('GCN BH bắt buộc số:',n.gcnBbSo,12)+'</td><td colspan="2">'+row('Hiệu lực từ:',n.gcnBbTu,8)+' '+row('đến:',n.gcnBbDen,8)+'</td></tr>'+
       '<tr><td colspan="2">'+row('GCN BH tự nguyện số:',n.gcnTnSo,12)+'</td><td colspan="2">'+row('Hiệu lực từ:',n.gcnTnTu,8)+' '+row('đến:',n.gcnTnDen,8)+'</td></tr>'+
-      '<tr><td class="sec" colspan="4">Thông tin tai nạn</td></tr>'+
+      '<tr><td class="sec" colspan="4"'+(W?' bgcolor="#dce6f1"':'')+'>Thông tin tai nạn</td></tr>'+
       '<tr><td colspan="3">'+row('Ngày, giờ xảy ra tai nạn:',n.ngayGio,20)+'</td><td>'+row('Số người/ Trọng tải:',[n.soNguoi&&n.soNguoi+' người',n.trongTai&&n.trongTai+' tấn'].filter(Boolean).join(' / '),8)+'</td></tr>'+
       '<tr><td colspan="4">'+row('Địa điểm:',n.diaDiem,40)+'</td></tr>'+
       '<tr><td colspan="2">'+row('Đăng kiểm số:',n.dkSo,12)+'</td><td colspan="2">'+row('Hiệu lực từ',n.dkTu,8)+' '+row('đến',n.dkDen,8)+'</td></tr>'+
-      '<tr><td class="hd" rowspan="5">Diễn biến và Nguyên nhân:</td><td colspan="2">'+box(n.dbXuocSat)+' Va chạm xước sát khi lưu hành</td><td>'+box(vu==='mot')+' Một vụ &nbsp; '+box(vu==='hai')+' Hai vụ &nbsp; '+box(vu==='nhieu')+' Nhiều vụ: '+dots(vu==='nhieu'?n.vuNhieu:'',6)+'</td></tr>'+
+      '<tr><td class="hd"'+(W?' bgcolor="#f2f2f2" width="84"':'')+' rowspan="5">Diễn biến và Nguyên nhân:</td><td colspan="2">'+box(n.dbXuocSat)+' Va chạm xước sát khi lưu hành</td><td>'+box(vu==='mot')+' Một vụ &nbsp; '+box(vu==='hai')+' Hai vụ &nbsp; '+box(vu==='nhieu')+' Nhiều vụ: '+dots(vu==='nhieu'?n.vuNhieu:'',6)+'</td></tr>'+
       '<tr><td colspan="2">'+box(n.dbVatCoDinh)+' Va chạm với vật thể cố định</td><td>'+row('Tên vật thể:',n.vatThe,14)+'</td></tr>'+
       '<tr><td colspan="2">'+box(n.dbBaoNgay)+' Khi xảy ra báo ngay</td><td>'+row('Báo cho ai:',n.baoChoAi,14)+'</td></tr>'+
       '<tr><td colspan="3">'+box(n.dbKhongBaoNgay)+' Khi xảy ra Không báo ngay</td></tr>'+
       '<tr><td colspan="3"><span class="lb">Nguyên nhân khác: (Trường hợp va chạm với xe cơ giới khác/tổn thất lớn phức tạp, BH Tasco đề nghị quý khách hàng kê khai diễn biến tại phụ lục tại mặt bên)</span><br>'+E(n.nguyenNhanKhac)+'</td></tr>'+
       '<tr><td colspan="4"><b>Cơ quan Công an giải quyết:</b> '+E(n.congAn)+'</td></tr>'+
-      '<tr><td class="sec" colspan="4">Thông tin tổn thất trong vụ tai nạn</td></tr>'+
-      '<tr><td class="hd">Thiệt hại VCX</td><td colspan="3">'+two(n.tonVcx)+'</td></tr>'+
-      '<tr><td class="hd">Thiệt hại Hàng hóa</td><td colspan="3">'+two(n.tonHangHoa)+'</td></tr>'+
+      '<tr><td class="sec" colspan="4"'+(W?' bgcolor="#dce6f1"':'')+'>Thông tin tổn thất trong vụ tai nạn</td></tr>'+
+      '<tr><td class="hd"'+(W?' bgcolor="#f2f2f2" width="84"':'')+'>Thiệt hại VCX</td><td colspan="3">'+two(n.tonVcx)+'</td></tr>'+
+      '<tr><td class="hd"'+(W?' bgcolor="#f2f2f2" width="84"':'')+'>Thiệt hại Hàng hóa</td><td colspan="3">'+two(n.tonHangHoa)+'</td></tr>'+
       '<tr><td colspan="4">'+row('Loại HH vận chuyển trên xe lúc tai nạn:',n.loaiHh,30)+'</td></tr>'+
-      '<tr><td class="hd" rowspan="2">Thiệt hại về TS bên thứ 3</td><td colspan="3">'+row('Loại tài sản thiệt hại:',n.tsLoai,30)+'</td></tr>'+
+      '<tr><td class="hd"'+(W?' bgcolor="#f2f2f2" width="84"':'')+' rowspan="2">Thiệt hại về TS bên thứ 3</td><td colspan="3">'+row('Loại tài sản thiệt hại:',n.tsLoai,30)+'</td></tr>'+
       '<tr><td colspan="2">'+row('Cơ quan giải quyết:',n.tsCoQuan,16)+'</td><td>'+row('Người liên hệ',n.tsLienHe,10)+'</td></tr>'+
-      '<tr><td class="hd" rowspan="2">Thiệt hại về người</td><td colspan="3">'+row('Số người tử vong:',n.nguoiTuVong,6)+'</td></tr>'+
+      '<tr><td class="hd"'+(W?' bgcolor="#f2f2f2" width="84"':'')+' rowspan="2">Thiệt hại về người</td><td colspan="3">'+row('Số người tử vong:',n.nguoiTuVong,6)+'</td></tr>'+
       '<tr><td colspan="3">'+row('Số người bị thương:',n.nguoiBiThuong,6)+'</td></tr>'+
-      '<tr><td class="sec" colspan="4">Đề xuất khác của chủ xe (Nơi sửa chữa, Người thụ hưởng ....)</td></tr>'+
+      '<tr><td class="sec" colspan="4"'+(W?' bgcolor="#dce6f1"':'')+'>Đề xuất khác của chủ xe (Nơi sửa chữa, Người thụ hưởng ....)</td></tr>'+
       '<tr><td colspan="4">'+two(n.deXuat)+'</td></tr></table>'+
       '<p style="margin:10px 0 2px;color:#1f3a6b">Tôi xin cam đoan những thông tin kê khai trên đây là đúng sự thật và theo sự hiểu biết của tôi.</p>'+
       '<p style="margin:2px 0;color:#1f3a6b">Yêu cầu TIC bồi thường theo quy định</p><p style="margin:2px 0;color:#1f3a6b">Nếu có gì sai, tôi xin hoàn toàn chịu trách nhiệm.</p>'+
-      '<div class="sign"><div>Ngày..............tháng..............năm 20...<b>Người khai</b>(Ký, ghi rõ họ tên)</div><div>'+(n.ngayKy?E(n.ngayKy):'Ngày..............tháng..............năm 20...')+'<b>Chủ xe</b>(Ký tên, đóng dấu)</div></div>'+
-      '<div class="pl"><h2>PHỤ LỤC KÊ KHAI VỤ TAI NẠN</h2><div class="box">'+rowsHtml(lines)+'</div>'+
-      '<div class="sign" style="justify-content:flex-end"><div>Ngày..............tháng..............năm 20...<b>Chủ xe</b>(Ký tên, đóng dấu)</div></div></div>'+
+      (W?'<table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top:10px"><tr><td align="center" style="border:0;text-align:center;font-style:italic;color:#1f3a6b">Ngày..............tháng..............năm 20...<br><b style="color:#111">Người khai</b><br>(Ký, ghi rõ họ tên)</td><td align="center" style="border:0;text-align:center;font-style:italic;color:#1f3a6b">'+(n.ngayKy?E(n.ngayKy):'Ngày..............tháng..............năm 20...')+'<br><b style="color:#111">Chủ xe</b><br>(Ký tên, đóng dấu)</td></tr></table>':'<div class="sign"><div>Ngày..............tháng..............năm 20...<b>Người khai</b>(Ký, ghi rõ họ tên)</div><div>'+(n.ngayKy?E(n.ngayKy):'Ngày..............tháng..............năm 20...')+'<b>Chủ xe</b>(Ký tên, đóng dấu)</div></div>')+
+      (W?'<p style="margin:0;page-break-before:always">&nbsp;</p><p style="margin:0 0 12px;text-align:center;font-size:15pt;font-weight:bold">PHỤ LỤC KÊ KHAI VỤ TAI NẠN</p>'+rowsHtml(lines)+'<p style="margin:14px 0 0;text-align:right;font-style:italic;color:#1f3a6b">Ngày..............tháng..............năm 20...</p><p style="margin:0;text-align:right"><b>Chủ xe</b></p><p style="margin:0;text-align:right;font-style:italic">(Ký tên, đóng dấu)</p>':'<div class="pl"><h2>PHỤ LỤC KÊ KHAI VỤ TAI NẠN</h2><div class="box">'+rowsHtml(lines)+'</div>'+
+      '<div class="sign" style="justify-content:flex-end"><div>Ngày..............tháng..............năm 20...<b>Chủ xe</b>(Ký tên, đóng dấu)</div></div></div>')+
       '<div class="foot">Quy trình giám định bồi thường bảo hiểm xe cơ giới – '+CODE+'</div></body></html>';
   }
   return {CODE,LIM,TEXT_KEYS,BOOL_KEYS,OCR_LABEL,OCR_ORDER,parseLossInfo,missingOf,isUsable,toClaim,normalizeVtt,noticeDefaults,normalizeNotice,applyOcr,ocrToNotice,noticeHtml,normPlate};

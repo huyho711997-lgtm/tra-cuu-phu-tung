@@ -11109,7 +11109,7 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 </style>
 <link rel="stylesheet" href="scene-standalone-map.css">
 <script src="scene-standalone-map.js"></script>
-<script src="scene-vtt.js?v=1"></script>
+<script src="scene-vtt.js?v=2"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
   /* Biên bản hiện trường (BM.TASCO.XCG.01.04) trên điện thoại: dùng CHUNG logic với webapp giám định
@@ -12280,7 +12280,7 @@ window.TascoScene=(()=>{
     try{
       toast('Đang tạo file Word…');await flush(en);
       let logo=LOGO();try{const r=await fetch(logo);if(r.ok){const b=await r.blob();logo=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=no;fr.readAsDataURL(b);});}}catch(_){logo='';}
-      const html=TV().noticeHtml(clone(en.notice),{logoUrl:logo,title:noticeTitle()}).replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="ProgId" content="Word.Document">');
+      const html=TV().noticeHtml(clone(en.notice),{logoUrl:logo,title:noticeTitle(),word:true}).replace('<meta charset="utf-8">','<meta charset="utf-8"><meta name="ProgId" content="Word.Document">');
       const slug=String(en.notice.bienSo||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').replace(/[^A-Za-z0-9.-]+/g,'').slice(0,30);
       const file=new File(['﻿'+html],'Thong-bao-tai-nan'+(slug?'-'+slug:'')+'.doc',{type:'application/msword'});
       if(window.TascoNativeShare){try{const done=await window.TascoNativeShare(file,{dir:'tasco-thongbao',title:'Thông báo tai nạn'});if(done)return;}catch(_){}}
