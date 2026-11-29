@@ -38,9 +38,9 @@
       return out.join('');
     };
     const relLines=()=>{
-      const rel=(Array.isArray(n&&n.tnRel)?n.tnRel:[]).map(x=>({name:String(x&&x.name||'').trim(),role:String(x&&x.role||'').trim()}));
-      while(rel.length<2)rel.push({name:'',role:''});
-      return rel.map((x,i)=>para([[(i+3)+'. Đại diện Bên liên quan (Ông/Bà): '+(x.name||dots(38))+'  Chức vụ: '+(x.role||dots(22))]])).join('');
+      /* Chỉ in bên liên quan có trong app; không có thì ẩn cả dòng. */
+      const rel=(Array.isArray(n&&n.tnRel)?n.tnRel:[]).map(x=>({name:String(x&&x.name||'').trim(),role:String(x&&x.role||'').trim()})).filter(x=>x.name||x.role);
+      return rel.map((x,i)=>para([[(i+3)+'. Đại diện Bên liên quan (Ông/Bà): '+(x.name||dots(38))+(x.role?'  Chức vụ: '+x.role:'')]])).join('');
     };
     const resolveLines=()=>{
       const lines=String(n&&n.tnGiaiQuyet||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
