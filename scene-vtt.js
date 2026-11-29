@@ -29,6 +29,9 @@
       .replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/g,(_,d,mo,y)=>pad(d)+'/'+pad(mo)+'/'+y);
   }
   const DT_KEYS=['gplxTu','gplxDen','gcnBbTu','gcnBbDen','gcnTnTu','gcnTnDen','dkTu','dkDen'];
+  /* Chỉ mua VCX (không TNDS): các mục hàng hóa / tài sản bên thứ 3 / người không phát sinh. */
+  const VCX_ONLY_KEYS=['tonHangHoa','loaiHh','tsLoai','tsCoQuan','tsLienHe','nguoiTuVong','nguoiBiThuong'];
+  const isVcxOnly=n=>!!(n&&n.bhVcx&&!n.bhTndsbb&&!n.bhTndsTn&&!n.bhTndsHh);
   function parseValidity(v){
     const t=str(v,300),out={from:'',to:'',soGcn:''};
     const g=/\(\s*s[oố]\s*gcn\s*bh\s*:\s*([^)]+)\)/i.exec(t);if(g)out.soGcn=str(g[1],80);
@@ -220,6 +223,7 @@
   /* ---------- bản in ---------- */
   function noticeHtml(n,opt){
     opt=opt||{};n=normalizeNotice(n);const W=!!opt.word;
+    if(isVcxOnly(n))for(const k of VCX_ONLY_KEYS)if(!n[k])n[k]='Không';
     const E=esc,box=on=>W?'<span style="font-family:\'Segoe UI Symbol\',\'MS Gothic\',Arial">'+(on?'&#9745;':'&#9744;')+'</span>':(on?'&#9745;':'&#9744;'),dots=(v,w)=>v?E(v):'<span class="dt">'+'.'.repeat(w||24)+'</span>';
     const row=(l,v,w)=>'<span class="lb">'+l+'</span> '+dots(v,w);
     const vu=n.vuCount;
@@ -275,5 +279,5 @@
       '<div class="sign" style="justify-content:flex-end"><div>Ngày..............tháng..............năm 20...<b>Chủ xe</b>(Ký tên, đóng dấu)</div></div></div>')+
       '<div class="foot">Quy trình giám định bồi thường bảo hiểm xe cơ giới – '+CODE+'</div></body></html>';
   }
-  return {CODE,LIM,TEXT_KEYS,BOOL_KEYS,OCR_LABEL,OCR_ORDER,parseLossInfo,missingOf,isUsable,toClaim,normalizeVtt,noticeDefaults,normalizeNotice,applyOcr,ocrToNotice,documentWarnings,noticeHtml,normPlate};
+  return {CODE,LIM,TEXT_KEYS,BOOL_KEYS,OCR_LABEL,OCR_ORDER,parseLossInfo,missingOf,isUsable,toClaim,normalizeVtt,noticeDefaults,normalizeNotice,isVcxOnly,VCX_ONLY_KEYS,applyOcr,ocrToNotice,documentWarnings,noticeHtml,normPlate};
 });

@@ -11163,7 +11163,7 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 </style>
 <link rel="stylesheet" href="scene-standalone-map.css">
 <script src="scene-standalone-map.js"></script>
-<script src="scene-vtt.js?v=4"></script>
+<script src="scene-vtt.js?v=5"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
   /* Biên bản hiện trường (BM.TASCO.XCG.01.04) trên điện thoại: dùng CHUNG logic với webapp giám định
@@ -12310,6 +12310,7 @@ window.TascoScene=(()=>{
   }
   function noticePane(){
     ntLim();const en=S.cur,n=en.notice,vu=n.vuCount;
+    if(TV().isVcxOnly(n))TV().VCX_ONLY_KEYS.forEach(k=>{if(!n[k])n[k]='Không';});
     return sect('Đọc giấy tờ bằng AI','GPLX, đăng kiểm và đăng ký xe được đọc từ ảnh chụp. Bạn đối chiếu rồi mới điền vào biểu mẫu.','<div class="sc-ocr" id="ntOcr">'+ocrHtml()+'</div>')+
     sect('Thông tin chủ xe (người được bảo hiểm)','Tự lấy từ vụ tổn thất; sửa trực tiếp nếu cần.',
       nin('chuXe',{label:'Tên chủ xe'})+pair(nin('sdtChuXe',{label:'SĐT chủ xe',mode:'tel'}),nin('email',{label:'Email',mode:'email'}))+nin('diaChi',{label:'Địa chỉ',area:1,mic:1})+
@@ -12327,12 +12328,22 @@ window.TascoScene=(()=>{
       '<div id="ntVuNhieu"'+(vu==='nhieu'?'':' hidden')+'>'+nin('vuNhieu',{label:'Nếu nhiều vụ: ghi số vụ'})+'</div>'+nin('vatThe',{label:'Tên vật thể cố định'})+nin('baoChoAi',{label:'Báo cho ai'})+
       nin('nguyenNhanKhac',{label:'Nguyên nhân khác',area:2,mic:1,ph:'Va chạm với xe cơ giới khác / tổn thất lớn: ghi diễn biến chi tiết ở phụ lục bên dưới'})+nin('congAn',{label:'Cơ quan Công an giải quyết',area:1,mic:1}))+
     sect('Thông tin tổn thất trong vụ tai nạn','',
-      nin('tonVcx',{label:'Thiệt hại VCX',area:2,mic:1})+nin('tonHangHoa',{label:'Thiệt hại hàng hóa',area:2,mic:1})+nin('loaiHh',{label:'Loại hàng hóa vận chuyển trên xe lúc tai nạn'})+
+      nin('tonVcx',{label:'Thiệt hại VCX',area:2,mic:1})+'<div id="ntTnds"'+(TV().isVcxOnly(n)?' hidden':'')+'>'+nin('tonHangHoa',{label:'Thiệt hại hàng hóa',area:2,mic:1})+nin('loaiHh',{label:'Loại hàng hóa vận chuyển trên xe lúc tai nạn'})+
       nin('tsLoai',{label:'Thiệt hại tài sản bên thứ 3: loại tài sản',area:1,mic:1})+pair(nin('tsCoQuan',{label:'Cơ quan giải quyết'}),nin('tsLienHe',{label:'Người liên hệ'}))+
-      pair(nin('nguoiTuVong',{label:'Số người tử vong',mode:'numeric'}),nin('nguoiBiThuong',{label:'Số người bị thương',mode:'numeric'}))+nin('deXuat',{label:'Đề xuất khác của chủ xe (nơi sửa chữa, người thụ hưởng…)',area:2,mic:1}))+
+      pair(nin('nguoiTuVong',{label:'Số người tử vong',mode:'numeric'}),nin('nguoiBiThuong',{label:'Số người bị thương',mode:'numeric'}))+'</div>'+nin('deXuat',{label:'Đề xuất khác của chủ xe (nơi sửa chữa, người thụ hưởng…)',area:2,mic:1}))+
     sect('Phụ lục kê khai vụ tai nạn','Bấm micro và kể lại diễn biến vụ tai nạn; AI chuyển thành chữ vào phụ lục.',
       nin('phuLuc',{label:'Diễn biến chi tiết',area:1,rows:1,mic:1}))+
     '<div class="sc-acts" style="margin-top:12px"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
+  }
+  /* Chỉ VCX: ẩn nhóm hàng hóa / bên thứ 3 / người và điền "Không"; có TNDS: hiện lại, xoá giá trị "Không" tự điền. */
+  function applyVcxOnly(en){
+    const T=TV(),only=T.isVcxOnly(en.notice),box=document.getElementById('ntTnds');
+    T.VCX_ONLY_KEYS.forEach(k=>{
+      const cur=en.notice[k];let nv=cur;
+      if(only&&!cur)nv='Không';else if(!only&&cur==='Không')nv='';
+      if(nv!==cur){en.notice[k]=nv;const i=document.getElementById(fid('nt.'+k));if(i){i.value=nv;syncFieldTools(i);if(i.tagName==='TEXTAREA')grow(i);}}
+    });
+    if(box)box.hidden=only;
   }
   const noticeTitle=()=>'Thông báo tai nạn'+(S.cur&&S.cur.notice&&S.cur.notice.bienSo?' - '+S.cur.notice.bienSo:'');
   async function ntPreview(btn){
@@ -12378,7 +12389,7 @@ window.TascoScene=(()=>{
   document.addEventListener('click',e=>{
     const b=e.target.closest&&e.target.closest('[data-nt]');if(!b||!(b.closest('#sceneSection')||b.closest('.sc-pv')))return;
     const en=S.cur,a=b.dataset.nt;if(!en||!en.notice)return;
-    if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));const required=document.getElementById('ntInsuranceRequired'),voluntary=document.getElementById('ntInsuranceVoluntary');if(required)required.hidden=!en.notice.bhTndsbb;if(voluntary)voluntary.hidden=!(en.notice.bhVcx||en.notice.bhTndsTn||en.notice.bhTndsHh);markDirty(en);}
+    if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));const required=document.getElementById('ntInsuranceRequired'),voluntary=document.getElementById('ntInsuranceVoluntary');if(required)required.hidden=!en.notice.bhTndsbb;if(voluntary)voluntary.hidden=!(en.notice.bhVcx||en.notice.bhTndsTn||en.notice.bhTndsHh);applyVcxOnly(en);markDirty(en);}
     else if(a==='pick-date'){const k=b.dataset.ntF;if(!ntDateFields.has(k)||typeof api.pickDate!=='function')return;const value=String(en.notice[k]||'').trim(),d=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),ymd=d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):(/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'');api.pickDate({title:b.dataset.label||'Chọn ngày',value:ymd,onPick:v=>{if(S.cur!==en||!b.isConnected)return;b.value=v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4);b.dispatchEvent(new Event('input',{bubbles:true}));}});}
     else if(a==='vu'){const v=b.dataset.v;if(!['mot','hai','nhieu'].includes(v))return;en.notice.vuCount=v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});const extra=document.getElementById('ntVuNhieu');if(extra)extra.hidden=v!=='nhieu';markDirty(en);}
     else if(a==='ocr-set'){ocrSettingsOpen();}
