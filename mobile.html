@@ -11280,8 +11280,8 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 @media(max-width:350px){#sceneSection .sc-ai-btns .sc-ai-processing{gap:3px;padding-inline:5px;font-size:10px}.sc-ai-cancel-label{padding-left:4px}}
 @media(prefers-reduced-motion:reduce){.sc-ai-dots i{animation:none;opacity:.8}}
 </style>
-<link rel="stylesheet" href="scene-standalone-map.css">
-<script src="scene-standalone-map.js"></script>
+<link rel="stylesheet" href="scene-standalone-map.css?v=3">
+<script src="scene-standalone-map.js?v=3"></script>
 <script src="tasco-dt.js?v=1"></script>
 <script src="scene-vtt.js?v=8"></script>
 <script src="scene-notice-docx.js?v=1"></script>
@@ -11819,7 +11819,7 @@ window.TascoScene=(()=>{
     const docs=M.DOCS.map(([k,l])=>tg('docs.'+k,l,d.docs[k])).join('');
     const docCount=M.DOCS.filter(([k])=>d.docs[k]).length,docsAll=docCount===M.DOCS.length&&docCount>0;
     return '<div class="sc-scene-step">'+sect('Hiện trường vụ tai nạn','Mục [1–11] của biểu mẫu '+esc(M.CODE),
-      (S.cur.standalone?'<section class="sc-t scmap-card"><div class="sc-th"><span class="sc-scene-symbol" aria-hidden="true">'+I.pin+'</span><b>Sơ đồ hiện trường</b></div><p>'+(S.cur.map?'Đã lưu sơ đồ. Bạn có thể mở lại để chỉnh sửa.':'Định vị và đánh dấu hướng di chuyển, vị trí dừng của các xe.')+'</p><div class="scmap-card-actions"><button type="button" class="dt-btn" data-sc="scene-map">'+(S.cur.map?'Xem / chỉnh sửa sơ đồ':'Tạo sơ đồ trên bản đồ')+'</button>'+(S.cur.map?'<button type="button" class="dt-btn scmap-delete" data-sc="scene-map-delete">Xóa sơ đồ</button>':'')+'</div></section>':'')+
+      (S.cur.standalone?'<section class="sc-t scmap-card"><div class="sc-th"><span class="sc-scene-symbol" aria-hidden="true">'+I.pin+'</span><b>Sơ đồ hiện trường</b></div><p>'+(S.cur.map?'Đã lưu sơ đồ. Bạn có thể mở lại để chỉnh sửa.':'Tìm đúng đoạn đường, vẽ phác vị trí và hướng đi của các xe, điểm va chạm.')+'</p><div class="scmap-card-actions"><button type="button" class="dt-btn" data-sc="scene-map">'+(S.cur.map?'Xem / chỉnh sửa sơ đồ':'Tạo sơ đồ hiện trường')+'</button>'+(S.cur.map?'<button type="button" class="dt-btn scmap-delete" data-sc="scene-map-delete">Xóa sơ đồ</button>':'')+'</div></section>':'')+
       aiCard()+
       sceneTile('1','[1]','Tình trạng hiện trường',seg('sceneIntact'))+
       sceneTile('2','[2]','Nhiệt độ động cơ',seg('engineTemp'))+
@@ -12313,7 +12313,7 @@ window.TascoScene=(()=>{
     else if(k==='clear-field'){const field=document.getElementById(fid(b.dataset.field));if(field&&en){if(sceneVoice?.field===b.dataset.field)cancelSceneVoice();field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));}}
     else if(k==='voice'){toggleSceneVoice(b.dataset.field,b);}
     else if(k==='scene-map'&&en&&en.standalone){
-      try{await window.TascoSceneMap.open(en.map,async map=>{en.map=map;markDirty(en);while(en.busy)await new Promise(resolve=>setTimeout(resolve,100));if(!await flush(en))throw Error('Chưa lưu được sơ đồ. Kiểm tra kết nối rồi thử lại.');paintEditor();});}catch(e){toast(e.message||'Chưa mở được bản đồ.');}
+      try{await window.TascoSceneMap.open(en.map,async map=>{en.map=map;markDirty(en);while(en.busy)await new Promise(resolve=>setTimeout(resolve,100));if(!await flush(en))throw Error('Chưa lưu được sơ đồ. Kiểm tra kết nối rồi thử lại.');paintEditor();},{location:en.data.accidentLocation||''});}catch(e){toast(e.message||'Chưa mở được bản đồ.');}
     }
     else if(k==='scene-map-delete'&&en){deleteSceneMap(en,b);}
     else if(k==='ai-toggle'&&en){const ai=aiOf(en);ai.open=!ai.open;if(!ai.open)ai.modelsOpen=false;paintAI();document.querySelector('#scAI [data-sc="ai-toggle"]')?.focus({preventScroll:true});}
