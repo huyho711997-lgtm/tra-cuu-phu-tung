@@ -11218,7 +11218,8 @@ html.dark #sceneSection .sc-stp.on i{background:var(--app-teal);color:#0b1b30}
 #sceneSection #ntPane .sc-voice-head>.sc-fh .sc-voice-mic.is-live{background:#a33d41;color:#fff}
 #sceneSection #ntPane .sc-voice-input{position:relative;display:block;min-width:0}
 #sceneSection #ntPane .sc-voice-input>.sc-in{box-sizing:border-box;padding-right:13px}
-#sceneSection #ntPane .sc-voice-head.has-value .sc-voice-input>.sc-in{padding-right:40px}
+#sceneSection #ntPane .sc-voice-head.has-value .sc-voice-input>.sc-in{padding-right:13px}/* nút xoá nằm ở dòng nhãn, không chiếm chỗ ô nhập */
+#sceneSection #ntPane .sc-voice-head>.sc-fh .sc-field-actions{position:static}
 #sceneSection #ntPane .sc-voice-input>.sc-field-actions{position:absolute;top:6px;right:5px}
 #sceneSection .sc-branch>.sc-voice-field+.sc-voice-field{margin-top:8px}
 
@@ -11736,7 +11737,7 @@ window.TascoScene=(()=>{
     const clear='<button type="button" class="sc-field-clear" data-sc="clear-field" data-field="'+esc(p)+'" aria-label="Xóa nội dung" title="Xóa nội dung"'+(String(value||'').length?'':' hidden')+'>'+clearIcon+'</button>';
     const mic=withMic?'<button type="button" class="sc-voice-mic" data-sc="voice" data-field="'+esc(p)+'" aria-label="Nhập bằng giọng nói" title="Nhập bằng giọng nói">'+micIcon+'</button>':'';
     const actions=x=>'<span class="sc-field-actions">'+x+'</span>';
-    return '<span class="sc-voice-field'+(label!==null?' sc-voice-head':'')+(html.startsWith('<textarea')?' sc-voice-area'+(html.includes('sc-auto-field')?'':' sc-voice-long'):'')+(withMic?' has-mic':'')+(String(value||'').length?' has-value':'')+'">'+(label!==null?'<span class="sc-fh"><label for="'+fid(p)+'">'+esc(label)+'</label>'+actions(mic)+'</span><span class="sc-voice-input">'+html+actions(clear)+'</span>':html+actions(clear+mic))+'</span>';
+    return '<span class="sc-voice-field'+(label!==null?' sc-voice-head':'')+(html.startsWith('<textarea')?' sc-voice-area'+(html.includes('sc-auto-field')?'':' sc-voice-long'):'')+(withMic?' has-mic':'')+(String(value||'').length?' has-value':'')+'">'+(label!==null?'<span class="sc-fh"><label for="'+fid(p)+'">'+esc(label)+'</label>'+actions(clear+mic)+'</span><span class="sc-voice-input">'+html+'</span>':html+actions(clear+mic))+'</span>';
   };
   const inp=(p,v,a)=>{
     const single=p==='plate'||/\.phone$/.test(p);
