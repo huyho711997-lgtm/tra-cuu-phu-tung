@@ -61,6 +61,18 @@ const o2=V.ocrToNotice('{"type":"inspection","inspection":{"number":"AB-123456",
 assert.equal(o2.fields.dkSo,'AB-123456');assert.equal(o2.fields.bienSo,'66C-188.21'.replace(/[.\-]/g,m=>m));assert.equal(o2.fields.soNguoi,'5');assert.equal(o2.fields.soKhung,'MR2ABC123');assert.ok(!('bogus' in o2.fields));
 assert.throws(()=>V.ocrToNotice('không có json'));
 const ch=V.applyOcr(n,{gplxSo:'123',foo:'x',laiXe:''});assert.deepEqual(ch,['gplxSo']);assert.equal(n.gplxSo,'123');
+// Cảnh báo chỉ so theo ngày tai nạn, không tự kết luận về hạng hoặc giờ bảo hiểm.
+const alerts=V.documentWarnings({ngayGio:'10 giờ 30 phút ngày 29/11/2026',bhVcx:true,gcnTnTu:'01/01/2027',gcnTnDen:'31/12/2027',bienSo:'47A-123.45'},
+  {gplxHang:'C',gplxTu:'01/01/2020',gplxDen:'28/11/2026',dkTu:'01/01/2026',dkDen:'01/01/2027',bienSo:'47A-123.46'});
+assert.ok(alerts.some(s=>s.includes('GPLX: ngày tai nạn sau')));
+assert.ok(alerts.some(s=>s.includes('Bảo hiểm tự nguyện: ngày tai nạn trước')));
+assert.ok(alerts.some(s=>s.includes('Hạng GPLX: đối chiếu')));
+assert.ok(alerts.some(s=>s.includes('Biển số: thông tin đọc được khác')));
+assert.ok(!alerts.some(s=>s.includes('Đăng kiểm: ngày tai nạn')));
+assert.ok(V.documentWarnings({ngayGio:'',gplxSo:'123'},{}).some(s=>s.includes('Chưa xác định được ngày')));
+assert.ok(V.documentWarnings({ngayGio:'29/11/2026',dkDen:'31/02/2026'},{}).some(s=>s.includes('không nhận dạng được')));
+assert.ok(V.documentWarnings({ngayGio:'29/11/2026',dkTu:'01/01/2028',dkDen:'01/01/2027'},{}).some(s=>s.includes('ngày bắt đầu sau')));
+assert.ok(!V.documentWarnings({ngayGio:'29/11/2026',dkDen:'29/11/2026'},{}).some(s=>s.includes('sau ngày hết')));
 // bản in: thoát HTML và có đủ mục mẫu
 const html=V.noticeHtml(V.normalizeNotice({chuXe:'<b>x</b>',phuLuc:'dòng 1\ndòng 2',dbXuocSat:true,vuCount:'mot'}),{logoUrl:'logo.png'});
 assert.ok(html.includes('&lt;b&gt;x&lt;/b&gt;')&&!html.includes('<b>x</b>'));

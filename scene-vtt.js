@@ -162,6 +162,40 @@
     soNguoi:'Số người',trongTai:'Trọng tải',chuXe:'Chủ xe',diaChi:'Địa chỉ chủ xe'};
   const OCR_ORDER=Object.keys(OCR_LABEL);
 
+  /* Cảnh báo để đối chiếu, không kết luận hiệu lực hay quyền điều khiển. */
+  function documentWarnings(notice,fields){
+    const n=notice&&typeof notice==='object'?notice:{},f=fields&&typeof fields==='object'?fields:{},data=Object.assign({},n);
+    for(const [k,v] of Object.entries(f))if(v!=null&&String(v).trim())data[k]=v;
+    const warnings=[],date=s=>{
+      const t=String(s||'').trim(),m=t.match(/(?:^|[^\d])(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})(?!\d)/),iso=t.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])/);
+      if(!m&&!iso)return null;const y=+(m?m[3]:iso[1]),mo=+(m?m[2]:iso[2]),d=+(m?m[1]:iso[3]);
+      const dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?y*10000+mo*100+d:null;
+    };
+    const accident=date(data.ngayGio);
+    if(!accident)warnings.push('Chưa xác định được ngày xảy ra tai nạn; chưa thể đối chiếu thời hạn giấy tờ.');
+    const check=(label,startKey,endKey,active,requiredEnd)=>{
+      if(!active)return;const rawStart=String(data[startKey]||'').trim(),rawEnd=String(data[endKey]||'').trim(),start=date(rawStart),end=date(rawEnd);
+      const noExpiry=/kh[oô]ng\s+(?:c[oó]\s+)?th[ờơ]i\s+h[ạa]n/i.test(rawEnd);
+      if(rawStart&&!start)warnings.push(label+': ngày bắt đầu không nhận dạng được; kiểm tra lại.');
+      if(rawEnd&&!end&&!noExpiry)warnings.push(label+': ngày hết hiệu lực không nhận dạng được; kiểm tra lại.');
+      if(!rawEnd&&requiredEnd)warnings.push(label+': chưa có ngày hết hiệu lực; kiểm tra trên giấy tờ.');
+      if(start&&end&&start>end)warnings.push(label+': ngày bắt đầu sau ngày hết hiệu lực.');
+      else if(accident&&start&&accident<start)warnings.push(label+': ngày tai nạn trước ngày bắt đầu hiệu lực ghi trên giấy tờ.');
+      else if(accident&&end&&accident>end)warnings.push(label+': ngày tai nạn sau ngày hết hiệu lực ghi trên giấy tờ.');
+    };
+    const license=!!(data.gplxSo||data.gplxHang||data.gplxTu||data.gplxDen),inspection=!!(data.dkSo||data.dkTu||data.dkDen);
+    check('GPLX','gplxTu','gplxDen',license,true);check('Đăng kiểm','dkTu','dkDen',inspection,true);
+    check('Bảo hiểm bắt buộc','gcnBbTu','gcnBbDen',!!data.bhTndsbb,true);
+    check('Bảo hiểm tự nguyện','gcnTnTu','gcnTnDen',!!(data.bhVcx||data.bhTndsTn||data.bhTndsHh),true);
+    if(license)warnings.push('Hạng GPLX: đối chiếu với loại xe, tải trọng, số chỗ và quy định áp dụng; chưa thể tự xác nhận từ dữ liệu này.');
+    if(accident&&(data.bhTndsbb||data.bhVcx||data.bhTndsTn||data.bhTndsHh))warnings.push('Bảo hiểm được đối chiếu theo ngày; cần kiểm tra thêm giờ hiệu lực và điều khoản trên hợp đồng.');
+    for(const [key,label] of [['bienSo','Biển số'],['soKhung','Số khung'],['gplxSo','Số GPLX']]){
+      const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+      if(norm(n[key])&&norm(f[key])&&norm(n[key])!==norm(f[key]))warnings.push(label+': thông tin đọc được khác dữ liệu hiện có; đối chiếu giấy tờ.');
+    }
+    return warnings;
+  }
+
   /* Đọc JSON trả về của mô hình OCR giấy tờ → các ô của thông báo (an toàn: bỏ mọi khoá lạ, cắt độ dài). */
   function ocrToNotice(raw){
     if(typeof raw!=='string')throw new Error('Kết quả OCR không hợp lệ.');
@@ -241,5 +275,5 @@
       '<div class="sign" style="justify-content:flex-end"><div>Ngày..............tháng..............năm 20...<b>Chủ xe</b>(Ký tên, đóng dấu)</div></div></div>')+
       '<div class="foot">Quy trình giám định bồi thường bảo hiểm xe cơ giới – '+CODE+'</div></body></html>';
   }
-  return {CODE,LIM,TEXT_KEYS,BOOL_KEYS,OCR_LABEL,OCR_ORDER,parseLossInfo,missingOf,isUsable,toClaim,normalizeVtt,noticeDefaults,normalizeNotice,applyOcr,ocrToNotice,noticeHtml,normPlate};
+  return {CODE,LIM,TEXT_KEYS,BOOL_KEYS,OCR_LABEL,OCR_ORDER,parseLossInfo,missingOf,isUsable,toClaim,normalizeVtt,noticeDefaults,normalizeNotice,applyOcr,ocrToNotice,documentWarnings,noticeHtml,normPlate};
 });
