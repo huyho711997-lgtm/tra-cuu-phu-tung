@@ -26851,6 +26851,7 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-ft{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ws-line);background:#fff}
 .rb-ft small{display:block;color:var(--ws-muted);font-size:11px;font-weight:700}.rb-ft strong{font-size:18px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .rb-submit{min-width:150px;min-height:50px;font-size:15px}
+.rb-psheet .rb-sh small{font-size:10px}.rb-psheet .rb-sh h3{font-size:16px;line-height:1.25}
 .rb-psheet .rb-frame{flex:1;min-height:0;width:100%;border:0;background:#fff}.rb-psheet .rb-ft{justify-content:flex-end}
 @keyframes rbUp{from{transform:translateY(48px);opacity:0}to{transform:none;opacity:1}}
 
@@ -26915,11 +26916,12 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-dov .rb-it small{display:block;color:var(--ws-muted);font-size:12px;font-weight:600;line-height:1.45}
 .rb-dov .rb-bank{display:grid;gap:3px;padding:12px 14px;border-radius:14px;background:#f4f8fa}
 .rb-dov .rb-bank span{color:var(--ws-muted);font-size:12.5px;font-weight:600}
-.rb-dov .rb-dft .dt-btn{flex:1 1 0;min-height:48px;justify-content:center}
-.rb-dov .rb-dft .dt-btn svg{width:18px;height:18px}
-.rb-dov .rb-dft .rb-editb{flex:1 1 100%;border-color:#1f8aa0;color:#14304f;background:#e8f6f8}
+.rb-dov .rb-dft{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #e4edf1;background:#fff;box-shadow:0 -8px 24px rgba(20,48,79,.04)}
+.rb-dov .rb-dft .dt-btn{min-width:0;min-height:44px;padding:0 8px;border-radius:12px;justify-content:center;gap:7px;background:#f3f7f9;border-color:transparent;color:#29445e;font-size:12px;white-space:nowrap}
+.rb-dov .rb-dft .dt-btn svg{width:16px;height:16px}
+.rb-dov .rb-dft .rb-editb{background:#eaf5f6;color:#15586a}
 .rb-dov .rb-dft .rb-editb svg{color:#1f8aa0}
-.rb-dov .rb-dft .dt-btn{white-space:nowrap}
+.rb-dov .rb-dft [data-rb="print"]{background:#192f54;border-color:#192f54;color:#fff;box-shadow:0 5px 12px rgba(20,48,79,.15)}
 
 /* hộp xác nhận premium */
 .rb-dlg{width:min(340px,calc(100% - 40px));padding:24px 20px 18px;border:0;border-radius:26px;text-align:center;background:#fff;box-shadow:0 30px 80px -20px rgba(5,15,31,.6),0 0 0 1px rgba(20,48,79,.06);font-family:'Plus Jakarta Sans',system-ui,sans-serif}
@@ -26964,8 +26966,9 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-more2[open]{gap:2px}
 .rb-tog{font-size:12.5px;white-space:nowrap}
 
-.rb-dov .rb-dft .rb-delb{flex:1 1 100%;min-height:44px;background:transparent;border-color:rgba(178,75,72,.28);color:#b24b48}
+.rb-dov .rb-dft .rb-delb{background:#fbf4f3;border-color:transparent;color:#a94c49}
 .rb-dov .rb-dft .rb-delb svg{color:#b24b48}
+.rb-dov .rb-dft .dt-btn:focus-visible{outline:2px solid #1f8aa0;outline-offset:2px}
 
 /* ---- lộ trình ---- */
 .rb-route{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;margin:0 0 12px;border:1.5px dashed #9fc9d1;border-radius:18px;background:#f3fafb;color:#14304f;font:inherit;text-align:left;cursor:pointer}
@@ -26999,7 +27002,7 @@ button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appea
 .rb-pin span{display:block}.rb-pin-a span{width:22px;height:22px;box-sizing:border-box;border-radius:50%;background:#fff;border:5px solid #4285f4;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 .rb-pin-b span{position:relative;display:block;width:30px;height:30px;border-radius:50% 50% 50% 0;background:#ea4335;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4);margin-top:2px}
 .rb-pin-b i{position:absolute;inset:9px;border-radius:50%;background:#7f0f0d}
-.rb-dov .rb-dft .rb-rpb{flex:1 1 100%}
+.rb-dov .rb-dft .rb-rpb{grid-column:1 / -1}
 .rb-rsheet [hidden],.rb-rsheet .rb-rl[hidden],.rb-rsheet .rb-rm[hidden]{display:none!important}
 .rb-rsheet .rb-ft2 .dt-btn{flex:1 1 0;min-height:50px;justify-content:center;white-space:nowrap}
 </style>
@@ -27432,7 +27435,7 @@ const FieldRouteImage = (() => {
       '<section class="rb-sec"><h4>Các vụ giám định <em>'+items.length+'</em></h4><div class="rb-list">'+items.map((it,idx)=>'<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.bienSo)+'</b><span>'+money(itemTotal(it))+'</span></div><small>'+(it.soHSBT?esc(it.soHSBT)+' · ':'')+esc(fmtDT(it.datetime))+' · '+esc(it.distanceKm)+' km · '+esc(VL[it.vehicle]||it.vehicle||'')+'</small>'+
         (it.routeMap&&it.routeMap.url?'<button type="button" class="rb-rchip" data-rb="rview-d" data-id="'+esc(r.id)+'" data-i="'+idx+'">Xem lộ trình · '+kmTxt(it.routeMap.km)+' km</button>':'')+'<small>Thù lao '+money(it.calcResult?.finalCost)+(it.travelCost?' · Đi lại '+money(it.travelCost):'')+(it.perDiem?' · Công tác phí '+money(it.perDiem):'')+(it.hotelCost?' · Lưu trú '+money(it.hotelCost):'')+'</small></div>').join('')+'</div></section>'+
       (r.bankAccount?'<section class="rb-sec"><h4>Chuyển khoản</h4><div class="rb-bank"><b>'+esc(r.bankBeneficiary||'')+'</b><span>'+esc(r.bankAccount)+(r.bankName?' · '+esc(r.bankName):'')+'</span></div></section>':'')+'</div>'+
-      '<footer class="rb-ft rb-ft2 rb-dft">'+(canEditRow(r)?'<button type="button" class="dt-btn rb-editb" data-rb="edit" data-id="'+esc(r.id)+'">'+I.edit+'Sửa phiếu</button>':'')+'<button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button>'+(items.some(it=>it.routeMap&&it.routeMap.url)?'<button type="button" class="dt-btn rb-rpb" data-rb="rprint" data-id="'+esc(r.id)+'">'+I.print+'In lộ trình</button>':'')+(canDeleteRow(r)?'<button type="button" class="dt-btn rb-delb" data-rb="del" data-id="'+esc(r.id)+'">'+I.trash+'Xoá phiếu</button>':'')+'</footer></section>';
+      '<footer class="rb-ft rb-ft2 rb-dft">'+(canEditRow(r)?'<button type="button" class="dt-btn rb-editb" data-rb="edit" data-id="'+esc(r.id)+'">'+I.edit+'Sửa phiếu</button>':'')+(canDeleteRow(r)?'<button type="button" class="dt-btn rb-delb" data-rb="del" data-id="'+esc(r.id)+'">'+I.trash+'Xoá phiếu</button>':'')+'<button type="button" class="dt-btn" data-rb="xlsx" data-id="'+esc(r.id)+'">'+I.sheet+'Xuất Excel</button><button type="button" class="dt-btn is-main" data-rb="print" data-id="'+esc(r.id)+'">'+I.print+'Giấy đề nghị</button>'+(items.some(it=>it.routeMap&&it.routeMap.url)?'<button type="button" class="dt-btn rb-rpb" data-rb="rprint" data-id="'+esc(r.id)+'">'+I.print+'In lộ trình</button>':'')+'</footer></section>';
     el.addEventListener('click',e=>{if(e.target===el)closeDetail();});
     document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
   }
