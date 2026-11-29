@@ -11910,7 +11910,7 @@ window.TascoScene=(()=>{
     }catch(e){toast('Không dựng được bản in: '+(e&&e.message||'lỗi'));}
     finally{if(btn)btn.disabled=false;}
   }
-  const onResizePv=()=>{if(S.pv)fitPreview(S.pv);};
+  const onResizePv=()=>{if(S.pv){if(S.pv.querySelector('.sc-pv-docx'))fitDocxPreview(S.pv);else fitPreview(S.pv);}};
   function fitPreview(el){
     const fr=el.querySelector('iframe'),stage=el.querySelector('.sc-pv-stage'),sheet=el.querySelector('.sc-pv-sheet');
     try{const doc=fr.contentDocument,W=826,h=Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight);
@@ -11919,6 +11919,13 @@ window.TascoScene=(()=>{
   }
   function closePreview(){if(!S.pv)return;S.pv.remove();S.pv=null;document.body.style.overflow='';removeEventListener('resize',onResizePv);}
   function printPreview(){
+    const hd=S.pv?.querySelector('.sc-pv-docx');
+    if(hd){
+      const f=document.createElement('iframe');f.style.cssText='position:fixed;left:-9999px;width:800px;height:1100px;border:0';document.body.appendChild(f);
+      const d=f.contentDocument;d.open();d.write('<!doctype html><meta charset="utf-8"><style>@page{size:A4;margin:0}html,body{margin:0;background:#fff}section.docx{margin:0!important;box-shadow:none!important;page-break-after:always}</style>'+hd.innerHTML);d.close();
+      setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print();}catch(_){toast('Máy này chưa mở được hộp thoại in. Dùng "Gửi file Word".');}setTimeout(()=>f.remove(),60000);},400);
+      return;
+    }
     const fr=S.pv?.querySelector('iframe');
     try{fr.contentWindow.focus();fr.contentWindow.print();}catch(_){toast('Máy này chưa mở được hộp thoại in. Dùng "Gửi file Word" hoặc in từ webapp giám định.');}
   }
@@ -12493,12 +12500,39 @@ window.TascoScene=(()=>{
     if(box)box.hidden=only;
   }
   const noticeTitle=()=>'Thông báo tai nạn'+(S.cur&&S.cur.notice&&S.cur.notice.bienSo?' - '+S.cur.notice.bienSo:'');
+  /* Xem trước = chính file .docx điền từ mẫu, dựng bằng docx-preview → giống hệt file Word tải về. Lỗi thì dùng bản HTML cũ. */
+  let dpP=null;
+  function loadDocxPreview(){
+    if(window.docx&&window.docx.renderAsync)return Promise.resolve();
+    if(!dpP)dpP=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js';sc.onload=()=>window.docx&&window.docx.renderAsync?ok():no(new Error('docx-preview'));sc.onerror=()=>{dpP=null;no(new Error('docx-preview'));};document.head.appendChild(sc);});
+    return dpP;
+  }
+  function fitDocxPreview(el){
+    const holder=el.querySelector('.sc-pv-docx'),stage=el.querySelector('.sc-pv-stage'),sheet=el.querySelector('.sc-pv-sheet');if(!holder)return;
+    holder.style.transform='none';const W=holder.scrollWidth||794,h=holder.scrollHeight;
+    const k=Math.min(1,(stage.clientWidth-16)/W);holder.style.transformOrigin='0 0';holder.style.transform='scale('+k+')';
+    sheet.style.width=Math.round(W*k)+'px';sheet.style.height=Math.round(h*k)+'px';
+  }
   async function ntPreview(btn){
     const en=S.cur;if(!en||!en.notice||S.pv)return;if(btn)btn.disabled=true;
     try{
       await flush(en);
-      const html=TV().noticeHtml(clone(en.notice),{logoUrl:LOGO(),title:noticeTitle()});
       const el=document.createElement('div');el.className='sc-pv';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Bản in thông báo tai nạn');
+      let ok=false,holder=null;
+      try{
+        if(!window.TascoNoticeDocx)throw new Error('no docx');
+        const blob=await window.TascoNoticeDocx.build(clone(en.notice));await loadDocxPreview();
+        holder=document.createElement('div');holder.className='sc-pv-docx';
+        el.innerHTML='<header><button type="button" data-sc="pvclose" aria-label="Đóng">'+I.x+'</button><b>Bản in thông báo tai nạn</b><span>'+esc(TV().CODE)+'</span></header><div class="sc-pv-stage"><div class="sc-pv-sheet"></div></div>'+
+          '<footer><button type="button" class="dt-btn" data-sc="pvprint">'+I.print+'In / PDF</button><button type="button" class="dt-btn is-main" data-nt="word">'+I.word+'Gửi file Word</button></footer>';
+        el.querySelector('.sc-pv-sheet').appendChild(holder);document.body.appendChild(el);S.pv=el;document.body.style.overflow='hidden';
+        holder.style.cssText='background:#fff;width:max-content';
+        await window.docx.renderAsync(await blob.arrayBuffer(),holder,null,{className:'docx',inWrapper:false,breakPages:true,ignoreLastRenderedPageBreak:false,renderHeaders:true,renderFooters:true,useBase64URL:true});
+        holder.querySelectorAll('section.docx').forEach(x=>{x.style.margin='0 0 10px';x.style.boxShadow='none';});
+        fitDocxPreview(el);addEventListener('resize',onResizePv);ok=true;
+      }catch(err){console.warn('xem trước docx lỗi, dùng bản HTML',err);if(S.pv===el){el.remove();S.pv=null;document.body.style.overflow='';}}
+      if(ok)return;
+      const html=TV().noticeHtml(clone(en.notice),{logoUrl:LOGO(),title:noticeTitle()});
       el.innerHTML='<header><button type="button" data-sc="pvclose" aria-label="Đóng">'+I.x+'</button><b>Bản in thông báo tai nạn</b><span>'+esc(TV().CODE)+'</span></header><div class="sc-pv-stage"><div class="sc-pv-sheet"><iframe title="Bản in thông báo tai nạn" sandbox="allow-same-origin allow-modals"></iframe></div></div>'+
         '<footer><button type="button" class="dt-btn" data-sc="pvprint">'+I.print+'In / PDF</button><button type="button" class="dt-btn is-main" data-nt="word">'+I.word+'Gửi file Word</button></footer>';
       document.body.appendChild(el);S.pv=el;document.body.style.overflow='hidden';
