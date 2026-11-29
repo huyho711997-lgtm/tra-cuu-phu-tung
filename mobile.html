@@ -12620,14 +12620,15 @@ window.TascoScene=(()=>{
     if(!auto)return;const w=f?SD.moneyWords(f):'';n.ttBangChu=w;
     const bi=document.getElementById(fid('nt.ttBangChu'));if(bi){bi.value=w;syncFieldTools(bi);if(bi.tagName==='TEXTAREA')grow(bi);}
   }
-  const ttWitInit=new WeakSet();
+  const ttWitInit=new WeakMap();
   const ttPartyOpen=new WeakMap();
   const ttPartySummary=(n,key)=>{const fields=key==='witness'?[n.ttLamChung]:[n[key+'Ten'],n[key+'BienSo']];return fields.map(x=>String(x||'').trim()).filter(Boolean).join(' · ')||'Chạm để xem và chỉnh sửa';};
   function syncTtPartySummary(n){document.querySelectorAll('#ntPane [data-tt-party-summary]').forEach(el=>{el.textContent=ttPartySummary(n,el.dataset.ttPartySummary);});}
   /* Người làm chứng mặc định = người đang dùng app (hồ sơ cá nhân); chỉ điền một lần cho mỗi vụ, khi đang trống. */
   function ttWitnessDefault(n){
-    if(ttWitInit.has(n))return;ttWitInit.add(n);
     let p={},acc={};try{p=(window.TascoProfile&&window.TascoProfile.get())||{};acc=(window.TascoProfile&&window.TascoProfile.account&&window.TascoProfile.account())||{};}catch(_){}
+    /* Chạy lại khi hồ sơ cá nhân thay đổi (vừa cập nhật xong), nhưng không điền lại khi hồ sơ không đổi — để người dùng xoá ô thì giữ nguyên. */
+    const sig=JSON.stringify([p.fullName,p.phone,p.idNumber,p.residence,p.address,p.hometown,acc.fullName,acc.name]);if(ttWitInit.get(n)===sig)return;ttWitInit.set(n,sig);
     const name=String(p.fullName||acc.fullName||acc.name||'').trim().toLocaleUpperCase('vi-VN');if(!name)return;
     if(n.ttLamChung&&n.ttLamChung!==name)return;/* đã đổi sang người khác thì không đụng tới */
     ntLim();const L=k=>TV().LIM['nt.'+k]||120;let ch=false;
