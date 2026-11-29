@@ -23160,7 +23160,7 @@ window.TascoCategories = (function () {
       (planMode ? '<div class="tcs-composer-actions">' : '') +
       '<button type="button" class="tcs-clear" data-cat="clear" aria-label="Xoá chữ đã nhập" hidden>' + ICON.x + '</button>' +
       '<button type="button" class="tcs-mic" data-cat="mic" aria-label="Nói để nhập hạng mục" aria-pressed="false" hidden>' + ICON.mic + (planMode ? '<span>Nói</span>' : '') + '</button>' +
-      (planMode ? '<button type="button" class="tcs-ai" data-cat="ai" aria-label="Nói hoặc gõ, AI tạo nhanh danh sách hạng mục" title="AI tạo nhanh hạng mục" hidden>' + ICON.spark + '<span>Tạo AI</span></button>' : '') +
+      (planMode ? '<button type="button" class="tcs-ai" data-cat="ai" aria-label="Nói hoặc gõ, AI tạo nhanh danh sách hạng mục" title="AI tạo nhanh hạng mục" hidden>' + ICON.spark + '<span>AI</span></button>' : '') +
       '<button type="submit" class="tcs-submit" aria-label="' + (planMode ? 'Thêm vào danh sách' : 'Dùng hạng mục này') + '" disabled>' + (planMode ? 'Thêm' : 'Dùng') + '</button>' + (planMode ? '</div>' : '') + '</div>' +
       '<p class="tcs-voice" role="status" aria-live="polite" hidden></p>' +
       (planMode ? '<p class="tcs-hint">Nhập nhiều mục, ngăn cách bằng dấu phẩy.</p>' : '') +
@@ -23254,7 +23254,7 @@ window.TascoCategories = (function () {
       } catch (e) {
         if (e && e.name === 'AbortError') { voiceNote.hidden = true; return; }
         voiceNote.classList.add('is-error'); voiceNote.textContent = (e && e.message) || 'AI chưa tạo được danh sách.';
-      } finally { aiBusy = false; aiBtn.disabled = false; aiBtn.classList.remove('is-busy'); aiBtn.removeAttribute('aria-busy'); aiBtn.querySelector('span').textContent = 'Tạo AI'; aiCtl = null; }
+      } finally { aiBusy = false; aiBtn.disabled = false; aiBtn.classList.remove('is-busy'); aiBtn.removeAttribute('aria-busy'); aiBtn.querySelector('span').textContent = 'AI'; aiCtl = null; }
     }
     function aiTap() {
       if (aiBusy) { if (aiCtl) aiCtl.abort(); return; }
@@ -23613,6 +23613,18 @@ window.TascoCategories = (function () {
 .tasco-cat-sheet.is-plan .tcs-hint{margin:9px 4px 0;font-size:11.5px;color:rgba(174,196,208,.62);display:flex;align-items:center;gap:6px}
 .tasco-cat-sheet.is-plan .tcs-hint::before{content:"";width:5px;height:5px;border-radius:50%;background:#8fd0d8;opacity:.7;flex:none}
 @media(max-width:360px){.tasco-cat-sheet.is-plan .tcs-composer-actions{gap:6px;padding:8px}.tasco-cat-sheet.is-plan .tcs-mic{padding:0 10px}.tasco-cat-sheet.is-plan .tcs-ai{padding:0 11px 0 9px}.tasco-cat-sheet.is-plan .tcs-submit{min-width:58px;padding:0 12px}}
+/* Một hàng gọn cho thao tác nhập danh sách hạng mục. */
+.tasco-cat-sheet.is-plan .tcs-composer{display:flex;align-items:flex-end;gap:4px;padding:5px 6px;overflow:visible;border-radius:15px}
+.tasco-cat-sheet.is-plan .tcs-composer textarea{flex:1 1 auto;width:0;min-width:0;min-height:40px;padding:8px 5px;font-size:16px;line-height:24px}
+.tasco-cat-sheet.is-plan .tcs-composer textarea::placeholder{font-size:12.5px}
+.tasco-cat-sheet.is-plan .tcs-composer-actions{display:contents}
+.tasco-cat-sheet.is-plan .tcs-mic{width:38px;min-width:38px;height:38px;padding:0;border-radius:11px}
+.tasco-cat-sheet.is-plan .tcs-mic span{display:none}
+.tasco-cat-sheet.is-plan .tcs-ai{width:48px;min-width:48px;height:38px;gap:3px;padding:0 5px;border-radius:11px;font-size:11px}
+.tasco-cat-sheet.is-plan .tcs-ai svg{width:14px;height:14px}.tasco-cat-sheet.is-plan .tcs-ai.is-busy span{display:none}
+.tasco-cat-sheet.is-plan .tcs-submit{height:38px;min-width:50px;margin-left:0;padding:0 7px;border-radius:11px;font-size:11px}
+.tasco-cat-sheet.is-plan .tcs-composer .tcs-clear{width:28px;height:28px;align-self:center}
+.tasco-cat-sheet.is-plan .tcs-hint{display:none}.tasco-cat-sheet.is-plan.is-typing .tcs-hint{display:flex;margin-top:5px;font-size:10.5px}
 
 .tasco-cat-sheet.is-plan .tcs-name strong{font-size:13.5px}.tasco-cat-sheet.is-plan .tcs-name small{font-size:11px}
 .tasco-cat-sheet.is-plan .tcs-foot .tcs-none{font-size:12.5px}.tasco-cat-sheet.is-plan .tcs-foot .tcs-go{font-size:13.5px}
