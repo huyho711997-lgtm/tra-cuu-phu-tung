@@ -10778,6 +10778,11 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 .sc-tab{min-height:40px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.sc-tab.on{background:var(--app-navy);color:#fff}
 html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-nt-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sc-nt-pair>.sc-f{min-width:0}
+.sc-nt-contact{margin:0 0 10px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-bg)}
+.sc-nt-contact summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 11px;color:var(--ws-accent-text);font-size:12px;font-weight:700;list-style:none;cursor:pointer}
+.sc-nt-contact summary::-webkit-details-marker{display:none}.sc-nt-contact summary span{flex:1}.sc-nt-contact summary svg{width:16px;height:16px;transform:rotate(90deg);transition:transform .18s}.sc-nt-contact[open] summary svg{transform:rotate(270deg)}
+.sc-nt-contact summary:focus-visible{outline:2px solid var(--app-teal);outline-offset:-2px;border-radius:12px}.sc-nt-contact .sc-nt-pair{padding:0 10px}
+@media(prefers-reduced-motion:reduce){.sc-nt-contact summary svg{transition:none}}
 .sc-ocr .dt-btn{width:100%}
 .sc-ocr-busy{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--ws-line);border-radius:13px;background:var(--ws-bg);color:var(--ws-text);font-size:12.5px;font-weight:700;line-height:1.4}
 .sc-ocr-busy .sc-ocr-spinner{display:block;width:22px;height:22px;color:var(--app-teal);animation:fm-spin .8s linear infinite}
@@ -12467,7 +12472,7 @@ window.TascoScene=(()=>{
     if(TV().isVcxOnly(n))TV().VCX_ONLY_KEYS.forEach(k=>{if(!n[k])n[k]='Không';});
     return sect('OCR giấy tờ','GPLX, đăng kiểm, đăng ký xe và GCN bảo hiểm được đọc từ ảnh chụp. Bạn đối chiếu rồi mới điền vào biểu mẫu.','<div class="sc-ocr" id="ntOcr">'+ocrHtml()+'</div>')+
     sect('Thông tin chủ xe (người được bảo hiểm)','Tự lấy từ vụ tổn thất; sửa trực tiếp nếu cần.',
-      nin('chuXe',{label:'Tên chủ xe'})+pair(nin('sdtChuXe',{label:'SĐT chủ xe',mode:'tel'}),nin('email',{label:'Email',mode:'email'}))+nin('diaChi',{label:'Địa chỉ',area:1,mic:1})+
+      nin('chuXe',{label:'Tên chủ xe'})+'<details class="sc-nt-contact"'+(n.sdtChuXe||n.email?' open':'')+'><summary><span>Thông tin liên hệ</span>'+I.chev+'</summary>'+pair(nin('sdtChuXe',{label:'SĐT chủ xe',mode:'tel'}),nin('email',{label:'Email',mode:'email'}))+'</details>'+nin('diaChi',{label:'Địa chỉ',area:1,mic:1})+
       nin('bienSo',{label:'Biển số xe'})+nin('soKhung',{label:'Số khung'})+pair(nin('hieuLoai',{label:'Hiệu/loại xe'}),nin('tenXe',{label:'Tên xe'}))+
       nin('laiXe',{label:'Họ tên lái xe'})+nin('sdtLaiXe',{label:'SĐT lái xe',mode:'tel'})+
       pair(nin('gplxSo',{label:'GPLX số'}),nin('gplxHang',{label:'Hạng'}))+pair(nin('gplxTu',{label:'GPLX hiệu lực từ',ph:'dd/mm/yyyy'}),nin('gplxDen',{label:'GPLX hiệu lực đến',ph:'dd/mm/yyyy'}))+
