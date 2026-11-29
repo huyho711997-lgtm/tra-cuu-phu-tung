@@ -11011,6 +11011,9 @@ html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-allok{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:13px;font-weight:700;color:#2f8f6f}
 .sc-allok svg{width:18px;height:18px}
 .sc-acts{display:grid;gap:10px}
+.sc-acts.sc-notice-acts{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}
+.sc-notice-acts .dt-btn{min-width:0;min-height:44px;padding:0 8px;font-size:12px;white-space:nowrap}
+.sc-notice-acts .dt-btn svg{width:16px;height:16px}
 .sc-nav{position:sticky;bottom:calc(var(--sc-bn,70px) + 10px);z-index:6;display:flex;justify-content:space-between;gap:10px;margin:2px -4px 6px;padding:8px;border:1px solid var(--ws-line);border-radius:20px;background:color-mix(in srgb,var(--ws-bg) 90%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 26px rgba(20,40,70,.16)}
 .sc-nav .dt-btn{flex:1;max-width:none;min-height:48px}
 .sc-nav>span{flex:1}
@@ -12567,7 +12570,7 @@ window.TascoScene=(()=>{
       pair(nin('nguoiTuVong',{label:'Số người tử vong',mode:'numeric'}),nin('nguoiBiThuong',{label:'Số người bị thương',mode:'numeric'}))+'</div>'+nin('deXuat',{label:'Đề xuất khác của chủ xe (nơi sửa chữa, người thụ hưởng…)',area:2,mic:1}))+
     sect('Phụ lục kê khai vụ tai nạn','Bấm micro và kể lại diễn biến vụ tai nạn; AI chuyển thành chữ vào phụ lục.',
       nin('phuLuc',{label:'Diễn biến chi tiết',area:1,rows:1,mic:1}))+
-    '<div class="sc-acts" style="margin-top:12px"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
+    '<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
   }
   /* Chỉ VCX: ẩn nhóm hàng hóa / bên thứ 3 / người và điền "Không"; có TNDS: hiện lại, xoá giá trị "Không" tự điền. */
   function applyVcxOnly(en){
