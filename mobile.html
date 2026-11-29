@@ -6354,6 +6354,11 @@ button.wk-date svg{flex:none;width:19px;height:19px;color:var(--app-teal)}
 .wk-login input:focus{border-color:var(--app-teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--app-teal) 22%,transparent)}
 .wk-cal{max-height:92vh}
 .wk-cal-nav{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px 6px}
+
+.wk-cal-nav .wk-cal-ttl{flex:1;width:auto;height:40px;margin:0 6px;border-radius:12px;background:transparent;color:var(--ws-text);font:inherit;font-size:15.5px;font-weight:800}.wk-cal-nav .wk-cal-ttl:active{background:var(--ws-soft)}
+.wk-ym-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px;padding:0 14px}.wk-ym{min-height:46px;border:1px solid var(--ws-line,#d8e6ea);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:700;cursor:pointer}.wk-ym.on{background:var(--app-navy,#1d315a);border-color:var(--app-navy,#1d315a);color:#fff}
+.wk-cal-type{display:flex;gap:8px;margin:10px 0 0;padding:0 14px}.wk-cal-type input{flex:1;min-width:0;min-height:42px;padding:0 12px;border:1px solid var(--ws-line,#d8e6ea);border-radius:12px;background:var(--ws-bg,#fff);color:inherit;font:inherit;font-size:15px}.wk-cal-type input[aria-invalid=true]{border-color:#e5232f}
+.wk-cal-err{margin:6px 16px 0;color:#e5232f;font-size:12px}
 .wk-cal-nav b{font-size:15.5px;font-weight:700;letter-spacing:-.3px}
 .wk-cal-nav button{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--ws-soft);color:var(--ws-text);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wk-cal-nav button:active{background:var(--ws-line)}.wk-cal-nav svg{width:17px;height:17px}
@@ -7300,7 +7305,7 @@ window.TascoWeekly=(()=>{
     closeCal();const base=ext?(isYmd(ext.value)?ext.value:todayYmd()):(isYmd(sel[k])?sel[k]:todayYmd());
     const el=document.createElement('div');el.className='dr-sheet-bg wk-cal-bg';
     el.innerHTML='<div class="dr-sheet wk-cal" role="dialog" aria-modal="true" aria-label="'+(ext?ext.title:k==='s'?'Chọn ngày bắt đầu':'Chọn ngày kết thúc')+'"></div>';
-    el.addEventListener('click',onCalClick);document.body.appendChild(el);
+    el.addEventListener('click',onCalClick);el.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('[data-wkc-in]'))calFmtInput(e.target);});el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('[data-wkc-in]')){e.preventDefault();calTyped();}});document.body.appendChild(el);
     cal={k,ext:ext||null,y:Number(base.slice(0,4)),m:Number(base.slice(5,7))-1,el};paintCal();
   }
   function paintCal(){
@@ -7314,10 +7319,37 @@ window.TascoWeekly=(()=>{
       cells+='<button type="button" class="'+cls.join(' ')+'" data-wkc="day" data-v="'+v+'" aria-pressed="'+(v===cur)+'" aria-label="'+d+'/'+(m+1)+'/'+y+'"'+(ex&&ex.min&&v<ex.min?' disabled':'')+'><span>'+d+'</span></button>';
     }
     cal.el.firstChild.innerHTML='<div class="dr-sheet-h"><h4>'+(ex?ex.title:k==='s'?'Từ ngày':'Đến ngày')+'</h4><button type="button" data-wkc="close" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
-      '<div class="wk-cal-nav"><button type="button" data-wkc="prev" aria-label="Tháng trước">'+svg('<path d="m15 6-6 6 6 6"/>')+'</button><b>Tháng '+(m+1)+', '+y+'</b><button type="button" data-wkc="next" aria-label="Tháng sau">'+CHEV+'</button></div>'+
-      '<div class="wk-cal-wd" aria-hidden="true">'+['T2','T3','T4','T5','T6','T7','CN'].map(x=>'<span>'+x+'</span>').join('')+'</div>'+
-      '<div class="wk-cal-grid">'+cells+'</div>'+
-      '<div class="wk-cal-foot"><button type="button" class="dt-btn is-sm" data-wkc="today">Hôm nay</button><span>'+(isYmd(cur)?esc(fmtYmd(cur)):'')+'</span></div>';
+      (()=>{
+        const mode=cal.mode||'day',navB=(dir,lab)=>'<button type="button" data-wkc="'+dir+'" aria-label="'+lab+'">'+(dir==='prev'?svg('<path d="m15 6-6 6 6 6"/>'):CHEV)+'</button>';
+        const typed='<div class="wk-cal-type"><input type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/yyyy" data-wkc-in aria-label="Nhập ngày dd/mm/yyyy" value="'+(isYmd(cur)?esc(fmtYmd(cur)):'')+'"><button type="button" class="dt-btn is-sm is-main" data-wkc="typed">Chọn</button></div><p class="wk-cal-err" data-wkc-err role="alert" hidden></p>';
+        if(mode==='year'){
+          const y0=cal.yb==null?y-5:cal.yb;let g='';for(let i=0;i<12;i++){const yy=y0+i;g+='<button type="button" class="wk-ym'+(yy===y?' on':'')+'" data-wkc="y" data-v="'+yy+'">'+yy+'</button>';}
+          return '<div class="wk-cal-nav">'+navB('prev','Các năm trước')+'<b>'+y0+' – '+(y0+11)+'</b>'+navB('next','Các năm sau')+'</div><div class="wk-ym-grid">'+g+'</div>'+typed;
+        }
+        if(mode==='month'){
+          let g='';for(let i=0;i<12;i++)g+='<button type="button" class="wk-ym'+(i===m?' on':'')+'" data-wkc="mo" data-v="'+i+'">Tháng '+(i+1)+'</button>';
+          return '<div class="wk-cal-nav">'+navB('prev','Năm trước')+'<button type="button" class="wk-cal-ttl" data-wkc="ym" aria-label="Chọn năm">'+y+'</button>'+navB('next','Năm sau')+'</div><div class="wk-ym-grid">'+g+'</div>'+typed;
+        }
+        return '<div class="wk-cal-nav">'+navB('prev','Tháng trước')+'<button type="button" class="wk-cal-ttl" data-wkc="ym" aria-haspopup="dialog" aria-label="Chọn nhanh tháng và năm">Tháng '+(m+1)+', '+y+' &#9662;</button>'+navB('next','Tháng sau')+'</div>'+
+          '<div class="wk-cal-wd" aria-hidden="true">'+['T2','T3','T4','T5','T6','T7','CN'].map(x=>'<span>'+x+'</span>').join('')+'</div>'+
+          '<div class="wk-cal-grid">'+cells+'</div>'+typed+
+          '<div class="wk-cal-foot"><button type="button" class="dt-btn is-sm" data-wkc="today">Hôm nay</button><span>'+(isYmd(cur)?esc(fmtYmd(cur)):'')+'</span></div>';
+      })();
+  }
+  /* nhập tay: chấp nhận 13/08/2026, 13-8-2026 hoặc 13082026 */
+  function calTyped(){
+    const inp=cal&&cal.el.querySelector('[data-wkc-in]'),err=cal&&cal.el.querySelector('[data-wkc-err]');if(!inp)return;
+    const t=String(inp.value||'').trim(),m=/^(\d{1,2})[\/.\-\s]?(\d{1,2})[\/.\-\s]?(\d{4})$/.exec(t);
+    const bad=msg=>{if(err){err.textContent=msg;err.hidden=false;}inp.setAttribute('aria-invalid','true');};
+    if(!m)return bad('Nhập ngày theo dạng dd/mm/yyyy.');
+    const d=+m[1],mo=+m[2],y=+m[3],dt=new Date(y,mo-1,d);
+    if(y<1900||y>2100||dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return bad('Ngày không tồn tại.');
+    const v=mkYmd(y,mo-1,d);if(cal.ext&&cal.ext.min&&v<cal.ext.min)return bad('Ngày phải từ '+fmtYmd(cal.ext.min)+' trở đi.');
+    pickDay(v);
+  }
+  function calFmtInput(inp){
+    const dg=String(inp.value||'').replace(/\D/g,'').slice(0,8);let o=dg.slice(0,2);if(dg.length>2)o+='/'+dg.slice(2,4);if(dg.length>4)o+='/'+dg.slice(4);
+    if(inp.value!==o)inp.value=o;inp.removeAttribute('aria-invalid');const err=cal&&cal.el.querySelector('[data-wkc-err]');if(err)err.hidden=true;
   }
   function pickDay(v){
     if(cal.ext){const f=cal.ext.onPick;if(cal.ext.min&&v<cal.ext.min)return;closeCal();f(v);return;}
@@ -7330,6 +7362,12 @@ window.TascoWeekly=(()=>{
     if(e.target===cal?.el)return closeCal();
     const b=e.target.closest('[data-wkc]');if(!b||!cal)return;const a=b.dataset.wkc;
     if(a==='close')closeCal();
+    else if(a==='ym'){cal.mode=(cal.mode||'day')==='day'?'month':'year';cal.yb=cal.y-5;paintCal();}
+    else if(a==='y'){cal.y=Number(b.dataset.v);cal.mode='month';paintCal();}
+    else if(a==='mo'){cal.m=Number(b.dataset.v);cal.mode='day';paintCal();}
+    else if(a==='typed')calTyped();
+    else if((a==='prev'||a==='next')&&cal.mode==='year'){cal.yb=(cal.yb==null?cal.y-5:cal.yb)+(a==='next'?12:-12);paintCal();}
+    else if((a==='prev'||a==='next')&&cal.mode==='month'){cal.y+=a==='next'?1:-1;paintCal();}
     else if(a==='prev'||a==='next'){const d=new Date(cal.y,cal.m+(a==='next'?1:-1),1);cal.y=d.getFullYear();cal.m=d.getMonth();paintCal();}
     else if(a==='day')pickDay(b.dataset.v);
     else if(a==='today')pickDay(todayYmd());
