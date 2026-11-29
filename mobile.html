@@ -10688,6 +10688,17 @@ html.dark .sc-tab.on{background:var(--app-teal);color:#0b1b30}
 .sc-ocr .sc-ocr-row{display:flex;gap:8px;align-items:stretch}.sc-ocr .sc-ocr-row .dt-btn.is-main{flex:1 1 0;width:auto;min-width:0;min-height:48px;height:auto;padding:8px 12px;white-space:normal;line-height:1.35;text-align:center}.sc-ocr .sc-ocr-row .sc-ocr-gear{flex:0 0 48px;width:48px;min-width:48px;padding:0;display:grid;place-items:center}.sc-ocr-gear svg{width:19px;height:19px}
 .sc-ocr-set{display:grid;gap:8px;margin:10px 0 2px;padding:12px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-bg);font-size:12.5px}
 .sc-ocr-set>label:first-child{font-weight:700}.sc-ocr-set select{width:100%;min-height:42px}
+.sc-ocr-model-label{font-size:12px;font-weight:700;color:var(--ws-text)}
+.sc-ocr-model{min-width:0}
+.sc-ocr-model summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:9px 12px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-soft);color:var(--ws-text);font-size:12.5px;font-weight:700;line-height:1.4;cursor:pointer;list-style:none}
+.sc-ocr-model summary::-webkit-details-marker{display:none}.sc-ocr-model summary span{min-width:0;overflow-wrap:anywhere}.sc-ocr-model summary svg{width:16px;height:16px;flex:none;color:var(--ws-muted);transform:rotate(90deg);transition:transform .15s}.sc-ocr-model[open] summary svg{transform:rotate(270deg)}
+.sc-ocr-model-panel{display:grid;gap:8px;margin-top:8px;padding:8px;border:1px solid var(--ws-line);border-radius:13px;background:var(--ws-bg)}
+.sc-ocr-model-panel input{width:100%;min-width:0;height:40px;padding:0 11px;border:1px solid var(--ws-line);border-radius:10px;background:var(--ws-soft);color:var(--ws-text);font:inherit;font-size:16px;outline:none}
+.sc-ocr-model-panel input::placeholder{font-size:12px;color:var(--ws-muted)}.sc-ocr-model-panel input:focus-visible,.sc-ocr-model summary:focus-visible,.sc-ocr-model-list button:focus-visible{outline:2px solid var(--app-teal);outline-offset:2px}
+.sc-ocr-model-list{display:grid;gap:4px;max-height:240px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.sc-ocr-model-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--ws-text);font:inherit;font-size:12px;line-height:1.4;text-align:left;cursor:pointer}
+.sc-ocr-model-list button span{min-width:0;overflow-wrap:anywhere}.sc-ocr-model-list button[aria-pressed=true]{background:color-mix(in srgb,var(--app-teal) 12%,var(--ws-bg));color:var(--ws-accent-text);font-weight:700}.sc-ocr-model-list button svg{width:15px;height:15px;flex:none}
+.sc-ocr-model-list button[hidden]{display:none}
 .sc-ocr-chk{display:flex;gap:9px;align-items:flex-start;line-height:1.5;color:var(--ws-muted)}.sc-ocr-chk input{flex:none;width:18px;height:18px;margin-top:2px}
 .sc-ocr-err{margin:0 0 8px;color:#e5232f;font-size:12px;line-height:1.5}
 .sc-ocr-res p{margin:0 0 8px;font-size:12px;line-height:1.5;color:var(--ws-muted)}.sc-ocr-res ul{display:grid;gap:6px;margin:0 0 10px;padding:0;list-style:none}
@@ -12237,8 +12248,9 @@ window.TascoScene=(()=>{
     const m=o.models;
     if(!m)return '<div class="sc-ocr-set"><span class="fm-spinner" aria-hidden="true"></span> Đang tải danh sách mô hình…</div>';
     if(m.err)return '<div class="sc-ocr-set"><p class="sc-ocr-err">'+esc(m.err)+'</p></div>';
-    const opts='<option value="">Tự động (thử lần lượt các mô hình đọc ảnh)</option>'+m.entries.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===m.selected?' selected':'')+'>'+esc(e.provider+' · '+e.model)+'</option>').join('');
-    return '<div class="sc-ocr-set"><label for="ntDocModel">Mô hình đọc giấy tờ</label><select id="ntDocModel" class="sc-in" data-nt="ocr-model">'+opts+'</select>'+
+    const choices=[{id:'',label:'Tự động'},...m.entries.map(e=>({id:e.id,label:e.provider+' · '+e.model}))],current=choices.find(e=>e.id===(m.selected||''));
+    const opts=choices.map(e=>{const on=e.id===(m.selected||'');return '<button type="button" data-nt="ocr-model-pick" data-id="'+esc(e.id)+'" aria-pressed="'+on+'"><span>'+esc(e.label)+'</span>'+(on?I.ok:'')+'</button>';}).join('');
+    return '<div class="sc-ocr-set"><span class="sc-ocr-model-label">Mô hình đọc giấy tờ</span><details class="sc-ocr-model"><summary><span>'+esc(current?current.label:'Chọn mô hình')+'</span>'+I.chev+'</summary><div class="sc-ocr-model-panel"><input type="search" id="ntDocModelSearch" aria-label="Tìm mô hình" placeholder="Tìm mô hình…" autocomplete="off"><div class="sc-ocr-model-list" aria-label="Danh sách mô hình">'+opts+'</div></div></details>'+
       '<label class="sc-ocr-chk"><input type="checkbox" id="ntDocPar" data-nt="ocr-par"'+(parOn()?' checked':'')+'> <span>Xử lý song song: đọc nhiều ảnh cùng lúc và, ở chế độ Tự động, chạy đồng thời nhiều mô hình rồi lấy kết quả nhanh nhất.</span></label></div>';
   }
   async function ocrSettingsOpen(){
@@ -12342,6 +12354,7 @@ window.TascoScene=(()=>{
     finally{ntWordBusy=false;if(btn)btn.disabled=false;}
   }
   document.addEventListener('input',e=>{
+    if(e.target&&e.target.id==='ntDocModelSearch'){const term=e.target.value.trim().toLocaleLowerCase();const list=e.target.closest('.sc-ocr-model-panel');if(list)list.querySelectorAll('.sc-ocr-model-list button').forEach(b=>{b.hidden=!b.textContent.toLocaleLowerCase().includes(term);});return;}
     const t=e.target,k=t&&t.dataset&&t.dataset.ntF,en=S.cur;if(!k||!en||!en.notice||!t.closest('#ntPane'))return;
     ntLim();const lim=(TV().LIM['nt.'+k])||120,val=String(t.value).slice(0,lim);if(t.value!==val)t.value=val;
     en.notice[k]=val;syncFieldTools(t);if(t.tagName==='TEXTAREA')grow(t);markDirty(en);
@@ -12349,7 +12362,6 @@ window.TascoScene=(()=>{
   document.addEventListener('change',async e=>{
     const t=e.target;if(!t||!t.closest||!t.closest('#ntOcr'))return;
     if(t.id==='ntDocPar'){try{localStorage.setItem('tasco_doc_par',t.checked?'1':'0');}catch(_){}toast(t.checked?'Bật xử lý song song.':'Tắt xử lý song song.');}
-    else if(t.id==='ntDocModel'){const en=S.cur,o=en&&en.ocr;try{await window.TascoAsk.setDocModel(t.value);if(o&&o.models)o.models.selected=t.value;toast(t.value?'Đã chọn mô hình đọc giấy tờ.':'Đã về chế độ Tự động.');}catch(err){toast(err&&err.message||'Không lưu được lựa chọn.');}}
   });
   document.addEventListener('change',e=>{const t=e.target;if(t&&t.id==='ntOcrFile'){const files=Array.from(t.files||[]);t.value='';if(files.length)ocrRun(files);}});
   document.addEventListener('click',e=>{
@@ -12358,6 +12370,7 @@ window.TascoScene=(()=>{
     if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));markDirty(en);}
     else if(a==='vu'){const v=b.dataset.v;en.notice.vuCount=en.notice.vuCount===v?'':v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===en.notice.vuCount;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});markDirty(en);}
     else if(a==='ocr-set'){ocrSettingsOpen();}
+    else if(a==='ocr-model-pick'){const o=en.ocr,id=b.dataset.id||'';b.disabled=true;window.TascoAsk.setDocModel(id).then(()=>{if(o&&o.models)o.models.selected=id;if(S.cur===en)paintOcr();toast(id?'Đã chọn mô hình đọc giấy tờ.':'Đã về chế độ Tự động.');}).catch(err=>{b.disabled=false;toast(err&&err.message||'Không lưu được lựa chọn.');});}
     else if(a==='ocr-pick'){const f=$('ntOcrFile');if(f){f.value='';f.click();}}
     else if(a==='ocr-cancel'){const o=en.ocr;if(o&&o.ctl){o.ctl.abort();o.busy=false;o.ctl=null;paintOcr();}}
     else if(a==='ocr-apply'){ocrApply();}
