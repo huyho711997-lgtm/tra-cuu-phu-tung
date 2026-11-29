@@ -68,15 +68,32 @@
     set(P[13],[['1. Sự việc: ','b'],['Vào lúc '+timeTxt()+(v('ttGio')?'':' phút')+' ngày '+dateTxt()+', tại '+val('ttDiaDiem',70)+' đã xảy ra va chạm giao thông giữa hai phương tiện nêu trên làm hư hỏng xe của Bên A. Nguyên nhân/lỗi va chạm do: '+val('ttNguyenNhan',90)]]);
     /* Xác định lỗi + phương án thỏa thuận: thêm 2 đoạn ngay sau "1. Sự việc" (nhân bản định dạng của đoạn đó). */
     {const mk=segs=>{const c=P[13].cloneNode(true);set(c,segs);body.insertBefore(c,P[14]);};
-      const LI={a:'Lỗi thuộc về Bên A',b:'Lỗi thuộc về Bên B',ca:'Cả hai bên cùng có lỗi',kxd:'Chưa xác định được lỗi'},PA={b:'Bên B bồi thường cho Bên A',chia:'Hai bên chia tỷ lệ chịu trách nhiệm',tuchiu:'Mỗi bên tự chịu thiệt hại của mình'};
+      const LI={a:'Lỗi thuộc về Bên A',b:'Lỗi thuộc về Bên B',ca:'Cả hai bên cùng có lỗi',kxd:'Chưa xác định được lỗi'},PA={b:'Bên B bồi thường cho Bên A',chia:'Hai bên chia tỷ lệ chịu trách nhiệm',tuchiu:'Mỗi bên tự chịu thiệt hại của mình',tamung:'Bên B tạm ứng cho Bên A, sau đó quyết toán theo báo giá sửa chữa tại gara do Bên A chỉ định'};
       const line=(head,pick,txt,dots)=>{const parts=[pick,String(txt||'').trim()].filter(Boolean).map(x=>/[.!?…]$/.test(x)?x:x+'.');return [[head,'b'],[parts.length?parts.join(' '):dots]];};
       mk(line('- Xác định lỗi: ',LI[v('ttLoiDo')],v('ttLoiMoTa'),'.'.repeat(70)));
       mk(line('- Phương án thỏa thuận: ',PA[v('ttPhuongAn')],v('ttPhuongAnCt'),'.'.repeat(70)));}
-    const money=fmtMoney(v('ttSoTien')),words=v('ttBangChu')||(money?moneyWords(money):'');
-    set(P[15],[['- Số tiền: ','b'],[(money||dots(30))+' đồng '],['(Bằng chữ: '+(words||dots(70))+').','i']]);
+    const money=fmtMoney(v('ttSoTien')),words=v('ttBangChu')||(money?moneyWords(money):''),tam=v('ttPhuongAn')==='tamung';
+    if(tam)set(P[14],[['2. Mức bồi thường & Thanh toán: ','b'],['Hai bên thống nhất Bên B tạm ứng cho Bên A một khoản tiền để sửa chữa, khắc phục thiệt hại; khoản tạm ứng sẽ được quyết toán theo báo giá sửa chữa chính thức tại gara do Bên A chỉ định, cụ thể như sau:']]);
+    set(P[15],[[tam?'- Số tiền tạm ứng: ':'- Số tiền: ','b'],[(money||dots(30))+' đồng '],['(Bằng chữ: '+(words||dots(70))+').','i']]);
     {const HT={tm:'Tiền mặt',ck:'Chuyển khoản'}[v('ttHinhThuc')],paid=!!(n&&n.ttDaTra);
-      set(P[16],[['- Hình thức giao nhận: ','b'],[(HT||dots(25))+'.'],['  Tình trạng: ','b'],[paid?'Hai bên xác nhận đã giao và nhận đủ 100% số tiền trên.':dots(45)+'.']]);}
+      set(P[16],[['- Hình thức giao nhận: ','b'],[(HT||dots(25))+'.'],['  Tình trạng: ','b'],[paid?(tam?'Hai bên xác nhận đã giao và nhận đủ số tiền tạm ứng nêu trên.':'Hai bên xác nhận đã giao và nhận đủ 100% số tiền trên.'):dots(45)+'.']]);}
+    if(tam){
+      const add=segs=>{const c=P[16].cloneNode(true);set(c,segs);body.insertBefore(c,P[17]);};
+      const D=settleDiff(n),quote=fmtMoney(v('ttBaoGia')),df=D.diff==null?'':fmtMoney(String(D.diff));
+      add([['- Gara báo giá: ','b'],['Bên A đưa xe đến gara do Bên A chỉ định: '+val('ttGara',60)+' để lập báo giá sửa chữa chính thức.']]);
+      add([['- Nguyên tắc quyết toán: ','b'],['Nếu báo giá cao hơn số tiền tạm ứng thì Bên B tiếp tục chi trả phần còn thiếu cho Bên A; nếu báo giá thấp hơn thì Bên A hoàn lại phần chênh lệch cho Bên B.']]);
+      add([['- Kết quả quyết toán: ','b'],[(quote?'Báo giá '+quote+' đồng; ':'Báo giá '+dots(20)+' đồng; ')+(D.dir==='thieu'?'tiền tạm ứng còn thiếu '+df+' đồng, Bên B chi trả thêm cho Bên A.':D.dir==='thua'?'tiền tạm ứng dư '+df+' đồng, Bên A hoàn lại cho Bên B.':D.dir==='bang'?'báo giá bằng số tiền tạm ứng, không phát sinh chênh lệch.':'chênh lệch '+dots(20)+' đồng, bên '+dots(10)+' chi trả/hoàn lại cho bên '+dots(10)+'.')]]);
+      /* Điều 3: nghĩa vụ chỉ chấm dứt sau khi quyết toán xong. */
+      for(const t of P[17].getElementsByTagName('w:t')){if(t.textContent.includes('số tiền nêu tại Mục 2')){t.textContent=t.textContent.replace('số tiền nêu tại Mục 2','số tiền nêu tại Mục 2 (kể cả phần chênh lệch sau khi quyết toán theo báo giá, nếu có)');break;}}
+    }
     return new Serializer().serializeToString(doc);
+  }
+  /* Quyết toán tạm ứng: so báo giá gara với số tiền tạm ứng. thieu = báo giá cao hơn tạm ứng (Bên B chi thêm), thua = tạm ứng dư (Bên A hoàn lại Bên B). */
+  function settleDiff(n){
+    const num=x=>{const d=String(x||'').replace(/\D/g,'');return d?Number(d):null;};
+    const adv=num(n&&n.ttSoTien),quote=num(n&&n.ttBaoGia);
+    if(adv==null||quote==null)return {adv,quote,diff:null,dir:null};
+    const diff=quote-adv;return {adv,quote,diff:Math.abs(diff),dir:diff>0?'thieu':diff<0?'thua':'bang'};
   }
   async function build(notice,opt){
     opt=opt||{};
@@ -87,5 +104,5 @@
     zip.file('word/document.xml',fillSettleXml(xml,notice,DOMParser,XMLSerializer));
     return zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
   }
-  return {fillSettleXml,build,moneyWords,fmtMoney};
+  return {fillSettleXml,build,moneyWords,fmtMoney,settleDiff};
 });
