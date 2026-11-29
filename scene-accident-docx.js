@@ -33,6 +33,11 @@
       else{out.push(para([[label+' ','b'],[dots(90)]]));for(let i=1;i<(lines||2);i++)out.push(para([[dots(120)]]));}
       return out.join('');
     };
+    const relLines=()=>{
+      const rel=(Array.isArray(n&&n.tnRel)?n.tnRel:[]).map(x=>({name:String(x&&x.name||'').trim(),role:String(x&&x.role||'').trim()}));
+      while(rel.length<2)rel.push({name:'',role:''});
+      return rel.map((x,i)=>para([[(i+3)+'. Đại diện Bên liên quan (Ông/Bà): '+(x.name||dots(38))+'  Chức vụ: '+(x.role||dots(22))]])).join('');
+    };
     const head=table([3200,6700],[LOGO,
       para([['CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM','b']],{jc:'center',after:20})+para([['Độc lập – Tự do – Hạnh phúc','b']],{jc:'center',after:20})+para([['-----***-----','b']],{jc:'center',after:0})]);
     const body=[
@@ -42,8 +47,7 @@
       para([['Chúng tôi gồm:','bu']]),
       para([['1. Chủ xe hoặc lái xe gây tai nạn (Ông/Bà): '+val('tnChuXe',60)]]),
       para([['2. Đại diện Bảo hiểm (Ông/Bà): '+val('tnBaoHiem',60)]]),
-      para([['3. Đại diện Bên liên quan (Ông/Bà): '+val('tnLq1',38)+'  Chức vụ: '+val('tnLq1Cv',22)]]),
-      para([['4. Đại diện Bên liên quan (Ông/Bà): '+val('tnLq2',38)+'  Chức vụ: '+val('tnLq2Cv',22)]]),
+      relLines(),
       para([['Tiến hành lập biên bản vụ tai nạn giữa xe '+val('tnXeA',22)+' với '+val('tnXeB',22)+'.']]),
       para([['Tai nạn xảy ra hồi '+timeTxt('tnGio','tnNgay')+'.']]),
       para([['Tại: '+val('tnDiaDiem',90)]]),

@@ -158,6 +158,7 @@
     for(const k of BOOL_KEYS){const has=Object.prototype.hasOwnProperty.call(r,k);o[k]=has?r[k]===true:d[k]===true;}
     for(const k of DT_KEYS)if(o[k])o[k]=normDt(o[k]);
     o.vuCount=r.vuCount&&VU.includes(r.vuCount)?r.vuCount:'mot';
+    o.tnRel=(Array.isArray(r.tnRel)?r.tnRel:[]).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).slice(0,10).map(x=>({name:str(x.name,120),role:str(x.role,120)}));o.tnRelInit=r.tnRelInit===true;
     o.ttRelated=(Array.isArray(r.ttRelated)?r.ttRelated:[]).filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).map(x=>({name:str(x.name,120),role:str(x.role,120),plate:str(x.plate,40),phone:str(x.phone,40),idNumber:str(x.idNumber,30),address:str(x.address,300)}));
     o.manual=r.manual&&typeof r.manual==='object'?Object.assign({},r.manual):{};
     return o;
