@@ -7321,7 +7321,7 @@ window.TascoWeekly=(()=>{
     cal.el.firstChild.innerHTML='<div class="dr-sheet-h"><h4>'+(ex?ex.title:k==='s'?'Từ ngày':'Đến ngày')+'</h4><button type="button" data-wkc="close" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
       (()=>{
         const mode=cal.mode||'day',navB=(dir,lab)=>'<button type="button" data-wkc="'+dir+'" aria-label="'+lab+'">'+(dir==='prev'?svg('<path d="m15 6-6 6 6 6"/>'):CHEV)+'</button>';
-        const typed='<div class="wk-cal-type"><input type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="dd/mm/yyyy" data-wkc-in aria-label="Nhập ngày dd/mm/yyyy" value="'+(isYmd(cur)?esc(fmtYmd(cur)):'')+'"><button type="button" class="dt-btn is-sm is-main" data-wkc="typed">Chọn</button></div><p class="wk-cal-err" data-wkc-err role="alert" hidden></p>';
+        const typed='<div class="wk-cal-type"><input type="text" inputmode="numeric" autocomplete="off" maxlength="24" placeholder="dd/mm/yyyy" data-wkc-in aria-label="Nhập ngày dd/mm/yyyy" value="'+(isYmd(cur)?esc(fmtYmd(cur)):'')+'"><button type="button" class="dt-btn is-sm is-main" data-wkc="typed">Chọn</button></div><p class="wk-cal-err" data-wkc-err role="alert" hidden></p>';
         if(mode==='year'){
           const y0=cal.yb==null?y-5:cal.yb;let g='';for(let i=0;i<12;i++){const yy=y0+i;g+='<button type="button" class="wk-ym'+(yy===y?' on':'')+'" data-wkc="y" data-v="'+yy+'">'+yy+'</button>';}
           return '<div class="wk-cal-nav">'+navB('prev','Các năm trước')+'<b>'+y0+' – '+(y0+11)+'</b>'+navB('next','Các năm sau')+'</div><div class="wk-ym-grid">'+g+'</div>'+typed;
@@ -7339,16 +7339,15 @@ window.TascoWeekly=(()=>{
   /* nhập tay: chấp nhận 13/08/2026, 13-8-2026 hoặc 13082026 */
   function calTyped(){
     const inp=cal&&cal.el.querySelector('[data-wkc-in]'),err=cal&&cal.el.querySelector('[data-wkc-err]');if(!inp)return;
-    const t=String(inp.value||'').trim(),m=/^(\d{1,2})[\/.\-\s]?(\d{1,2})[\/.\-\s]?(\d{4})$/.exec(t);
     const bad=msg=>{if(err){err.textContent=msg;err.hidden=false;}inp.setAttribute('aria-invalid','true');};
-    if(!m)return bad('Nhập ngày theo dạng dd/mm/yyyy.');
-    const d=+m[1],mo=+m[2],y=+m[3],dt=new Date(y,mo-1,d);
-    if(y<1900||y>2100||dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d)return bad('Ngày không tồn tại.');
-    const v=mkYmd(y,mo-1,d);if(cal.ext&&cal.ext.min&&v<cal.ext.min)return bad('Ngày phải từ '+fmtYmd(cal.ext.min)+' trở đi.');
+    const pd=window.TascoDT?window.TascoDT.parseDate(inp.value):null;
+    if(!pd)return bad(String(inp.value||'').trim()?'Chưa nhận ra ngày. Ví dụ: 11052026 hoặc 11/5/2026.':'Nhập ngày, ví dụ 11052026.');
+    inp.value=window.TascoDT.fmtDate(pd);
+    const v=mkYmd(pd.y,pd.m-1,pd.d);if(cal.ext&&cal.ext.min&&v<cal.ext.min)return bad('Ngày phải từ '+fmtYmd(cal.ext.min)+' trở đi.');
     pickDay(v);
   }
   function calFmtInput(inp){
-    const dg=String(inp.value||'').replace(/\D/g,'').slice(0,8);let o=dg.slice(0,2);if(dg.length>2)o+='/'+dg.slice(2,4);if(dg.length>4)o+='/'+dg.slice(4);
+    const o=window.TascoDT?window.TascoDT.liveDate(inp.value):inp.value;
     if(inp.value!==o)inp.value=o;inp.removeAttribute('aria-invalid');const err=cal&&cal.el.querySelector('[data-wkc-err]');if(err)err.hidden=true;
   }
   function pickDay(v){
@@ -7373,6 +7372,13 @@ window.TascoWeekly=(()=>{
     else if(a==='today')pickDay(todayYmd());
   }
   document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(cal)closeCal();else if(pgp)closePgPick();else if(pgd)closePgDetail();else if(pgm)closePgNote();else if(xp)closeX();else if(msh)closeMsh();});
+  /* mọi ô nhập ngày dạng chữ (placeholder dd/mm/yyyy hoặc data-dt="date"): rời ô thì tự đưa về dd/mm/yyyy */
+  document.addEventListener('focusout',e=>{
+    const t=e.target;if(!t||t.tagName!=='INPUT'||t.readOnly||!window.TascoDT)return;
+    if(!(t.dataset&&t.dataset.dt==='date')&&t.getAttribute('placeholder')!=='dd/mm/yyyy')return;
+    const v=t.value.trim();if(!v)return;const o=window.TascoDT.normDate(v);
+    if(o){if(t.value!==o){t.value=o;t.dispatchEvent(new Event('input',{bubbles:true}));}t.removeAttribute('aria-invalid');}else t.setAttribute('aria-invalid','true');
+  });
   const $=id=>document.getElementById(id);
   const money=v=>Number(v||0).toLocaleString('vi-VN')+' đ';
   const hhmmss=t=>t?new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
@@ -11251,6 +11257,7 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 </style>
 <link rel="stylesheet" href="scene-standalone-map.css">
 <script src="scene-standalone-map.js"></script>
+<script src="tasco-dt.js?v=1"></script>
 <script src="scene-vtt.js?v=8"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
@@ -11935,7 +11942,7 @@ window.TascoScene=(()=>{
     closeTime();const p=b.dataset.scF,cur=S.cur.data[p],base=isHm(cur)?cur:nowHm();
     const el=document.createElement('div');el.className='dr-sheet-bg wk-cal-bg';
     el.innerHTML='<div class="dr-sheet sc-tsheet" role="dialog" aria-modal="true" aria-label="'+esc(b.dataset.label)+'"><div class="dr-sheet-h"><h4>'+esc(b.dataset.label)+'</h4><button type="button" data-st="close" aria-label="Đóng">'+I.x+'</button></div>'+
-      '<div class="sc-wheels"><i class="sc-wsel" aria-hidden="true"></i>'+wheel('h',24)+'<b aria-hidden="true">:</b>'+wheel('m',60)+'</div>'+
+      '<div class="sc-wheels"><i class="sc-wsel" aria-hidden="true"></i>'+wheel('h',24)+'<b aria-hidden="true">:</b>'+wheel('m',60)+'</div>'+(window.TascoDT?window.TascoDT.timeTypedHtml:'')+
       '<div class="wk-cal-foot"><button type="button" class="dt-btn is-sm" data-st="now">Bây giờ</button><button type="button" class="dt-btn is-main" data-st="ok">Xong</button></div></div>';
     document.body.appendChild(el);
     tp={el,p,h:+base.slice(0,2),m:+base.slice(3)};
@@ -11954,6 +11961,7 @@ window.TascoScene=(()=>{
       else if(a==='now'){const n=nowHm();goto('h',+n.slice(0,2),true);goto('m',+n.slice(3),true);}
       else if(a==='ok'){const v=pad(tp.h)+':'+pad(tp.m),pp=tp.p;closeTime();setDT(pp,v);}
     });
+    if(window.TascoDT)window.TascoDT.bindTime(el,(h,m)=>{goto('h',h,true);goto('m',m,true);});
     requestAnimationFrame(()=>{goto('h',tp.h,false);goto('m',tp.m,false);});
   }
 
@@ -12351,7 +12359,7 @@ window.TascoScene=(()=>{
       dl('Đơn vị cấp đơn',v.vcx.donViCapDon||v.tnds.donViCapDon)+dl('GĐHT',v.gdht)+dl('GĐCT',v.gdct)+dl('Cán bộ xử lý',v.canBoXuLy)+'</dl></details></section>'+
       '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo tai nạn'],['bb','Biên bản hiện trường']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';
   }
-  const ntDateFields=new Set(['gplxTu','gplxDen','gcnBbTu','gcnBbDen','gcnTnTu','gcnTnDen']);
+  const ntDateFields=new Set(['gplxTu','gplxDen','gcnBbTu','gcnBbDen','gcnTnTu','gcnTnDen','dkTu','dkDen']);
   const nin=(k,o={})=>{
     const p='nt.'+k,v=S.cur.notice[k],a=o.ph?' placeholder="'+esc(o.ph)+'"':'';
     const f=o.area?'<textarea id="'+fid(p)+'" class="sc-in sc-ta'+(o.big?'':' sc-auto-field')+'" data-nt-f="'+k+'"'+(o.big?'':' data-sc-expand')+' rows="'+(o.rows||1)+'"'+a+'>'+esc(v)+'</textarea>'
@@ -28023,7 +28031,7 @@ const FieldRouteImage = (() => {
     closeTp();const base=/^\d{2}:\d{2}$/.test(hm||'')?hm:nowHm();
     const el=document.createElement('div');el.className='dr-sheet-bg wk-cal-bg';
     el.innerHTML='<div class="dr-sheet sc-tsheet" role="dialog" aria-modal="true" aria-label="'+esc(label)+'"><div class="dr-sheet-h"><h4>'+esc(label)+' · '+esc(ymd.slice(8)+'/'+ymd.slice(5,7))+'</h4><button type="button" data-st="close" aria-label="Đóng">'+I.x+'</button></div>'+
-      '<div class="sc-wheels"><i class="sc-wsel" aria-hidden="true"></i>'+wheel('h',24)+'<b aria-hidden="true">:</b>'+wheel('m',60)+'</div>'+
+      '<div class="sc-wheels"><i class="sc-wsel" aria-hidden="true"></i>'+wheel('h',24)+'<b aria-hidden="true">:</b>'+wheel('m',60)+'</div>'+(window.TascoDT?window.TascoDT.timeTypedHtml:'')+
       '<div class="wk-cal-foot"><button type="button" class="dt-btn is-sm" data-st="now">Bây giờ</button><button type="button" class="dt-btn is-main" data-st="ok">Xong</button></div></div>';
     document.body.appendChild(el);
     tpk={el,h:+base.slice(0,2),m:+base.slice(3)};
@@ -28041,6 +28049,7 @@ const FieldRouteImage = (() => {
       else if(a==='now'){const n=nowHm();go('h',+n.slice(0,2),true);go('m',+n.slice(3),true);}
       else if(a==='ok'){const v=ymd+'T'+pad(tpk.h)+':'+pad(tpk.m);closeTp();applyDT(f,id,v);}
     });
+    if(window.TascoDT)window.TascoDT.bindTime(el,(h,m)=>{go('h',h,true);go('m',m,true);});
     requestAnimationFrame(()=>{go('h',tpk.h,false);go('m',tpk.m,false);});
   }
   function pickDT(b){
