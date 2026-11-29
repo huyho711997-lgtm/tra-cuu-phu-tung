@@ -12316,8 +12316,8 @@ window.TascoScene=(()=>{
       nin('laiXe',{label:'Họ tên lái xe'})+nin('sdtLaiXe',{label:'SĐT lái xe',mode:'tel'})+
       pair(nin('gplxSo',{label:'GPLX số'}),nin('gplxHang',{label:'Hạng'}))+pair(nin('gplxTu',{label:'GPLX hiệu lực từ',ph:'dd/mm/yyyy'}),nin('gplxDen',{label:'GPLX hiệu lực đến',ph:'dd/mm/yyyy'}))+
       '<div class="sc-sub">Loại hình bảo hiểm tham gia</div><div class="sc-tgs">'+ntg('bhTndsbb','TNDSBB')+ntg('bhVcx','VCX')+ntg('bhTndsTn','TNDS TN')+ntg('bhTndsHh','TNDS với HH')+'</div>'+
-      nin('gcnBbSo',{label:'GCN BH bắt buộc số'})+pair(nin('gcnBbTu',{label:'Hiệu lực từ'}),nin('gcnBbDen',{label:'Hiệu lực đến'}))+
-      nin('gcnTnSo',{label:'GCN BH tự nguyện số'})+pair(nin('gcnTnTu',{label:'Hiệu lực từ'}),nin('gcnTnDen',{label:'Hiệu lực đến'})))+
+      '<div id="ntInsuranceRequired"'+(n.bhTndsbb?'':' hidden')+'>'+nin('gcnBbSo',{label:'GCN BH bắt buộc số'})+pair(nin('gcnBbTu',{label:'Hiệu lực từ'}),nin('gcnBbDen',{label:'Hiệu lực đến'}))+'</div>'+
+      '<div id="ntInsuranceVoluntary"'+(n.bhVcx||n.bhTndsTn||n.bhTndsHh?'':' hidden')+'>'+nin('gcnTnSo',{label:'GCN BH tự nguyện số'})+pair(nin('gcnTnTu',{label:'Hiệu lực từ'}),nin('gcnTnDen',{label:'Hiệu lực đến'}))+'</div>')+
     sect('Thông tin tai nạn','',
       nin('ngayGio',{label:'Ngày, giờ xảy ra tai nạn'})+pair(nin('soNguoi',{label:'Số người',mode:'numeric'}),nin('trongTai',{label:'Trọng tải (tấn)',mode:'decimal'}))+
       nin('diaDiem',{label:'Địa điểm',area:1,mic:1})+nin('dkSo',{label:'Đăng kiểm số'})+pair(nin('dkTu',{label:'Đăng kiểm từ',ph:'dd/mm/yyyy'}),nin('dkDen',{label:'Đăng kiểm đến',ph:'dd/mm/yyyy'}))+
@@ -12377,7 +12377,7 @@ window.TascoScene=(()=>{
   document.addEventListener('click',e=>{
     const b=e.target.closest&&e.target.closest('[data-nt]');if(!b||!(b.closest('#sceneSection')||b.closest('.sc-pv')))return;
     const en=S.cur,a=b.dataset.nt;if(!en||!en.notice)return;
-    if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));markDirty(en);}
+    if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));const required=document.getElementById('ntInsuranceRequired'),voluntary=document.getElementById('ntInsuranceVoluntary');if(required)required.hidden=!en.notice.bhTndsbb;if(voluntary)voluntary.hidden=!(en.notice.bhVcx||en.notice.bhTndsTn||en.notice.bhTndsHh);markDirty(en);}
     else if(a==='pick-date'){const k=b.dataset.ntF;if(!ntDateFields.has(k)||typeof api.pickDate!=='function')return;const value=String(en.notice[k]||'').trim(),d=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),ymd=d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):(/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'');api.pickDate({title:b.dataset.label||'Chọn ngày',value:ymd,onPick:v=>{if(S.cur!==en||!b.isConnected)return;b.value=v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4);b.dispatchEvent(new Event('input',{bubbles:true}));}});}
     else if(a==='vu'){const v=b.dataset.v;if(!['mot','hai','nhieu'].includes(v))return;en.notice.vuCount=v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});const extra=document.getElementById('ntVuNhieu');if(extra)extra.hidden=v!=='nhieu';markDirty(en);}
     else if(a==='ocr-set'){ocrSettingsOpen();}
