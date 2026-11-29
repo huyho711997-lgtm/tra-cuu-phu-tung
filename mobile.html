@@ -12290,8 +12290,8 @@ window.TascoScene=(()=>{
     return sect('Đọc giấy tờ bằng AI','GPLX, đăng kiểm và đăng ký xe được đọc từ ảnh chụp. Bạn đối chiếu rồi mới điền vào biểu mẫu.','<div class="sc-ocr" id="ntOcr">'+ocrHtml()+'</div>')+
     sect('Thông tin chủ xe (người được bảo hiểm)','Tự lấy từ vụ tổn thất; sửa trực tiếp nếu cần.',
       nin('chuXe',{label:'Tên chủ xe'})+pair(nin('sdtChuXe',{label:'SĐT chủ xe',mode:'tel'}),nin('email',{label:'Email',mode:'email'}))+nin('diaChi',{label:'Địa chỉ',area:1,mic:1})+
-      pair(nin('bienSo',{label:'Biển số xe'}),nin('soKhung',{label:'Số khung'}))+pair(nin('hieuLoai',{label:'Hiệu/loại xe'}),nin('tenXe',{label:'Tên xe'}))+
-      pair(nin('laiXe',{label:'Họ tên lái xe'}),nin('sdtLaiXe',{label:'SĐT lái xe',mode:'tel'}))+
+      nin('bienSo',{label:'Biển số xe'})+nin('soKhung',{label:'Số khung'})+pair(nin('hieuLoai',{label:'Hiệu/loại xe'}),nin('tenXe',{label:'Tên xe'}))+
+      nin('laiXe',{label:'Họ tên lái xe'})+nin('sdtLaiXe',{label:'SĐT lái xe',mode:'tel'})+
       pair(nin('gplxSo',{label:'GPLX số'}),nin('gplxHang',{label:'Hạng'}))+pair(nin('gplxTu',{label:'GPLX hiệu lực từ',ph:'dd/mm/yyyy'}),nin('gplxDen',{label:'GPLX hiệu lực đến',ph:'dd/mm/yyyy'}))+
       '<div class="sc-sub">Loại hình bảo hiểm tham gia</div><div class="sc-tgs">'+ntg('bhTndsbb','TNDSBB')+ntg('bhVcx','VCX')+ntg('bhTndsTn','TNDS TN')+ntg('bhTndsHh','TNDS với HH')+'</div>'+
       nin('gcnBbSo',{label:'GCN BH bắt buộc số'})+pair(nin('gcnBbTu',{label:'Hiệu lực từ'}),nin('gcnBbDen',{label:'Hiệu lực đến'}))+
