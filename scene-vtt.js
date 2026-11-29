@@ -1,0 +1,235 @@
+/* Vụ tổn thất + Thông báo tai nạn (BM.TASCO.XCG.01.03).
+ * - parseLossInfo(): đọc văn bản "thông tin tổn thất" (dán từ hệ thống) thành dữ liệu vụ tổn thất.
+ * - Notice*: mô hình dữ liệu, giá trị mặc định và bản in của "Thông báo tai nạn và yêu cầu bồi thường".
+ * Không phụ thuộc DOM nên kiểm thử được bằng node (tests/scene-vtt.test.cjs). */
+(function(root,factory){
+  const api=factory();
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.TascoVtt=api;
+})(typeof window!=='undefined'?window:globalThis,function(){
+  'use strict';
+  const CODE='BM.TASCO.XCG.01.03';
+  const str=(v,n)=>String(v==null?'':v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,' ').trim().slice(0,n||300);
+  const plain=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/\s+/g,' ').trim();
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pad=n=>String(n).padStart(2,'0');
+
+  /* ---------- đọc văn bản thông tin tổn thất ---------- */
+  function splitNamePhone(v){
+    const t=str(v,200);if(!t)return {name:'',phone:''};
+    const m=/^(.*?)\s*[-–—]\s*([0-9][0-9 .+]{5,}|x+)?\s*$/i.exec(t);
+    if(!m)return {name:t,phone:''};
+    const ph=/^x+$/i.test(m[2]||'')?'':String(m[2]||'').replace(/[^0-9+]/g,'');
+    return {name:str(m[1],120),phone:ph};
+  }
+  function parseValidity(v){
+    const t=str(v,300),out={from:'',to:'',soGcn:''};
+    const g=/\(\s*s[oố]\s*gcn\s*bh\s*:\s*([^)]+)\)/i.exec(t);if(g)out.soGcn=str(g[1],80);
+    const body=t.replace(/\([^)]*\)/g,' ');
+    const dt='(?:(\\d{1,2})\\s*gi[oờ]\\s*(\\d{1,2})\\s*ph[uú]t\\s*)?(\\d{1,2}\\/\\d{1,2}\\/\\d{4})';
+    const m=new RegExp(dt+'\\s*[-–—]\\s*'+dt,'i').exec(body);
+    if(m){
+      out.from=(m[1]?pad(m[1])+' giờ '+pad(m[2])+' phút ':'')+m[3];
+      out.to=(m[4]?pad(m[4])+' giờ '+pad(m[5])+' phút ':'')+m[6];
+    }
+    return out;
+  }
+  function emptyCover(){return {has:false,clauses:'',from:'',to:'',soGcn:'',hangXe:'',hieuXe:'',donViCapDon:'',chuXe:'',chuXePhone:''};}
+  function dmy(v){const m=/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(String(v||''));return m?{d:+m[1],mo:+m[2],y:+m[3],h:m[4]==null?null:+m[4],mi:m[5]==null?null:+m[5]}:null;}
+  function parseLossInfo(text){
+    const raw=String(text==null?'':text).replace(/\r/g,'').slice(0,20000);
+    const v={gdht:'',gdct:'',hienTruong:'',bienSo:'',diaDiemVTT:'',nguyenNhan:'',moTaTonThat:'',ngayThongBao:'',ngayTonThat:'',
+      laiXe:'',dienThoaiLaiXe:'',nguoiLienHe:'',dienThoaiLienHe:'',vcx:emptyCover(),tnds:emptyCover(),maVuTonThat:'',canBoXuLy:''};
+    let cur=null;const seen=new Set();
+    for(const line0 of raw.split('\n')){
+      const line=line0.replace(/^[\s\-–—•*·]+/,'').trim();
+      if(!line){cur=null;continue;}
+      const i=line.indexOf(':');if(i<1)continue;
+      const key=plain(line.slice(0,i)),val=line.slice(i+1).trim();
+      switch(key){
+        case 'gdht':v.gdht=str(val,120);seen.add(key);break;
+        case 'gdct':v.gdct=str(val,120);seen.add(key);break;
+        case 'hien truong':{
+          const m=/^(.*?)\s*\/\s*(?:bsx|bien so(?: xe)?)\s*:\s*(.*)$/i.exec(val.normalize('NFC'))||/^(.*?)\s*\/\s*bsx\s*:\s*(.*)$/i.exec(val);
+          if(m){v.hienTruong=str(m[1],20);v.bienSo=normPlate(m[2]);}else v.hienTruong=str(val,20);seen.add(key);break;}
+        case 'bsx':case 'bien so':case 'bien so xe':v.bienSo=normPlate(val);break;
+        case 'dia diem vtt':case 'dia diem ton that':case 'dia diem':v.diaDiemVTT=str(val,400);break;
+        case 'nguyen nhan':v.nguyenNhan=str(val,600);break;
+        case 'mo ta ton that':v.moTaTonThat=str(val,1500);break;
+        case 'ngay thong bao':v.ngayThongBao=str(val,40);break;
+        case 'ngay ton that':v.ngayTonThat=str(val,40);break;
+        case 'lai xe':{const p=splitNamePhone(val);v.laiXe=p.name;v.dienThoaiLaiXe=p.phone;break;}
+        case 'nguoi lien he':{const p=splitNamePhone(val);v.nguoiLienHe=p.name;v.dienThoaiLienHe=p.phone;break;}
+        case 'vcx':case 'tnds':case 'tnds bb':case 'tnds bat buoc':{
+          const c=key==='vcx'?v.vcx:v.tnds;cur=c;
+          const has=/^\s*(co|c\b)/i.test(plain(val));c.has=has;
+          const cl=/bs\s*\d+/gi.exec(val)?val.match(/bs\s*\d+/gi).map(s=>s.replace(/\s+/g,'').toUpperCase()):[];
+          c.clauses=cl.join(', ');break;}
+        case 'hieu luc':if(cur){const p=parseValidity(val);cur.from=p.from;cur.to=p.to;cur.soGcn=p.soGcn;}break;
+        case 'hang xe':if(cur){
+          const m=/^(.*?)\s*\/\s*hi[eệ]u xe\s*:\s*(.*)$/i.exec(val);
+          if(m){cur.hangXe=str(m[1],80);cur.hieuXe=str(m[2],80);}else cur.hangXe=str(val,80);}break;
+        case 'hieu xe':if(cur)cur.hieuXe=str(val,80);break;
+        case 'don vi cap don':if(cur)cur.donViCapDon=str(val,200);break;
+        case 'chu xe':if(cur){const p=splitNamePhone(val);cur.chuXe=p.name;cur.chuXePhone=p.phone;}break;
+        case 'ma so vu ton that':case 'ma vu ton that':v.maVuTonThat=str(val,60);cur=null;break;
+        case 'can bo xu ly':v.canBoXuLy=str(val,120);cur=null;break;
+        default:break;
+      }
+    }
+    return v;
+  }
+  function normPlate(v){return str(v,30).replace(/[^0-9A-Za-zĐđ.\-\s]/g,'').replace(/\s+/g,'').toUpperCase();}
+  /* Trả về danh sách mục quan trọng còn thiếu (để nhắc người dùng, không chặn tạo vụ). */
+  function missingOf(v){
+    const m=[];
+    if(!v.bienSo)m.push('biển số');
+    if(!v.maVuTonThat)m.push('mã số vụ tổn thất');
+    if(!v.diaDiemVTT)m.push('địa điểm');
+    if(!v.ngayTonThat)m.push('ngày tổn thất');
+    if(!v.laiXe)m.push('lái xe');
+    return m;
+  }
+  function isUsable(v){return !!(v&&(v.bienSo||v.maVuTonThat));}
+  /* Dữ liệu "hồ sơ" dùng làm giá trị mặc định cho Biên bản hiện trường (cùng khoá với danh sách hồ sơ của app). */
+  function toClaim(v){
+    return {bienSo:v.bienSo||'',laiXe:v.laiXe||'',dienThoaiLaiXe:v.dienThoaiLaiXe||'',ngayVTT:v.ngayTonThat||'',ngayTonThat:v.ngayTonThat||'',
+      diaDiemVTT:v.diaDiemVTT||'',nguyenNhan:v.nguyenNhan||'',moTaTonThat:v.moTaTonThat||'',canBoXuLy:v.gdht||'',maVuTonThat:v.maVuTonThat||'',
+      chuXe:(v.vcx.chuXe||v.tnds.chuXe||''),nguoiLienHe:v.nguoiLienHe||''};
+  }
+  /* Chuẩn hoá dữ liệu vụ tổn thất đọc từ Firebase/ô nhập. */
+  function normalizeVtt(raw){
+    const base=parseLossInfo('');if(!raw||typeof raw!=='object')return base;
+    const S=(k,n)=>str(raw[k],n);
+    for(const k of ['gdht','gdct','hienTruong','bienSo','diaDiemVTT','nguyenNhan','moTaTonThat','ngayThongBao','ngayTonThat','laiXe','dienThoaiLaiXe','nguoiLienHe','dienThoaiLienHe','maVuTonThat','canBoXuLy'])base[k]=S(k,k==='moTaTonThat'?1500:400);
+    for(const g of ['vcx','tnds']){const r=raw[g]&&typeof raw[g]==='object'?raw[g]:{},c=base[g];
+      c.has=r.has===true;for(const k of ['clauses','from','to','soGcn','hangXe','hieuXe','donViCapDon','chuXe','chuXePhone'])c[k]=str(r[k],200);}
+    return base;
+  }
+
+  /* ---------- Thông báo tai nạn ---------- */
+  const TEXT_KEYS={chuXe:120,sdtChuXe:40,diaChi:300,email:120,bienSo:30,soKhung:60,hieuLoai:120,tenXe:120,laiXe:120,sdtLaiXe:40,
+    gplxSo:40,gplxHang:20,gplxTu:60,gplxDen:60,gcnBbSo:80,gcnBbTu:60,gcnBbDen:60,gcnTnSo:80,gcnTnTu:60,gcnTnDen:60,
+    ngayGio:80,soNguoi:20,trongTai:30,diaDiem:400,dkSo:60,dkTu:60,dkDen:60,vuNhieu:40,vatThe:200,baoChoAi:200,nguyenNhanKhac:1200,congAn:300,
+    tonVcx:1200,tonHangHoa:600,loaiHh:200,tsLoai:300,tsCoQuan:300,tsLienHe:200,nguoiTuVong:40,nguoiBiThuong:40,deXuat:800,phuLuc:3000,ngayKy:40};
+  const BOOL_KEYS=['bhTndsbb','bhVcx','bhTndsTn','bhTndsHh','dbXuocSat','dbVatCoDinh','dbBaoNgay','dbKhongBaoNgay'];
+  const VU=['','mot','hai','nhieu'];
+  const LIM={};Object.keys(TEXT_KEYS).forEach(k=>{LIM['nt.'+k]=TEXT_KEYS[k];});
+  function joinTime(d){return d?(d.h==null?'':pad(d.h)+' giờ '+pad(d.mi)+' phút ')+'ngày '+pad(d.d)+'/'+pad(d.mo)+'/'+d.y:'';}
+  /* Giá trị mặc định lấy từ vụ tổn thất. Mục GPLX/đăng kiểm để trống: được đọc bằng OCR từ giấy tờ. */
+  function noticeDefaults(vtt){
+    const v=normalizeVtt(vtt),o={};
+    const owner=v.vcx.chuXe||v.tnds.chuXe;
+    o.chuXe=owner;o.sdtChuXe=v.vcx.chuXePhone||v.tnds.chuXePhone||'';
+    o.bienSo=v.bienSo;o.hieuLoai=v.vcx.hangXe||v.tnds.hangXe;o.tenXe=v.vcx.hieuXe||v.tnds.hieuXe;
+    o.laiXe=v.laiXe;o.sdtLaiXe=v.dienThoaiLaiXe;
+    o.bhTndsbb=!!v.tnds.has;o.bhVcx=!!v.vcx.has;
+    o.gcnBbSo=v.tnds.soGcn;o.gcnBbTu=v.tnds.from;o.gcnBbDen=v.tnds.to;
+    o.gcnTnSo=v.vcx.soGcn;o.gcnTnTu=v.vcx.from;o.gcnTnDen=v.vcx.to;
+    o.ngayGio=joinTime(dmy(v.ngayTonThat));o.diaDiem=v.diaDiemVTT;
+    o.nguyenNhanKhac=v.nguyenNhan;o.tonVcx=v.moTaTonThat;
+    return o;
+  }
+  function normalizeNotice(raw,defaults){
+    const r=raw&&typeof raw==='object'?raw:{},d=defaults&&typeof defaults==='object'?defaults:{},o={};
+    for(const k of Object.keys(TEXT_KEYS)){const has=Object.prototype.hasOwnProperty.call(r,k);o[k]=str(has?r[k]:d[k],TEXT_KEYS[k]);}
+    for(const k of BOOL_KEYS){const has=Object.prototype.hasOwnProperty.call(r,k);o[k]=has?r[k]===true:d[k]===true;}
+    o.vuCount=VU.includes(r.vuCount)?r.vuCount:'';
+    o.manual=r.manual&&typeof r.manual==='object'?Object.assign({},r.manual):{};
+    return o;
+  }
+  /* Điền giá trị từ OCR: chỉ ghi đè ô có dữ liệu OCR; trả danh sách khoá đã đổi. */
+  function applyOcr(n,fields){
+    const changed=[];
+    for(const [k,val] of Object.entries(fields||{})){
+      if(!(k in TEXT_KEYS))continue;const t=str(val,TEXT_KEYS[k]);
+      if(t&&n[k]!==t){n[k]=t;changed.push(k);}
+    }
+    return changed;
+  }
+  const OCR_LABEL={laiXe:'Họ tên lái xe',gplxSo:'GPLX số',gplxHang:'Hạng GPLX',gplxTu:'GPLX có hiệu lực từ',gplxDen:'GPLX có hiệu lực đến',
+    dkSo:'Đăng kiểm số',dkTu:'Đăng kiểm từ',dkDen:'Đăng kiểm đến',bienSo:'Biển số',soKhung:'Số khung',hieuLoai:'Hiệu/loại xe',tenXe:'Tên xe',
+    soNguoi:'Số người',trongTai:'Trọng tải',chuXe:'Chủ xe',diaChi:'Địa chỉ chủ xe'};
+  const OCR_ORDER=Object.keys(OCR_LABEL);
+
+  /* Đọc JSON trả về của mô hình OCR giấy tờ → các ô của thông báo (an toàn: bỏ mọi khoá lạ, cắt độ dài). */
+  function ocrToNotice(raw){
+    if(typeof raw!=='string')throw new Error('Kết quả OCR không hợp lệ.');
+    const a=raw.indexOf('{'),b=raw.lastIndexOf('}');if(a<0||b<a)throw new Error('Kết quả OCR không có dữ liệu.');
+    let d;try{d=JSON.parse(raw.slice(a,b+1));}catch(_){throw new Error('Kết quả OCR không đọc được.');}
+    if(!d||typeof d!=='object'||Array.isArray(d))throw new Error('Kết quả OCR không hợp lệ.');
+    const g=(o,k)=>{const x=o&&typeof o==='object'?o[k]:'';const t=str(x&&typeof x==='object'?x.value:x,120);return /^(null|undefined|n\/a|unknown|không rõ)$/i.test(t)?'':t;};
+    const date=t=>{const m=/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/.exec(t);return m?pad(m[1])+'/'+pad(m[2])+'/'+m[3]:'';};
+    const type=['license','inspection','registration'].includes(d.type)?d.type:'other',L=d.license||{},I=d.inspection||{},R=d.registration||{},f={};
+    if(type==='license'||g(L,'number')){f.gplxSo=g(L,'number').replace(/\s+/g,'');f.gplxHang=g(L,'class').toUpperCase();f.gplxTu=date(g(L,'validFrom'));f.gplxDen=date(g(L,'validTo'));f.laiXe=g(L,'name');}
+    if(type==='inspection'||g(I,'number')){f.dkSo=g(I,'number');f.dkTu=date(g(I,'validFrom'));f.dkDen=date(g(I,'validTo'));
+      f.bienSo=normPlate(g(I,'plate'));f.soKhung=g(I,'vin').replace(/\s+/g,'').toUpperCase();f.hieuLoai=g(I,'brand');f.tenXe=g(I,'model');
+      f.soNguoi=g(I,'seats').replace(/[^0-9]/g,'');f.trongTai=g(I,'payload');}
+    if(type==='registration'||g(R,'owner')){
+      f.chuXe=f.chuXe||g(R,'owner');f.diaChi=g(R,'address');
+      if(!f.bienSo)f.bienSo=normPlate(g(R,'plate'));if(!f.soKhung)f.soKhung=g(R,'vin').replace(/\s+/g,'').toUpperCase();
+      if(!f.hieuLoai)f.hieuLoai=g(R,'brand');if(!f.tenXe)f.tenXe=g(R,'model');}
+    Object.keys(f).forEach(k=>{if(!f[k]||!(k in TEXT_KEYS))delete f[k];});
+    return {type,fields:f};
+  }
+
+  /* ---------- bản in ---------- */
+  function noticeHtml(n,opt){
+    opt=opt||{};n=normalizeNotice(n);
+    const E=esc,box=on=>on?'&#9745;':'&#9744;',dots=(v,w)=>v?E(v):'<span class="dt">'+'.'.repeat(w||24)+'</span>';
+    const row=(l,v,w)=>'<span class="lb">'+l+'</span> '+dots(v,w);
+    const vu=n.vuCount;
+    const lines=String(n.phuLuc||'').split('\n').flatMap(t=>{const out=[];let s=t;while(s.length>96){let k=s.lastIndexOf(' ',96);if(k<40)k=96;out.push(s.slice(0,k));s=s.slice(k).trim();}out.push(s);return out;});
+    while(lines.length<11)lines.push('');
+    const rowsHtml=(arr)=>arr.map(t=>'<div class="ln">'+(t?E(t):'&nbsp;')+'</div>').join('');
+    const two=(t)=>{const a=String(t||'').split('\n').flatMap(x=>x.match(/.{1,100}(\s|$)/g)||['']).map(x=>x.trim());while(a.length<2)a.push('');return rowsHtml(a);};
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>'+E(opt.title||'Thông báo tai nạn và yêu cầu bồi thường')+'</title><style>'+
+      '@page{size:A4;margin:12mm}*{box-sizing:border-box}body{margin:0;padding:14px 20px;width:826px;font:13px/1.45 "Times New Roman",Times,serif;color:#111;background:#fff}'+
+      '.head{display:flex;align-items:center;gap:14px;margin-bottom:6px}.head img{height:46px}.head h1{flex:1;margin:0;text-align:center;font-size:16px;color:#1f3a6b;font-weight:700}'+
+      '.warn{margin:0 0 8px;text-align:center;font-size:10.5px;font-style:italic;font-weight:700;color:#1f3a6b}'+
+      'table{width:100%;border-collapse:collapse}td{border:1px solid #222;padding:4px 6px;vertical-align:top}td.sec{background:#dce6f1;font-weight:700;color:#1f3a6b;text-transform:uppercase;font-size:12px}'+
+      '.lb{color:#333}.dt{color:#666;letter-spacing:1px}.hd{font-weight:700;color:#1f3a6b;text-align:center;vertical-align:middle;width:84px}.ln{min-height:20px;border-bottom:1px dashed #333;padding:1px 2px}.ln:last-child{border-bottom:0}'+
+      '.sign{display:flex;justify-content:space-between;margin:10px 18px 0;color:#1f3a6b;font-style:italic}.sign div{text-align:center;min-width:230px}.sign b{display:block;color:#111}'+
+      '.pl{page-break-before:always;padding-top:14px}.pl h2{margin:0 0 12px;text-align:center;font-size:16px}.pl .box{border:1px solid #222;padding:0 6px}.pl .ln{min-height:24px;line-height:22px}'+
+      '.foot{margin-top:18px;font-size:10.5px;color:#999;font-style:italic}</style></head><body>'+
+      '<div class="head">'+(opt.logoUrl?'<img src="'+E(opt.logoUrl)+'" alt="TASCO Insurance">':'')+'<h1>THÔNG BÁO TAI NẠN VÀ YÊU CẦU BỒI THƯỜNG</h1></div>'+
+      '<p class="warn">( Lưu ý quan trọng: Người kê khai phải đọc và hiểu rõ những yêu cầu trước khi kê khai. Bảo hiểm Tasco có quyền từ chối hoặc giảm số tiền bồi thường nếu nội dung kê khai trên đây không đúng sự thật)</p>'+
+      '<table>'+
+      '<tr><td class="sec" colspan="4">Thông tin chủ xe (người được bảo hiểm)</td></tr>'+
+      '<tr><td colspan="3">'+row('Tên Chủ xe:',n.chuXe)+'</td><td>'+row('SĐT:',n.sdtChuXe,10)+'</td></tr>'+
+      '<tr><td colspan="3">'+row('Địa chỉ:',n.diaChi)+'</td><td>'+row('Email:',n.email,10)+'</td></tr>'+
+      '<tr><td>'+row('Biển số xe/ Số khung:',[n.bienSo,n.soKhung].filter(Boolean).join(' / '),14)+'</td><td>'+row('Hiệu/loại xe:',n.hieuLoai,10)+'</td><td colspan="2">'+row('Tên xe:',n.tenXe,10)+'</td></tr>'+
+      '<tr><td colspan="3">'+row('Họ tên lái xe:',n.laiXe)+'</td><td>'+row('SĐT:',n.sdtLaiXe,10)+'</td></tr>'+
+      '<tr><td>'+row('GPLX số:',n.gplxSo,12)+'</td><td>'+row('Hạng:',n.gplxHang,5)+'</td><td colspan="2">'+row('Hiệu lực từ',n.gplxTu,8)+' '+row('đến',n.gplxDen,8)+'</td></tr>'+
+      '<tr><td colspan="4"><span class="lb">Loại hình BH tham gia:</span> &nbsp; '+box(n.bhTndsbb)+' TNDSBB &nbsp; '+box(n.bhVcx)+' VCX &nbsp; '+box(n.bhTndsTn)+' TNDS TN &nbsp; '+box(n.bhTndsHh)+' TNDS với HH</td></tr>'+
+      '<tr><td colspan="2">'+row('GCN BH bắt buộc số:',n.gcnBbSo,12)+'</td><td colspan="2">'+row('Hiệu lực từ:',n.gcnBbTu,8)+' '+row('đến:',n.gcnBbDen,8)+'</td></tr>'+
+      '<tr><td colspan="2">'+row('GCN BH tự nguyện số:',n.gcnTnSo,12)+'</td><td colspan="2">'+row('Hiệu lực từ:',n.gcnTnTu,8)+' '+row('đến:',n.gcnTnDen,8)+'</td></tr>'+
+      '<tr><td class="sec" colspan="4">Thông tin tai nạn</td></tr>'+
+      '<tr><td colspan="3">'+row('Ngày, giờ xảy ra tai nạn:',n.ngayGio,20)+'</td><td>'+row('Số người/ Trọng tải:',[n.soNguoi&&n.soNguoi+' người',n.trongTai&&n.trongTai+' tấn'].filter(Boolean).join(' / '),8)+'</td></tr>'+
+      '<tr><td colspan="4">'+row('Địa điểm:',n.diaDiem,40)+'</td></tr>'+
+      '<tr><td colspan="2">'+row('Đăng kiểm số:',n.dkSo,12)+'</td><td colspan="2">'+row('Hiệu lực từ',n.dkTu,8)+' '+row('đến',n.dkDen,8)+'</td></tr>'+
+      '<tr><td class="hd" rowspan="5">Diễn biến và Nguyên nhân:</td><td colspan="2">'+box(n.dbXuocSat)+' Va chạm xước sát khi lưu hành</td><td>'+box(vu==='mot')+' Một vụ &nbsp; '+box(vu==='hai')+' Hai vụ &nbsp; '+box(vu==='nhieu')+' Nhiều vụ: '+dots(vu==='nhieu'?n.vuNhieu:'',6)+'</td></tr>'+
+      '<tr><td colspan="2">'+box(n.dbVatCoDinh)+' Va chạm với vật thể cố định</td><td>'+row('Tên vật thể:',n.vatThe,14)+'</td></tr>'+
+      '<tr><td colspan="2">'+box(n.dbBaoNgay)+' Khi xảy ra báo ngay</td><td>'+row('Báo cho ai:',n.baoChoAi,14)+'</td></tr>'+
+      '<tr><td colspan="3">'+box(n.dbKhongBaoNgay)+' Khi xảy ra Không báo ngay</td></tr>'+
+      '<tr><td colspan="3"><span class="lb">Nguyên nhân khác: (Trường hợp va chạm với xe cơ giới khác/tổn thất lớn phức tạp, BH Tasco đề nghị quý khách hàng kê khai diễn biến tại phụ lục tại mặt bên)</span><br>'+E(n.nguyenNhanKhac)+'</td></tr>'+
+      '<tr><td colspan="4"><b>Cơ quan Công an giải quyết:</b> '+E(n.congAn)+'</td></tr>'+
+      '<tr><td class="sec" colspan="4">Thông tin tổn thất trong vụ tai nạn</td></tr>'+
+      '<tr><td class="hd">Thiệt hại VCX</td><td colspan="3">'+two(n.tonVcx)+'</td></tr>'+
+      '<tr><td class="hd">Thiệt hại Hàng hóa</td><td colspan="3">'+two(n.tonHangHoa)+'</td></tr>'+
+      '<tr><td colspan="4">'+row('Loại HH vận chuyển trên xe lúc tai nạn:',n.loaiHh,30)+'</td></tr>'+
+      '<tr><td class="hd" rowspan="2">Thiệt hại về TS bên thứ 3</td><td colspan="3">'+row('Loại tài sản thiệt hại:',n.tsLoai,30)+'</td></tr>'+
+      '<tr><td colspan="2">'+row('Cơ quan giải quyết:',n.tsCoQuan,16)+'</td><td>'+row('Người liên hệ',n.tsLienHe,10)+'</td></tr>'+
+      '<tr><td class="hd" rowspan="2">Thiệt hại về người</td><td colspan="3">'+row('Số người tử vong:',n.nguoiTuVong,6)+'</td></tr>'+
+      '<tr><td colspan="3">'+row('Số người bị thương:',n.nguoiBiThuong,6)+'</td></tr>'+
+      '<tr><td class="sec" colspan="4">Đề xuất khác của chủ xe (Nơi sửa chữa, Người thụ hưởng ....)</td></tr>'+
+      '<tr><td colspan="4">'+two(n.deXuat)+'</td></tr></table>'+
+      '<p style="margin:10px 0 2px;color:#1f3a6b">Tôi xin cam đoan những thông tin kê khai trên đây là đúng sự thật và theo sự hiểu biết của tôi.</p>'+
+      '<p style="margin:2px 0;color:#1f3a6b">Yêu cầu TIC bồi thường theo quy định</p><p style="margin:2px 0;color:#1f3a6b">Nếu có gì sai, tôi xin hoàn toàn chịu trách nhiệm.</p>'+
+      '<div class="sign"><div>Ngày..............tháng..............năm 20...<b>Người khai</b>(Ký, ghi rõ họ tên)</div><div>'+(n.ngayKy?E(n.ngayKy):'Ngày..............tháng..............năm 20...')+'<b>Chủ xe</b>(Ký tên, đóng dấu)</div></div>'+
+      '<div class="pl"><h2>PHỤ LỤC KÊ KHAI VỤ TAI NẠN</h2><div class="box">'+rowsHtml(lines)+'</div>'+
+      '<div class="sign" style="justify-content:flex-end"><div>Ngày..............tháng..............năm 20...<b>Chủ xe</b>(Ký tên, đóng dấu)</div></div></div>'+
+      '<div class="foot">Quy trình giám định bồi thường bảo hiểm xe cơ giới – '+CODE+'</div></body></html>';
+  }
+  return {CODE,LIM,TEXT_KEYS,BOOL_KEYS,OCR_LABEL,OCR_ORDER,parseLossInfo,missingOf,isUsable,toClaim,normalizeVtt,noticeDefaults,normalizeNotice,applyOcr,ocrToNotice,noticeHtml,normPlate};
+});
