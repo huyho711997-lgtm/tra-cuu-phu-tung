@@ -92,6 +92,12 @@
 .tpf-scan-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:#cde9eb;color:#277b89}.tpf-scan .tpf-scan-icon svg{width:20px;height:20px}
 .tpf-scan-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}.tpf-scan-copy strong{font-size:13px;font-weight:750;line-height:1.35}.tpf-scan-copy small{color:#5e8190;font-size:11.5px;font-weight:500;line-height:1.4}.tpf-scan-arrow{font-size:20px;font-weight:400;color:#578a95}
 .tpf-help:empty{display:none}.tpf-help{line-height:1.45}
+.tpf-body[hidden],.tpf-foot[hidden],.tpf-scan-view[hidden]{display:none}
+.tpf-scan-view{display:flex;flex-direction:column;min-height:0;overflow:auto;padding:16px 14px calc(14px + env(safe-area-inset-bottom,0px));gap:12px}
+.tpf-scan-heading{display:flex;align-items:flex-start;gap:10px}.tpf-scan-heading button{flex:0 0 38px;height:38px;border:1px solid #d1e5e9;border-radius:12px;background:#fff;color:#183056;font-size:22px;cursor:pointer}.tpf-scan-heading h2{margin:0;color:#183056;font-size:15px;line-height:1.4}.tpf-scan-heading p{margin:3px 0 0;color:#607e90;font-size:11.5px;line-height:1.45}
+.tpf-scan-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tpf-photo{min-width:0;padding:10px;border:1px solid #d8eaed;border-radius:16px;background:#fff}.tpf-photo strong{display:block;margin:0 0 8px;font-size:12px}.tpf-photo button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;width:100%;min-height:126px;padding:10px;border:1px dashed #aacfd5;border-radius:12px;background:#f2f9fa;color:#377b89;font-family:inherit;font-size:11px;font-weight:600;line-height:1.4;cursor:pointer}.tpf-photo button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tpf-photo button img{display:block;width:100%;height:95px;object-fit:contain;border-radius:8px}.tpf-photo button span{font-family:inherit;font-size:11px;font-weight:650}.tpf-scan-message{margin:0;color:#58798b;font-size:11.5px;line-height:1.5}.tpf-scan-message:empty{display:none}.tpf-scan-message.err{color:#b43d45}
+.tpf-scan-submit{min-height:46px;border:0;border-radius:13px;background:#18345e;color:#fff;font-family:inherit;font-size:13px;font-weight:700;line-height:1.3;cursor:pointer}.tpf-scan-submit:disabled{opacity:.5;cursor:default}
+.dark .tpf-scan-heading h2,.dark .tpf-photo strong{color:#e6eefb}.dark .tpf-scan-heading p,.dark .tpf-scan-message{color:#aac5d2}.dark .tpf-photo,.dark .tpf-scan-heading button{background:#16243a;border-color:#2a3d5a;color:#e6eefb}.dark .tpf-photo button{background:#102237;border-color:#426777;color:#b8e5e9}.dark .tpf-scan-submit{background:#76bdc7;color:#0c2537}
 .tpf-foot{grid-template-columns:minmax(0,.75fr) minmax(0,.9fr) minmax(0,1.35fr);gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -5px 18px rgba(24,48,86,.05)}
 .tpf-foot button{min-width:0;min-height:44px;padding:0 12px;border-radius:12px;font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.tpf-foot .del{background:#fff5f4;border-color:#f2dedd}.tpf-foot .del.armed{font-size:10px;white-space:normal;line-height:1.2}
 .tpf :is(button,input,textarea):focus-visible{outline:2px solid #5ca9b4;outline-offset:2px}
@@ -115,18 +121,24 @@
       return '<div class="'+cls+'" data-f="'+f.k+'"><label for="tpf-'+f.k+'">'+f.l+'</label>'+(f.area?'<textarea id="tpf-'+f.k+'" rows="2"'+attrs+'>'+val+'</textarea>':'<input id="tpf-'+f.k+'" type="'+(f.type||'text')+'"'+attrs+' value="'+val+'">')+'<span class="tpf-e" hidden></span></div>';
     };
     ov.innerHTML='<div class="tpf" role="dialog" aria-modal="true" aria-label="Thông tin cá nhân"><header class="tpf-head"><i>'+ICO.id+'</i><div><strong>Thông tin cá nhân</strong><small>'+esc(email)+'</small></div><button type="button" class="tpf-x" data-a="close" aria-label="Đóng">×</button></header>'+
-      '<div class="tpf-body"><button type="button" class="tpf-scan" data-a="scan"><span class="tpf-scan-icon">'+ICO.cam+'</span><span class="tpf-scan-copy"><strong>Quét CCCD bằng AI</strong><small>Chọn ảnh để tự điền thông tin</small></span><span class="tpf-scan-arrow" aria-hidden="true">›</span></button><input type="file" accept="image/*" data-scanfile hidden><div class="tpf-help" role="status" data-help></div><p class="tpf-note">'+ICO.lock+'<span>Thông tin đã lưu chỉ có trên thiết bị này và gắn với tài khoản của bạn. Khi quét, ảnh CCCD được gửi tới dịch vụ AI để đọc; vui lòng kiểm tra trước khi lưu.</span></p>'+
+      '<div class="tpf-body"><button type="button" class="tpf-scan" data-a="scan"><span class="tpf-scan-icon">'+ICO.cam+'</span><span class="tpf-scan-copy"><strong>Quét CCCD bằng AI</strong><small>Chụp hai mặt để tự điền thông tin</small></span><span class="tpf-scan-arrow" aria-hidden="true">›</span></button><div class="tpf-help" role="status" data-help></div><p class="tpf-note">'+ICO.lock+'<span>Thông tin đã lưu chỉ có trên thiết bị này và gắn với tài khoản của bạn. Khi quét, ảnh CCCD được gửi tới dịch vụ AI để đọc; vui lòng kiểm tra trước khi lưu.</span></p>'+
       groups.map(g=>'<section class="tpf-sec"><h3><span>'+g.n+'</span></h3><div class="tpf-grid">'+g.f.map(fieldHtml).join('')+'</div></section>').join('')+'</div>'+
-      '<footer class="tpf-foot"><button type="button" class="del" data-a="clear">Xoá</button><button type="button" data-a="close">Đóng</button><button type="button" class="pri" data-a="save">Lưu thông tin</button></footer></div>';
+      '<footer class="tpf-foot"><button type="button" class="del" data-a="clear">Xoá</button><button type="button" data-a="close">Đóng</button><button type="button" class="pri" data-a="save">Lưu thông tin</button></footer>'+
+      '<section class="tpf-scan-view" aria-label="Chụp hai mặt căn cước" hidden><div class="tpf-scan-heading"><button type="button" data-a="scan-back" aria-label="Quay lại">‹</button><div><h2>Chụp căn cước công dân</h2><p>Chụp rõ hai mặt, đủ bốn góc và tránh bị loá sáng.</p></div></div><div class="tpf-scan-photos">'+['Mặt trước','Mặt sau'].map((label,i)=>'<div class="tpf-photo"><strong>'+label+'</strong><button type="button" data-photo="'+i+'" aria-label="Chụp '+label.toLowerCase()+' CCCD">'+ICO.cam+'<span>Chụp ảnh</span></button><input type="file" accept="image/*" capture="environment" data-scanfile="'+i+'" hidden></div>').join('')+'</div><p class="tpf-scan-message" role="status" aria-live="polite" data-scan-message></p><button type="button" class="tpf-scan-submit" data-a="scan-read" disabled>Đọc thông tin</button><p class="tpf-scan-message">Hai ảnh được gửi tới dịch vụ AI để đọc. Kiểm tra thông tin trước khi lưu.</p></section></div>';
     d.body.appendChild(ov);const oldOv=d.body.style.overflow;d.body.style.overflow='hidden';
     const help=ov.querySelector('[data-help]'),say=(t,bad)=>{help.textContent=t||'';help.classList.toggle('err',!!bad);};
     const read=()=>{const v={};for(const f of FIELDS){if(f.choice){const b=ov.querySelector('[data-seg="'+f.k+'"][aria-pressed=true]');if(b)v[f.k]=b.dataset.v;continue;}const el=ov.querySelector('[name="'+f.k+'"]');if(!el)continue;let t=el.value;if(f.digits)t=t.replace(/\D/g,'');if(f.date)t=normDate(t);if(f.caps)t=t.toLocaleUpperCase('vi-VN');v[f.k]=t;}return clean(v);};
     const fill=v=>{for(const f of FIELDS){if(f.choice){ov.querySelectorAll('[data-seg="'+f.k+'"]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v[f.k])));continue;}const el=ov.querySelector('[name="'+f.k+'"]');if(el)el.value=v[f.k]||'';}};
-    function close(){ov.remove();d.body.style.overflow=oldOv;if(prev&&prev.isConnected)prev.focus({preventScroll:true});}
+    const scanView=ov.querySelector('.tpf-scan-view'),scanBody=ov.querySelector('.tpf-body'),scanFooter=ov.querySelector('.tpf-foot'),scanMsg=ov.querySelector('[data-scan-message]'),scanSubmit=ov.querySelector('[data-a="scan-read"]');
+    const photos=[null,null],photoUrls=[null,null];let scanController=null;
+    function clearPhotos(){for(let i=0;i<2;i++){if(photoUrls[i])root.URL.revokeObjectURL(photoUrls[i]);photoUrls[i]=null;photos[i]=null;const button=ov.querySelector('[data-photo="'+i+'"]');button.innerHTML=ICO.cam+'<span>Chụp ảnh</span>';const input=ov.querySelector('[data-scanfile="'+i+'"]');input.value='';}scanSubmit.disabled=true;scanMsg.textContent='';scanMsg.classList.remove('err');}
+    function scanBack(){if(scanController){scanController.abort();scanController=null;}clearPhotos();scanView.hidden=true;scanBody.hidden=false;scanFooter.hidden=false;ov.querySelector('[data-a="scan"]').focus({preventScroll:true});}
+    function close(){if(scanController)scanController.abort();clearPhotos();ov.remove();d.body.style.overflow=oldOv;if(prev&&prev.isConnected)prev.focus({preventScroll:true});}
     ov.addEventListener('focusout',e=>{const el=e.target;if(!el.name)return;const f=FIELDS.find(x=>x.k===el.name);if(!f)return;if(f.date)el.value=normDate(el.value);if(f.digits)el.value=el.value.replace(/\D/g,'');});
     ov.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
     ov.addEventListener('click',async e=>{
       if(e.target===ov){close();return;}
+      const photo=e.target.closest('[data-photo]');if(photo){if(!scanController)ov.querySelector('[data-scanfile="'+photo.dataset.photo+'"]').click();return;}
       const seg=e.target.closest('[data-seg]');if(seg){const same=seg.getAttribute('aria-pressed')==='true';ov.querySelectorAll('[data-seg="'+seg.dataset.seg+'"]').forEach(b=>b.setAttribute('aria-pressed','false'));if(!same)seg.setAttribute('aria-pressed','true');return;}
       const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
       if(a==='close')close();
@@ -141,19 +153,28 @@
       }
       else if(a==='scan'){
         if(!root.TascoAsk||!root.TascoAsk.readIdCard){say('Chưa dùng được AI đọc ảnh. Hãy tải lại trang.',true);return;}
-        ov.querySelector('[data-scanfile]').click();
+        say('');scanBody.hidden=true;scanFooter.hidden=true;scanView.hidden=false;scanView.querySelector('[data-a="scan-back"]').focus({preventScroll:true});
+      }
+      else if(a==='scan-back'){scanBack();}
+      else if(a==='scan-read'){
+        if(scanController||!photos.every(Boolean))return;
+        const ctl=new AbortController();scanController=ctl;scanSubmit.disabled=true;scanMsg.textContent='AI đang đọc hai mặt CCCD…';scanMsg.classList.remove('err');
+        try{
+          const r=await root.TascoAsk.readIdCard(photos.slice(),{signal:ctl.signal,parallel:false});if(ctl.signal.aborted||!ov.isConnected)return;
+          const f=r.fields||{},v=read();let n=0;
+          for(const k of Object.keys(f)){if(!KEYS.includes(k))continue;let x=f[k];if(k==='idNumber')x=String(x).replace(/\D/g,'');if(['dob','idIssued','idExpiry'].includes(k))x=normDate(x);if(k==='fullName')x=String(x).toLocaleUpperCase('vi-VN');if(x){v[k]=x;n++;}}
+          fill(v);scanController=null;scanBack();say('Đã đọc '+n+' mục từ CCCD'+(r.engine?' ('+r.engine+')':'')+'. Kiểm tra lại rồi bấm Lưu.');
+        }catch(x){if(!ctl.signal.aborted&&ov.isConnected){scanMsg.textContent=x&&x.message||'Chưa đọc được CCCD.';scanMsg.classList.add('err');}}
+        finally{if(scanController===ctl){scanController=null;scanSubmit.disabled=!photos.every(Boolean);}}
       }
     });
-    ov.querySelector('[data-scanfile]').addEventListener('change',async e=>{
-      const file=e.target.files&&e.target.files[0];e.target.value='';if(!file)return;
-      const btn=ov.querySelector('[data-a="scan"]');btn.disabled=true;say('AI đang đọc CCCD…');
-      try{
-        const r=await root.TascoAsk.readIdCard(file);const f=r.fields||{},v=read();let n=0;
-        for(const k of Object.keys(f)){if(!KEYS.includes(k))continue;let x=f[k];if(k==='idNumber')x=String(x).replace(/\D/g,'');if(['dob','idIssued','idExpiry'].includes(k))x=normDate(x);if(k==='fullName')x=String(x).toLocaleUpperCase('vi-VN');if(x){v[k]=x;n++;}}
-        fill(v);say('Đã đọc '+n+' mục từ CCCD'+(r.engine?' ('+r.engine+')':'')+'. Kiểm tra lại rồi bấm Lưu.');
-      }catch(x){say(x&&x.message||'Chưa đọc được CCCD.',true);}
-      finally{btn.disabled=false;}
-    });
+    ov.querySelectorAll('[data-scanfile]').forEach(input=>input.addEventListener('change',e=>{
+      const file=e.target.files&&e.target.files[0],i=Number(e.target.dataset.scanfile);e.target.value='';if(!file)return;
+      if(!/^image\//i.test(file.type)||file.size>20*1024*1024){scanMsg.textContent='Vui lòng chọn ảnh dưới 20 MB.';scanMsg.classList.add('err');return;}
+      if(photoUrls[i])root.URL.revokeObjectURL(photoUrls[i]);photos[i]=file;photoUrls[i]=root.URL.createObjectURL(file);
+      const button=ov.querySelector('[data-photo="'+i+'"]');button.innerHTML='<img alt="Ảnh '+(i?'mặt sau':'mặt trước')+' CCCD"><span>Chụp lại</span>';button.querySelector('img').src=photoUrls[i];button.setAttribute('aria-label','Chụp lại '+(i?'mặt sau':'mặt trước')+' CCCD');
+      scanMsg.textContent='';scanMsg.classList.remove('err');scanSubmit.disabled=!photos.every(Boolean);
+    }));
     setTimeout(()=>{const f=ov.querySelector('input:not([type=file]):not([readonly])');if(f&&!cur.fullName)f.focus({preventScroll:true});},60);
   }
   if(root.document){const init=()=>paintRow();if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',init);else init();}

@@ -9748,14 +9748,15 @@ window.TascoAsk=(()=>{
   }
   async function readIdCard(file,opt={}){
     const signal=opt.signal||new AbortController().signal;
-    if(!file||!/^image\//i.test(file.type)||file.size>20*1024*1024)throw new Error('Chọn ảnh giấy tờ dưới 20 MB.');
+    const files=Array.isArray(file)?file:[file];
+    if(!files.length||files.length>2||files.some(f=>!f||!/^image\//i.test(f.type)||f.size>20*1024*1024))throw new Error('Chọn tối đa hai ảnh giấy tờ, mỗi ảnh dưới 20 MB.');
     if(!api){try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}}
     if(!api)throw new Error('Hãy đăng nhập AI nghiệp vụ một lần, sau đó quay lại quét CCCD.');
     const owner=api.me()?.uid;
     if(!owner)throw new Error('Hãy đăng nhập AI nghiệp vụ trước khi đọc giấy tờ.');
     await loadBundle();
     if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
-    let url;try{url=await plateImage(file,2200);}catch(_){throw new Error('Không mở được ảnh. Hãy chọn JPG/PNG hoặc chụp lại.');}
+    let urls;try{urls=await Promise.all(files.map(f=>plateImage(f,2200)));}catch(_){throw new Error('Không mở được ảnh. Hãy chọn JPG/PNG hoặc chụp lại.');}
     const M=B.Models,c=cfg(),cands=[],seen=new Set(),notes=[];
     let pickId='';try{pickId=localStorage.getItem(docKey())||'';}catch(_){}
     const picked=pickId?B.Models.entries(c).find(e=>e.id===pickId&&ORDER_OK(e)):null;
@@ -9774,7 +9775,8 @@ window.TascoAsk=(()=>{
       const resolved=M.resolve(c,entry.id),ctl=new AbortController(),abort=()=>ctl.abort(),timer=setTimeout(abort,90000);
       signal.addEventListener('abort',abort,{once:true});ext.addEventListener('abort',abort,{once:true});if(signal.aborted||ext.aborted)abort();
       try{
-        const res=await fetch(resolved.endpoint,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:entry.model,stream:false,temperature:0,max_tokens:900,messages:[{role:'system',content:ID_OCR_PROMPT},{role:'user',content:[{type:'text',text:'Đọc các thông tin trên căn cước công dân này.'},{type:'image_url',image_url:{url}}]}]})});
+        const imageContent=[{type:'text',text:'Đọc thông tin từ ảnh căn cước công dân. Ảnh đầu là mặt trước, ảnh thứ hai (nếu có) là mặt sau; kết hợp thông tin của cả hai mặt.'},...urls.map(url=>({type:'image_url',image_url:{url}}))];
+        const res=await fetch(resolved.endpoint,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:entry.model,stream:false,temperature:0,max_tokens:900,messages:[{role:'system',content:ID_OCR_PROMPT},{role:'user',content:imageContent}]})});
         if(!res.ok){notes.push(entry.model+' trả lỗi '+res.status);return null;}
         const data=await res.json();let content=data?.choices?.[0]?.message?.content;
         if(Array.isArray(content))content=content.map(x=>x?.text||'').join('');
@@ -11396,7 +11398,7 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 <link rel="stylesheet" href="scene-standalone-map.css?v=4">
 <script src="scene-standalone-map.js?v=4"></script>
 <script src="tasco-dt.js?v=1"></script>
-<script src="tasco-profile.js?v=4"></script>
+<script src="tasco-profile.js?v=5"></script>
 <script src="scene-vtt.js?v=9"></script>
 <script src="scene-notice-docx.js?v=3"></script>
 <script src="scene-settle-docx.js?v=1"></script>
