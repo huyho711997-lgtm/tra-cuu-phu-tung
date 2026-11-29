@@ -12716,7 +12716,10 @@ window.TascoScene=(()=>{
     const LI={a:'Lỗi thuộc về Bên A',b:'Lỗi thuộc về Bên B',ca:'Cả hai bên cùng có lỗi',kxd:'Chưa xác định được lỗi'};
     const PA={b:'Bên B bồi thường cho Bên A',chia:'Hai bên chia tỷ lệ chịu trách nhiệm',tuchiu:'Mỗi bên tự chịu thiệt hại của mình',tamung:'Bên B tạm ứng cho Bên A, sau đó quyết toán theo báo giá sửa chữa tại gara do Bên A chỉ định',khac:''};
     put('tnLapGio',n.ttGio);put('tnLapNgay',n.ttNgay);put('tnLapTai',n.ttDiaDiem);put('tnGio',n.ttGio);put('tnNgay',n.ttNgay);put('tnDiaDiem',n.ttDiaDiem);
-    put('tnChuXe',n.ttATen);put('tnLq1',n.ttBTen);put('tnXeA',n.ttABienSo);put('tnXeB',n.ttBBienSo);put('tnDienBien',n.ttNguyenNhan);
+    put('tnChuXe',n.ttATen);put('tnLq1',n.ttBTen);put('tnLq1Cv','Bên B (bên bồi thường)');
+    {const r=(Array.isArray(n.ttRelated)?n.ttRelated:[]).find(x=>x&&x.name);if(r){put('tnLq2',r.name);put('tnLq2Cv',r.role||'Bên liên quan');}
+     else if(n.ttLamChung&&n.ttLamChung!==n.ttATen){put('tnLq2',n.ttLamChung);put('tnLq2Cv','Người làm chứng');}}
+    put('tnBaoHiem',n.ttLamChung);put('tnXeA',n.ttABienSo);put('tnXeB',n.ttBBienSo);put('tnDienBien',n.ttNguyenNhan);
     put('tnLoi',[LI[n.ttLoiDo]||'',n.ttLoiMoTa].filter(Boolean).join('. '));
     const mo=SDmoney(n.ttSoTien);
     put('tnGiaiQuyet',[PA[n.ttPhuongAn]||'',n.ttPhuongAnCt,mo&&n.ttPhuongAn?'Số tiền: '+mo+' đồng.':''].filter(Boolean).join('. '));
@@ -12725,7 +12728,7 @@ window.TascoScene=(()=>{
   function accidentPane(){
     ntLim();const n=S.cur.notice;tnDefaults(n);
     return sect('Thời gian, địa điểm lập biên bản','Tự điền từ thỏa thuận; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('tnLapGio',{label:'Hồi (giờ)',ph:'08:30'}),nin('tnLapNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('tnLapTai',{label:'Tại (địa điểm lập biên bản)',area:1,mic:1,location:true}))+
-    sect('Thành phần tham gia','',nin('tnChuXe',{label:'Đại diện chủ xe (Ông/Bà)'})+nin('tnBaoHiem',{label:'Đại diện Bảo hiểm (Ông/Bà)'})+pair(nin('tnLq1',{label:'Đại diện bên liên quan 1'}),nin('tnLq1Cv',{label:'Chức vụ'}))+pair(nin('tnLq2',{label:'Đại diện bên liên quan 2'}),nin('tnLq2Cv',{label:'Chức vụ'})))+
+    sect('Thành phần tham gia','Lấy từ biên bản thỏa thuận: chủ xe là Bên A, bên liên quan 1 là Bên B, bên liên quan 2 là bên liên quan/người làm chứng.',nin('tnChuXe',{label:'Đại diện chủ xe (Ông/Bà)'})+nin('tnBaoHiem',{label:'Đại diện Bảo hiểm (Ông/Bà)'})+nin('tnLq1',{label:'Đại diện bên liên quan 1'})+nin('tnLq1Cv',{label:'Chức vụ / vai trò'})+nin('tnLq2',{label:'Đại diện bên liên quan 2'})+nin('tnLq2Cv',{label:'Chức vụ / vai trò'}))+
     sect('Vụ tai nạn','',pair(nin('tnXeA',{label:'Xe (biển số)'}),nin('tnXeB',{label:'Với xe (biển số)'}))+pair(nin('tnGio',{label:'Xảy ra lúc (giờ)',ph:'08:30'}),nin('tnNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('tnDiaDiem',{label:'Tại (nơi xảy ra tai nạn)',area:1,mic:1,location:true})+
       nin('tnDienBien',{label:'Nội dung diễn biến tai nạn',area:3,mic:1})+nin('tnNguyenNhan',{label:'Nguyên nhân tai nạn',area:2,mic:1})+nin('tnLoi',{label:'Lỗi các bên liên quan',area:2,mic:1})+nin('tnHauQua',{label:'Hậu quả',area:2,mic:1})+nin('tnGiaiQuyet',{label:'Các bên thống nhất giải quyết như sau',area:2,mic:1}))+
     '<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
