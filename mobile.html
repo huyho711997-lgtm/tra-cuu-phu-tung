@@ -11402,9 +11402,9 @@ html.dark #sceneSection .sc-scene-step .sc-sg.on,html.dark #sceneSection .sc-sce
 <script src="scene-standalone-map.js?v=4"></script>
 <script src="tasco-dt.js?v=1"></script>
 <script src="tasco-profile.js?v=7"></script>
-<script src="scene-vtt.js?v=11"></script>
+<script src="scene-vtt.js?v=12"></script>
 <script src="scene-notice-docx.js?v=3"></script>
-<script src="scene-settle-docx.js?v=2"></script>
+<script src="scene-settle-docx.js?v=3"></script>
 <script id="tascoScene">
 window.TascoScene=(()=>{
   /* Biên bản hiện trường (BM.TASCO.XCG.01.04) trên điện thoại: dùng CHUNG logic với webapp giám định
@@ -12636,16 +12636,19 @@ window.TascoScene=(()=>{
     put('ttLamChung',name);put('ttLamChungLh',p.phone);put('ttCCccd',String(p.idNumber||'').replace(/\D/g,''));put('ttCDiaChi',p.residence||p.address||p.hometown);
     if(ch)markDirty(S.cur);
   }
+  const ttPick=(k,opts)=>{const cur=S.cur.notice[k]||'';return '<div class="sc-seg sc-seg2" role="group">'+opts.map(([v,l])=>'<button type="button" class="sc-sg'+(cur===v?' on':'')+'" data-nt="ttpick" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(cur===v)+'">'+esc(l)+'</button>').join('')+'</div>';};
   function settlePane(){
     ntLim();const n=S.cur.notice,hf=n.ttHinhThuc||'';ttWitnessDefault(n);if(n.ttSoTien&&!n.ttBangChu)ttSyncWords(S.cur,'',null);
     const fold=(key,title,sub,fields,scanPre='')=>'<div class="sc-party-wrap"><details class="sc-card2 sc-party-fold'+(scanPre?' has-scan':'')+'" data-tt-party="'+key+'"'+(ttPartyOpen.get(n)?.[key]?' open':'')+'><summary><span><b>'+esc(title)+'</b><small data-tt-party-summary="'+key+'">'+esc(ttPartySummary(n,key))+'</small></span><span class="sc-party-chevron" aria-hidden="true">'+I.chev+'</span></summary>'+(sub?'<div class="sc-sh"><p>'+esc(sub)+'</p></div>':'')+fields+'</details>'+(scanPre?'<button type="button" class="sc-party-scan" data-nt="idscan" data-pre="'+scanPre+'" aria-label="Quét CCCD bằng AI cho '+esc(title)+'" title="Quét CCCD bằng AI">'+I.idcard+'</button>':'')+'</div>';
     const party=(pre,t,sub)=>fold(pre,t,sub,pair(nin(pre+'BienSo',{label:'Biển số xe'}),nin(pre+'Sdt',{label:'Số điện thoại',mode:'tel'}))+nin(pre+'Ten',{label:'Họ và tên'})+nin(pre+'Cccd',{label:'CCCD số',mode:'numeric'})+nin(pre+'DiaChi',{label:'Địa chỉ',area:1,mic:1}),pre);
     return sect('Thời gian, địa điểm','Tự lấy từ vụ tổn thất; chỗ để trống sẽ là dòng chấm để điền tay.',pair(nin('ttGio',{label:'Lúc (giờ)',ph:'08:30'}),nin('ttNgay',{label:'Ngày',ph:'dd/mm/yyyy'}))+nin('ttDiaDiem',{label:'Tại (địa điểm)',area:1,mic:1}))+
-    party('ttA','Bên A (bên gây thiệt hại)','Mặc định lấy lái xe của vụ này.')+
-    party('ttB','Bên B (bên bị thiệt hại)','')+
+    party('ttA','Bên A (bên nhận bồi thường)','Mặc định lấy lái xe của vụ này.')+
+    party('ttB','Bên B (bên bồi thường)','')+
     fold('witness','Người làm chứng','Mặc định lấy từ thông tin cá nhân của bạn.',nin('ttLamChung',{label:'Họ và tên'})+pair(nin('ttLamChungLh',{label:'Số điện thoại',mode:'tel'}),nin('ttCCccd',{label:'CCCD số',mode:'numeric'}))+nin('ttCDiaChi',{label:'Địa chỉ',area:1,mic:1}),'ttC')+
-    sect('Nội dung thỏa thuận','',nin('ttNguyenNhan',{label:'Nguyên nhân / lỗi vụ việc',area:2,mic:1})+nin('ttSoTien',{label:'Số tiền bồi thường (đồng)',mode:'numeric'})+nin('ttBangChu',{label:'Bằng chữ',area:1,ph:'Tự điền khi nhập số tiền'})+
-      '<div class="sc-sub">Hình thức giao nhận</div><div class="sc-seg sc-seg2" role="group" aria-label="Hình thức giao nhận">'+[['tm','Tiền mặt'],['ck','Chuyển khoản']].map(([k,l])=>'<button type="button" class="sc-sg'+(hf===k?' on':'')+'" data-nt="ttform" data-v="'+k+'" aria-pressed="'+(hf===k)+'">'+l+'</button>').join('')+'</div><p class="sc-hint">Không chọn: ô tích trên giấy để trống, hai bên tự tích khi ký.</p>'+
+    sect('Nội dung thỏa thuận','',nin('ttNguyenNhan',{label:'Nguyên nhân / diễn biến vụ việc',area:2,mic:1})+
+      '<div class="sc-sub">Lỗi do ai</div>'+ttPick('ttLoiDo',[['a','Bên A'],['b','Bên B'],['ca','Cả hai bên'],['kxd','Chưa xác định']])+nin('ttLoiMoTa',{label:'Lỗi như thế nào',area:2,mic:1,ph:'VD: Bên B lùi xe không quan sát'})+
+      '<div class="sc-sub">Các bên đồng ý theo phương án</div>'+ttPick('ttPhuongAn',[['b','Bên B bồi thường'],['chia','Chia tỷ lệ'],['tuchiu','Mỗi bên tự chịu'],['khac','Khác']])+nin('ttPhuongAnCt',{label:'Nội dung phương án',area:2,mic:1,ph:'VD: Bên B chịu 100% chi phí sửa chữa; hoặc Bên A 30% - Bên B 70%'})+nin('ttSoTien',{label:'Số tiền bồi thường (đồng)',mode:'numeric'})+nin('ttBangChu',{label:'Bằng chữ',area:1,ph:'Tự điền khi nhập số tiền'})+
+      '<div class="sc-sub">Hình thức giao nhận</div><div class="sc-seg sc-seg2" role="group" aria-label="Hình thức giao nhận">'+[['tm','Tiền mặt'],['ck','Chuyển khoản']].map(([k,l])=>'<button type="button" class="sc-sg'+(hf===k?' on':'')+'" data-nt="ttpick" data-k="ttHinhThuc" data-v="'+k+'" aria-pressed="'+(hf===k)+'">'+l+'</button>').join('')+'</div><p class="sc-hint">Không chọn: ô tích trên giấy để trống, hai bên tự tích khi ký.</p>'+
       '<div class="sc-tgs sc-tgs1">'+ntg('ttDaTra','Hai bên đã giao nhận đủ số tiền')+'</div>')+
     '<input type="file" id="ntIdFile" accept="image/*" hidden>'+'<div class="sc-acts sc-notice-acts"><button type="button" class="dt-btn is-main" data-nt="preview">'+I.eye+'Xem bản in</button><button type="button" class="dt-btn" data-nt="word">'+I.word+'Gửi file Word</button></div>';
   }
@@ -12789,7 +12792,7 @@ window.TascoScene=(()=>{
     if(a==='tg'){const k=b.dataset.k;if(!TV().BOOL_KEYS.includes(k))return;en.notice[k]=!en.notice[k];b.classList.toggle('on',en.notice[k]);b.setAttribute('aria-pressed',String(en.notice[k]));const required=document.getElementById('ntInsuranceRequired'),voluntary=document.getElementById('ntInsuranceVoluntary');if(required)required.hidden=!en.notice.bhTndsbb;if(voluntary)voluntary.hidden=!(en.notice.bhVcx||en.notice.bhTndsTn||en.notice.bhTndsHh);applyVcxOnly(en);markDirty(en);}
     else if(a==='pick-date'){const k=b.dataset.ntF;if(!ntDateFields.has(k)||typeof api.pickDate!=='function')return;const value=String(en.notice[k]||'').trim(),d=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/),ymd=d?d[3]+'-'+d[2].padStart(2,'0')+'-'+d[1].padStart(2,'0'):(/^\d{4}-\d{2}-\d{2}$/.test(value)?value:'');api.pickDate({title:b.dataset.label||'Chọn ngày',value:ymd,onPick:v=>{if(S.cur!==en||!b.isConnected)return;b.value=v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4);b.dispatchEvent(new Event('input',{bubbles:true}));}});}
     else if(a==='vu'){const v=b.dataset.v;if(!['mot','hai','nhieu'].includes(v))return;en.notice.vuCount=v;document.querySelectorAll('#ntPane [data-nt="vu"]').forEach(x=>{const on=x.dataset.v===v;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});const extra=document.getElementById('ntVuNhieu');if(extra)extra.hidden=v!=='nhieu';markDirty(en);}
-    else if(a==='ttform'){en.notice.ttHinhThuc=en.notice.ttHinhThuc===b.dataset.v?'':(b.dataset.v||'');document.querySelectorAll('#ntPane [data-nt="ttform"]').forEach(x=>{const on=x.dataset.v===en.notice.ttHinhThuc;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});markDirty(en);}
+    else if(a==='ttpick'){const k=b.dataset.k;if(!['ttHinhThuc','ttLoiDo','ttPhuongAn'].includes(k))return;en.notice[k]=en.notice[k]===b.dataset.v?'':(b.dataset.v||'');b.parentNode.querySelectorAll('[data-nt="ttpick"]').forEach(x=>{const on=x.dataset.v===en.notice[k];x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));});markDirty(en);}
     else if(a==='idscan'){idPre=b.dataset.pre||'';const f=$('ntIdFile');if(f){f.value='';f.click();}}
     else if(a==='ocr-set'){ocrSettingsOpen();}
     else if(a==='ocr-model-pick'){const o=en.ocr,id=b.dataset.id||'';b.disabled=true;window.TascoAsk.setDocModel(id).then(()=>{if(o&&o.models)o.models.selected=id;if(S.cur===en)paintOcr();toast(id?'Đã chọn mô hình đọc giấy tờ.':'Đã về chế độ Tự động.');}).catch(err=>{b.disabled=false;toast(err&&err.message||'Không lưu được lựa chọn.');});}
