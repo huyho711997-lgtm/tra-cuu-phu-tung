@@ -169,7 +169,7 @@
   const OCR_LABEL={laiXe:'Họ tên lái xe',gplxSo:'GPLX số',gplxHang:'Hạng GPLX',gplxTu:'GPLX có hiệu lực từ',gplxDen:'GPLX có hiệu lực đến',
     dkSo:'Đăng kiểm số',dkTu:'Đăng kiểm từ',dkDen:'Đăng kiểm đến',bienSo:'Biển số',soKhung:'Số khung',hieuLoai:'Hiệu/loại xe',tenXe:'Tên xe',
     soNguoi:'Số người',trongTai:'Trọng tải',chuXe:'Chủ xe',diaChi:'Địa chỉ chủ xe',
-    gcnTnSo:'GCN BH tự nguyện số',gcnTnTu:'GCN tự nguyện từ',gcnTnDen:'GCN tự nguyện đến',gcnBbSo:'GCN BH bắt buộc số',gcnBbTu:'GCN bắt buộc từ',gcnBbDen:'GCN bắt buộc đến',deXuat:'Người thụ hưởng'};
+    gcnTnSo:'GCN BH tự nguyện số',gcnTnTu:'GCN tự nguyện từ',gcnTnDen:'GCN tự nguyện đến',gcnBbSo:'GCN BH bắt buộc số',gcnBbTu:'GCN bắt buộc từ',gcnBbDen:'GCN bắt buộc đến'};
   const OCR_ORDER=Object.keys(OCR_LABEL);
 
   /* Cảnh báo để đối chiếu, không kết luận hiệu lực hay quyền điều khiển. */
@@ -231,7 +231,6 @@
       if(!f.hieuLoai)f.hieuLoai=g(G,'brand');if(!f.tenXe)f.tenXe=g(G,'model');
       if(!f.soNguoi)f.soNguoi=g(G,'seats').replace(/[^0-9]/g,'');
       const pl=g(G,'payload').replace(/[^0-9.,]/g,'');if(!f.trongTai&&pl&&!/^0([.,]0+)?$/.test(pl))f.trongTai=g(G,'payload');
-      const bn=g(G,'beneficiary');if(bn)f.deXuat='Người thụ hưởng: '+bn;
     }
     Object.keys(f).forEach(k=>{if(!f[k]||!(k in TEXT_KEYS))delete f[k];});
     return {type,fields:f};
