@@ -40,7 +40,7 @@
       para([['BIÊN BẢN TAI NẠN','b']],{jc:'center',before:200,after:160,sz:32}),
       para([['Hồi '+timeTxt('tnLapGio','tnLapNgay')+', tại: '+val('tnLapTai',60)]]),
       para([['Chúng tôi gồm:','bu']]),
-      para([['1. Đại diện chủ xe (Ông/Bà): '+val('tnChuXe',60)]]),
+      para([['1. Chủ xe hoặc lái xe gây tai nạn (Ông/Bà): '+val('tnChuXe',60)]]),
       para([['2. Đại diện Bảo hiểm (Ông/Bà): '+val('tnBaoHiem',60)]]),
       para([['3. Đại diện Bên liên quan (Ông/Bà): '+val('tnLq1',38)+'  Chức vụ: '+val('tnLq1Cv',22)]]),
       para([['4. Đại diện Bên liên quan (Ông/Bà): '+val('tnLq2',38)+'  Chức vụ: '+val('tnLq2Cv',22)]]),
