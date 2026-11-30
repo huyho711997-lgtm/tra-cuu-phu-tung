@@ -12620,7 +12620,7 @@ window.TascoScene=(()=>{
     const plate=String(en.vtt?.bienSo||en.title||en.data?.plate||en.notice?.bienSo||'').trim().toUpperCase();
     if(!plate){toast('Chưa có biển số xe. Hãy nhập biển số trước.');return;}
     /* Tên album = biển số + mã vụ tổn thất để xe có nhiều vụ không bị trộn ảnh; chưa có mã thì chỉ dùng biển số. */
-    const code=String(en.vtt?.maVuTonThat||'').trim().toUpperCase().replace(/\s*\/\s*/g,'-').replace(/[^A-Z0-9-]/g,'');
+    const code=String(en.vtt?.maVuTonThat||'').trim().toUpperCase().replace(/\s*\/\s*/g,'/').replace(/[\x00-\x1f]/g,'');
     const album=(plate+(code?' - '+code:'')).slice(0,100);
     if(!window.TascoAppShell?.canCloud()||!window.TascoCloud?.openPlateAlbum){toast('Tài khoản chưa sẵn sàng sử dụng Cloud.');return;}
     button.disabled=true;
