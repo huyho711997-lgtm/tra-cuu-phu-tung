@@ -12616,7 +12616,8 @@ window.TascoScene=(()=>{
   }
   function vttCard(){return '<div class="sc-tabs" role="tablist" aria-label="Chọn biểu mẫu">'+[['tb','Thông báo'],['bb','Hiện trường'],['tt','Thỏa thuận'],['tn','Biên bản']].map(([k,l])=>'<button type="button" role="tab" class="sc-tab'+(S.tab===k?' on':'')+'" data-sc="vtt-tab" data-v="'+k+'" aria-selected="'+(S.tab===k)+'">'+esc(l)+'</button>').join('')+'</div>';}
   async function openVttPhoto(en,button){
-    const plate=String(en.notice?.bienSo||en.data?.plate||en.vtt?.bienSo||'').trim().toUpperCase();
+    /* Biển số của hồ sơ (đúng như hiển thị ở đầu biên bản); notice.bienSo có thể là biển số do OCR/nhập ở mục khác. */
+    const plate=String(en.vtt?.bienSo||en.title||en.data?.plate||en.notice?.bienSo||'').trim().toUpperCase();
     if(!plate){toast('Chưa có biển số xe. Hãy nhập biển số trước.');return;}
     /* Tên album = biển số + mã vụ tổn thất để xe có nhiều vụ không bị trộn ảnh; chưa có mã thì chỉ dùng biển số. */
     const code=String(en.vtt?.maVuTonThat||'').trim().toUpperCase().replace(/\s*\/\s*/g,'-').replace(/[^A-Z0-9-]/g,'');
