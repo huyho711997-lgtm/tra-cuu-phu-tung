@@ -12618,6 +12618,9 @@ window.TascoScene=(()=>{
   async function openVttPhoto(en,button){
     const plate=String(en.notice?.bienSo||en.data?.plate||en.vtt?.bienSo||'').trim().toUpperCase();
     if(!plate){toast('Chưa có biển số xe. Hãy nhập biển số trước.');return;}
+    /* Tên album = biển số + mã vụ tổn thất để xe có nhiều vụ không bị trộn ảnh; chưa có mã thì chỉ dùng biển số. */
+    const code=String(en.vtt?.maVuTonThat||'').trim().toUpperCase().replace(/\s*\/\s*/g,'-').replace(/[^A-Z0-9-]/g,'');
+    const album=(plate+(code?' - '+code:'')).slice(0,100);
     if(!window.TascoAppShell?.canCloud()||!window.TascoCloud?.openPlateAlbum){toast('Tài khoản chưa sẵn sàng sử dụng Cloud.');return;}
     button.disabled=true;
     try{
@@ -12625,8 +12628,8 @@ window.TascoScene=(()=>{
       if(S.cur!==en)return;
       window.updateView('cloud');
       if(document.getElementById('personalCloudSection')?.hidden){toast('Chưa mở được Cloud. Kiểm tra quyền truy cập.');return;}
-      window.TascoCloud.notify('Đang chuẩn bị album '+plate+'…');
-      await window.TascoCloud.openPlateAlbum(plate,()=>{
+      window.TascoCloud.notify('Đang chuẩn bị album '+album+'…');
+      await window.TascoCloud.openPlateAlbum(album,()=>{
         if(api.me().uid!==en.ownerUid){window.TascoCloud.notify('Tài khoản đã thay đổi. Hãy mở lại biên bản bằng đúng tài khoản.');return;}
         window.updateView('scene');if(S.cur!==en)openStandalone(en.id);
       });
