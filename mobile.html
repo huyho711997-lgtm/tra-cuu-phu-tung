@@ -28894,6 +28894,51 @@ html[data-tasco-page=remote]{background:var(--app-navy)}
 .rm-ov .rb-dft .rb-editb{border-color:#1f8aa0;color:#14304f;background:#e8f6f8}
 #rmList{display:grid;gap:10px}
 .rm-ov .dt-btn svg,.rm-ov .rb-mini svg{flex:none;width:17px;height:17px}.rm-okhead span svg{width:28px;height:28px}
+
+/* Giám định từ xa: cùng nhịp khoảng cách và màu sắc với màn hình tài khoản. */
+#remoteSection .rb-root{color:var(--ws-text)}
+#remoteSection .rb-top{align-items:center;gap:12px;margin-bottom:14px}
+#remoteSection .rb-top b{font-size:16px;letter-spacing:-.02em}
+#remoteSection .rb-top small{font-size:11px;color:var(--ws-muted)}
+#remoteSection .rb-top-a{gap:7px}
+#remoteSection .rb-top-a .dt-btn{min-height:42px;padding:0 13px;border-radius:13px;font-size:12px}
+#remoteSection .rb-top-a .rb-ic{width:42px;height:42px;border-radius:13px}
+#remoteSection .rm-seg{margin:0 0 14px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
+#remoteSection .rm-seg button{min-width:0;min-height:38px;padding:5px 3px;font-size:11px;white-space:nowrap}
+#remoteSection .dr-search{margin:0 0 12px;border-radius:13px}
+#remoteSection .rb-card{margin:0 0 8px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface);box-shadow:0 5px 18px -16px rgba(19,52,78,.45)}
+#remoteSection .rb-main{padding:11px 12px;gap:8px;min-height:82px}
+#remoteSection .rb-main-t{min-width:0}
+#remoteSection .rb-plate{width:max-content;max-width:100%;padding:2px 7px;border:1px solid var(--ws-line);border-radius:7px;background:var(--ws-soft);color:var(--ws-text);font-size:13px;line-height:1.4}
+#remoteSection .rb-main-t small{font-size:10.5px;line-height:1.45;overflow-wrap:anywhere}
+#remoteSection .rm-bar{height:4px;margin:6px 0 2px}
+#remoteSection .rb-chip{font-size:10px;padding:4px 8px;white-space:nowrap}
+.rm-ov.rb-dov>.rb-sheet{background:var(--ws-bg);color:var(--ws-text);font-family:'Plus Jakarta Sans',sans-serif}
+.rm-ov.rb-dov .rb-sh{padding-left:16px;padding-right:16px;border-bottom:1px solid var(--ws-line);background:var(--ws-surface)}
+.rm-ov.rb-dov .rb-sh-t small{font-size:10px;letter-spacing:.04em;line-height:1.45}
+.rm-ov.rb-dov .rb-sh-t h3{margin-top:3px;font-size:20px;letter-spacing:-.02em}
+.rm-ov.rb-dov .rb-body{gap:10px;padding:12px 14px 18px}
+.rm-ov.rb-dov .rb-hero{padding:16px;border-radius:18px;box-shadow:0 12px 26px -20px rgba(11,27,48,.75)}
+.rm-ov.rb-dov .rb-hero-t small{font-size:10px;letter-spacing:.07em}
+.rm-ov.rb-dov .rm-gname{font-size:19px;line-height:1.25}
+.rm-ov.rb-dov .rm-hbar{margin-top:12px}
+.rm-ov.rb-dov .rm-hbar small{font-size:11px}
+.rm-ov.rb-dov .rb-hero-h{margin:10px 0 0}
+.rm-ov.rb-dov .rb-sec{padding:14px;border:1px solid var(--ws-line);border-radius:18px;background:var(--ws-surface);box-shadow:0 5px 16px -16px rgba(19,52,78,.35)}
+.rm-ov.rb-dov .rb-sec h4{margin:0 0 10px;font-size:11px;letter-spacing:.06em}
+.rm-ov.rb-dov .rm-link{padding:10px;gap:8px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-soft)}
+.rm-ov.rb-dov .rm-link+ .rm-link{margin-top:7px}
+.rm-ov.rb-dov .rm-link b{font-size:12px}
+.rm-ov.rb-dov .rm-link small{font-size:10.5px;font-weight:500}
+.rm-ov.rb-dov .rb-mini{min-height:38px;padding:0 9px;border-radius:10px;font-size:11px}
+.rm-ov.rb-dov .rb-it{padding:10px 11px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-soft)}
+.rm-ov.rb-dov .rb-it-h b{font-size:11.5px;line-height:1.4;overflow-wrap:anywhere}
+.rm-ov.rb-dov .rm-cnt{flex:none;font-size:10.5px}
+.rm-ov.rb-dov .rm-th a{width:54px;height:54px;border-radius:9px}
+.rm-ov.rb-dov .rb-ft{gap:7px;padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));background:var(--ws-surface)}
+.rm-ov.rb-dov .rb-ft .dt-btn{min-height:42px;font-size:11.5px}
+.rm-ov.rb-dov .rb-ft .rb-editb{background:var(--ws-soft);border-color:var(--ws-line);color:var(--ws-text)}
+@media(max-width:360px){.rm-ov.rb-dov .rm-link{flex-wrap:wrap}.rm-ov.rb-dov .rm-link>div{flex:1 1 100%}.rm-ov.rb-dov .rm-link>span{margin-left:auto}}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
