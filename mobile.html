@@ -3295,7 +3295,7 @@ html.dark .u021 .u021-stars{opacity:1;transform:none}
 <style id="tascoTopEdgeStyles">
 /* Paint the safe area as part of the current header; inset controls, not the page. */
 html[data-tasco-page]{--tasco-top-color:var(--ws-bg);margin:0;padding:0;background:var(--tasco-top-color)}
-html:is([data-tasco-page="lookup"],[data-tasco-page="results"],[data-tasco-page="cloud"],[data-tasco-page="rescue"],[data-tasco-page="garage"],[data-tasco-page="assess"],[data-tasco-page="duty"],[data-tasco-page="directory"],[data-tasco-page="wkreport"],[data-tasco-page="progress"],[data-tasco-page="scene"],[data-tasco-page="reimb"],[data-tasco-page="ask"],[data-tasco-page="forms"],[data-tasco-page="account"],[data-tasco-page="admin"]){--tasco-top-color:var(--app-navy)}
+html:is([data-tasco-page="lookup"],[data-tasco-page="results"],[data-tasco-page="cloud"],[data-tasco-page="rescue"],[data-tasco-page="garage"],[data-tasco-page="assess"],[data-tasco-page="duty"],[data-tasco-page="directory"],[data-tasco-page="wkreport"],[data-tasco-page="progress"],[data-tasco-page="scene"],[data-tasco-page="reimb"],[data-tasco-page="remote"],[data-tasco-page="ask"],[data-tasco-page="forms"],[data-tasco-page="account"],[data-tasco-page="admin"]){--tasco-top-color:var(--app-navy)}
 html[data-tasco-page] body.tasco-workspace{margin:0;padding:0;background:var(--tasco-top-color)!important}
 /* Safari can use body paint when its viewport excludes the device status bar. */
 .tasco-workspace #mainApp[data-shell]{background:var(--ws-bg)}
@@ -3303,7 +3303,7 @@ html[data-tasco-page] body.tasco-workspace{margin:0;padding:0;background:var(--t
 #tascoStatusBackdrop{position:fixed;top:0;left:0;right:0;width:100%;height:12px;height:max(12px,env(safe-area-inset-top,0px));z-index:100;background-color:var(--tasco-top-color,var(--ws-bg));pointer-events:none;user-select:none}
 html[data-tasco-page] body.tasco-workspace::before{content:none;display:none}
 .tasco-workspace #mainApp[data-shell][data-page]{margin-top:0!important;padding-top:0!important}
-.tasco-workspace :is(#traCuuSection,#personalCloudSection,#rescueSection,#garageSection,#assessSection,#dutySection,#directorySection,#wkreportSection,#progressSection,#sceneSection,#reimbSection,#askSection,#formsSection,#sysMgrSection){margin-top:0;padding-top:0}
+.tasco-workspace :is(#traCuuSection,#personalCloudSection,#rescueSection,#garageSection,#assessSection,#dutySection,#directorySection,#wkreportSection,#progressSection,#sceneSection,#reimbSection,#remoteSection,#askSection,#formsSection,#sysMgrSection){margin-top:0;padding-top:0}
 .tasco-workspace .ws-journey-hero,.tasco-workspace #personalCloudSection .cloud-hero{margin-top:0;border-top:0;border-top-left-radius:0;border-top-right-radius:0;padding-top:calc(18px + env(safe-area-inset-top,0px))}
 /* The results page keeps its measured space for the fixed header. */
 .tasco-workspace #resultsStickyHeader{top:0;margin-top:0}
@@ -3630,6 +3630,7 @@ window.TascoBootSplash = (() => {
       <button type="button" class="ws-shortcut ws-shortcut--wide" data-feature="progress" onclick="tascoGo('progress')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="i-fill" x="4" y="3.5" width="16" height="17" rx="3"/><path d="m8 9 1.6 1.6L12.5 7.7M14.5 9.5H17M8 15l1.6 1.6 2.9-2.9M14.5 15.5H17"/></svg><span><strong>Quản lý tiến độ HS</strong><small>Hồ sơ tồn, ghi chú và lịch hẹn của bạn</small></span><svg class="ws-icon ws-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
 <button type="button" class="ws-shortcut ws-shortcut--wide" data-feature="scene" onclick="tascoGo('scene')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="i-fill" x="5" y="3.5" width="14" height="17.5" rx="3"/><path d="M9 3.5V3h6v.5M9 10h6M9 14h6M9 17.5h3"/></svg><span><strong>Biên bản hiện trường</strong><small>Lập biên bản giám định tại hiện trường</small></span><svg class="ws-icon ws-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
 <button type="button" class="ws-shortcut ws-shortcut--wide" onclick="tascoGo('reimb')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M6 3.5h12v17l-2.4-1.6-2.8 1.6-2.8-1.6-2.4 1.6z"/><path d="M6 3.5h12v17l-2.4-1.6-2.8 1.6-2.8-1.6-2.4 1.6zM9.2 8.5h5.6M9.2 12h5.6"/></svg><span><strong>Thanh toán hiện trường</strong><small>Lập phiếu chi phí đi giám định, xuất Excel</small></span><svg class="ws-icon ws-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+<button type="button" class="ws-shortcut ws-shortcut--wide" onclick="tascoGo('remote')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M4 7a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 7a2 2 0 0 1 2-2h5l2 2h5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM12 10.5v5M9.5 13h5"/></svg><span><strong>Giám định từ xa</strong><small>Tạo hồ sơ, gửi link cho garage tải ảnh</small></span><svg class="ws-icon ws-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <button type="button" class="ws-shortcut ws-shortcut--wide" data-feature="ask" onclick="tascoGo('ask')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M12 5H7a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h1v3l4-3h5a3 3 0 0 0 3-3v-3"/><path d="M12 5H7a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h1v3l4-3h5a3 3 0 0 0 3-3v-3"/><path d="M17.5 2.5l1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2Z"/></svg><span><strong>AI nghiệp vụ</strong><small>Hỏi quy tắc, Luật, Nghị định có dẫn nguồn</small></span><svg class="ws-icon ws-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <button type="button" class="ws-shortcut ws-shortcut--wide" data-admin-only hidden onclick="tascoGo('wkreport')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="i-fill" x="4" y="4" width="16" height="16" rx="3"/><path d="M8 16v-3.5M12 16V9M16 16v-5.5"/></svg><span><strong>Báo cáo</strong><small>Tuần · KPI Zone · Năm GĐV</small></span><svg class="ws-icon ws-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <button type="button" class="ws-shortcut ws-shortcut--wide" data-feature="forms" onclick="tascoGo('forms')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z"/><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z"/><path d="M14 3.5V8h4.5M8.8 12.4h6.4M8.8 15.9h4.2"/></svg><span><strong>Biểu mẫu dùng chung</strong><small>Word &amp; PDF xem ngay trong ứng dụng.</small></span><svg class="ws-icon ws-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -3865,6 +3866,13 @@ window.TascoBootSplash = (() => {
     <div id="rbPageRoot" aria-live="polite"><div class="dr-skel"><i></i><i></i><i></i></div></div>
   </div>
   <p class="ws-journey-note"><span>Phiếu được lưu chung với webapp giám định xe: tạo ở đâu cũng thấy ở cả hai.</span></p>
+</section>
+<section id="remoteSection" data-shell-page="remote" class="ws-journey rc dr-page" hidden style="display:none" aria-labelledby="remotePageTitle">
+  <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('home')" aria-label="Quay lại trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · GIÁM ĐỊNH &amp; HỒ SƠ</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">HỒ SƠ GIÁM ĐỊNH</span><h2 id="remotePageTitle" tabindex="-1">Giám định<br>từ xa.</h2></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><path d="M46 14h88v112l-14-9-15 9-15-9-15 9-15-9-14 9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M66 48h48M66 70h48M66 92h28" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header>
+  <div class="ws-search-panel ws-search-panel--premium rc-panel">
+    <div id="rmPageRoot" aria-live="polite"><div class="dr-skel"><i></i><i></i><i></i></div></div>
+  </div>
+  <p class="ws-journey-note"><span>Hồ sơ được lưu chung với webapp giám định xe: tạo ở đâu cũng thấy ở cả hai.</span></p>
 </section>
 <section id="askSection" data-shell-page="ask" class="ws-journey rc dr-page" hidden style="display:none" aria-labelledby="askPageTitle">
   <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('home')" aria-label="Quay lại trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · TRỢ LÝ NGHIỆP VỤ</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">THƯ VIỆN TÀI LIỆU</span><h2 id="askPageTitle" tabindex="-1">AI nghiệp vụ.</h2><p>Hỏi quy tắc, Luật, Nghị định — có dẫn nguồn.</p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><g transform="translate(13 -5) scale(6)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5H7a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h1v3l4-3h5a3 3 0 0 0 3-3v-3" stroke-width=".32"/><path d="M8 11h5M8 14.5h8" stroke-width="1"/><path d="M17.5 2.5l1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2Z" stroke-width=".5"/></g></svg></header>
@@ -4328,8 +4336,8 @@ window.TascoCloudImport=(()=>{
 </script>
 <script id="tascoPremiumShell">
 window.TascoAppShell=(()=>{
-  const pages={directory:'Danh bạ & hồ sơ',wkreport:'Báo cáo',progress:'Quản lý tiến độ HS',scene:'Biên bản hiện trường',reimb:'Thanh toán hiện trường',ask:'AI nghiệp vụ',home:'Trang chủ',lookup:'Tra cứu phụ tùng',results:'Kết quả tra cứu',cloud:'Cloud của tôi',rescue:'Tính chi phí cứu hộ',garage:'Quản lý gara',assess:'Hướng dẫn phân lỗi',duty:'Lịch trực',account:'Tài khoản',admin:'Quản lý hệ thống',forms:'Biểu mẫu dùng chung'};
-  const ids={home:'homeSection',lookup:'traCuuSection',results:'lookupResultsSection',cloud:'personalCloudSection',rescue:'rescueSection',garage:'garageSection',assess:'assessSection',duty:'dutySection',directory:'directorySection',wkreport:'wkreportSection',progress:'progressSection',scene:'sceneSection',reimb:'reimbSection',ask:'askSection',account:'accountSection',admin:'sysMgrSection',forms:'formsSection'};
+  const pages={directory:'Danh bạ & hồ sơ',wkreport:'Báo cáo',progress:'Quản lý tiến độ HS',scene:'Biên bản hiện trường',reimb:'Thanh toán hiện trường',remote:'Giám định từ xa',ask:'AI nghiệp vụ',home:'Trang chủ',lookup:'Tra cứu phụ tùng',results:'Kết quả tra cứu',cloud:'Cloud của tôi',rescue:'Tính chi phí cứu hộ',garage:'Quản lý gara',assess:'Hướng dẫn phân lỗi',duty:'Lịch trực',account:'Tài khoản',admin:'Quản lý hệ thống',forms:'Biểu mẫu dùng chung'};
+  const ids={home:'homeSection',lookup:'traCuuSection',results:'lookupResultsSection',cloud:'personalCloudSection',rescue:'rescueSection',garage:'garageSection',assess:'assessSection',duty:'dutySection',directory:'directorySection',wkreport:'wkreportSection',progress:'progressSection',scene:'sceneSection',reimb:'reimbSection',remote:'remoteSection',ask:'askSection',account:'accountSection',admin:'sysMgrSection',forms:'formsSection'};
   let user=null,current='login',mountedOwner='',lastCloud=null;
   const scrolls={};
   if ('scrollRestoration' in history) history.scrollRestoration='manual';
@@ -4395,9 +4403,9 @@ window.TascoAppShell=(()=>{
     const main=document.getElementById('mainApp'),login=document.getElementById('loginOverlay'),nav=document.getElementById('bottomNav');
     login.style.display=view==='login'?'flex':'none';main.style.display=view==='login'?'none':'block';nav.style.display=view==='login'?'none':'flex';main.dataset.page=view;
     Object.entries(ids).forEach(([page,id])=>{const node=document.getElementById(id),show=page===view;if(node.hidden===!show&&node.style.display===(show?'block':'none'))return;node.hidden=!show;node.style.display=show?'block':'none';});
-    document.getElementById('mainHeader').style.display=view==='home'?'flex':'none';document.getElementById('wsChildbar').hidden=['home','login','lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','ask','forms','account','admin'].includes(view);
+    document.getElementById('mainHeader').style.display=view==='home'?'flex':'none';document.getElementById('wsChildbar').hidden=['home','login','lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','remote','ask','forms','account','admin'].includes(view);
     setText('#wsPageTitle',pages[view]||'');
-    document.querySelectorAll('[data-shell-nav]').forEach(node=>{const selected=node.dataset.shellNav===(view==='results'?'lookup':view==='rescue'||view==='garage'||view==='assess'||view==='duty'||view==='directory'||view==='progress'||view==='scene'||view==='reimb'?'home':view);node.classList.toggle('active',selected);if(selected)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
+    document.querySelectorAll('[data-shell-nav]').forEach(node=>{const selected=node.dataset.shellNav===(view==='results'?'lookup':view==='rescue'||view==='garage'||view==='assess'||view==='duty'||view==='directory'||view==='progress'||view==='scene'||view==='reimb'||view==='remote'?'home':view);node.classList.toggle('active',selected);if(selected)node.setAttribute('aria-current','page');else node.removeAttribute('aria-current');});
     window.TascoNavigationMotion?.sync(view,previous);
     if(view==='login'){window.TascoPhotoViewer?.close();window.TascoDatePicker?.close();window.TascoPhotoExport?.close();document.title='TASCO DLK · Đăng nhập';return;}
     document.title=pages[view]+' · TASCO DLK';
@@ -4405,11 +4413,11 @@ window.TascoAppShell=(()=>{
     if(view==='cloud')connectCloud();if(view==='home'){greeting();paintCloud(lastCloud);connectCloud();}
     if(view==='admin'&&previous!=='admin')window.refreshUserList?.();
     window.TascoLookupFlow?.afterNavigate(view);
-    if(previous!==view&&view!=='home'){const focusTitle=()=>{if(current!==view)return;(document.getElementById(view==='lookup'?'lookupPageTitle':view==='results'?'resultsPageTitle':view==='cloud'?'cloudPageTitle':view==='rescue'?'rescuePageTitle':view==='garage'?'garagePageTitle':view==='duty'?'dutyPageTitle':view==='directory'?'directoryPageTitle':view==='wkreport'?'wkreportPageTitle':view==='progress'?'progressPageTitle':view==='scene'?'scenePageTitle':view==='reimb'?'reimbPageTitle':view==='ask'?'askPageTitle':view==='assess'?'assessPageTitle':view==='forms'?'formsPageTitle':view==='account'?'accountPageTitle':'wsPageTitle')||document.getElementById('wsPageTitle')).focus({preventScroll:true});};if(typeof requestAnimationFrame==='function')requestAnimationFrame(focusTitle);else focusTitle();}
+    if(previous!==view&&view!=='home'){const focusTitle=()=>{if(current!==view)return;(document.getElementById(view==='lookup'?'lookupPageTitle':view==='results'?'resultsPageTitle':view==='cloud'?'cloudPageTitle':view==='rescue'?'rescuePageTitle':view==='garage'?'garagePageTitle':view==='duty'?'dutyPageTitle':view==='directory'?'directoryPageTitle':view==='wkreport'?'wkreportPageTitle':view==='progress'?'progressPageTitle':view==='scene'?'scenePageTitle':view==='reimb'?'reimbPageTitle':view==='remote'?'remotePageTitle':view==='ask'?'askPageTitle':view==='assess'?'assessPageTitle':view==='forms'?'formsPageTitle':view==='account'?'accountPageTitle':'wsPageTitle')||document.getElementById('wsPageTitle')).focus({preventScroll:true});};if(typeof requestAnimationFrame==='function')requestAnimationFrame(focusTitle);else focusTitle();}
     const stay=previous===view&&options.replace===true&&view!=='login';   // làm mới phiên khi quay lại app: vẫn trang cũ → giữ nguyên vị trí cuộn, không đưa về đầu
     const top=options.restore?scrolls[view]||0:stay?Math.max(0,window.scrollY):0;
     window.scrollTo({left:0,top,behavior:'instant'});
-    if(previous!==view&&['lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','ask'].includes(view)&&!options.restore&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{if(current===view)window.scrollTo({left:0,top:0,behavior:'instant'});});
+    if(previous!==view&&['lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','remote','ask'].includes(view)&&!options.restore&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{if(current===view)window.scrollTo({left:0,top:0,behavior:'instant'});});
   }
   function paintCloud(summary){
     if(!canCloud())return;
@@ -4449,7 +4457,7 @@ window.TascoAppShell=(()=>{
     const modalOpen=()=>document.body.style.overflow==='hidden'||document.querySelector('.dr-sheet-bg')||[...document.querySelectorAll('[aria-modal="true"]')].some(el=>el.getClientRects().length);
     const blocked=()=>!user||current==='home'||current==='login'||trail.length<1||document.documentElement.dataset.vt||modalOpen();
     const targetView=()=>trail.length>1?trail[trail.length-2]:'home';
-    const NAVY=['lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','ask','forms','account','admin'];
+    const NAVY=['lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','remote','ask','forms','account','admin'];
     function ensureHint(){
       if(hint)return hint;hint=document.createElement('div');hint.id='tascoBackHint';hint.setAttribute('aria-hidden','true');
       hint.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';document.body.appendChild(hint);return hint;
@@ -6882,7 +6890,7 @@ html.dark .c0{--cc:#3987e5}html.dark .c1{--cc:#d95926}html.dark .c2{--cc:#199e70
 #pgNoteErr .wk-err{margin:0 0 8px}
 .pg-dpick b{font-size:14px;font-weight:700}
 .wk-more+.dr-stamp{margin-top:10px}
-@media(prefers-reduced-motion:reduce){#wkreportSection *,#progressSection *,#sceneSection *,#reimbSection *,#askSection *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#wkreportSection *,#progressSection *,#sceneSection *,#reimbSection *,#remoteSection *,#askSection *{animation:none!important;transition:none!important}}
 </style>
 <script id="tascoDirectory">
 /* Danh bạ nội bộ + Hồ sơ bồi thường (chỉ xem): đọc cùng bảng Supabase với webapp giám định xe.
@@ -7120,7 +7128,7 @@ window.TascoWeekly=(()=>{
     const j=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error('EXPIRED'),{fb:true});
     setTokens(j.id_token,j.refresh_token,j.expires_in,j.user_id,auth.email);
   }
-  const forget=()=>{stopStreams();auth=null;window.TascoScene?.reset?.();window.TascoReimb?.reset?.();ls(K.auth,null);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
+  const forget=()=>{stopStreams();auth=null;window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();ls(K.auth,null);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
 
   /* ---------- đọc dữ liệu: users một lần, claims + rules theo thời gian thực (SSE) ---------- */
   const dbUrl=(path,extra)=>cfg.dbUrl+path+'.json?auth='+encodeURIComponent(auth.idToken)+(extra||'');
@@ -7280,8 +7288,8 @@ window.TascoWeekly=(()=>{
   }
   function onNavigate(view){
     if(view!=='scene')window.TascoScene?.cancelVoice?.();
-    if(view!=='wkreport'&&view!=='progress'&&view!=='scene'&&view!=='reimb'&&view!=='ask'){window.TascoAsk?.leave?.();closeCal();closeMsh();closeX();closePgPick();closePgNote();if(onPage){onPage=false;stopStreams();}return;}
-    page=view==='reimb'?'scene':view;sub=view==='reimb'?'reimb':'';onPage=true;paintAll();
+    if(view!=='wkreport'&&view!=='progress'&&view!=='scene'&&view!=='reimb'&&view!=='remote'&&view!=='ask'){window.TascoAsk?.leave?.();closeCal();closeMsh();closeX();closePgPick();closePgNote();if(onPage){onPage=false;stopStreams();}return;}
+    page=view==='reimb'||view==='remote'?'scene':view;sub=view==='reimb'?'reimb':view==='remote'?'remote':'';onPage=true;paintAll();
     if(!can())return;
     if(page==='ask')stopStreams();   // không cần luồng dữ liệu hồ sơ khi ở trang AI
     if(phase==='ready'&&auth&&(page==='ask'||users)){keys().forEach(k=>{if(!es[k])openStream(k,PATH[k]);});if(page!=='ask'){scheduleRefresh();schedule(0);}}else start();
@@ -7289,7 +7297,7 @@ window.TascoWeekly=(()=>{
   function setUser(u){
     const was=admin;admin=u?.role==='admin';
     const id=u?.id||u?.email||'';
-    if(uidKey&&id!==uidKey){forget();phase='idle';window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoAsk?.reset?.();}   // đổi/đăng xuất tài khoản app → bỏ phiên Firebase trên máy
+    if(uidKey&&id!==uidKey){forget();phase='idle';window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();window.TascoAsk?.reset?.();}   // đổi/đăng xuất tài khoản app → bỏ phiên Firebase trên máy
     uidKey=id;
     if(onPage&&can()&&(phase==='idle'||(!was&&admin)))start();
     else if(onPage&&!(page==='ask'&&phase==='ready'&&$('akBody')?.firstElementChild))paintAll();   // trang AI không phụ thuộc vai trò: quay lại app/làm mới phiên thì không vẽ lại
@@ -7420,12 +7428,12 @@ window.TascoWeekly=(()=>{
   }
   function paintAll(){
     if(page==='ask'){const r=$('akPageRoot');if(!r)return;const keep=$('akBody');if(!keep||!r.contains(keep))r.innerHTML='<div id="akBody"></div>';paintBody();return;}   // giữ nguyên khung đang có: xoá đi thì trang co lại và vị trí cuộn về đầu
-    if(page==='scene'){const R=sub==='reimb'?['rbPageRoot','rbBody']:['scPageRoot','scBody'],r=$(R[0]);if(!r)return;r.innerHTML='<div id="'+R[1]+'"></div>';paintBody();return;}
+    if(page==='scene'){const R=sub==='reimb'?['rbPageRoot','rbBody']:sub==='remote'?['rmPageRoot','rmBody']:['scPageRoot','scBody'],r=$(R[0]);if(!r)return;r.innerHTML='<div id="'+R[1]+'"></div>';paintBody();return;}
     if(page==='progress'){const r=$('pgPageRoot');if(!r)return;r.innerHTML='<div class="dr-live'+(live?' is-on':'')+'" data-wk-live><i></i><b></b></div><div id="pgBody"></div>';paintLive();paintBody();return;}
     const r=$('wkRoot');if(!r)return;if(!admin){r.innerHTML=noAdminHtml;return;}r.innerHTML=shellHtml();paintLive();paintBody();}
-  const bodyEl=()=>$(page==='ask'?'akBody':page==='scene'?(sub==='reimb'?'rbBody':'scBody'):page==='progress'?'pgBody':'wkBody');
+  const bodyEl=()=>$(page==='ask'?'akBody':page==='scene'?(sub==='reimb'?'rbBody':sub==='remote'?'rmBody':'scBody'):page==='progress'?'pgBody':'wkBody');
   function paintLive(){
-    document.querySelectorAll('#wkreportSection [data-wk-live],#progressSection [data-wk-live],#sceneSection [data-wk-live],#reimbSection [data-wk-live]').forEach(e=>{e.classList.toggle('is-on',live);const b=e.querySelector('b');
+    document.querySelectorAll('#wkreportSection [data-wk-live],#progressSection [data-wk-live],#sceneSection [data-wk-live],#reimbSection [data-wk-live],#remoteSection [data-wk-live]').forEach(e=>{e.classList.toggle('is-on',live);const b=e.querySelector('b');
       if(b)b.textContent=live?('Trực tiếp'+(lastAt?' · '+hhmmss(lastAt):'')):(phase==='ready'?'Đang kết nối lại…':'Chưa kết nối');});
   }
   function loginHtml(){
@@ -7583,7 +7591,7 @@ window.TascoWeekly=(()=>{
     if(T()==='ask'&&phase!=='ready'){b.innerHTML=document.getElementById('akLoadingTemplate').innerHTML;return;}
     if(phase==='ready'&&T()==='scene'){
       if(!users){b.innerHTML='<div class="wk-load">Đang chuẩn bị biên bản…</div><div class="dr-skel"><i></i><i></i><i></i></div>';return;}
-      (sub==='reimb'?window.TascoReimb:window.TascoScene)?.paint(b,sceneApi);return;
+      (sub==='reimb'?window.TascoReimb:sub==='remote'?window.TascoRemote:window.TascoScene)?.paint(b,sceneApi);return;
     }
     const data=T()==='week'?result:T()==='kpi'?kres:T()==='prog'?prog:ares;
     if(phase!=='ready'||!data){
@@ -8152,7 +8160,7 @@ window.TascoWeekly=(()=>{
   }
 
   document.addEventListener('click',e=>{
-    const b=e.target.closest('#wkreportSection [data-wk],#progressSection [data-wk],#sceneSection [data-wk],#reimbSection [data-wk],#askSection [data-wk]');if(!b)return;const k=b.dataset.wk;
+    const b=e.target.closest('#wkreportSection [data-wk],#progressSection [data-wk],#sceneSection [data-wk],#reimbSection [data-wk],#remoteSection [data-wk],#askSection [data-wk]');if(!b)return;const k=b.dataset.wk;
     if(k==='tab'){
       if(b.dataset.v===tab)return;tab=b.dataset.v;ls(K.tab,tab);openKey='';paintAll();recompute();
     }else if(k==='step'){
@@ -8185,7 +8193,7 @@ window.TascoWeekly=(()=>{
     else if(k==='retry'){phase='idle';start();}
     else if(k==='date')openCal(b.dataset.v);
   });
-  document.addEventListener('submit',e=>{const f=e.target.closest('#wkreportSection [data-wk-form],#progressSection [data-wk-form],#sceneSection [data-wk-form],#reimbSection [data-wk-form],#askSection [data-wk-form]');if(f){e.preventDefault();doLogin(f);}});
+  document.addEventListener('submit',e=>{const f=e.target.closest('#wkreportSection [data-wk-form],#progressSection [data-wk-form],#sceneSection [data-wk-form],#reimbSection [data-wk-form],#remoteSection [data-wk-form],#askSection [data-wk-form]');if(f){e.preventDefault();doLogin(f);}});
 
   /* cầu nối cho trang Biên bản hiện trường (TascoScene): dùng chung phiên Firebase và danh sách hồ sơ đã lọc theo người dùng */
   const sceneApi={pages:PAGES,getText,claims:()=>visibleClaims(),pickDate:ext=>openCal('scene',ext),
@@ -20959,7 +20967,7 @@ window.TascoLookupFlow = (() => {
   const text = (selector, value) => document.querySelectorAll(selector).forEach(element => { element.textContent = value; });
   function syncBrowserChrome(view = node('mainApp').dataset.page) {
     document.documentElement.dataset.tascoPage = view;
-    const color = ['lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','ask','forms','account','admin'].includes(view) ? '#183056' : document.documentElement.classList.contains('dark') ? '#0b1b30' : '#edf5f7';
+    const color = ['lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','remote','ask','forms','account','admin'].includes(view) ? '#183056' : document.documentElement.classList.contains('dark') ? '#0b1b30' : '#edf5f7';
     node('tascoThemeColor').setAttribute('content',color);
   }
   function measureResultHeader() {
@@ -22846,7 +22854,7 @@ window.TascoNavigationMotion = (() => {
   const indicator = nav?.querySelector('.ws-nav-indicator');
   if (!nav || !indicator) return { sync() {} };
   const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const pageIds = {home:'homeSection',lookup:'traCuuSection',results:'lookupResultsSection',cloud:'personalCloudSection',rescue:'rescueSection',garage:'garageSection',assess:'assessSection',duty:'dutySection',directory:'directorySection',wkreport:'wkreportSection',progress:'progressSection',scene:'sceneSection',reimb:'reimbSection',ask:'askSection',account:'accountSection',forms:'formsSection',admin:'sysMgrSection'};
+  const pageIds = {home:'homeSection',lookup:'traCuuSection',results:'lookupResultsSection',cloud:'personalCloudSection',rescue:'rescueSection',garage:'garageSection',assess:'assessSection',duty:'dutySection',directory:'directorySection',wkreport:'wkreportSection',progress:'progressSection',scene:'sceneSection',reimb:'reimbSection',remote:'remoteSection',ask:'askSection',account:'accountSection',forms:'formsSection',admin:'sysMgrSection'};
   let positioned = false, frame = 0, pendingAnimated = true, pageAnimation = null, lastGeometry = null;
   nav.dataset.navMotion = 'true';
   function position(animate = true) {
@@ -24204,7 +24212,7 @@ window.tascoGo=function(view){
   var ev=window.event,fromNav=!!(ev&&ev.target&&ev.target.closest&&ev.target.closest('#bottomNav'));
   /* Thanh điều hướng dưới: đổi trang tức thì (+ mờ nhẹ qua WAAPI) — View Transition chụp snapshot cả trang nên gây giật. */
   if(fromNav||!document.startViewTransition||!cur||cur==='login'||cur===view||reduce||root.dataset.vt)return go();
-  var order=['home','lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','ask','forms','account','admin'];
+  var order=['home','lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','remote','ask','forms','account','admin'];
   root.dataset.vtDir=order.indexOf(view)>=order.indexOf(cur)?'fwd':'back';root.dataset.vt='1';
   var done=function(){delete root.dataset.vt;delete root.dataset.vtDir;};
   try{var t=document.startViewTransition(go);t.finished.then(done,done);}catch(_){done();go();}
@@ -28830,6 +28838,308 @@ const FieldRouteImage = (() => {
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(printEl)closePrint();}});
   return {paint,reset,calcFee,personalTravel,words};
+})();
+</script>
+<style id="remoteCss">.tasco-workspace #mainApp[data-shell][data-page=remote]{max-width:760px;padding:0 0 calc(118px + env(safe-area-inset-bottom,0px))!important}
+.tasco-workspace #mainApp[data-page=remote]>#mainHeader,.tasco-workspace #mainApp[data-page=remote]>#wsChildbar{display:none!important}
+html[data-tasco-page=remote]{background:var(--app-navy)}
+@media(max-width:767px){.tasco-workspace #mainApp[data-shell][data-page=remote]{padding-left:0!important;padding-right:0!important;max-width:600px}}
+#remoteSection .ws-journey-hero{min-height:246px;padding-bottom:54px}
+#remoteSection .ws-journey-heading{max-width:82%}
+#remoteSection .ws-journey-heading h2{font-size:32px;font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
+#remoteSection .ws-journey-heading p{max-width:260px;font-size:12px;line-height:1.65}
+#remoteSection .ws-journey-art{width:138px;right:-12px;bottom:34px;opacity:.4;transform:rotate(-8deg)}
+.tasco-workspace #remoteSection .rc-panel{margin:-28px 14px 0;padding:18px;border-radius:26px;border-color:var(--ws-line)}
+#remoteSection :is(button,input){font-family:'Plus Jakarta Sans',sans-serif}
+#remoteSection .ws-journey-hero{min-height:262px}
+#remoteSection .ws-journey-heading h2{font-size:30px;white-space:normal}
+#remoteSection .ws-journey-heading p{max-width:232px}
+#remoteSection [hidden]{display:none!important}
+/* Giám định từ xa: dùng chung bộ giao diện rb-* của Thanh toán hiện trường */
+#remoteSection :is(button,input){font-family:'Plus Jakarta Sans',sans-serif}
+#remoteSection [hidden],.rm-ov [hidden]{display:none!important}
+/* Giám định từ xa: dùng chung bộ giao diện rb-* của Thanh toán hiện trường */
+#remoteSection :is(button,input){font-family:'Plus Jakarta Sans',sans-serif}
+#remoteSection [hidden],.rm-ov [hidden]{display:none!important}
+.rm-bar{display:block;height:6px;margin:8px 0 2px;border-radius:99px;background:var(--ws-line);overflow:hidden}.rm-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#3bbccb,#1f8aa0)}
+.rm-bar.is-on{background:rgba(255,255,255,.18);margin:0 0 6px}.rm-bar.is-on i{background:linear-gradient(90deg,#7be6dc,#3bbccb)}
+.rm-hbar small{color:rgba(255,255,255,.72);font-size:12px;font-weight:700}
+.rm-gname{font-size:20px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.rm-seg{grid-template-columns:repeat(3,1fr)}
+.rb-plate{display:inline-block;justify-self:start;padding:3px 9px;border-radius:8px;background:#fff;border:1.5px solid #14304f;color:#14304f;font-weight:800;letter-spacing:.04em}
+.rm-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:14px;background:var(--ws-soft)}
+.rm-link>div{min-width:0}.rm-link b{display:block;font-size:13px}.rm-link small{display:block;margin-top:2px;color:var(--ws-muted);font-size:11.5px;font-weight:600;line-height:1.4}
+.rm-link>span{display:flex;gap:6px;flex:none}
+.rm-cnt{font-size:12px;font-weight:700;color:var(--ws-muted)}.rm-cnt.is-ok{color:#16774f}
+.rm-th{display:flex;gap:6px;align-items:center;margin-top:6px}.rm-th a{display:block;width:62px;height:62px;border-radius:10px;overflow:hidden;border:1px solid var(--ws-line);background:#fff}
+.rm-th img{width:100%;height:100%;object-fit:cover;display:block}.rm-th>span{font-size:12px;font-weight:800;color:var(--ws-muted)}
+.rm-chips{display:flex;gap:6px;flex-wrap:wrap}.rm-chips button{min-height:32px;padding:0 11px;border:1px solid var(--ws-line);border-radius:99px;background:var(--ws-bg);color:var(--ws-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.rm-intake{margin:0;padding:9px 12px;border-radius:12px;background:#e8f6f8;color:#14304f;font-size:12.5px}
+.rm-tpl{display:grid;gap:7px}.rm-tpl>span{font-size:11px;font-weight:700;color:var(--ws-muted)}
+.rm-tpl>div{display:flex;gap:6px;flex-wrap:wrap}.rm-tpl button{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 12px;border:1.5px dashed #9fc9d1;border-radius:12px;background:#f3fafb;color:#14304f;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.rm-tpl button svg{width:14px;height:14px;color:#1f8aa0}
+.rm-items{display:grid;gap:8px}.rm-row{display:grid;grid-template-columns:24px 1fr 40px;align-items:center;gap:8px}
+.rm-row>i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--app-navy);color:#fff;font-style:normal;font-size:11px;font-weight:800}
+.rm-row input,.rm-add input{width:100%;min-width:0;min-height:46px;padding:0 12px;border:1px solid transparent;border-radius:14px;background:#f4f8fa;color:var(--ws-text);font:inherit;font-size:16px;font-weight:600;outline:none;-webkit-appearance:none}
+.rm-row input:focus,.rm-add input:focus{background:#fff;border-color:var(--app-teal)}
+.rm-add{display:flex;gap:8px}.rm-add .dt-btn{flex:none;min-height:46px;border-radius:14px}
+.rm-clear{justify-self:start;border:0;background:none;color:#a64b4b;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 0}
+.rm-okhead{display:grid;justify-items:center;gap:6px;padding:20px 8px 6px;text-align:center}.rm-okhead span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#d9f5e6,#b6ebcf);color:#16774f}.rm-okhead span svg{width:28px;height:28px}
+.rm-okhead h3{margin:6px 0 0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#14304f}.rm-okhead p{margin:0;font-size:13px;color:var(--ws-muted)}
+.rm-oksheet{height:auto;max-height:92dvh}.rm-url{margin:0;padding:11px 12px;border-radius:12px;background:var(--ws-soft);font-size:12px;font-weight:600;color:var(--ws-muted);overflow-wrap:anywhere}
+.rm-act{display:flex;gap:8px}.rm-act .dt-btn{flex:1;min-height:48px;justify-content:center}.rm-hint{margin:0;font-size:12px;line-height:1.55;color:var(--ws-muted);text-align:center}
+.rm-ov .rb-dft .rb-editb,.rm-ov .rb-dft .rb-delb{flex:1 1 100%}
+.rm-ov .rb-dft .dt-btn{flex:1 1 0;min-height:48px;justify-content:center;white-space:nowrap}
+.rm-ov .rb-dft .rb-delb{background:transparent;border-color:rgba(178,75,72,.28);color:#b24b48}.rm-ov .rb-dft .rb-delb svg{color:#b24b48}
+.rm-ov .rb-dft .rb-editb{border-color:#1f8aa0;color:#14304f;background:#e8f6f8}
+#rmList{display:grid;gap:10px}
+.rm-ov .dt-btn svg,.rm-ov .rb-mini svg{flex:none;width:17px;height:17px}.rm-okhead span svg{width:28px;height:28px}
+</style>
+<script id="tascoRemote">window.TascoRemote=(()=>{
+  /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
+     Đọc/ghi CÙNG nút Firebase `cases` với webapp giám định xe: hồ sơ tạo ở app hay web đều thấy ở cả hai, garage mở link web để chụp ảnh. */
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ico=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+  const I={plus:ico('<path d="M12 5v14M5 12h14"/>'),x:ico('<path d="M18 6 6 18M6 6l12 12"/>'),search:ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),refresh:ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
+    chev:ico('<path d="m9 6 6 6-6 6"/>'),back:ico('<path d="m15 6-6 6 6 6"/>'),edit:ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),trash:ico('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
+    link:ico('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),share:ico('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
+    ok:ico('<path d="m5 12 5 5L20 7"/>'),warn:ico('<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>'),undo:ico('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),open:ico('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')};
+  const plain=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+  const pad=n=>String(n).padStart(2,'0');
+  const fmtDate=t=>{if(!t)return '';const d=new Date(t);return isNaN(d)?'':pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes());};
+  const lsg=k=>{try{return localStorage.getItem(k)||'';}catch(_){return '';}},lss=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
+  const toast=t=>{const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3400);};
+  const WAIT='Chờ điền',DONE='Đã điền';
+  const TPL={full:['Cà vẹt xe (2 mặt)','Giấy phép lái xe (2 mặt)','Căn cước công dân (2 mặt)','Sổ đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm xe','Số khung xe (VIN)','Thông số lốp'],
+    dau:['Cản trước','Đèn pha trái','Đèn pha phải','Mặt ca lăng','Nắp ca pô','Kính chắn gió trước'],duoi:['Cản sau','Cốp sau','Đèn hậu trái','Đèn hậu phải','Kính sau','Lốp/Mâm xe'],than:['Gương trái','Gương phải','Cửa trước trái','Cửa trước phải','Cửa sau trái','Cửa sau phải']};
+  const TPL_L={full:'Giám định đầy đủ',dau:'Đầu xe',duoi:'Đuôi xe',than:'Thân bên'};
+  /* phân loại hạng mục giống webapp (giấy tờ / tổng thể / tổn thất) */
+  function category(name){const l=plain(name);
+    if(/ca vet|giay phep|gplx|cccd|can cuoc|so dang kiem/.test(l))return 'documents';
+    if(/tong the|hien trang tong the|tem dang kiem|so khung|thong so lop|vin|4 goc cheo|4 goc xe/.test(l))return 'overall';return 'damages';}
+  const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];
+  const photos=it=>{const r=it&&(it.hinhAnhGarage??it.linkAnhGarage);return arr(r).length?arr(r):(typeof r==='string'&&r?[r]:[]);};
+
+  let api=null,uid='',prof=null,rows=null,err='',loadedAt=0,loading=false,host=null,flt='all',q='',form=null,detEl=null,okEl=null,seq=0;
+  const isAdm=()=>{const p=prof||{};return plain(p.role).trim()==='admin'||p.isAdmin===true;};
+  const perm=a=>{const p=prof||{};if(isAdm())return true;if(!p.permissions)return true;const g=p.permissions.list;return g&&g[a]!==undefined?Boolean(g[a]):false;};
+  const own=r=>!!(r&&r.nguoiTao&&r.nguoiTao.uid&&r.nguoiTao.uid===uid);
+  const canManage=r=>isAdm()||own(r);
+  const links=id=>{const b=(api&&api.pages)||'https://huyho711997-lgtm.github.io/giam-dinh-xe/';const u=b+'?idCa='+encodeURIComponent(id);return {garage:u,result:u+'&view=result'};};
+  async function copy(t){try{await navigator.clipboard.writeText(t);return true;}catch(_){try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok;}catch(__){return false;}}}
+  async function share(t,u){if(navigator.share){try{await navigator.share({title:'Hồ sơ giám định từ xa',text:t,url:u});return;}catch(e){if(e&&e.name==='AbortError')return;}}if(await copy(u))toast('Đã sao chép liên kết.');else toast('Không sao chép được liên kết.');}
+  const unlock=()=>{if(!form&&!detEl&&!okEl&&!document.querySelector('.rb-ov:not(.rm-ov)'))document.documentElement.classList.remove('rb-lock');};
+  function ask({title,text,ok='Đồng ý',cancel='Hủy',danger}){
+    return new Promise(res=>{let yes=false;const d=document.createElement('dialog');d.className='sc-rename-dialog rb-dlg';
+      d.innerHTML='<form method="dialog"><span class="rb-dlg-ic'+(danger?' is-danger':'')+'" aria-hidden="true">'+I.warn+'</span><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p><div class="sc-rename-actions"><button type="button" class="dt-btn" data-cancel>'+esc(cancel)+'</button><button type="submit" class="dt-btn '+(danger?'sc-delete-confirm':'is-main')+'">'+esc(ok)+'</button></div></form>';
+      document.body.appendChild(d);d.querySelector('[data-cancel]').addEventListener('click',()=>d.close());d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();yes=true;d.close();});
+      d.addEventListener('close',()=>{d.remove();res(yes);});d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();d.querySelector('[data-cancel]').focus({preventScroll:true});});
+  }
+  function closeAll(){if(detEl){detEl.remove();detEl=null;}if(okEl){okEl.remove();okEl=null;}closeForm();}
+  function reset(){api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;form=null;closeAll();document.documentElement.classList.remove('rb-lock');}
+
+  /* ---------- tải dữ liệu ---------- */
+  async function load(){
+    if(loading||!api)return;loading=true;err='';render();
+    try{
+      if(!prof){const r=await fetch(await api.url('/users/'+encodeURIComponent(uid)+'/profile'));prof=r.ok?(await r.json())||{}:{};}
+      /* chỉ lấy 120 hồ sơ mới nhất theo khoá (CASE_<thời gian>_…) → nhẹ hơn tải cả nút cases */
+      const u=await api.url('/cases'),r=await fetch(u+'&orderBy=%22%24key%22&limitToLast=120');
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      const d=(await r.json())||{};rows=Object.entries(d).filter(([k,x])=>x&&typeof x==='object').map(([k,x])=>Object.assign({idCa:k},x));loadedAt=Date.now();
+    }catch(e){err=e&&e.fb?'Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.':'Không tải được danh sách hồ sơ. Kiểm tra mạng rồi thử lại.';}
+    finally{loading=false;render();}
+  }
+  const mine=()=>{let a=rows||[];if(!isAdm())a=a.filter(own);return a.slice().sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));};
+  function prog(r){const it=arr(r.hangMucYeuCauAnh),n=it.length,d=it.filter(x=>photos(x).length).length;return {n,d,pct:n?Math.round(d*100/n):0,imgs:it.reduce((s,x)=>s+photos(x).length,0)};}
+  const stOf=r=>r.trangThai===DONE?['Đã gửi','ok']:['Chờ garage','wait'];
+
+  function paint(b,a){
+    api=a;const me=a.me();if(me.uid!==uid){uid=me.uid;prof=null;rows=null;}
+    if(host!==b||!b.querySelector('.rb-root')){host=b;render();}
+    if((rows===null&&!loading)||(rows&&Date.now()-loadedAt>120000&&!loading&&!form))load();
+  }
+  /* ---------- danh sách ---------- */
+  function cardHtml(r){
+    const s=stOf(r),p=prog(r);
+    return '<article class="rb-card"><button type="button" class="rb-main" data-rm="open" data-id="'+esc(r.idCa)+'" aria-haspopup="dialog"><span class="rb-main-t"><b class="rb-plate">'+esc(r.bienSo||'Chưa có biển số')+'</b><small>'+esc(r.tenGara||'Chưa có garage')+' · '+esc(fmtDate(r.createdAt))+'</small>'+
+      '<span class="rm-bar" aria-hidden="true"><i style="width:'+p.pct+'%"></i></span><small>'+p.d+'/'+p.n+' hạng mục đã có ảnh'+(isAdm()&&r.nguoiTao&&r.nguoiTao.tenHienThi?' · '+esc(r.nguoiTao.tenHienThi):'')+'</small></span>'+
+      '<span class="rb-main-r"><em class="rb-chip is-'+s[1]+'">'+s[0]+'</em></span>'+I.chev+'</button></article>';
+  }
+  function listHtml(){
+    const all=mine(),n=plain;
+    const f=all.filter(r=>(flt==='all'||(flt==='wait'?r.trangThai!==DONE:r.trangThai===DONE))&&(!q||n(r.bienSo).includes(n(q))||n(r.tenGara).includes(n(q))||n(r.idCa).includes(n(q))));
+    if(!f.length)return '<div class="dr-empty"><b>'+(all.length?'Không có hồ sơ phù hợp':'Chưa có hồ sơ giám định từ xa')+'</b>'+(all.length?'Thử đổi bộ lọc hoặc từ khoá.':(perm('add')?'Bấm "Tạo hồ sơ" để gửi yêu cầu chụp ảnh cho garage.':''))+'</div>';
+    return f.map(cardHtml).join('');
+  }
+  function render(){
+    if(!host)return;
+    if(rows===null){host.innerHTML='<div class="rb-root">'+(err?'<div class="dr-empty"><b>Chưa tải được</b>'+esc(err)+'<div class="dr-acts"><button type="button" class="dt-btn is-main" data-rm="reload">Thử lại</button></div></div>':'<div class="wk-load">Đang tải hồ sơ…</div><div class="dr-skel"><i></i><i></i><i></i></div>')+'</div>';return;}
+    if(!perm('view')&&!isAdm()&&prof&&prof.permissions&&prof.permissions.list&&prof.permissions.list.view===false){host.innerHTML='<div class="rb-root"><div class="dr-empty"><b>Chưa được cấp quyền</b>Tài khoản này chưa có quyền xem hồ sơ giám định.</div></div>';return;}
+    const all=mine(),cnt={all:all.length,wait:0,done:0};all.forEach(r=>{cnt[r.trangThai===DONE?'done':'wait']++;});
+    host.innerHTML='<div class="rb-root"><div class="rb-top"><div><b>'+all.length+' hồ sơ</b><small>'+cnt.wait+' chờ garage · '+cnt.done+' đã gửi</small></div><div class="rb-top-a"><button type="button" class="rb-ic" data-rm="reload" aria-label="Tải lại"'+(loading?' disabled':'')+'>'+I.refresh+'</button>'+
+      (perm('add')?'<button type="button" class="dt-btn is-main" data-rm="new">'+I.plus+'Tạo hồ sơ</button>':'')+'</div></div>'+(err?'<p class="dt-note is-err">'+esc(err)+'</p>':'')+
+      '<div class="rb-seg rm-seg" role="group" aria-label="Lọc trạng thái">'+[['all','Tất cả'],['wait','Chờ garage'],['done','Đã gửi']].map(([k,l])=>'<button type="button" data-rm="flt" data-v="'+k+'" aria-pressed="'+(flt===k)+'">'+l+(cnt[k]?'<i>'+cnt[k]+'</i>':'')+'</button>').join('')+'</div>'+
+      '<label class="dr-search">'+I.search+'<input type="search" data-rm-q placeholder="Tìm biển số, garage, mã hồ sơ…" autocomplete="off" enterkeyhint="search" value="'+esc(q)+'"></label><div id="rmList">'+listHtml()+'</div></div>';
+  }
+  const paintList=()=>{const l=document.getElementById('rmList');if(l)l.innerHTML=listHtml();};
+
+  /* ---------- chi tiết ---------- */
+  function closeDetail(){if(detEl){detEl.remove();detEl=null;}unlock();}
+  function openDetail(id){
+    const r=(rows||[]).find(x=>x.idCa===id);if(!r)return;closeDetail();
+    const s=stOf(r),p=prog(r),items=arr(r.hangMucYeuCauAnh),L=links(r.idCa),done=r.trangThai===DONE;
+    const el=document.createElement('div');el.className='rb-ov rb-dov rm-ov';
+    el.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bienSo||'')+'"><div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>Hồ sơ giám định từ xa · '+esc(fmtDate(r.createdAt))+'</small><h3>'+esc(r.bienSo||'Chưa có biển số')+'</h3></div><button type="button" class="rb-ic" data-rm="dclose" aria-label="Đóng">'+I.x+'</button></header>'+
+      '<div class="rb-body"><div class="rb-hero"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div>'+
+      '<div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+p.pct+'%"></i></span><small>'+p.d+'/'+p.n+' hạng mục đã có ảnh · '+p.imgs+' ảnh</small></div><p class="rb-hero-h"><em class="rb-chip is-'+s[1]+'">'+s[0]+'</em></p></div>'+
+      '<section class="rb-sec"><h4>Liên kết</h4>'+
+      '<div class="rm-link"><div><b>Link cho garage</b><small>'+(done?'Đang khoá vì garage đã gửi hồ sơ':'Garage nhập hạng mục và tải ảnh')+'</small></div><span><button type="button" class="rb-mini" data-rm="copy" data-k="garage" data-id="'+esc(r.idCa)+'">'+I.link+'Chép</button><button type="button" class="rb-mini" data-rm="share" data-k="garage" data-id="'+esc(r.idCa)+'">'+I.share+'Gửi</button></span></div>'+
+      '<div class="rm-link"><div><b>Link xem kết quả</b><small>Mở hồ sơ để xem ảnh garage gửi</small></div><span><button type="button" class="rb-mini" data-rm="copy" data-k="result" data-id="'+esc(r.idCa)+'">'+I.link+'Chép</button><button type="button" class="rb-mini" data-rm="openl" data-k="result" data-id="'+esc(r.idCa)+'">'+I.open+'Mở</button></span></div></section>'+
+      '<section class="rb-sec"><h4>Hạng mục cần ảnh <em>'+items.length+'</em></h4><div class="rb-list">'+(items.length?items.map(it=>{const ph=photos(it);return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.tenHangMuc||'')+'</b><span class="rm-cnt'+(ph.length?' is-ok':'')+'">'+(ph.length?ph.length+' ảnh':'Chưa có')+'</span></div>'+(ph.length?'<div class="rm-th">'+ph.slice(0,4).map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img loading="lazy" alt="" src="'+esc(u)+'"></a>').join('')+(ph.length>4?'<span>+'+(ph.length-4)+'</span>':'')+'</div>':'')+'</div>';}).join(''):'<div class="dr-empty">Hồ sơ chưa có hạng mục nào.</div>')+'</div></section></div>'+
+      '<footer class="rb-ft rb-ft2 rb-dft">'+(canManage(r)&&perm('edit')?'<button type="button" class="dt-btn rb-editb" data-rm="edit" data-id="'+esc(r.idCa)+'">'+I.edit+'Sửa biển số, garage, hạng mục</button>':'')+
+      (done&&canManage(r)?'<button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại garage</button>':'')+
+      '<button type="button" class="dt-btn is-main" data-rm="share" data-k="garage" data-id="'+esc(r.idCa)+'">'+I.share+'Gửi link garage</button>'+
+      (canManage(r)&&perm('delete')?'<button type="button" class="dt-btn rb-delb" data-rm="del" data-id="'+esc(r.idCa)+'">'+I.trash+'Xoá hồ sơ</button>':'')+'</footer></section>';
+    el.addEventListener('click',e=>{if(e.target===el)closeDetail();});document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
+  }
+  async function reopen(id){
+    const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r))return;
+    if(!await ask({title:'Trả hồ sơ lại cho garage?',text:'Hồ sơ '+(r.bienSo||'')+' được mở khoá để garage bổ sung hoặc sửa ảnh rồi gửi lại. Ảnh đã có vẫn được giữ.',ok:'Trả lại',cancel:'Hủy'}))return;
+    try{
+      const res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trangThai:WAIT,garageSubmittedAt:null,reopenedAt:{'.sv':'timestamp'},reopenedBy:api.me().email||''})});
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      r.trangThai=WAIT;r.garageSubmittedAt=null;toast('Đã trả hồ sơ về Chờ garage. Gửi lại link cho garage.');openDetail(id);render();
+    }catch(_){toast('Không trả lại được hồ sơ. Kiểm tra kết nối rồi thử lại.');}
+  }
+  async function del(id){
+    const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r)||!perm('delete'))return toast('Bạn không có quyền xoá hồ sơ này.');
+    const p=prog(r);
+    if(!await ask({title:'Xoá hồ sơ '+(r.bienSo||'')+'?',text:'Hồ sơ'+(p.imgs?' đang có '+p.imgs+' ảnh garage đã gửi':'')+' sẽ bị xoá khỏi cả app và webapp, link garage ngừng hoạt động. Không thể hoàn tác.',ok:'Xoá hồ sơ',cancel:'Giữ lại',danger:true}))return;
+    try{
+      const res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'DELETE'});
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      rows=(rows||[]).filter(x=>x.idCa!==id);closeDetail();render();toast('Đã xoá hồ sơ '+(r.bienSo||'')+'.');
+    }catch(_){toast('Không xoá được hồ sơ. Kiểm tra kết nối rồi thử lại.');}
+  }
+
+  /* ---------- tạo / sửa hồ sơ ---------- */
+  const sheet=()=>document.querySelector('.rm-form .rb-sheet');
+  const newItem=n=>({k:++seq,name:n||''});
+  function openForm(edit){
+    const E=edit&&edit.idCa?edit:null;closeAll();
+    const items=E?arr(E.hangMucYeuCauAnh).map(x=>newItem(x.tenHangMuc)):TPL.full.map(newItem);
+    const recent=(()=>{try{return JSON.parse(lsg('rmRecentGarages')||'[]');}catch(_){return [];}})();
+    const fromCases=[...new Set((rows||[]).map(r=>String(r.tenGara||'').trim()).filter(Boolean))].slice(0,12);
+    form={editId:E?E.idCa:'',editRow:E,plate:E?E.bienSo||'':'',garage:E?E.tenGara||'':(recent[0]||''),items,intake:E?E.thongTinVuTonThat||null:null,busy:false,add:'',garages:[...new Set([...recent,...fromCases])].slice(0,8)};
+    form.snap=JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name)]);
+    const ov=document.createElement('div');ov.className='rb-ov rm-ov rm-form';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="'+(E?'Sửa hồ sơ':'Tạo hồ sơ giám định từ xa')+'"></section>';
+    document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
+  }
+  function closeForm(){const o=document.querySelector('.rm-form');if(o)o.remove();form=null;unlock();}
+  const dirty=()=>form&&JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name)])!==form.snap;
+  async function askClose(){if(!form)return;if(dirty()&&!await ask({title:'Bỏ thay đổi?',text:'Những gì bạn vừa nhập chưa được lưu.',ok:'Bỏ thay đổi',cancel:'Tiếp tục nhập',danger:true}))return;closeForm();}
+  const fld=(label,id,input)=>'<label class="rb-f" for="'+id+'"><span>'+label+'</span>'+input+'</label>';
+  function itemsRows(){
+    return form.items.map((it,i)=>'<div class="rm-row"><i>'+(i+1)+'</i><input type="text" data-rm-it="'+it.k+'" value="'+esc(it.name)+'" placeholder="Tên hạng mục" aria-label="Hạng mục '+(i+1)+'" autocomplete="off"><button type="button" class="rb-ic" data-rm="itdel" data-k="'+it.k+'" aria-label="Xoá hạng mục">'+I.x+'</button></div>').join('')||'<div class="dr-empty">Chưa có hạng mục. Chọn mẫu hoặc thêm bên dưới.</div>';
+  }
+  function paintForm(){
+    const s=sheet();if(!s||!form)return;const E=form.editRow,n=form.items.filter(i=>i.name.trim()).length;
+    s.innerHTML='<div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>'+(E?'Sửa hồ sơ':'Giám định từ xa')+'</small><h3>'+(E?'Sửa hồ sơ':'Tạo hồ sơ')+'</h3></div><button type="button" class="rb-ic" data-rm="fclose" aria-label="Đóng">'+I.x+'</button></header>'+
+      '<div class="rb-body"><section class="rb-sec"><h4>Xe & garage</h4><div class="rb-rel">'+fld('Biển số xe','rmPlate','<input id="rmPlate" data-rm-f="plate" type="text" autocomplete="off" autocapitalize="characters" placeholder="VD: 47A-123.45 — gõ để tìm hồ sơ" value="'+esc(form.plate)+'">')+'<div class="rb-dd" id="rmDd" hidden></div></div>'+
+      fld('Garage phụ trách','rmGarage','<input id="rmGarage" data-rm-f="garage" type="text" autocomplete="off" placeholder="Tên garage / đơn vị sửa chữa" value="'+esc(form.garage)+'">')+
+      (form.garages.length?'<div class="rm-chips" aria-label="Garage gần đây">'+form.garages.map(g=>'<button type="button" data-rm="gpick" data-g="'+esc(g)+'">'+esc(g)+'</button>').join('')+'</div>':'')+
+      (form.intake&&form.intake.maVuTonThat?'<p class="rm-intake">Mã vụ tổn thất: <b>'+esc(form.intake.maVuTonThat)+'</b>'+(form.intake.ngayThongBao?' · '+esc(form.intake.ngayThongBao):'')+'</p>':'')+'</section>'+
+      '<section class="rb-sec"><h4>Hạng mục cần garage chụp ảnh <em id="rmCnt">'+n+'</em></h4>'+
+      '<div class="rm-tpl"><span>Thêm theo mẫu</span><div>'+Object.keys(TPL).map(k=>'<button type="button" data-rm="tpl" data-k="'+k+'">'+I.plus+TPL_L[k]+'</button>').join('')+'</div></div>'+
+      '<div id="rmItems" class="rm-items">'+itemsRows()+'</div>'+
+      '<div class="rm-add"><input id="rmAdd" type="text" data-rm-add placeholder="Thêm hạng mục (dán nhiều dòng được)" enterkeyhint="done" autocomplete="off" value="'+esc(form.add)+'"><button type="button" class="dt-btn is-main" data-rm="addit">'+I.plus+'Thêm</button></div>'+
+      (form.items.length?'<button type="button" class="rm-clear" data-rm="clear">Xoá hết hạng mục</button>':'')+'</section></div>'+
+      '<footer class="rb-ft rb-ft2"><button type="button" class="dt-btn is-main rb-submit" data-rm="submit"'+(form.busy?' disabled':'')+'>'+(form.busy?'Đang lưu…':E?'Lưu thay đổi':'Tạo hồ sơ')+'</button></footer>';
+  }
+  const setCnt=()=>{const c=document.getElementById('rmCnt');if(c)c.textContent=form.items.filter(i=>i.name.trim()).length;};
+  function repaintItems(){const w=document.getElementById('rmItems');if(w)w.innerHTML=itemsRows();setCnt();}
+  function addNames(text){
+    const names=String(text||'').split(/\r?\n|;/).map(x=>x.replace(/^\s*[\-•*\d.)]+\s+/,'').trim()).filter(Boolean);
+    const have=new Set(form.items.map(i=>plain(i.name).trim()));let added=0;
+    names.forEach(nm=>{const k=plain(nm).trim();if(!k||have.has(k))return;have.add(k);form.items.push(newItem(nm.charAt(0).toLocaleUpperCase('vi')+nm.slice(1)));added++;});return added;
+  }
+  function plateLookup(v){
+    const dd=document.getElementById('rmDd');if(!dd)return;if(!v||v.trim().length<4){dd.hidden=true;return;}
+    const k=plain(v).toUpperCase().replace(/[-.\s]/g,''),all=(api&&api.claims&&api.claims())||{},m=[];
+    for(const id in all){const c=all[id];if(c&&c.bienSo){const b=plain(c.bienSo).toUpperCase().replace(/[-.\s]/g,'');if(b.includes(k)||k.includes(b))m.push(c);}}
+    m.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));if(!m.length){dd.hidden=true;return;}
+    dd.innerHTML=m.slice(0,8).map(c=>'<button type="button" data-rm="plpick" data-bs="'+esc(c.bienSo)+'" data-h="'+esc(c.soHoSoBoiThuong||'')+'" data-t="'+esc(c.ngayThongBao||'')+'"><b>'+esc(c.bienSo)+'</b><small>HSBT: '+esc(c.soHoSoBoiThuong||'chưa có')+' · '+esc(c.ngayThongBao||'chưa có giờ TN')+'</small></button>').join('');dd.hidden=false;
+  }
+  async function submit(){
+    if(!form||form.busy)return;const E=form.editRow,plate=form.plate.trim(),garage=form.garage.trim(),names=form.items.map(i=>i.name.trim()).filter(Boolean);
+    if(!plate)return toast('Vui lòng nhập biển số xe.');if(!garage)return toast('Vui lòng nhập garage phụ trách.');if(!names.length)return toast('Vui lòng thêm ít nhất một hạng mục cần ảnh.');
+    const dup=names.find((n,i)=>names.findIndex(x=>plain(x)===plain(n))!==i);if(dup)return toast('Hạng mục "'+dup+'" bị trùng, hãy xoá bớt.');
+    form.busy=true;paintForm();
+    try{
+      let res,id,payload;
+      if(E){
+        /* giữ ảnh garage đã gửi của các hạng mục trùng tên (giống webapp) */
+        const old=arr(E.hangMucYeuCauAnh),nodes=names.map((nm,i)=>{const ex=old.find(o=>o.tenHangMuc===nm)||old.find(o=>plain(o.tenHangMuc)===plain(nm));return Object.assign({},ex||{},{tenHangMuc:nm,phanLoai:(ex&&ex.phanLoai)||category(nm),thuTu:i+1,hinhAnhGarage:ex?photos(ex):[]});});
+        id=E.idCa;payload={bienSo:plate,tenGara:garage,hangMucYeuCauAnh:nodes,soLuongHangMucYeuCauAnh:nodes.length,trangThai:E.trangThai===DONE?DONE:WAIT};
+        res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      }else{
+        id='CASE_'+Date.now()+'_'+Math.random().toString(36).slice(2,7).toUpperCase();const me=api.me(),p=prof||{};
+        const nodes=names.map((nm,i)=>({tenHangMuc:nm,phanLoai:category(nm),thuTu:i+1,hinhAnhGarage:[]}));
+        payload={idCa:id,bienSo:plate,tenGara:garage,trangThai:WAIT,soLuongAnh:0,soLuongHangMucYeuCauAnh:nodes.length,hinhAnh:[],hangMucYeuCauAnh:nodes,ocrExtractedItems:[],
+          ...(form.intake?{thongTinVuTonThat:form.intake}:{}),
+          nguoiTao:{uid:me.uid||uid,email:me.email||'',tenHienThi:p.displayName||me.name||me.email||'',chucDanh:p.role||'',donVi:p.department||''},createdAt:{'.sv':'timestamp'}};
+        res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      }
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      const rec=(()=>{try{return JSON.parse(lsg('rmRecentGarages')||'[]');}catch(_){return [];}})();lss('rmRecentGarages',JSON.stringify([garage,...rec.filter(g=>g!==garage)].slice(0,8)));
+      const was=!!E;closeForm();
+      if(was){toast('Đã lưu thay đổi hồ sơ.');await load();}
+      else{await load();openOk(id,plate,garage,names.length);}
+    }catch(e){if(form){form.busy=false;paintForm();}toast('Không lưu được hồ sơ. Kiểm tra kết nối rồi thử lại.');}
+  }
+  /* màn xác nhận sau khi tạo: gửi link ngay cho garage */
+  function openOk(id,plate,garage,n){
+    if(okEl){okEl.remove();okEl=null;}const L=links(id);
+    const el=document.createElement('div');el.className='rb-ov rm-ov rm-ok';
+    el.innerHTML='<section class="rb-sheet rm-oksheet" role="dialog" aria-modal="true" aria-label="Đã tạo hồ sơ"><div class="rb-grab"></div><div class="rb-body"><div class="rm-okhead"><span>'+I.ok+'</span><h3>Đã tạo hồ sơ</h3><p><b>'+esc(plate)+'</b> · '+esc(garage)+' · '+n+' hạng mục</p></div>'+
+      '<section class="rb-sec"><h4>Link cho garage</h4><p class="rm-url">'+esc(L.garage)+'</p><div class="rm-act"><button type="button" class="dt-btn" data-rm="copy" data-k="garage" data-id="'+esc(id)+'">'+I.link+'Sao chép</button><button type="button" class="dt-btn is-main" data-rm="share" data-k="garage" data-id="'+esc(id)+'">'+I.share+'Gửi qua Zalo…</button></div></section>'+
+      '<p class="rm-hint">Garage mở link, chụp ảnh theo từng hạng mục rồi bấm Gửi. Bạn theo dõi tiến độ ngay trong danh sách.</p></div><footer class="rb-ft"><button type="button" class="dt-btn is-main rb-submit" data-rm="okclose" style="flex:1">Xong</button></footer></section>';
+    el.addEventListener('click',e=>{if(e.target===el){el.remove();okEl=null;unlock();}});document.body.appendChild(el);okEl=el;document.documentElement.classList.add('rb-lock');
+  }
+
+  /* ---------- sự kiện ---------- */
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('#remoteSection [data-rm],.rm-ov [data-rm]');if(!b)return;const k=b.dataset.rm;
+    if(k==='open')openDetail(b.dataset.id);else if(k==='dclose')closeDetail();
+    else if(k==='flt'){flt=b.dataset.v;render();}else if(k==='reload')load();
+    else if(k==='new'){if(perm('add'))openForm();else toast('Bạn chưa có quyền tạo hồ sơ.');}
+    else if(k==='edit'){const r=(rows||[]).find(x=>x.idCa===b.dataset.id);if(r&&canManage(r)&&perm('edit')){closeDetail();openForm(r);}else toast('Bạn không có quyền sửa hồ sơ này.');}
+    else if(k==='fclose')askClose();
+    else if(k==='copy'){copy(links(b.dataset.id)[b.dataset.k]).then(ok=>toast(ok?(b.dataset.k==='result'?'Đã sao chép liên kết xem kết quả.':'Đã sao chép liên kết garage.'):'Không sao chép được liên kết.'));}
+    else if(k==='share'){const r=(rows||[]).find(x=>x.idCa===b.dataset.id),u=links(b.dataset.id)[b.dataset.k];share('Link tải ảnh giám định xe '+((r&&r.bienSo)||'')+':',u);}
+    else if(k==='openl'){window.open(links(b.dataset.id)[b.dataset.k],'_blank','noopener');}
+    else if(k==='reopen')reopen(b.dataset.id);else if(k==='del')del(b.dataset.id);
+    else if(k==='okclose'){if(okEl){okEl.remove();okEl=null;unlock();}}
+    else if(k==='tpl'&&form){const a=addNames(TPL[b.dataset.k].join('\n'));paintForm();toast(a?'Đã thêm '+a+' hạng mục.':'Các hạng mục của mẫu này đã có.');}
+    else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
+    else if(k==='clear'&&form){form.items=[];paintForm();}
+    else if(k==='addit'&&form){const inp=document.getElementById('rmAdd'),a=addNames(inp.value);form.add='';if(!a&&inp.value.trim())toast('Hạng mục này đã có.');paintForm();const n=document.getElementById('rmAdd');if(n)n.focus({preventScroll:true});}
+    else if(k==='gpick'&&form){form.garage=b.dataset.g;const g=document.getElementById('rmGarage');if(g)g.value=b.dataset.g;}
+    else if(k==='plpick'&&form){form.plate=b.dataset.bs;const p=document.getElementById('rmPlate');if(p)p.value=b.dataset.bs;form.intake=Object.assign({},form.intake||{},{bienSo:b.dataset.bs},b.dataset.h?{maVuTonThat:b.dataset.h}:{},b.dataset.t?{ngayThongBao:b.dataset.t}:{});document.getElementById('rmDd').hidden=true;}
+    else if(k==='submit')submit();
+  });
+  document.addEventListener('input',e=>{
+    const t=e.target;
+    if(t.matches('#remoteSection [data-rm-q]')){q=t.value;paintList();return;}
+    if(!form)return;
+    if(t.dataset.rmF){form[t.dataset.rmF]=t.value;if(t.dataset.rmF==='plate')plateLookup(t.value);return;}
+    if(t.dataset.rmIt){const it=form.items.find(i=>String(i.k)===t.dataset.rmIt);if(it){it.name=t.value;setCnt();}return;}
+    if(t.matches('[data-rm-add]'))form.add=t.value;
+  });
+  document.addEventListener('paste',e=>{const t=e.target;if(!form||!t.matches||!t.matches('[data-rm-add]'))return;const text=(e.clipboardData&&e.clipboardData.getData('text'))||'';if(!/\r?\n/.test(text))return;e.preventDefault();const a=addNames(text);form.add='';paintForm();toast(a?'Đã thêm '+a+' hạng mục.':'Các hạng mục này đã có.');});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&form&&e.target.matches&&e.target.matches('[data-rm-add]')){e.preventDefault();const a=addNames(e.target.value);form.add='';paintForm();const n=document.getElementById('rmAdd');if(n)n.focus({preventScroll:true});}});
+  return {paint,reset};
 })();
 </script>
 <style id="signReminderCss">
