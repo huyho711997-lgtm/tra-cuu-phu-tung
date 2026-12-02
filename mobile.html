@@ -29043,6 +29043,11 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-imore{justify-self:center;width:100%;margin-top:8px;min-height:36px;border:0;border-radius:11px;background:#e1f1f4;color:#14304f;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .rm-paste textarea[hidden]{display:none}
 .rm-pbtn{min-height:42px}
+.rm-plate input{min-height:54px;font-size:22px;letter-spacing:.06em}
+.rm-in input{min-height:48px;font-size:15px}.rm-lb{font-size:11.5px;margin-bottom:6px}
+.rm-paste{margin-top:2px}.rm-paste-h b{font-size:13px}
+.rm-sec h4{font-size:11.5px!important}
+.rm-rw input{font-size:15px}.rm-tpl button span{font-size:13px}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29340,11 +29345,12 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     s.innerHTML='<div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>'+(E?'Sửa hồ sơ':'Giám định từ xa')+'</small><h3>'+(E?'Sửa hồ sơ':'Tạo hồ sơ')+'</h3></div><button type="button" class="rb-ic" data-rm="fclose" aria-label="Đóng">'+I.x+'</button></header>'+
       '<div class="rb-body rm-fb">'+
       '<section class="rb-sec rm-sec"><h4><b class="rm-n">1</b>Xe & garage</h4>'+
+      '<div class="rb-rel"><label class="rm-lb" for="rmPlate">Biển số xe</label><div class="rm-plate"><input id="rmPlate" data-rm-f="plate" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="47A-123.45" value="'+esc(form.plate)+'"></div><p class="rm-sub">Gõ biển số để tìm hồ sơ bồi thường.</p><div class="rb-dd" id="rmDd" hidden></div></div>'+
+      '<div class="rm-fld rb-rel rm-gwrap"><label class="rm-lb" for="rmGarage">Garage phụ trách</label><div class="rm-in rm-gin"><span>'+I.search+'</span><input id="rmGarage" data-rm-f="garage" type="text" autocomplete="off" placeholder="Tìm hoặc nhập tên garage" value="'+esc(form.garage)+'"></div><div class="rb-dd" id="rmGdd" hidden></div></div>'+
       '<div class="rm-paste"><div class="rm-paste-h"><div><b>Tin nhắn thông báo tổn thất</b><small>Sao chép tin nhắn rồi bấm Dán, hệ thống tự lọc thông tin.</small></div><button type="button" class="rm-pbtn" data-rm="ipaste">'+I.link+'<span id="rmPbL">'+(form.intake?'Dán lại':'Dán')+'</span></button></div>'+
         '<textarea id="rmIntake" data-rm-int rows="3" hidden placeholder="Dán nội dung tin nhắn vào đây" spellcheck="false">'+esc(form.raw||'')+'</textarea>'+
         '<div id="rmIPrev" class="rm-iprev" aria-live="polite">'+intakeHtml(form.intake)+'</div></div>'+
-      '<div class="rb-rel"><label class="rm-lb" for="rmPlate">Biển số xe</label><div class="rm-plate"><input id="rmPlate" data-rm-f="plate" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="47A-123.45" value="'+esc(form.plate)+'"></div><p class="rm-sub">Hoặc gõ biển số để tìm hồ sơ bồi thường.</p><div class="rb-dd" id="rmDd" hidden></div></div>'+
-      '<div class="rm-fld rb-rel rm-gwrap"><label class="rm-lb" for="rmGarage">Garage phụ trách</label><div class="rm-in rm-gin"><span>'+I.search+'</span><input id="rmGarage" data-rm-f="garage" type="text" autocomplete="off" placeholder="Tìm hoặc nhập tên garage" value="'+esc(form.garage)+'"></div><div class="rb-dd" id="rmGdd" hidden></div></div></section>'+
+      '</section>'+
       '<section class="rb-sec rm-sec"><h4><b class="rm-n">2</b>Hạng mục cần chụp<em id="rmCnt">'+n+'</em></h4>'+
       '<div class="rm-tpl">'+Object.keys(TPL).map(k=>'<button type="button" data-rm="tpl" data-k="'+k+'"><span>'+TPL_L[k]+'</span><small>'+TPL[k].length+' hạng mục</small><i>'+I.plus+'</i></button>').join('')+'</div>'+
       '<div id="rmItems" class="rm-items">'+itemsRows()+'</div>'+
