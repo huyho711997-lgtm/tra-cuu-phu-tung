@@ -28871,8 +28871,8 @@ html[data-tasco-page=remote]{background:var(--app-navy)}
 .rm-link>div{min-width:0}.rm-link b{display:block;font-size:13px}.rm-link small{display:block;margin-top:2px;color:var(--ws-muted);font-size:11.5px;font-weight:600;line-height:1.4}
 .rm-link>span{display:flex;gap:6px;flex:none}
 .rm-cnt{font-size:12px;font-weight:700;color:var(--ws-muted)}.rm-cnt.is-ok{color:#16774f}
-.rm-th{display:flex;gap:6px;align-items:center;margin-top:6px}.rm-th a{display:block;width:62px;height:62px;border-radius:10px;overflow:hidden;border:1px solid var(--ws-line);background:#fff}
-.rm-th img{width:100%;height:100%;object-fit:cover;display:block}.rm-th>span{font-size:12px;font-weight:800;color:var(--ws-muted)}
+.rm-th{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.rm-th img{width:100%;height:100%;object-fit:cover;display:block}
 .rm-chips{display:flex;gap:6px;flex-wrap:wrap}.rm-chips button{min-height:32px;padding:0 11px;border:1px solid var(--ws-line);border-radius:99px;background:var(--ws-bg);color:var(--ws-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
 .rm-intake{margin:0;padding:9px 12px;border-radius:12px;background:#e8f6f8;color:#14304f;font-size:12.5px}
 .rm-tpl{display:grid;gap:7px}.rm-tpl>span{font-size:11px;font-weight:700;color:var(--ws-muted)}
@@ -28934,7 +28934,34 @@ html[data-tasco-page=remote]{background:var(--app-navy)}
 .rm-ov.rb-dov .rb-it{padding:10px 11px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-soft)}
 .rm-ov.rb-dov .rb-it-h b{font-size:11.5px;line-height:1.4;overflow-wrap:anywhere}
 .rm-ov.rb-dov .rm-cnt{flex:none;font-size:10.5px}
-.rm-ov.rb-dov .rm-th a{width:54px;height:54px;border-radius:9px}
+.rm-ov.rb-dov .rm-th button{width:48px;height:48px;padding:0;border:1px solid var(--ws-line);border-radius:9px;overflow:hidden;background:var(--ws-surface);color:var(--ws-text);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.rm-photo-groups{display:grid;gap:14px}
+.rm-photo-group-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 7px}
+.rm-photo-group-head h5{margin:0;color:var(--ws-text);font-size:13px;font-weight:800;line-height:1.4}
+.rm-photo-group-head span{flex:none;color:var(--ws-muted);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.rm-ov.rb-dov .rm-photo-group .rb-it-h b{text-transform:none}
+.rm-ov.rb-dov .rm-gallery-section:focus{outline:none}
+dialog.rm-photo-viewer{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:#0b182b;color:#f4f8fd;font:inherit;font-family:'Plus Jakarta Sans',sans-serif;overflow:hidden}
+.rm-photo-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.rm-photo-viewer::backdrop{background:#0b182b}
+html:is(.tasco-locked,.tasco-cover) .rm-photo-viewer,
+html:is(.tasco-locked,.tasco-cover) .rm-photo-viewer::backdrop{display:none}
+.rm-view-head,.rm-view-nav{display:flex;align-items:center;gap:10px;padding:8px 14px}
+.rm-view-head{justify-content:space-between}
+.rm-view-head div{min-width:0;overflow-wrap:anywhere}
+.rm-view-head h3{margin:0;font-size:15px;line-height:1.35}
+.rm-view-head p{margin:0 0 2px;color:#aebfd2;font-size:11px}
+.rm-photo-viewer button{flex:none;min-width:44px;min-height:44px;padding:0 11px;border:1px solid #41536a;border-radius:12px;background:#1b2b40;color:inherit;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.rm-photo-viewer button:disabled{opacity:.38;cursor:default}
+.rm-photo-viewer button svg{display:block;width:19px;height:19px;margin:auto}
+.rm-view-stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden;background:#060e1b;touch-action:pan-y}
+.rm-view-stage img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.rm-view-stage.is-zoomed{display:block;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}
+.rm-view-stage.is-zoomed img{width:200%;height:200%;max-width:none;max-height:none}
+.rm-view-stage [role=status]{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:14px;text-align:center;font-size:13px;pointer-events:none}
+.rm-view-stage [hidden]{display:none}
+.rm-view-nav{justify-content:center}
+.rm-view-nav output{min-width:52px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
 .rm-ov.rb-dov .rb-ft{gap:7px;padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));background:var(--ws-surface)}
 .rm-ov.rb-dov .rb-ft .dt-btn{min-height:42px;font-size:11.5px}
 .rm-ov.rb-dov .rb-ft .rb-editb{background:var(--ws-soft);border-color:var(--ws-line);color:var(--ws-text)}
@@ -29002,7 +29029,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       document.body.appendChild(d);d.querySelector('[data-cancel]').addEventListener('click',()=>d.close());d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();yes=true;d.close();});
       d.addEventListener('close',()=>{d.remove();res(yes);});d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();d.querySelector('[data-cancel]').focus({preventScroll:true});});
   }
-  function closeAll(){if(detEl){detEl.remove();detEl=null;}if(okEl){okEl.remove();okEl=null;}closeForm();}
+  function closeAll(){closeDetail();if(okEl){okEl.remove();okEl=null;}closeForm();}
   function reset(){api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;form=null;closeAll();document.documentElement.classList.remove('rb-lock');}
 
   /* ---------- tải dữ liệu ---------- */
@@ -29056,23 +29083,117 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   const paintList=()=>{const l=document.getElementById('rmList');if(l)l.innerHTML=listHtml();};
 
   /* ---------- chi tiết ---------- */
-  function closeDetail(){if(detEl){detEl.remove();detEl=null;}unlock();}
+  const photoGroups={documents:'Giấy tờ',overall:'Ảnh tổng thể',damages:'Ảnh giám định chi tiết'};
+  function groupPhotos(items){
+    const groups=Object.keys(photoGroups).map(key=>({key,label:photoGroups[key],items:[],images:[]}));
+    for(const item of items){
+      const name=item.tenHangMuc||'Hạng mục';
+      const group=groups.find(g=>g.key===item.phanLoai)||groups.find(g=>g.key===category(name));
+      const images=photos(item).filter(url=>typeof url==='string'&&url.trim());
+      group.items.push({name,images,start:group.images.length});
+      group.images.push(...images.map(url=>({url,name})));
+    }
+    return groups;
+  }
+  function galleryHtml(groups,total){
+    return '<section class="rb-sec rm-gallery-section" tabindex="-1"><h4>Hạng mục cần ảnh <em>'+total+'</em></h4>'+
+      '<div class="rm-photo-groups">'+groups.map(group=>'<section class="rm-photo-group"><header class="rm-photo-group-head"><h5>'+group.label+'</h5><span>'+group.images.length+' ảnh</span></header>'+
+        '<div class="rb-list">'+(group.items.length?group.items.map(({name,images,start})=>{
+          const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
+          return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span></div>'+
+            (images.length?'<div class="rm-th">'+images.slice(0,4).map((url,i)=>thumb(i,'Xem ảnh '+(i+1)+' · '+name,'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">')).join('')+
+            (images.length>4?thumb(4,'Xem '+(images.length-4)+' ảnh còn lại · '+name,'+'+(images.length-4)):'')+'</div>':'')+'</div>';
+        }).join(''):'<div class="rb-it rm-cnt">Chưa có hạng mục</div>')+'</div></section>').join('')+'</div></section>';
+  }
+  function openPhoto(group,index,trigger){
+    if(!group?.images[index])return;
+    const viewer=document.createElement('dialog');
+    viewer.className='rm-photo-viewer';
+    viewer.setAttribute('aria-label','Xem ảnh giám định');
+    viewer.innerHTML='<header class="rm-view-head"><div><p></p><h3></h3></div><button type="button" data-close autofocus aria-label="Đóng ảnh">'+I.x+'</button></header>'+
+      '<div class="rm-view-stage"><img><p role="status"></p></div>'+
+      '<footer class="rm-view-nav"><button type="button" data-prev aria-label="Ảnh trước">'+I.back+'</button><output aria-live="polite"></output>'+
+      '<button type="button" data-next aria-label="Ảnh sau">'+I.chev+'</button><button type="button" data-zoom aria-pressed="false">Phóng to</button></footer>';
+    const stage=viewer.querySelector('.rm-view-stage'),img=stage.querySelector('img'),status=stage.querySelector('[role=status]');
+    const prev=viewer.querySelector('[data-prev]'),next=viewer.querySelector('[data-next]'),zoom=viewer.querySelector('[data-zoom]');
+    viewer.querySelector('.rm-view-head p').textContent=group.label;
+    function setZoom(active){
+      stage.classList.toggle('is-zoomed',active);
+      zoom.setAttribute('aria-pressed',String(active));
+      zoom.textContent=active?'Thu nhỏ':'Phóng to';
+      stage.scrollLeft=active?(stage.scrollWidth-stage.clientWidth)/2:0;
+      stage.scrollTop=active?(stage.scrollHeight-stage.clientHeight)/2:0;
+    }
+    function show(i){
+      const photo=group.images[i];if(!photo)return;
+      index=i;setZoom(false);
+      viewer.querySelector('h3').textContent=photo.name;
+      viewer.querySelector('output').textContent=(i+1)+' / '+group.images.length;
+      prev.disabled=i===0;next.disabled=i===group.images.length-1;
+      img.alt=photo.name;img.hidden=true;zoom.disabled=true;
+      status.hidden=false;status.textContent='Đang tải ảnh…';
+      img.src=photo.url;
+      if(img.complete&&img.naturalWidth)onLoad();
+    }
+    function onLoad(){img.hidden=false;status.hidden=true;zoom.disabled=false;}
+    img.addEventListener('load',onLoad);
+    img.addEventListener('error',()=>{status.textContent='Không tải được ảnh này.';});
+    prev.addEventListener('click',()=>show(index-1));
+    next.addEventListener('click',()=>show(index+1));
+    zoom.addEventListener('click',()=>setZoom(!stage.classList.contains('is-zoomed')));
+    viewer.querySelector('[data-close]').addEventListener('click',()=>viewer.close());
+    viewer.addEventListener('keydown',e=>{
+      if(stage.classList.contains('is-zoomed'))return;
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1));}
+    });
+    let start;
+    stage.addEventListener('touchstart',e=>{start=e.touches.length===1&&!stage.classList.contains('is-zoomed')?e.touches[0]:null;},{passive:true});
+    stage.addEventListener('touchend',e=>{
+      const end=e.changedTouches[0];if(!start||!end||e.touches.length)return;
+      const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)show(index+(dx<0?1:-1));
+      start=null;
+    },{passive:true});
+    const lockWatcher=new MutationObserver(()=>{
+      if(document.documentElement.matches('.tasco-locked,.tasco-cover'))viewer.close();
+    });
+    viewer.addEventListener('close',()=>{
+      lockWatcher.disconnect();viewer.remove();
+      if(trigger.isConnected&&!document.documentElement.matches('.tasco-locked,.tasco-cover'))trigger.focus({preventScroll:true});
+    });
+    detEl.appendChild(viewer);viewer.showModal();show(index);
+    lockWatcher.observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  }
+  function closeDetail(){
+    if(detEl){
+      const viewer=detEl.querySelector('.rm-photo-viewer[open]');
+      if(viewer)viewer.close();
+      detEl.remove();detEl=null;
+    }
+    unlock();
+  }
   function openDetail(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r)return;closeDetail();
     const s=stOf(r),p=prog(r),items=arr(r.hangMucYeuCauAnh),L=links(r.idCa),done=r.trangThai===DONE;
+    const groups=groupPhotos(items);
     const el=document.createElement('div');el.className='rb-ov rb-dov rm-ov';
     el.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bienSo||'')+'"><div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>Hồ sơ giám định từ xa · '+esc(fmtDate(r.createdAt))+'</small><h3>'+esc(r.bienSo||'Chưa có biển số')+'</h3></div><button type="button" class="rb-ic" data-rm="dclose" aria-label="Đóng">'+I.x+'</button></header>'+
       '<div class="rb-body"><div class="rb-hero"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div>'+
       '<div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+p.pct+'%"></i></span><small>'+p.d+'/'+p.n+' hạng mục đã có ảnh · '+p.imgs+' ảnh</small></div><p class="rb-hero-h"><em class="rb-chip is-'+s[1]+'">'+s[0]+'</em></p></div>'+
       '<section class="rb-sec"><h4>Liên kết</h4>'+
       '<div class="rm-link"><div><b>Link cho garage</b><small>'+(done?'Đang khoá vì garage đã gửi hồ sơ':'Garage nhập hạng mục và tải ảnh')+'</small></div><span><button type="button" class="rb-mini" data-rm="copy" data-k="garage" data-id="'+esc(r.idCa)+'">'+I.link+'Chép</button><button type="button" class="rb-mini" data-rm="share" data-k="garage" data-id="'+esc(r.idCa)+'">'+I.share+'Gửi</button></span></div>'+
-      '<div class="rm-link"><div><b>Link xem kết quả</b><small>Mở hồ sơ để xem ảnh garage gửi</small></div><span><button type="button" class="rb-mini" data-rm="copy" data-k="result" data-id="'+esc(r.idCa)+'">'+I.link+'Chép</button><button type="button" class="rb-mini" data-rm="openl" data-k="result" data-id="'+esc(r.idCa)+'">'+I.open+'Mở</button></span></div></section>'+
-      '<section class="rb-sec"><h4>Hạng mục cần ảnh <em>'+items.length+'</em></h4><div class="rb-list">'+(items.length?items.map(it=>{const ph=photos(it);return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(it.tenHangMuc||'')+'</b><span class="rm-cnt'+(ph.length?' is-ok':'')+'">'+(ph.length?ph.length+' ảnh':'Chưa có')+'</span></div>'+(ph.length?'<div class="rm-th">'+ph.slice(0,4).map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img loading="lazy" alt="" src="'+esc(u)+'"></a>').join('')+(ph.length>4?'<span>+'+(ph.length-4)+'</span>':'')+'</div>':'')+'</div>';}).join(''):'<div class="dr-empty">Hồ sơ chưa có hạng mục nào.</div>')+'</div></section></div>'+
+      '<div class="rm-link"><div><b>Link xem kết quả</b><small>Xem ảnh garage gửi ngay trong app</small></div><span><button type="button" class="rb-mini" data-rm="copy" data-k="result" data-id="'+esc(r.idCa)+'">'+I.link+'Chép</button><button type="button" class="rb-mini" data-rm="openl" data-k="result" data-id="'+esc(r.idCa)+'">'+I.open+'Mở</button></span></div></section>'+
+      galleryHtml(groups,items.length)+'</div>'+
       '<footer class="rb-ft rb-ft2 rb-dft">'+(canManage(r)&&perm('edit')?'<button type="button" class="dt-btn rb-editb" data-rm="edit" data-id="'+esc(r.idCa)+'">'+I.edit+'Sửa biển số, garage, hạng mục</button>':'')+
       (done&&canManage(r)?'<button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại garage</button>':'')+
       '<button type="button" class="dt-btn is-main" data-rm="share" data-k="garage" data-id="'+esc(r.idCa)+'">'+I.share+'Gửi link garage</button>'+
       (canManage(r)&&perm('delete')?'<button type="button" class="dt-btn rb-delb" data-rm="del" data-id="'+esc(r.idCa)+'">'+I.trash+'Xoá hồ sơ</button>':'')+'</footer></section>';
-    el.addEventListener('click',e=>{if(e.target===el)closeDetail();});document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
+    el.addEventListener('click',e=>{
+      if(e.target===el){closeDetail();return;}
+      const button=e.target.closest('[data-photo-group]');
+      if(button)openPhoto(groups.find(g=>g.key===button.dataset.photoGroup),Number(button.dataset.photoIndex),button);
+    });
+    document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
   }
   async function reopen(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r))return;
@@ -29189,7 +29310,10 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     else if(k==='fclose')askClose();
     else if(k==='copy'){copy(links(b.dataset.id)[b.dataset.k]).then(ok=>toast(ok?(b.dataset.k==='result'?'Đã sao chép liên kết xem kết quả.':'Đã sao chép liên kết garage.'):'Không sao chép được liên kết.'));}
     else if(k==='share'){const r=(rows||[]).find(x=>x.idCa===b.dataset.id),u=links(b.dataset.id)[b.dataset.k];share('Link tải ảnh giám định xe '+((r&&r.bienSo)||'')+':',u);}
-    else if(k==='openl'){window.open(links(b.dataset.id)[b.dataset.k],'_blank','noopener');}
+    else if(k==='openl'){
+      const section=detEl?.querySelector('.rm-gallery-section');
+      if(section){section.focus({preventScroll:true});section.scrollIntoView({block:'start'});}
+    }
     else if(k==='reopen')reopen(b.dataset.id);else if(k==='del')del(b.dataset.id);
     else if(k==='okclose'){if(okEl){okEl.remove();okEl=null;unlock();}}
     else if(k==='tpl'&&form){const a=addNames(TPL[b.dataset.k].join('\n'));paintForm();toast(a?'Đã thêm '+a+' hạng mục.':'Các hạng mục của mẫu này đã có.');}
