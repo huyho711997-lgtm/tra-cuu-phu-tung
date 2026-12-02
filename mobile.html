@@ -29024,6 +29024,21 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-sum{flex:none;min-width:0}.rm-sum small{display:block;font-size:11px;font-weight:700;color:var(--ws-muted)}.rm-sum b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;color:#14304f;font-variant-numeric:tabular-nums}
 .rm-ft .rb-submit{flex:1;min-width:0;width:auto;justify-content:center}
 .rm-form .rb-dd{z-index:5}
+/* tin nhắn thông báo tổn thất + tìm garage */
+.rm-paste{display:grid;gap:10px;padding:13px;border-radius:18px;background:linear-gradient(180deg,#f3fafb,#eef6f8);border:1px solid rgba(31,138,160,.2)}
+.rm-paste-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.rm-paste-h>div{min-width:0}
+.rm-paste-h b{display:block;font-size:13.5px;font-weight:800;color:#14304f}.rm-paste-h small{display:block;margin-top:2px;font-size:11.5px;line-height:1.4;color:var(--ws-muted);font-weight:600}
+.rm-pbtn{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border:0;border-radius:12px;background:#14304f;color:#fff;font:inherit;font-size:13px;font-weight:800;cursor:pointer}.rm-pbtn svg{width:16px;height:16px}
+.rm-paste textarea{width:100%;min-height:84px;max-height:180px;padding:11px 13px;border:1.5px solid #d5e6ea;border-radius:14px;background:#fff;color:var(--ws-text);font:inherit;font-size:14px;line-height:1.5;resize:vertical;outline:none;-webkit-appearance:none;appearance:none}
+.rm-paste textarea:focus{border-color:var(--app-teal);box-shadow:0 0 0 3px rgba(31,138,160,.16)}
+.rm-iprev:empty{display:none}
+.rm-ihead{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rm-ihead span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#16774f;color:#fff}.rm-ihead span svg{width:13px;height:13px}.rm-ihead b{font-size:13px;color:#14304f}
+.rm-ilist{display:grid;gap:1px;margin:0;border-radius:13px;overflow:hidden;background:#d5e6ea}
+.rm-ilist>div{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:8px 11px;background:#fff}
+.rm-ilist dt{font-size:11.5px;font-weight:700;color:var(--ws-muted)}.rm-ilist dd{margin:0;font-size:13px;font-weight:700;color:#14304f;overflow-wrap:anywhere}
+.rm-gin{position:relative}.rm-gin>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:#8ea0ae;pointer-events:none;display:grid}.rm-gin>span svg{width:18px;height:18px}
+.rm-gin input{padding-left:42px}
+.rm-gwrap .rb-dd{top:calc(100% - 0px)}.rm-gwrap .rb-dd button{padding:12px 14px}.rm-gwrap .rb-dd b{font-size:14px}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29251,6 +29266,50 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     }catch(_){toast('Không xoá được hồ sơ. Kiểm tra kết nối rồi thử lại.');}
   }
 
+  /* ---------- tách tin nhắn thông báo tổn thất (giống webapp: case-intake.js + parseDamageReportText) ---------- */
+  const INT_F=[['maVuTonThat','Mã vụ tổn thất'],['bienSo','Biển số xe'],['hienTruong','Hiện trường'],['diaDiemVTT','Địa điểm VTT'],['nguyenNhan','Nguyên nhân'],['moTaTonThat','Mô tả tổn thất'],['ngayThongBao','Ngày thông báo'],['ngayVTT','Ngày tổn thất'],['laiXe','Lái xe'],['nguoiLienHe','Người liên hệ'],['chuXe','Chủ xe'],['hangXe','Hãng / hiệu xe'],['vcx','VCX'],['hieuLuc','Hiệu lực'],['donViCapDon','Đơn vị cấp đơn'],['canBoXuLy','Cán bộ xử lý'],['gdht','GĐHT'],['gdct','GĐCT']];
+  const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  function pick(text,labels){
+    for(const l of labels){const m=text.match(new RegExp('(?:-|^|\\n)[\\s\\-•*]*'+reEsc(l)+'[ \\t]*[:=][ \\t]*([^\\n]+)','i'));
+      if(m&&m[1]){const v=m[1].trim().replace(/\s*@\S+.*$/,'').replace(/[.\s]+$/,'').trim();if(v&&v!=='-')return v;}}
+    return '';
+  }
+  function parseIntake(raw){
+    const text=String(raw||'').replace(/\r/g,'').replace(/\s+\/\s*(BSX|Biển số)\s*[:=]/gi,'\n- $1:');
+    const d={},set=(k,v)=>{if(v)d[k]=v;};
+    set('maVuTonThat',pick(text,['Mã số vụ tổn thất','Mã VTT','Mã vụ tổn thất','Mã hồ sơ','Mã vụ']));
+    set('bienSo',pick(text,['BSX','Biển số','Biển kiểm soát','Biển số xe']));
+    set('donViCapDon',pick(text,['ĐV cấp đơn','Đơn vị cấp đơn','Chi nhánh cấp đơn']));
+    const hang=pick(text,['Hãng xe']),hieu=pick(text,['Hiệu xe']);
+    if(hang||hieu)set('hangXe',[hang,hieu&&!hang.toLowerCase().includes(hieu.toLowerCase())?'/ Hiệu xe: '+hieu:''].filter(Boolean).join(' '));
+    set('vcx',pick(text,['VCX','Bảo hiểm VCX']));set('hieuLuc',pick(text,['Hiệu lực','Thời hạn bảo hiểm']));
+    set('ngayThongBao',pick(text,['Ngày thông báo','Thời gian thông báo']));set('ngayVTT',pick(text,['Ngày VTT','Ngày xảy ra VTT','Ngày tổn thất']));
+    set('diaDiemVTT',pick(text,['Địa điểm VTT','Địa điểm tổn thất','Nơi xảy ra VTT']));set('nguyenNhan',pick(text,['Nguyên nhân','Nguyên nhân VTT']));
+    set('moTaTonThat',pick(text,['Mô tả tổn thất','Mô tả VTT','Tổn thất']));set('hienTruong',pick(text,['Hiện trường','Tình trạng hiện trường']));
+    set('laiXe',pick(text,['Lái xe','Tài xế']));set('nguoiLienHe',pick(text,['Người liên hệ','Liên hệ']));set('chuXe',pick(text,['Chủ xe','Chủ phương tiện']));
+    set('canBoXuLy',pick(text,['Cán bộ xử lý','CBXL']));set('gdht',pick(text,['GĐHT']));set('gdct',pick(text,['GĐCT']));
+    if(d.bienSo)d.bienSo=d.bienSo.replace(/[^\w.\- ]/g,'').trim();
+    return d;
+  }
+  const intakeRows=d=>INT_F.filter(([k])=>d&&d[k]);
+  function intakeHtml(d){
+    const r=intakeRows(d);if(!r.length)return '';
+    return '<div class="rm-ihead"><span>'+I.ok+'</span><b>Đã nhận diện '+r.length+' thông tin</b></div><dl class="rm-ilist">'+r.map(([k,l])=>'<div><dt>'+l+'</dt><dd>'+esc(d[k])+'</dd></div>').join('')+'</dl>';
+  }
+  function setIntake(raw){
+    form.raw=raw;const t=raw.trim();
+    if(!t){form.intake=null;}else{const d=parseIntake(t);form.intake=Object.keys(d).length?Object.assign(d,{rawText:t.slice(0,4000)}):null;
+      if(form.intake&&form.intake.bienSo&&!form.plate.trim()){form.plate=form.intake.bienSo;const p=document.getElementById('rmPlate');if(p)p.value=form.plate;}}
+    const pv=document.getElementById('rmIPrev');if(pv)pv.innerHTML=intakeHtml(form.intake);
+  }
+  /* gợi ý garage khi gõ */
+  function gSuggest(){
+    const dd=document.getElementById('rmGdd');if(!dd||!form)return;
+    const q=plain(form.garage||'').trim(),list=form.garages.filter(g=>g.trim().length>=2&&(!q||plain(g).includes(q))&&plain(g).trim()!==q).slice(0,6);
+    if(!list.length){dd.hidden=true;return;}
+    dd.innerHTML=list.map(g=>'<button type="button" data-rm="gpick" data-g="'+esc(g)+'"><b>'+esc(g)+'</b></button>').join('');dd.hidden=false;
+  }
+
   /* ---------- tạo / sửa hồ sơ ---------- */
   const sheet=()=>document.querySelector('.rm-form .rb-sheet');
   const newItem=n=>({k:++seq,name:n||''});
@@ -29258,14 +29317,14 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const E=edit&&edit.idCa?edit:null;closeAll();
     const items=E?arr(E.hangMucYeuCauAnh).map(x=>newItem(x.tenHangMuc)):TPL.full.map(newItem);
     const recent=(()=>{try{return JSON.parse(lsg('rmRecentGarages')||'[]');}catch(_){return [];}})();
-    const fromCases=[...new Set((rows||[]).map(r=>String(r.tenGara||'').trim()).filter(Boolean))].slice(0,12);
-    form={editId:E?E.idCa:'',editRow:E,plate:E?E.bienSo||'':'',garage:E?E.tenGara||'':(recent[0]||''),items,intake:E?E.thongTinVuTonThat||null:null,busy:false,add:'',garages:[...new Set([...recent,...fromCases])].slice(0,8)};
-    form.snap=JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name)]);
+    const fromCases=[...new Set((rows||[]).map(r=>String(r.tenGara||'').trim()).filter(Boolean))].slice(0,60);
+    form={editId:E?E.idCa:'',editRow:E,plate:E?E.bienSo||'':'',garage:E?E.tenGara||'':(recent[0]||''),items,intake:E?E.thongTinVuTonThat||null:null,busy:false,add:'',garages:[...new Set([...recent,...fromCases])].slice(0,40),raw:E&&E.thongTinVuTonThat&&E.thongTinVuTonThat.rawText||''};
+    form.snap=JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name),form.raw]);
     const ov=document.createElement('div');ov.className='rb-ov rm-ov rm-form';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="'+(E?'Sửa hồ sơ':'Tạo hồ sơ giám định từ xa')+'"></section>';
     document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
   }
   function closeForm(){const o=document.querySelector('.rm-form');if(o)o.remove();form=null;unlock();}
-  const dirty=()=>form&&JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name)])!==form.snap;
+  const dirty=()=>form&&JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name),form.raw])!==form.snap;
   async function askClose(){if(!form)return;if(dirty()&&!await ask({title:'Bỏ thay đổi?',text:'Những gì bạn vừa nhập chưa được lưu.',ok:'Bỏ thay đổi',cancel:'Tiếp tục nhập',danger:true}))return;closeForm();}
   const fld=(label,id,input)=>'<label class="rb-f" for="'+id+'"><span>'+label+'</span>'+input+'</label>';
   const CAT={documents:'Giấy tờ',overall:'Tổng thể',damages:'Hư hỏng'};
@@ -29273,14 +29332,15 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     return form.items.map((it,i)=>{const c=it.name.trim()?category(it.name):'';return '<div class="rm-row"><i>'+(i+1)+'</i><div class="rm-rw"><input type="text" data-rm-it="'+it.k+'" value="'+esc(it.name)+'" placeholder="Tên hạng mục" aria-label="Hạng mục '+(i+1)+'" autocomplete="off"><em class="rm-tag" data-c="'+c+'">'+(CAT[c]||'')+'</em></div><button type="button" class="rm-x" data-rm="itdel" data-k="'+it.k+'" aria-label="Xoá hạng mục">'+I.x+'</button></div>';}).join('')||'<div class="rm-empty">Chưa có hạng mục nào.<br><small>Chọn một mẫu bên trên hoặc tự thêm bên dưới.</small></div>';
   }
   function paintForm(){
-    const s=sheet();if(!s||!form)return;const E=form.editRow,n=form.items.filter(i=>i.name.trim()).length,gs=form.garages.filter(g=>g.length>=4&&!/^[\d\s]+$/.test(g)).slice(0,6);
+    const s=sheet();if(!s||!form)return;const E=form.editRow,n=form.items.filter(i=>i.name.trim()).length;
     s.innerHTML='<div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>'+(E?'Sửa hồ sơ':'Giám định từ xa')+'</small><h3>'+(E?'Sửa hồ sơ':'Tạo hồ sơ')+'</h3></div><button type="button" class="rb-ic" data-rm="fclose" aria-label="Đóng">'+I.x+'</button></header>'+
       '<div class="rb-body rm-fb">'+
       '<section class="rb-sec rm-sec"><h4><b class="rm-n">1</b>Xe & garage</h4>'+
-      '<div class="rb-rel"><label class="rm-lb" for="rmPlate">Biển số xe</label><div class="rm-plate"><input id="rmPlate" data-rm-f="plate" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="47A-123.45" value="'+esc(form.plate)+'"></div><p class="rm-sub">Gõ biển số để tự điền thông tin từ hồ sơ bồi thường.</p><div class="rb-dd" id="rmDd" hidden></div></div>'+
-      (form.intake&&form.intake.maVuTonThat?'<div class="rm-intake"><span>'+I.ok+'</span><div><small>Đã liên kết hồ sơ bồi thường</small><b>'+esc(form.intake.maVuTonThat)+'</b>'+(form.intake.ngayThongBao?'<em>'+esc(form.intake.ngayThongBao)+'</em>':'')+'</div></div>':'')+
-      '<div class="rm-fld"><label class="rm-lb" for="rmGarage">Garage phụ trách</label><div class="rm-in"><input id="rmGarage" data-rm-f="garage" type="text" autocomplete="off" placeholder="Tên garage / đơn vị sửa chữa" value="'+esc(form.garage)+'"></div></div>'+
-      (gs.length?'<div class="rm-chips" aria-label="Garage gần đây">'+gs.map(g=>'<button type="button" data-rm="gpick" data-g="'+esc(g)+'"'+(g===form.garage?' class="is-on"':'')+'>'+esc(g)+'</button>').join('')+'</div>':'')+'</section>'+
+      '<div class="rm-paste"><div class="rm-paste-h"><div><b>Tin nhắn thông báo tổn thất</b><small>Dán tin nhắn để tự điền mã vụ, biển số, địa điểm…</small></div><button type="button" class="rm-pbtn" data-rm="ipaste">'+I.link+'Dán</button></div>'+
+        '<textarea id="rmIntake" data-rm-int rows="3" placeholder="Dán nội dung thông báo tổn thất vào đây&#10;- Mã số vụ tổn thất: …&#10;- BSX: 47H16260 …" spellcheck="false">'+esc(form.raw||'')+'</textarea>'+
+        '<div id="rmIPrev" class="rm-iprev" aria-live="polite">'+intakeHtml(form.intake)+'</div></div>'+
+      '<div class="rb-rel"><label class="rm-lb" for="rmPlate">Biển số xe</label><div class="rm-plate"><input id="rmPlate" data-rm-f="plate" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="47A-123.45" value="'+esc(form.plate)+'"></div><p class="rm-sub">Hoặc gõ biển số để tìm hồ sơ bồi thường.</p><div class="rb-dd" id="rmDd" hidden></div></div>'+
+      '<div class="rm-fld rb-rel rm-gwrap"><label class="rm-lb" for="rmGarage">Garage phụ trách</label><div class="rm-in rm-gin"><span>'+I.search+'</span><input id="rmGarage" data-rm-f="garage" type="text" autocomplete="off" placeholder="Tìm hoặc nhập tên garage" value="'+esc(form.garage)+'"></div><div class="rb-dd" id="rmGdd" hidden></div></div></section>'+
       '<section class="rb-sec rm-sec"><h4><b class="rm-n">2</b>Hạng mục cần chụp<em id="rmCnt">'+n+'</em></h4>'+
       '<div class="rm-tpl">'+Object.keys(TPL).map(k=>'<button type="button" data-rm="tpl" data-k="'+k+'"><span>'+TPL_L[k]+'</span><small>'+TPL[k].length+' hạng mục</small><i>'+I.plus+'</i></button>').join('')+'</div>'+
       '<div id="rmItems" class="rm-items">'+itemsRows()+'</div>'+
@@ -29312,7 +29372,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       if(E){
         /* giữ ảnh garage đã gửi của các hạng mục trùng tên (giống webapp) */
         const old=arr(E.hangMucYeuCauAnh),nodes=names.map((nm,i)=>{const ex=old.find(o=>o.tenHangMuc===nm)||old.find(o=>plain(o.tenHangMuc)===plain(nm));return Object.assign({},ex||{},{tenHangMuc:nm,phanLoai:(ex&&ex.phanLoai)||category(nm),thuTu:i+1,hinhAnhGarage:ex?photos(ex):[]});});
-        id=E.idCa;payload={bienSo:plate,tenGara:garage,hangMucYeuCauAnh:nodes,soLuongHangMucYeuCauAnh:nodes.length,trangThai:E.trangThai===DONE?DONE:WAIT};
+        id=E.idCa;payload={bienSo:plate,tenGara:garage,hangMucYeuCauAnh:nodes,soLuongHangMucYeuCauAnh:nodes.length,trangThai:E.trangThai===DONE?DONE:WAIT,...(form.intake?{thongTinVuTonThat:form.intake}:{})};
         res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       }else{
         id='CASE_'+Date.now()+'_'+Math.random().toString(36).slice(2,7).toUpperCase();const me=api.me(),p=prof||{};
@@ -29341,6 +29401,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 
   /* ---------- sự kiện ---------- */
   document.addEventListener('click',e=>{
+    if(form&&!e.target.closest('.rm-gwrap')){const gd=document.getElementById('rmGdd');if(gd)gd.hidden=true;}
     const b=e.target.closest('#remoteSection [data-rm],.rm-ov [data-rm]');if(!b)return;const k=b.dataset.rm;
     if(k==='open')openDetail(b.dataset.id);else if(k==='dclose')closeDetail();
     else if(k==='flt'){flt=b.dataset.v;render();}else if(k==='reload')load();
@@ -29359,15 +29420,18 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
     else if(k==='clear'&&form){form.items=[];paintForm();}
     else if(k==='addit'&&form){const inp=document.getElementById('rmAdd'),a=addNames(inp.value);form.add='';if(!a&&inp.value.trim())toast('Hạng mục này đã có.');paintForm();const n=document.getElementById('rmAdd');if(n)n.focus({preventScroll:true});}
-    else if(k==='gpick'&&form){form.garage=b.dataset.g;const g=document.getElementById('rmGarage');if(g)g.value=b.dataset.g;document.querySelectorAll('.rm-chips button').forEach(x=>x.classList.toggle('is-on',x===b));}
-    else if(k==='plpick'&&form){form.plate=b.dataset.bs;const p=document.getElementById('rmPlate');if(p)p.value=b.dataset.bs;form.intake=Object.assign({},form.intake||{},{bienSo:b.dataset.bs},b.dataset.h?{maVuTonThat:b.dataset.h}:{},b.dataset.t?{ngayThongBao:b.dataset.t}:{});document.getElementById('rmDd').hidden=true;}
+    else if(k==='gpick'&&form){form.garage=b.dataset.g;const g=document.getElementById('rmGarage');if(g)g.value=b.dataset.g;const dd=document.getElementById('rmGdd');if(dd)dd.hidden=true;}
+    else if(k==='ipaste'&&form){navigator.clipboard&&navigator.clipboard.readText?navigator.clipboard.readText().then(t=>{if(!t||!t.trim())return toast('Bộ nhớ tạm đang trống.');const a=document.getElementById('rmIntake');if(a)a.value=t;setIntake(t);toast(form.intake?'Đã nhận diện thông tin vụ tổn thất.':'Không nhận diện được thông tin trong tin nhắn.');},()=>toast('Không đọc được bộ nhớ tạm. Hãy chạm vào ô và dán thủ công.')):toast('Hãy chạm vào ô và dán thủ công.');}
+    else if(k==='plpick'&&form){form.plate=b.dataset.bs;const p=document.getElementById('rmPlate');if(p)p.value=b.dataset.bs;form.intake=Object.assign({},form.intake||{},{bienSo:b.dataset.bs},b.dataset.h?{maVuTonThat:b.dataset.h}:{},b.dataset.t?{ngayThongBao:b.dataset.t}:{});document.getElementById('rmDd').hidden=true;const pv=document.getElementById('rmIPrev');if(pv)pv.innerHTML=intakeHtml(form.intake);}
     else if(k==='submit')submit();
   });
+  document.addEventListener('focusin',e=>{if(form&&e.target.id==='rmGarage')gSuggest();});
   document.addEventListener('input',e=>{
     const t=e.target;
     if(t.matches('#remoteSection [data-rm-q]')){q=t.value;paintList();return;}
     if(!form)return;
-    if(t.dataset.rmF){form[t.dataset.rmF]=t.value;if(t.dataset.rmF==='plate')plateLookup(t.value);return;}
+    if(t.matches('[data-rm-int]')){setIntake(t.value);return;}
+    if(t.dataset.rmF){form[t.dataset.rmF]=t.value;if(t.dataset.rmF==='plate')plateLookup(t.value);if(t.dataset.rmF==='garage')gSuggest();return;}
     if(t.dataset.rmIt){const it=form.items.find(i=>String(i.k)===t.dataset.rmIt);if(it){it.name=t.value;setCnt();}return;}
     if(t.matches('[data-rm-add]'))form.add=t.value;
   });
