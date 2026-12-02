@@ -29143,6 +29143,16 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-dv-sub{display:flex;gap:8px}
 .rm-dv-sub .dt-btn{flex:1 1 0;min-height:42px;padding:0 8px;justify-content:center;font-size:12.5px;white-space:nowrap}
 .rm-ov .rm-dv-ft .rb-editb{background:var(--ws-soft);border-color:var(--ws-line);color:var(--ws-text)}
+
+/* chân trang chi tiết: chỉ còn Sửa / Trả lại / Xoá, cùng cỡ với nút các trang khác */
+.rm-dv-ft{display:block!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))!important}
+.rm-dv-ft:not(:has(.dt-btn)){display:none!important}
+.rm-dv-sub{display:flex;gap:10px}
+.rm-dv-sub .dt-btn{flex:1 1 0;min-height:50px;padding:0 12px;border-radius:15px;font-size:14px;font-weight:800;justify-content:center;gap:7px;white-space:nowrap}
+.rm-ov .rm-dv-ft .rb-editb{background:linear-gradient(135deg,#1f8aa0,#14304f);border-color:transparent;color:#fff;box-shadow:0 12px 22px -14px rgba(20,48,79,.9)}
+.rm-ov .rm-dv-ft .rb-editb svg{color:#fff}
+.rm-ov .rm-dv-ft .rb-delb{background:var(--ws-surface,#fff);border-color:rgba(178,75,72,.35);color:#b24b48}
+.rm-ov .rm-dv-ft .dt-btn:not(.rb-editb):not(.rb-delb){background:var(--ws-surface,#fff);border-color:var(--ws-line);color:var(--ws-text)}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29343,8 +29353,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       linkRow('Link cho garage',done?'Đang khoá vì garage đã gửi':'Garage nhập hạng mục, tải ảnh','garage',I.share,'share','Gửi')+
       linkRow('Link xem kết quả','Xem ảnh garage gửi ngay trong app','result',I.open,'openl','Mở')+'</section>'+
       galleryHtml(groups,items.length)+'</div>'+
-      '<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft"><button type="button" class="dt-btn is-main rm-dv-send" data-rm="share" data-k="garage" data-id="'+esc(r.idCa)+'">'+I.share+'Gửi link cho garage</button>'+
-      ((can&&perm('edit'))||(done&&can)||(can&&perm('delete'))?'<div class="rm-dv-sub">'+(can&&perm('edit')?'<button type="button" class="dt-btn rb-editb" data-rm="edit" data-id="'+esc(r.idCa)+'">'+I.edit+'Sửa</button>':'')+
+      '<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft">'+((can&&perm('edit'))||(done&&can)||(can&&perm('delete'))?'<div class="rm-dv-sub">'+(can&&perm('edit')?'<button type="button" class="dt-btn rb-editb" data-rm="edit" data-id="'+esc(r.idCa)+'">'+I.edit+'Sửa</button>':'')+
       (done&&can?'<button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại</button>':'')+
       (can&&perm('delete')?'<button type="button" class="dt-btn rb-delb" data-rm="del" data-id="'+esc(r.idCa)+'">'+I.trash+'Xoá</button>':'')+'</div>':'')+'</footer></section>';
     el.addEventListener('click',e=>{
