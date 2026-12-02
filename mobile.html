@@ -28925,9 +28925,6 @@ html[data-tasco-page=remote]{background:var(--app-navy)}
 .rm-ov.rb-dov .rm-cnt{flex:none;font-size:10.5px}
 .rm-ov.rb-dov .rm-th button{width:48px;height:48px;padding:0;border:1px solid var(--ws-line);border-radius:9px;overflow:hidden;background:var(--ws-surface);color:var(--ws-text);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
 .rm-photo-groups{display:grid;gap:14px}
-.rm-photo-group-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 7px}
-.rm-photo-group-head h5{margin:0;color:var(--ws-text);font-size:13px;font-weight:800;line-height:1.4}
-.rm-photo-group-head span{flex:none;color:var(--ws-muted);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
 .rm-ov.rb-dov .rm-photo-group .rb-it-h b{text-transform:none}
 .rm-ov.rb-dov .rm-gallery-section:focus{outline:none}
 dialog.rm-photo-viewer{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:#0b182b;color:#f4f8fd;font:inherit;font-family:'Plus Jakarta Sans',sans-serif;overflow:hidden}
@@ -29137,7 +29134,6 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-dv-ib svg{width:17px;height:17px}.rm-dv-ib.is-main{background:var(--app-navy,#14304f);border-color:transparent;color:#fff}
 .rm-ov.rb-dov .rb-it{padding:11px 12px;border-radius:14px}
 .rm-ov.rb-dov .rm-th button{width:54px;height:54px;border-radius:11px}
-.rm-photo-group-head{padding:0 2px}
 .rm-dv-ft{display:flex!important;flex-direction:column;align-items:stretch!important;justify-content:flex-start!important;flex-wrap:nowrap!important;gap:8px!important;padding-top:10px}
 .rm-dv-ft .rm-dv-send{width:100%;min-height:48px;justify-content:center;border-radius:14px}
 .rm-dv-sub{display:flex;gap:8px}
@@ -29183,17 +29179,26 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 .rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .dt-btn:not(.rb-editb):not(.rb-delb){background:#fff!important;border:1.5px solid var(--ws-line,#d5e2e6)!important;color:var(--ws-text,#14304f)!important}
 .rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .dt-btn:active{transform:scale(.97)}
 
-/* nhóm ảnh thu gọn được */
-.rm-ov.rb-dov .rm-photo-group-head{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin:0 0 7px;padding:0 12px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft);color:var(--ws-text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.rm-ov.rb-dov .rm-photo-group-head:active{transform:scale(.99)}
-.rm-pg-t{flex:1;min-width:0;font-size:13.5px;font-weight:800;letter-spacing:-.01em}
-.rm-pg-n{flex:none;color:var(--ws-muted);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+/* nhóm ảnh thu gọn được — v2 */
+.rm-ov.rb-dov .rm-photo-groups{display:grid;gap:0}
+.rm-ov.rb-dov .rm-photo-group{padding:12px 0;border-top:1px solid var(--ws-line)}
+.rm-ov.rb-dov .rm-photo-group:first-child{border-top:0;padding-top:4px}
+.rm-ov.rb-dov .rm-photo-group:last-child{padding-bottom:0}
+.rm-ov.rb-dov .rm-photo-group-head{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;margin:0 0 10px;padding:0;border:0;border-radius:14px;background:transparent;color:var(--ws-text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rm-ov.rb-dov .rm-photo-group-head:active{opacity:.7}
+.rm-ov.rb-dov .rm-photo-group.is-collapsed .rm-photo-group-head{margin-bottom:0}
+.rm-pg-i{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:13px;background:var(--ws-accent);color:var(--ws-accent-text)}
+.rm-pg-i svg{width:20px;height:20px}
+.rm-pg-i.is-damages{background:var(--app-navy,#183056);color:#fff}
+.rm-pg-m{display:grid;gap:2px;flex:1;min-width:0}
+.rm-pg-m b{font-size:14.5px;font-weight:800;letter-spacing:-.01em;line-height:1.25;color:var(--ws-text)}
+.rm-pg-m small{font-size:11.5px;font-weight:600;color:var(--ws-muted)}
+.rm-pg-n{flex:none;padding:4px 10px;border-radius:999px;background:var(--ws-soft);color:var(--ws-muted);font-size:11.5px;font-weight:750;font-variant-numeric:tabular-nums}
+.rm-pg-n.is-ok{background:var(--ws-accent);color:var(--ws-accent-text)}
 .rm-pg-c{display:grid;place-items:center;flex:none;width:22px;height:22px;color:var(--ws-muted);transform:rotate(90deg);transition:transform .2s}
-.rm-pg-c svg{width:15px;height:15px}
+.rm-pg-c svg{width:16px;height:16px}
 .rm-photo-group.is-collapsed .rm-pg-c{transform:rotate(0)}
 .rm-photo-group.is-collapsed .rb-list{display:none}
-.rm-photo-group.is-collapsed .rm-photo-group-head{margin-bottom:0}
-.rm-photo-groups{gap:10px}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29290,6 +29295,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 
   /* ---------- chi tiết ---------- */
   const photoGroups={documents:'Giấy tờ',overall:'Ảnh tổng thể',damages:'Ảnh giám định chi tiết'};
+  const PGI={documents:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',overall:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16l1.5-5A2 2 0 0 1 8.4 9.5h7.2a2 2 0 0 1 1.9 1.5L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="18" r=".6"/><circle cx="16.5" cy="18" r=".6"/></svg>',damages:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8v6M8 11h6"/></svg>'};
   function groupPhotos(items){
     const groups=Object.keys(photoGroups).map(key=>({key,label:photoGroups[key],items:[],images:[]}));
     for(const item of items){
@@ -29303,7 +29309,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
   }
   function galleryHtml(groups,total){
     return '<section class="rb-sec rm-gallery-section" tabindex="-1"><h4>Hạng mục cần ảnh <em>'+total+'</em></h4>'+
-      '<div class="rm-photo-groups">'+groups.map(group=>'<section class="rm-photo-group"><button type="button" class="rm-photo-group-head" data-rm="gtoggle" aria-expanded="true"><span class="rm-pg-t">'+group.label+'</span><span class="rm-pg-n">'+group.items.length+' hạng mục · '+group.images.length+' ảnh</span><i class="rm-pg-c" aria-hidden="true">'+I.chev+'</i></button>'+
+      '<div class="rm-photo-groups">'+groups.filter(group=>group.items.length).map(group=>'<section class="rm-photo-group"><button type="button" class="rm-photo-group-head" data-rm="gtoggle" aria-expanded="true"><span class="rm-pg-i is-'+group.key+'" aria-hidden="true">'+(PGI[group.key]||'')+'</span><span class="rm-pg-m"><b>'+group.label+'</b><small>'+group.items.length+' hạng mục</small></span><span class="rm-pg-n'+(group.images.length?' is-ok':'')+'">'+group.images.length+' ảnh</span><i class="rm-pg-c" aria-hidden="true">'+I.chev+'</i></button>'+
         '<div class="rb-list">'+(group.items.length?group.items.map(({name,images,start})=>{
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
           return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span></div>'+
