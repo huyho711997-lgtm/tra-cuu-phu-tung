@@ -29171,6 +29171,17 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 .rm-photo-viewer .rm-view-nav output{flex:none;min-width:64px;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.08);color:#fff;font-size:12.5px;font-weight:800}
 .rm-photo-viewer .rm-view-nav button[data-zoom]{min-width:96px;height:44px;margin-left:auto;border-radius:99px;background:linear-gradient(135deg,#1f8aa0,#14304f);border-color:transparent;font-size:13px;font-weight:800;box-shadow:0 10px 20px -12px rgba(0,0,0,.8)}
 .rm-photo-viewer .rm-view-nav{justify-content:flex-start}
+
+/* nút Sửa / Xoá / Trả lại chân trang chi tiết: ép đúng kiểu, thắng các rule cũ */
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub{display:flex;gap:10px}
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .dt-btn{flex:1 1 0!important;min-height:52px!important;padding:0 12px!important;border-radius:16px!important;font-size:14px!important;font-weight:800!important;gap:8px!important;justify-content:center!important;white-space:nowrap}
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .dt-btn svg{width:18px!important;height:18px!important}
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .rb-editb{background:linear-gradient(135deg,#1f8aa0 0%,#14304f 100%)!important;border:1px solid transparent!important;color:#fff!important;box-shadow:0 14px 24px -16px rgba(20,48,79,.95),inset 0 1px 0 rgba(255,255,255,.2)!important}
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .rb-editb svg{color:#fff!important}
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .rb-delb{background:#fff!important;border:1.5px solid rgba(178,75,72,.4)!important;color:#b24b48!important;box-shadow:none!important}
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .rb-delb svg{color:#b24b48!important}
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .dt-btn:not(.rb-editb):not(.rb-delb){background:#fff!important;border:1.5px solid var(--ws-line,#d5e2e6)!important;color:var(--ws-text,#14304f)!important}
+.rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .dt-btn:active{transform:scale(.97)}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
