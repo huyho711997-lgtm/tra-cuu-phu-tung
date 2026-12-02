@@ -29079,6 +29079,24 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-row>i[data-c="overall"]{background:#dff1f5!important;color:#1f6f86!important}
 .rm-row>i[data-c="damages"]{background:#f8e3e1!important;color:#a1514b!important}
 .rm-tabs-lg{display:flex;gap:10px;font-size:11px;color:var(--ws-muted)}
+
+/* nâng cỡ chữ + tinh chỉnh danh sách hồ sơ */
+#remoteSection .rb-top b{font-size:19px;font-weight:800}
+#remoteSection .rb-top small{font-size:12.5px}
+#remoteSection .rm-seg button{font-size:13.5px;min-height:42px}
+#remoteSection .dr-search input{font-size:15.5px}
+#remoteSection .rb-card.rm-case{margin-bottom:12px;border-radius:20px;box-shadow:0 1px 0 rgba(19,52,78,.04),0 14px 28px -22px rgba(19,52,78,.5)}
+#remoteSection .rm-case-open{padding:17px 18px 16px}
+#remoteSection .rm-case-top .rb-plate{font-size:18px;font-weight:800;letter-spacing:.04em}
+#remoteSection .rm-case-top>svg{width:16px;height:16px}
+#remoteSection .rm-status{padding:5px 11px;border-radius:99px;font-size:12px;font-weight:800}
+#remoteSection .rm-status i{width:6px;height:6px}
+#remoteSection .rm-case-meta{margin-top:6px;font-size:13px;line-height:1.5}
+#remoteSection .rm-case-progress{margin-top:14px;font-size:12.5px;font-weight:700}
+#remoteSection .rm-case-progress strong{font-size:14px;font-weight:800}
+#remoteSection .rm-progress-track{height:6px;margin-top:7px;border-radius:99px}
+#remoteSection .rm-progress-track i{background:linear-gradient(90deg,#3bbccb,var(--ws-accent-text,#1f8aa0));border-radius:99px}
+#remoteSection .rm-owner{margin-top:11px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--ws-line) 70%,transparent);font-size:12.5px;font-weight:600}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
