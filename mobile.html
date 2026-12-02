@@ -29182,6 +29182,18 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 .rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .rb-delb svg{color:#b24b48!important}
 .rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .dt-btn:not(.rb-editb):not(.rb-delb){background:#fff!important;border:1.5px solid var(--ws-line,#d5e2e6)!important;color:var(--ws-text,#14304f)!important}
 .rm-ov.rb-dov .rm-dv-ft .rm-dv-sub .dt-btn:active{transform:scale(.97)}
+
+/* nhóm ảnh thu gọn được */
+.rm-ov.rb-dov .rm-photo-group-head{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;margin:0 0 7px;padding:0 12px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft);color:var(--ws-text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rm-ov.rb-dov .rm-photo-group-head:active{transform:scale(.99)}
+.rm-pg-t{flex:1;min-width:0;font-size:13.5px;font-weight:800;letter-spacing:-.01em}
+.rm-pg-n{flex:none;color:var(--ws-muted);font-size:11px;font-weight:650;font-variant-numeric:tabular-nums}
+.rm-pg-c{display:grid;place-items:center;flex:none;width:22px;height:22px;color:var(--ws-muted);transform:rotate(90deg);transition:transform .2s}
+.rm-pg-c svg{width:15px;height:15px}
+.rm-photo-group.is-collapsed .rm-pg-c{transform:rotate(0)}
+.rm-photo-group.is-collapsed .rb-list{display:none}
+.rm-photo-group.is-collapsed .rm-photo-group-head{margin-bottom:0}
+.rm-photo-groups{gap:10px}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29291,7 +29303,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
   }
   function galleryHtml(groups,total){
     return '<section class="rb-sec rm-gallery-section" tabindex="-1"><h4>Hạng mục cần ảnh <em>'+total+'</em></h4>'+
-      '<div class="rm-photo-groups">'+groups.map(group=>'<section class="rm-photo-group"><header class="rm-photo-group-head"><h5>'+group.label+'</h5><span>'+group.images.length+' ảnh</span></header>'+
+      '<div class="rm-photo-groups">'+groups.map(group=>'<section class="rm-photo-group"><button type="button" class="rm-photo-group-head" data-rm="gtoggle" aria-expanded="true"><span class="rm-pg-t">'+group.label+'</span><span class="rm-pg-n">'+group.items.length+' hạng mục · '+group.images.length+' ảnh</span><i class="rm-pg-c" aria-hidden="true">'+I.chev+'</i></button>'+
         '<div class="rb-list">'+(group.items.length?group.items.map(({name,images,start})=>{
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
           return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span></div>'+
@@ -29569,6 +29581,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
     else if(k==='okclose'){if(okEl){okEl.remove();okEl=null;unlock();}}
     else if(k==='tpl'&&form){const a=addNames(TPL[b.dataset.k].join('\n'),true);paintForm();toast(a?'Đã thêm '+a+' hạng mục.':'Các hạng mục của mẫu này đã có.');}
     else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
+    else if(k==='gtoggle'){const g=b.closest('.rm-photo-group'),c=g.classList.toggle('is-collapsed');b.setAttribute('aria-expanded',String(!c));}
     else if(k==='dmore'){const sec=b.closest('.rm-dv-sec'),ex=sec.querySelectorAll('.rm-dv-x'),open=ex[0]&&ex[0].hidden;ex.forEach(e=>{e.hidden=!open;});b.textContent=open?'Thu gọn':'Xem tất cả';}
     else if(k==='tab'&&form){form.tab=b.dataset.v;paintForm();}
     else if(k==='clear'&&form){form.items=form.tab==='all'?[]:form.items.filter(i=>i.cat!==form.tab);paintForm();}
