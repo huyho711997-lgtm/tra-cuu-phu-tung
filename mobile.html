@@ -29387,7 +29387,6 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
         '<div id="rmIPrev" class="rm-iprev" aria-live="polite">'+intakeHtml(form.intake)+'</div></div>'+
       '</section>'+
       '<section class="rb-sec rm-sec"><h4><b class="rm-n">2</b>Hạng mục cần chụp<em id="rmCnt">'+n+'</em></h4>'+
-      '<div class="rm-tpl" role="group" aria-label="Thêm theo mẫu">'+Object.keys(TPL).map(k=>'<button type="button" data-rm="tpl" data-k="'+k+'" title="Thêm '+TPL[k].length+' hạng mục">'+I.plus+TPL_L[k]+'</button>').join('')+'</div>'+
       '<div class="rm-tabs" role="tablist" id="rmTabs">'+tabsHtml()+'</div>'+
       '<div id="rmItems" class="rm-items">'+itemsRows()+'</div>'+
       '<div class="rm-add"><input id="rmAdd" type="text" data-rm-add placeholder="Thêm hạng mục khác…" enterkeyhint="done" autocomplete="off" value="'+esc(form.add)+'"><button type="button" data-rm="addit" aria-label="Thêm hạng mục">'+I.plus+'</button></div>'+
