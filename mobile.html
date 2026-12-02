@@ -29312,6 +29312,14 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 @keyframes rmbar{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}
 @keyframes rmpulse{0%,100%{opacity:1}50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.rm-dv-link.is-busy::after,.rm-dv-link.is-busy .rm-dv-lt small,.rm-spin{animation:none}}
+
+.rm-chip[hidden]{display:none}
+.rm-chip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 86px);z-index:99999;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:10px 18px 10px 12px;border:0;border-radius:999px;background:var(--app-navy,#183056);color:#fff;font:inherit;text-align:left;box-shadow:0 10px 28px rgba(24,48,86,.32),0 0 0 1px rgba(255,255,255,.08) inset;animation:rmchip .28s cubic-bezier(.2,.8,.2,1)}
+.rm-chip .rm-spin{flex:none;width:22px;height:22px}
+.rm-chip span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rm-chip b{white-space:nowrap;font-size:14px;font-weight:700;line-height:1.2}
+.rm-chip small{font-size:12px;color:var(--app-teal,#63adb6);font-weight:650;line-height:1.2}
+@keyframes rmchip{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29495,7 +29503,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
       if(viewer)viewer.close();
       detEl.remove();detEl=null;
     }
-    unlock();
+    unlock();fmChip();
   }
   function openDetail(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r)return;closeDetail();
@@ -29522,7 +29530,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
       const button=e.target.closest('[data-photo-group]');
       if(button)openPhoto(groups.find(g=>g.key===button.dataset.photoGroup),Number(button.dataset.photoIndex),button);
     });
-    document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');
+    document.body.appendChild(el);detEl=el;document.documentElement.classList.add('rb-lock');fmChip();
   }
   async function reopen(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r))return;
@@ -29705,7 +29713,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
   const TB_BOXES=[['tndsbb','TNDSBB'],['vcx','VCX'],['tndsTn','TNDS TN'],['tndsHh','TNDS với HH']];
   const BB_LOAI=[['vcx','Xe tham gia VCX tại BH Tasco'],['tpb','Xe là tài sản bên thứ ba bị thiệt hại']],BB_YK=[['dongY','Đồng ý'],['khongDongY','Không đồng ý'],['khac','Ý kiến khác']];
   Object.assign(I,{spark:ico('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'),doc:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),dl:ico('<path d="M12 3v12m-4-4 4 4 4-4M5 19h14"/>'),tune:ico('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')});
-  const fmBusy=new Set(),fmQa=(root,sel)=>[...root.querySelectorAll(sel)],fmCl=(v,n=300)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
+  const fmBusy=new Set(),fmProg=new Map(),fmQa=(root,sel)=>[...root.querySelectorAll(sel)],fmCl=(v,n=300)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
   let fmEl=null,fm=null,fmModsP=null;
   const fmRow=id=>(rows||[]).find(x=>x.idCa===id);
   const fmBase=()=>(api&&api.pages)||FM_PAGES;
@@ -29759,7 +29767,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
   function fmSecHtml(r){
     const id=esc(r.idCa),urls=fmDocUrls(r),read=r.thongTinGiayTo,busy=fmBusy.has(r.idCa);
     const nDocs=read?(Array.isArray(read.docs)?read.docs.length:Object.keys(read.docs||{}).length):0;
-    const sub=busy?'Đang đọc '+urls.length+' ảnh giấy tờ…':!urls.length?'Garage chưa tải ảnh giấy tờ':read?'Đã đọc '+nDocs+' giấy tờ'+(read.at?' · '+esc(fmtDate(read.at)):''):'Chưa đọc · '+urls.length+' ảnh giấy tờ';
+    const sub=busy?(fmProg.get(r.idCa)?'Đã đọc '+fmProg.get(r.idCa).done+'/'+fmProg.get(r.idCa).total+' ảnh · chạy nền':'Đang chuẩn bị '+urls.length+' ảnh giấy tờ…'):!urls.length?'Garage chưa tải ảnh giấy tờ':read?'Đã đọc '+nDocs+' giấy tờ'+(read.at?' · '+esc(fmtDate(read.at)):''):'Chưa đọc · '+urls.length+' ảnh giấy tờ';
     const row=(ttl,s2,btns,cls)=>'<div class="rm-dv-link'+(cls?' '+cls:'')+'"><div class="rm-dv-lt"><b>'+ttl+'</b><small>'+s2+'</small></div><div class="rm-dv-la">'+btns+'</div></div>';
     const ib=(k,f,ic,lb,main)=>'<button type="button" class="rm-dv-ib'+(main?' is-main':'')+'" data-rm="'+k+'" data-id="'+id+'" data-f="'+f+'" aria-label="'+lb+'"'+(busy&&k==='fm-read'?' disabled':'')+'>'+ic+'</button>';
     return '<section class="rb-sec rm-dv-sec" id="rmFm"><h4>Biểu mẫu giám định</h4>'+
@@ -29768,19 +29776,41 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
       row('Biên bản giám định',fmDmg(r).length+' hạng mục tổn thất',ib('fm-open','bb',I.edit,'Sửa biên bản giám định')+ib('fm-dl','bb',I.dl,'Tải biên bản giám định (.docx)',true))+'</section>';
   }
   function paintFm(id){const r=fmRow(id),el=detEl&&detEl.querySelector('#rmFm');if(r&&el)el.outerHTML=fmSecHtml(r);}
+  /* chip tiến độ nổi: thấy được ở mọi màn hình trong app khi AI đang đọc nền */
+  let chipEl=null;
+  function fmChip(){
+    const ids=[...fmBusy];
+    if(!ids.length){if(chipEl){chipEl.remove();chipEl=null;}return;}
+    if(!chipEl){chipEl=document.createElement('button');chipEl.type='button';chipEl.className='rm-chip';chipEl.setAttribute('role','status');chipEl.addEventListener('click',()=>{const id=chipEl&&chipEl.dataset.id;if(id&&(!detEl||!detEl.isConnected)){try{openDetail(id);}catch(_){}}});document.body.appendChild(chipEl);}
+    const id=ids[0],p=fmProg.get(id)||{done:0,total:0};
+    chipEl.dataset.id=id;chipEl.hidden=!!(detEl&&detEl.isConnected);
+    chipEl.innerHTML='<i class="rm-spin"></i><span><b>AI đang đọc giấy tờ</b><small>'+(p.total?p.done+'/'+p.total+' ảnh':'Đang chuẩn bị…')+(ids.length>1?' · +'+(ids.length-1)+' hồ sơ':'')+'</small></span>';
+  }
   async function fmReadDocs(id){
     const r=fmRow(id);if(!r||fmBusy.has(id))return;
     const urls=fmDocUrls(r);if(!urls.length){toast('Garage chưa tải ảnh giấy tờ.');return;}
     if(!window.TascoAsk||!window.TascoAsk.readVision){toast('Chưa dùng được AI đọc ảnh. Hãy tải lại trang.');return;}
-    fmBusy.add(id);paintFm(id);
+    fmBusy.add(id);fmChip();paintFm(id);
     try{
       const {AN}=await fmMods();
       const got=await Promise.all(urls.map(u=>fmImg(u).catch(()=>null))),okUrls=urls.filter((u,i)=>got[i]),imgs=got.filter(Boolean);
       if(!imgs.length)throw new Error('Không mở được ảnh giấy tờ để đọc.');
-      const res=await window.TascoAsk.readVision({prompt:AN.PROMPT,images:imgs,label:'Ảnh '});
-      const docs=AN.parseOcr(res.text);
-      if(!docs.length)throw new Error('AI không đọc được nội dung giấy tờ. Hãy chụp rõ, đủ sáng hơn.');
-      const merged=AN.mergeOcrDocs([],docs,okUrls,urls),fields=AN.mapDocs(merged);
+      /* đọc song song từng ảnh (tối đa 3 luồng): nhanh hơn nhiều so với một lượt nhiều ảnh, ảnh nào lỗi thì thử lại 1 lần */
+      fmProg.set(id,{done:0,total:imgs.length});fmChip();paintFm(id);
+      const per=new Array(imgs.length).fill(null);let next=0,engine='',lastErr=null;
+      const one=async i=>{
+        for(let t=0;t<2;t++){
+          try{const res=await window.TascoAsk.readVision({prompt:AN.PROMPT,images:[imgs[i]],label:'Ảnh '});engine=res.engine||engine;per[i]=AN.parseOcr(res.text);return;}
+          catch(e){lastErr=e;if(e&&/đăng nhập|Mô hình|khoá|không hỗ trợ/.test(e.message||''))return;}
+        }
+      };
+      const worker=async()=>{while(next<imgs.length){const i=next++;await one(i);const p=fmProg.get(id);if(p){p.done++;fmChip();paintFm(id);}}};
+      await Promise.all(Array.from({length:Math.min(3,imgs.length)},worker));
+      let merged=[];per.forEach((d,i)=>{if(d&&d.length)merged=AN.mergeOcrDocs(merged,d,[okUrls[i]],urls);});
+      const docs=merged;
+      if(!docs.length)throw (lastErr&&!per.some(Boolean)?lastErr:new Error('AI không đọc được nội dung giấy tờ. Hãy chụp rõ, đủ sáng hơn.'));
+      const res={engine};
+      const fields=AN.mapDocs(merged);
       const read={sig:okUrls.length<urls.length?'':AN.signature(urls),srcs:okUrls.map(AN.urlKey),at:Date.now(),truong:fields,docs:AN.slimDocs(merged),model:res.engine||''};
       const upd={thongTinGiayTo:read},old=r.thongTinTaiNan||{};
       /* giá trị đã lưu tay đè lên OCR → bỏ các trường vừa đọc được để kết quả mới hiện ra (giống webapp) */
@@ -29790,7 +29820,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
       if(r.thongTinTaiNan){AN.KEYS.filter(k=>fields[k]).forEach(k=>{delete r.thongTinTaiNan[k];if(r.thongTinTaiNan._xoa)delete r.thongTinTaiNan._xoa[k];});}
       toast('Đã đọc '+docs.length+' giấy tờ và điền vào biểu mẫu.');
     }catch(e){toast((e&&e.message)||'Không đọc được giấy tờ.');}
-    finally{fmBusy.delete(id);paintFm(id);}
+    finally{fmBusy.delete(id);fmProg.delete(id);fmChip();paintFm(id);}
   }
   /* ---------- trình sửa biểu mẫu ---------- */
   const FM_WIDE={tb:new Set(['owner','ownerAddress','email','tenXe','driver','diaDiem','congAn','dkSo','bhBbSo','bhTnSo']),bb:new Set(['ngay','place','gdvName','gdvPhone','ownerName','ownerPhone','soKhungMay','noiTaiNan','donViSc','sdtSc','diaChiSc','yKienKhac'])};
