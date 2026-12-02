@@ -28873,17 +28873,6 @@ html[data-tasco-page=remote]{background:var(--app-navy)}
 .rm-cnt{font-size:12px;font-weight:700;color:var(--ws-muted)}.rm-cnt.is-ok{color:#16774f}
 .rm-th{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
 .rm-th img{width:100%;height:100%;object-fit:cover;display:block}
-.rm-chips{display:flex;gap:6px;flex-wrap:wrap}.rm-chips button{min-height:32px;padding:0 11px;border:1px solid var(--ws-line);border-radius:99px;background:var(--ws-bg);color:var(--ws-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.rm-intake{margin:0;padding:9px 12px;border-radius:12px;background:#e8f6f8;color:#14304f;font-size:12.5px}
-.rm-tpl{display:grid;gap:7px}.rm-tpl>span{font-size:11px;font-weight:700;color:var(--ws-muted)}
-.rm-tpl>div{display:flex;gap:6px;flex-wrap:wrap}.rm-tpl button{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 12px;border:1.5px dashed #9fc9d1;border-radius:12px;background:#f3fafb;color:#14304f;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
-.rm-tpl button svg{width:14px;height:14px;color:#1f8aa0}
-.rm-items{display:grid;gap:8px}.rm-row{display:grid;grid-template-columns:24px 1fr 40px;align-items:center;gap:8px}
-.rm-row>i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--app-navy);color:#fff;font-style:normal;font-size:11px;font-weight:800}
-.rm-row input,.rm-add input{width:100%;min-width:0;min-height:46px;padding:0 12px;border:1px solid transparent;border-radius:14px;background:#f4f8fa;color:var(--ws-text);font:inherit;font-size:16px;font-weight:600;outline:none;-webkit-appearance:none}
-.rm-row input:focus,.rm-add input:focus{background:#fff;border-color:var(--app-teal)}
-.rm-add{display:flex;gap:8px}.rm-add .dt-btn{flex:none;min-height:46px;border-radius:14px}
-.rm-clear{justify-self:start;border:0;background:none;color:#a64b4b;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 0}
 .rm-okhead{display:grid;justify-items:center;gap:6px;padding:20px 8px 6px;text-align:center}.rm-okhead span{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#d9f5e6,#b6ebcf);color:#16774f}.rm-okhead span svg{width:28px;height:28px}
 .rm-okhead h3{margin:6px 0 0;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#14304f}.rm-okhead p{margin:0;font-size:13px;color:var(--ws-muted)}
 .rm-oksheet{height:auto;max-height:92dvh}.rm-url{margin:0;padding:11px 12px;border-radius:12px;background:var(--ws-soft);font-size:12px;font-weight:600;color:var(--ws-muted);overflow-wrap:anywhere}
@@ -28988,6 +28977,53 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 #remoteSection .rm-progress-track i{display:block;height:100%;border-radius:inherit;background:var(--ws-accent-text)}
 #remoteSection .rm-owner{display:block;margin-top:5px;color:var(--ws-muted);font-size:10px;line-height:1.3}
 #remoteSection .rm-case-open:focus-visible{outline:2px solid var(--ws-accent-text);outline-offset:-3px;border-radius:15px}
+
+/* ===== Form tạo hồ sơ (premium) ===== */
+.rm-form .rb-body{display:grid;gap:14px;align-content:start;padding:6px 14px 18px}
+.rm-sec{gap:14px!important;padding:18px 16px!important}
+.rm-sec h4{justify-content:flex-start!important;gap:10px!important}
+.rm-sec h4 em{margin-left:auto}
+.rm-n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#1f8aa0,#14304f);color:#fff;font-size:12px;font-weight:800;letter-spacing:0}
+.rm-lb{display:block;margin:0 0 7px;font-size:12px;font-weight:700;color:var(--ws-text)}
+.rm-sub{margin:8px 2px 0;font-size:11.5px;line-height:1.45;color:var(--ws-muted)}
+.rm-plate{padding:5px;border-radius:18px;background:linear-gradient(180deg,#eef4f8,#dfe8ef);box-shadow:inset 0 0 0 1px rgba(20,48,79,.08)}
+.rm-plate input{width:100%;min-width:0;min-height:62px;padding:0 12px;border:2.5px solid #14304f;border-radius:13px;background:#fff;color:#14304f;font:inherit;font-size:28px;font-weight:800;letter-spacing:.07em;text-align:center;text-transform:uppercase;outline:none;-webkit-appearance:none;appearance:none}
+.rm-plate input::placeholder{color:#b9c6d1;font-weight:700}
+.rm-plate:focus-within{box-shadow:0 0 0 3px rgba(31,138,160,.28),inset 0 0 0 1px rgba(20,48,79,.08)}
+.rm-in input{width:100%;min-width:0;min-height:52px;padding:0 14px;border:1.5px solid transparent;border-radius:15px;background:#f4f8fa;color:var(--ws-text);font:inherit;font-size:16px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none}
+.rm-in input:focus{background:#fff;border-color:var(--app-teal);box-shadow:0 0 0 3px rgba(31,138,160,.16)}
+.rm-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rm-chips::-webkit-scrollbar{display:none}
+.rm-chips button{flex:none;max-width:210px;min-height:34px;padding:0 13px;border:1px solid var(--ws-line);border-radius:99px;background:#fff;color:var(--ws-text);font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.rm-chips button.is-on{background:#14304f;border-color:#14304f;color:#fff}
+.rm-intake{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:15px;background:linear-gradient(135deg,#e6f6f1,#e8f4f8);border:1px solid rgba(31,138,160,.18)}
+.rm-intake>span{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#16774f;color:#fff}.rm-intake>span svg{width:16px;height:16px}
+.rm-intake small{display:block;font-size:11px;font-weight:700;color:var(--ws-muted)}.rm-intake b{display:block;font-size:14px;color:#14304f}.rm-intake em{font-style:normal;font-size:11.5px;color:var(--ws-muted)}
+.rm-tpl{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.rm-tpl button{position:relative;display:grid;gap:2px;text-align:left;min-height:62px;padding:11px 40px 11px 14px;border:1.5px solid #d5e6ea;border-radius:16px;background:linear-gradient(180deg,#fff,#f3fafb);color:#14304f;font:inherit;cursor:pointer;transition:transform .12s,border-color .15s}
+.rm-tpl button:active{transform:scale(.97);border-color:#1f8aa0}
+.rm-tpl button span{font-size:13.5px;font-weight:800;letter-spacing:-.01em}.rm-tpl button small{font-size:11.5px;font-weight:600;color:var(--ws-muted)}
+.rm-tpl button i{position:absolute;right:11px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e1f1f4;color:#1f8aa0}.rm-tpl button i svg{width:14px;height:14px}
+.rm-items{display:grid;gap:9px}
+.rm-row{display:grid;grid-template-columns:26px 1fr 38px;align-items:center;gap:9px}
+.rm-row>i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e9f0f5;color:#14304f;font-style:normal;font-size:11.5px;font-weight:800}
+.rm-rw{position:relative;min-width:0}
+.rm-rw input{width:100%;min-width:0;min-height:52px;padding:14px 12px 0;border:1.5px solid transparent;border-radius:15px;background:#f4f8fa;color:var(--ws-text);font:inherit;font-size:15.5px;font-weight:700;outline:none;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+.rm-rw input:focus{background:#fff;border-color:var(--app-teal)}
+.rm-tag{position:absolute;left:13px;top:7px;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#7b8d9b;pointer-events:none}
+.rm-tag[data-c="documents"]{color:#8a6a1f}.rm-tag[data-c="overall"]{color:#1f6f86}.rm-tag[data-c="damages"]{color:#a1514b}
+.rm-tag:empty{display:none}
+.rm-x{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:12px;background:transparent;color:#9aa9b5;cursor:pointer}.rm-x svg{width:17px;height:17px}.rm-x:active{background:#fbeaea;color:#b24b48}
+.rm-empty{padding:22px 12px;border:1.5px dashed #d5e0e8;border-radius:16px;text-align:center;font-size:13px;font-weight:700;color:var(--ws-muted)}.rm-empty small{font-weight:600}
+.rm-add{display:flex;gap:8px;padding-top:4px;border-top:1px dashed #e1e9ef;margin-top:2px}
+.rm-add input{flex:1;min-width:0;min-height:50px;padding:0 14px;border:1.5px solid #e1e9ef;border-radius:15px;background:#fff;color:var(--ws-text);font:inherit;font-size:16px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none;margin-top:10px}
+.rm-add input:focus{border-color:var(--app-teal)}
+.rm-add button{flex:none;width:50px;height:50px;margin-top:10px;display:grid;place-items:center;border:0;border-radius:15px;background:#14304f;color:#fff;cursor:pointer}.rm-add button svg{width:20px;height:20px}
+.rm-clear{justify-self:center;border:0;background:none;color:#b24b48;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 10px}
+.rm-ft{flex-wrap:nowrap!important;gap:14px!important;padding-top:12px}
+.rm-sum{flex:none;min-width:0}.rm-sum small{display:block;font-size:11px;font-weight:700;color:var(--ws-muted)}.rm-sum b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;color:#14304f;font-variant-numeric:tabular-nums}
+.rm-ft .rb-submit{flex:1;min-width:0;width:auto;justify-content:center}
+.rm-form .rb-dd{z-index:5}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29006,7 +29042,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   const WAIT='Chờ điền',DONE='Đã điền';
   const TPL={full:['Cà vẹt xe (2 mặt)','Giấy phép lái xe (2 mặt)','Căn cước công dân (2 mặt)','Sổ đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm xe','Số khung xe (VIN)','Thông số lốp'],
     dau:['Cản trước','Đèn pha trái','Đèn pha phải','Mặt ca lăng','Nắp ca pô','Kính chắn gió trước'],duoi:['Cản sau','Cốp sau','Đèn hậu trái','Đèn hậu phải','Kính sau','Lốp/Mâm xe'],than:['Gương trái','Gương phải','Cửa trước trái','Cửa trước phải','Cửa sau trái','Cửa sau phải']};
-  const TPL_L={full:'Giám định đầy đủ',dau:'Đầu xe',duoi:'Đuôi xe',than:'Thân bên'};
+  const TPL_L={full:'Đầy đủ',dau:'Đầu xe',duoi:'Đuôi xe',than:'Thân bên'};
   /* phân loại hạng mục giống webapp (giấy tờ / tổng thể / tổn thất) */
   function category(name){const l=plain(name);
     if(/ca vet|giay phep|gplx|cccd|can cuoc|so dang kiem/.test(l))return 'documents';
@@ -29232,24 +29268,27 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   const dirty=()=>form&&JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name)])!==form.snap;
   async function askClose(){if(!form)return;if(dirty()&&!await ask({title:'Bỏ thay đổi?',text:'Những gì bạn vừa nhập chưa được lưu.',ok:'Bỏ thay đổi',cancel:'Tiếp tục nhập',danger:true}))return;closeForm();}
   const fld=(label,id,input)=>'<label class="rb-f" for="'+id+'"><span>'+label+'</span>'+input+'</label>';
+  const CAT={documents:'Giấy tờ',overall:'Tổng thể',damages:'Hư hỏng'};
   function itemsRows(){
-    return form.items.map((it,i)=>'<div class="rm-row"><i>'+(i+1)+'</i><input type="text" data-rm-it="'+it.k+'" value="'+esc(it.name)+'" placeholder="Tên hạng mục" aria-label="Hạng mục '+(i+1)+'" autocomplete="off"><button type="button" class="rb-ic" data-rm="itdel" data-k="'+it.k+'" aria-label="Xoá hạng mục">'+I.x+'</button></div>').join('')||'<div class="dr-empty">Chưa có hạng mục. Chọn mẫu hoặc thêm bên dưới.</div>';
+    return form.items.map((it,i)=>{const c=it.name.trim()?category(it.name):'';return '<div class="rm-row"><i>'+(i+1)+'</i><div class="rm-rw"><input type="text" data-rm-it="'+it.k+'" value="'+esc(it.name)+'" placeholder="Tên hạng mục" aria-label="Hạng mục '+(i+1)+'" autocomplete="off"><em class="rm-tag" data-c="'+c+'">'+(CAT[c]||'')+'</em></div><button type="button" class="rm-x" data-rm="itdel" data-k="'+it.k+'" aria-label="Xoá hạng mục">'+I.x+'</button></div>';}).join('')||'<div class="rm-empty">Chưa có hạng mục nào.<br><small>Chọn một mẫu bên trên hoặc tự thêm bên dưới.</small></div>';
   }
   function paintForm(){
-    const s=sheet();if(!s||!form)return;const E=form.editRow,n=form.items.filter(i=>i.name.trim()).length;
+    const s=sheet();if(!s||!form)return;const E=form.editRow,n=form.items.filter(i=>i.name.trim()).length,gs=form.garages.filter(g=>g.length>=4&&!/^[\d\s]+$/.test(g)).slice(0,6);
     s.innerHTML='<div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>'+(E?'Sửa hồ sơ':'Giám định từ xa')+'</small><h3>'+(E?'Sửa hồ sơ':'Tạo hồ sơ')+'</h3></div><button type="button" class="rb-ic" data-rm="fclose" aria-label="Đóng">'+I.x+'</button></header>'+
-      '<div class="rb-body"><section class="rb-sec"><h4>Xe & garage</h4><div class="rb-rel">'+fld('Biển số xe','rmPlate','<input id="rmPlate" data-rm-f="plate" type="text" autocomplete="off" autocapitalize="characters" placeholder="VD: 47A-123.45 — gõ để tìm hồ sơ" value="'+esc(form.plate)+'">')+'<div class="rb-dd" id="rmDd" hidden></div></div>'+
-      fld('Garage phụ trách','rmGarage','<input id="rmGarage" data-rm-f="garage" type="text" autocomplete="off" placeholder="Tên garage / đơn vị sửa chữa" value="'+esc(form.garage)+'">')+
-      (form.garages.length?'<div class="rm-chips" aria-label="Garage gần đây">'+form.garages.map(g=>'<button type="button" data-rm="gpick" data-g="'+esc(g)+'">'+esc(g)+'</button>').join('')+'</div>':'')+
-      (form.intake&&form.intake.maVuTonThat?'<p class="rm-intake">Mã vụ tổn thất: <b>'+esc(form.intake.maVuTonThat)+'</b>'+(form.intake.ngayThongBao?' · '+esc(form.intake.ngayThongBao):'')+'</p>':'')+'</section>'+
-      '<section class="rb-sec"><h4>Hạng mục cần garage chụp ảnh <em id="rmCnt">'+n+'</em></h4>'+
-      '<div class="rm-tpl"><span>Thêm theo mẫu</span><div>'+Object.keys(TPL).map(k=>'<button type="button" data-rm="tpl" data-k="'+k+'">'+I.plus+TPL_L[k]+'</button>').join('')+'</div></div>'+
+      '<div class="rb-body rm-fb">'+
+      '<section class="rb-sec rm-sec"><h4><b class="rm-n">1</b>Xe & garage</h4>'+
+      '<div class="rb-rel"><label class="rm-lb" for="rmPlate">Biển số xe</label><div class="rm-plate"><input id="rmPlate" data-rm-f="plate" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="47A-123.45" value="'+esc(form.plate)+'"></div><p class="rm-sub">Gõ biển số để tự điền thông tin từ hồ sơ bồi thường.</p><div class="rb-dd" id="rmDd" hidden></div></div>'+
+      (form.intake&&form.intake.maVuTonThat?'<div class="rm-intake"><span>'+I.ok+'</span><div><small>Đã liên kết hồ sơ bồi thường</small><b>'+esc(form.intake.maVuTonThat)+'</b>'+(form.intake.ngayThongBao?'<em>'+esc(form.intake.ngayThongBao)+'</em>':'')+'</div></div>':'')+
+      '<div class="rm-fld"><label class="rm-lb" for="rmGarage">Garage phụ trách</label><div class="rm-in"><input id="rmGarage" data-rm-f="garage" type="text" autocomplete="off" placeholder="Tên garage / đơn vị sửa chữa" value="'+esc(form.garage)+'"></div></div>'+
+      (gs.length?'<div class="rm-chips" aria-label="Garage gần đây">'+gs.map(g=>'<button type="button" data-rm="gpick" data-g="'+esc(g)+'"'+(g===form.garage?' class="is-on"':'')+'>'+esc(g)+'</button>').join('')+'</div>':'')+'</section>'+
+      '<section class="rb-sec rm-sec"><h4><b class="rm-n">2</b>Hạng mục cần chụp<em id="rmCnt">'+n+'</em></h4>'+
+      '<div class="rm-tpl">'+Object.keys(TPL).map(k=>'<button type="button" data-rm="tpl" data-k="'+k+'"><span>'+TPL_L[k]+'</span><small>'+TPL[k].length+' hạng mục</small><i>'+I.plus+'</i></button>').join('')+'</div>'+
       '<div id="rmItems" class="rm-items">'+itemsRows()+'</div>'+
-      '<div class="rm-add"><input id="rmAdd" type="text" data-rm-add placeholder="Thêm hạng mục (dán nhiều dòng được)" enterkeyhint="done" autocomplete="off" value="'+esc(form.add)+'"><button type="button" class="dt-btn is-main" data-rm="addit">'+I.plus+'Thêm</button></div>'+
+      '<div class="rm-add"><input id="rmAdd" type="text" data-rm-add placeholder="Thêm hạng mục khác…" enterkeyhint="done" autocomplete="off" value="'+esc(form.add)+'"><button type="button" data-rm="addit" aria-label="Thêm hạng mục">'+I.plus+'</button></div>'+
       (form.items.length?'<button type="button" class="rm-clear" data-rm="clear">Xoá hết hạng mục</button>':'')+'</section></div>'+
-      '<footer class="rb-ft rb-ft2"><button type="button" class="dt-btn is-main rb-submit" data-rm="submit"'+(form.busy?' disabled':'')+'>'+(form.busy?'Đang lưu…':E?'Lưu thay đổi':'Tạo hồ sơ')+'</button></footer>';
+      '<footer class="rb-ft rb-ft2 rm-ft"><div class="rm-sum"><small>Garage cần chụp</small><b id="rmSum">'+n+' hạng mục</b></div><button type="button" class="dt-btn is-main rb-submit" data-rm="submit"'+(form.busy?' disabled':'')+'>'+(form.busy?'Đang lưu…':E?'Lưu thay đổi':'Tạo hồ sơ')+'</button></footer>';
   }
-  const setCnt=()=>{const c=document.getElementById('rmCnt');if(c)c.textContent=form.items.filter(i=>i.name.trim()).length;};
+  const setCnt=()=>{const k=form.items.filter(i=>i.name.trim()).length,c=document.getElementById('rmCnt'),m=document.getElementById('rmSum');if(c)c.textContent=k;if(m)m.textContent=k+' hạng mục';};
   function repaintItems(){const w=document.getElementById('rmItems');if(w)w.innerHTML=itemsRows();setCnt();}
   function addNames(text){
     const names=String(text||'').split(/\r?\n|;/).map(x=>x.replace(/^\s*[\-•*\d.)]+\s+/,'').trim()).filter(Boolean);
@@ -29320,7 +29359,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
     else if(k==='clear'&&form){form.items=[];paintForm();}
     else if(k==='addit'&&form){const inp=document.getElementById('rmAdd'),a=addNames(inp.value);form.add='';if(!a&&inp.value.trim())toast('Hạng mục này đã có.');paintForm();const n=document.getElementById('rmAdd');if(n)n.focus({preventScroll:true});}
-    else if(k==='gpick'&&form){form.garage=b.dataset.g;const g=document.getElementById('rmGarage');if(g)g.value=b.dataset.g;}
+    else if(k==='gpick'&&form){form.garage=b.dataset.g;const g=document.getElementById('rmGarage');if(g)g.value=b.dataset.g;document.querySelectorAll('.rm-chips button').forEach(x=>x.classList.toggle('is-on',x===b));}
     else if(k==='plpick'&&form){form.plate=b.dataset.bs;const p=document.getElementById('rmPlate');if(p)p.value=b.dataset.bs;form.intake=Object.assign({},form.intake||{},{bienSo:b.dataset.bs},b.dataset.h?{maVuTonThat:b.dataset.h}:{},b.dataset.t?{ngayThongBao:b.dataset.t}:{});document.getElementById('rmDd').hidden=true;}
     else if(k==='submit')submit();
   });
