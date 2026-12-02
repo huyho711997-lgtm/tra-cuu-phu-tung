@@ -29153,6 +29153,24 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-ov .rm-dv-ft .rb-editb svg{color:#fff}
 .rm-ov .rm-dv-ft .rb-delb{background:var(--ws-surface,#fff);border-color:rgba(178,75,72,.35);color:#b24b48}
 .rm-ov .rm-dv-ft .dt-btn:not(.rb-editb):not(.rb-delb){background:var(--ws-surface,#fff);border-color:var(--ws-line);color:var(--ws-text)}
+
+/* ===== Trình xem ảnh v2: đồng bộ phong cách app ===== */
+dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%)}
+.rm-photo-viewer .rm-view-head{padding:10px 16px 12px;background:linear-gradient(180deg,rgba(13,31,56,.96),rgba(13,31,56,.7));border-bottom:1px solid rgba(255,255,255,.07)}
+.rm-photo-viewer .rm-view-head p{display:inline-block;margin:0 0 5px;padding:2px 9px;border-radius:99px;background:rgba(59,188,203,.16);color:#7fe0ea;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.rm-photo-viewer .rm-view-head h3{font-size:15.5px;font-weight:800;letter-spacing:-.01em;color:#fff}
+.rm-photo-viewer button{border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#fff;-webkit-tap-highlight-color:transparent;transition:background .15s,transform .1s}
+.rm-photo-viewer button:active:not(:disabled){transform:scale(.95);background:rgba(255,255,255,.16)}
+.rm-photo-viewer button:focus{outline:none}
+.rm-photo-viewer button:focus-visible{outline:2px solid #3bbccb;outline-offset:2px}
+.rm-photo-viewer .rm-view-head button{width:44px;height:44px;padding:0;border-radius:14px}
+.rm-view-stage{background:radial-gradient(ellipse at 50% 40%,#10233e 0%,#050c18 75%)}
+.rm-view-stage [role=status]{color:#aebfd2;font-weight:600}
+.rm-photo-viewer .rm-view-nav{gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(13,31,56,.96),rgba(13,31,56,.72));border-top:1px solid rgba(255,255,255,.07)}
+.rm-photo-viewer .rm-view-nav button[data-prev],.rm-photo-viewer .rm-view-nav button[data-next]{width:48px;height:48px;padding:0;border-radius:50%}
+.rm-photo-viewer .rm-view-nav output{flex:none;min-width:64px;padding:7px 12px;border-radius:99px;background:rgba(255,255,255,.08);color:#fff;font-size:12.5px;font-weight:800}
+.rm-photo-viewer .rm-view-nav button[data-zoom]{min-width:96px;height:44px;margin-left:auto;border-radius:99px;background:linear-gradient(135deg,#1f8aa0,#14304f);border-color:transparent;font-size:13px;font-weight:800;box-shadow:0 10px 20px -12px rgba(0,0,0,.8)}
+.rm-photo-viewer .rm-view-nav{justify-content:flex-start}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
