@@ -29166,10 +29166,10 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-ov.rb-dov .rm-dv-sec h4{display:flex;align-items:center;justify-content:space-between;margin:0}
 .rm-dv-more{border:0;background:none;color:var(--ws-accent-text,#1f8aa0);font:inherit;font-size:12px;font-weight:700;letter-spacing:0;text-transform:none;cursor:pointer;padding:2px 0}
 .rm-dv-info{display:grid;margin:0}
-.rm-dv-info>div{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--ws-line)}
+.rm-dv-info>div{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--ws-line)}
 .rm-dv-info>div:last-child,.rm-dv-info>div:nth-last-child(1 of :not([hidden])){border-bottom:0}
 .rm-dv-info>div[hidden]{display:none}
-.rm-dv-info dt{font-size:11px;font-weight:600;color:var(--ws-muted)}.rm-dv-info dd{margin:0;font-size:12.5px;font-weight:700;color:var(--ws-text);overflow-wrap:anywhere}
+.rm-dv-info dt{font-size:10.5px;font-weight:600;color:var(--ws-muted);line-height:1.45}.rm-dv-info dd{margin:0;font-size:11.5px;line-height:1.45;font-weight:650;color:var(--ws-text);overflow-wrap:anywhere}
 .rm-dv-link{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 12px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
 .rm-dv-lt{min-width:0}.rm-dv-lt b{display:block;font-size:12.5px;font-weight:800}.rm-dv-lt small{display:block;margin-top:2px;font-size:11px;font-weight:500;color:var(--ws-muted);line-height:1.4}
 .rm-dv-la{display:flex;gap:6px;flex:none}
@@ -29326,9 +29326,12 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 .rm-dtabs button em{display:grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:rgba(20,48,79,.1);font-style:normal;font-size:11px;font-weight:800}
 .rm-dtabs button.is-on{background:#fff;color:var(--app-navy,#183056);box-shadow:0 2px 8px -3px rgba(20,48,79,.4)}
 .rm-dtabs button.is-on em{background:var(--app-navy,#183056);color:#fff}
-.rm-dp{display:grid;gap:12px;animation:rmdp .22s ease-out}.rm-dp[hidden]{display:none}
+.rm-dp{display:grid;gap:12px;animation:rmdp .22s ease-out}.rm-dp[hidden],#rmOcr:empty{display:none}
 @keyframes rmdp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.rm-dp{animation:none}}
+
+.rm-ov.rb-dov .rm-dv-sec h4 span{display:inline-flex;align-items:center;gap:7px}
+.rm-ov.rb-dov .rm-dv-sec h4 .rm-ai{display:inline-block;width:auto;height:auto;padding:2px 7px;border-radius:999px;background:var(--ws-accent,#e1f1f3);color:var(--ws-accent-text,#2f7f8a);font-size:9.5px;letter-spacing:.04em}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29514,6 +29517,16 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
     }
     unlock();fmChip();
   }
+    /* thông tin AI đọc từ giấy tờ (cà vẹt, GPLX, đăng kiểm, bảo hiểm) + phần đã sửa tay → hiện cùng kiểu với thông tin vụ tổn thất */
+  function dvOcr(r){
+  return (()=>{
+    const g=r.thongTinGiayTo;if(!g||!g.truong)return '';
+    const man=r.thongTinTaiNan||{},val=k=>{const m=man[k],v=m!==undefined&&m!==null&&typeof m!=='object'?m:g.truong[k];return typeof v==='string'||typeof v==='number'?String(v).trim():'';};
+    const ro=[];TB_SEC.forEach(([ti,fs])=>{if(ti==='Tai nạn')return;fs.forEach(f=>{const v=val(f[0]);if(v)ro.push([f[1],v]);});});
+    if(!ro.length)return '';
+    return '<section class="rb-sec rm-dv-sec"><h4><span>Thông tin giấy tờ <i class="rm-ai">AI</i></span>'+(ro.length>6?'<button type="button" class="rm-dv-more" data-rm="dmore">Xem tất cả</button>':'')+'</h4><dl class="rm-dv-info">'+ro.map(([l,v],n)=>'<div'+(n>=6?' class="rm-dv-x" hidden':'')+'><dt>'+esc(l)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></section>';
+  })();
+  }
   let dvTab='info';
   function openDetail(id,tab){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r)return;if(tab)dvTab=tab;else if(!detEl||detEl.dataset.id!==id)dvTab='info';closeDetail();
@@ -29529,7 +29542,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
     el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bienSo||'')+'"><div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>Hồ sơ giám định từ xa</small><h3>'+esc(r.bienSo||'Chưa có biển số')+'</h3></div><button type="button" class="rb-ic" data-rm="dclose" aria-label="Đóng">'+I.x+'</button></header>'+
       '<div class="rb-body"><div class="rb-hero rm-dv-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div><em class="rb-chip is-'+s[1]+'">'+s[0]+'</em></div>'+
       '<div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+p.pct+'%"></i></span><div class="rm-dv-hs"><b>'+p.d+'<i>/</i>'+p.n+' hạng mục có ảnh</b><span>'+p.imgs+' ảnh · '+esc(fmtDate(r.createdAt))+'</span></div></div></div>'+
-      tabs+'<div class="rm-dp" data-dp="info"'+(dvTab==='info'?'':' hidden')+'>'+info+
+      tabs+'<div class="rm-dp" data-dp="info"'+(dvTab==='info'?'':' hidden')+'>'+info+'<div id="rmOcr">'+dvOcr(r)+'</div>'+
       '<section class="rb-sec rm-dv-sec"><h4>Liên kết</h4>'+
       linkRow('Link cho garage',done?'Đang khoá vì garage đã gửi':'Garage nhập hạng mục, tải ảnh','garage',I.share,'share','Gửi')+
       linkRow('Link xem kết quả','Xem ảnh garage gửi ngay trong app','result',I.open,'openl','Mở')+'</section></div>'+
@@ -29788,7 +29801,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
       row('Thông báo tai nạn','Điền từ vụ tổn thất và giấy tờ',ib('fm-open','tb',I.edit,'Sửa thông báo tai nạn')+ib('fm-dl','tb',I.dl,'Tải thông báo tai nạn (.docx)',true))+
       row('Biên bản giám định',fmDmg(r).length+' hạng mục tổn thất',ib('fm-open','bb',I.edit,'Sửa biên bản giám định')+ib('fm-dl','bb',I.dl,'Tải biên bản giám định (.docx)',true))+'</section>';
   }
-  function paintFm(id){const r=fmRow(id),el=detEl&&detEl.querySelector('#rmFm');if(r&&el)el.outerHTML=fmSecHtml(r);}
+  function paintFm(id){const r=fmRow(id),el=detEl&&detEl.querySelector('#rmFm'),oc=detEl&&detEl.querySelector('#rmOcr');if(r&&el)el.outerHTML=fmSecHtml(r);if(r&&oc)oc.innerHTML=dvOcr(r);}
   /* chip tiến độ nổi: thấy được ở mọi màn hình trong app khi AI đang đọc nền */
   let chipEl=null;
   function fmChip(){
@@ -29928,7 +29941,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
     try{
       if(kind==='tb'){const layer=mod.AN.manualLayer(row,data);await fmWrite(id,'PUT','/thongTinTaiNan',layer);row.thongTinTaiNan=layer;}
       else{const payload={...data,itemsSaved:true,at:Date.now()};await fmWrite(id,'PUT','/thongTinBienBan',payload);row.thongTinBienBan=payload;}
-      fm.dirty=false;if(!silent)toast('Đã lưu '+(kind==='tb'?'thông báo tai nạn.':'biên bản giám định.'));return true;
+      fm.dirty=false;paintFm(id);if(!silent)toast('Đã lưu '+(kind==='tb'?'thông báo tai nạn.':'biên bản giám định.'));return true;
     }catch(e){toast((e&&e.message)||'Không lưu được.');return false;}
   }
   const fmSlug=p=>String(p||'xe').replace(/[^\w\-]+/g,'')||'xe';
