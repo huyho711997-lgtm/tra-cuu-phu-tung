@@ -29079,43 +29079,6 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-row>i[data-c="overall"]{background:#dff1f5!important;color:#1f6f86!important}
 .rm-row>i[data-c="damages"]{background:#f8e3e1!important;color:#a1514b!important}
 .rm-tabs-lg{display:flex;gap:10px;font-size:11px;color:var(--ws-muted)}
-
-/* ===== Danh sách hồ sơ v2 (premium, đồng bộ form) ===== */
-#remoteSection .ws-journey-heading h2{font-size:clamp(26px,7.6vw,32px)!important;white-space:normal!important;line-height:1.12!important}
-#remoteSection .ws-journey-heading{max-width:92%!important}
-#remoteSection .rb-top{margin-bottom:14px!important}
-#remoteSection .rb-top b{font-size:19px!important;font-weight:800!important;letter-spacing:-.025em;color:#14304f}
-#remoteSection .rb-top small{font-size:12px!important;font-weight:600;margin-top:2px;display:block}
-#remoteSection .rb-top-a .dt-btn.is-main{background:linear-gradient(135deg,#1f8aa0,#14304f)!important;border-color:transparent!important;box-shadow:0 12px 22px -14px rgba(20,48,79,.9);font-weight:800}
-#remoteSection .rm-seg{padding:4px!important;border-radius:15px!important;background:#e8eff3!important;border:0!important;gap:3px}
-#remoteSection .rm-seg button{min-height:38px;border-radius:12px;font-size:12.5px!important;font-weight:800}
-#remoteSection .rm-seg button[aria-pressed="true"]{background:#fff!important;color:#14304f!important;box-shadow:0 2px 8px -3px rgba(20,48,79,.35)}
-#remoteSection .dr-search{min-height:48px;border:1.5px solid transparent!important;border-radius:15px!important;background:#e8eff3!important;margin:12px 0 4px}
-#remoteSection .dr-search:focus-within{background:#fff!important;border-color:#1f8aa0!important;box-shadow:0 0 0 3px rgba(31,138,160,.16)}
-#remoteSection .dr-search input{font-size:15px!important}
-#rmList{gap:11px!important;padding-top:6px}
-#remoteSection .rb-card.rm-v2{position:relative;margin:0!important;border:1px solid #dfe9ee!important;border-radius:20px!important;background:#fff!important;box-shadow:0 1px 0 rgba(20,48,79,.04),0 14px 26px -22px rgba(20,48,79,.45)!important;overflow:hidden}
-.rm-v2::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:#e3a93c}
-.rm-v2.is-ok::before{background:#2f9e6e}
-#remoteSection .rm-v2 .rm-case-open{display:grid!important;gap:11px!important;padding:15px 16px 13px 18px!important;min-height:0!important;text-align:left;width:100%}
-.rm-c-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-.rm-c-plate{display:inline-block;max-width:62%;padding:5px 11px;border:2px solid #14304f;border-radius:9px;background:#fff;color:#14304f;font-size:15px;font-weight:800;letter-spacing:.06em;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:inset 0 0 0 2px #eef3f7}
-#remoteSection .rm-v2 .rm-status{padding:5px 10px;border-radius:99px;font-size:11px;font-weight:800}
-.rm-c-garage{display:flex;align-items:center;gap:8px;min-width:0;color:#14304f}
-.rm-c-garage svg{flex:none;width:16px;height:16px;color:#6f8798}
-.rm-c-garage b{font-size:14px;font-weight:700;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rm-c-prog{display:flex;align-items:center;gap:12px}
-#remoteSection .rm-c-prog .rm-progress-track{flex:1;height:7px!important;margin:0!important;border-radius:99px;background:#e6edf1!important;overflow:hidden}
-#remoteSection .rm-c-prog .rm-progress-track i{background:linear-gradient(90deg,#3bbccb,#1f8aa0)!important;border-radius:99px}
-.rm-c-prog.is-full .rm-progress-track i{background:linear-gradient(90deg,#4fc08f,#2f9e6e)!important}
-.rm-c-prog strong{flex:none;font-size:13px;font-weight:800;color:#14304f;font-variant-numeric:tabular-nums}
-.rm-c-prog strong i{padding:0 2px;font-style:normal;font-weight:500;color:#8ea0ae}.rm-c-prog strong small{font-size:11px;font-weight:700;color:#6f8798}
-.rm-c-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid #edf2f5;color:#6f8798;font-size:11.5px;font-weight:600}
-.rm-c-own{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rm-c-own em{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:#e1f1f4;color:#1f6f86;font-style:normal;font-size:11px;font-weight:800}
-.rm-c-date{display:flex;align-items:center;gap:6px;margin-left:auto;white-space:nowrap}.rm-c-date svg{width:14px;height:14px;opacity:.6}
-#remoteSection .dr-search input{background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important}
-#remoteSection .rb-root>.rm-seg,#remoteSection .rb-root>.dr-search{margin-top:0}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29183,15 +29146,14 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   }
   /* ---------- danh sách ---------- */
   function cardHtml(r){
-    const status=stOf(r),p=prog(r),adm=isAdm()&&r.nguoiTao&&r.nguoiTao.tenHienThi,done=p.n>0&&p.d>=p.n;
-    const ini=adm?String(r.nguoiTao.tenHienThi).trim().split(/\s+/).pop().charAt(0).toUpperCase():'';
-    return '<article class="rb-card rm-case rm-v2 is-'+status[1]+'"><button type="button" class="rb-main rm-case-open" data-rm="open" data-id="'+esc(r.idCa)+'" aria-haspopup="dialog">'
-      +'<span class="rm-c-top"><b class="rm-c-plate">'+esc(r.bienSo||'Chưa có biển số')+'</b>'
-      +'<span class="rm-status is-'+status[1]+'"><i aria-hidden="true"></i>'+status[0]+'</span></span>'
-      +'<span class="rm-c-garage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/></svg><b>'+esc(r.tenGara||'Chưa có garage')+'</b></span>'
-      +'<span class="rm-c-prog'+(done?' is-full':'')+'"><span class="rm-progress-track" role="progressbar" aria-label="Hạng mục đã có ảnh" aria-valuemin="0" aria-valuemax="'+Math.max(p.n,1)+'" aria-valuenow="'+p.d+'" aria-valuetext="'+p.d+' trên '+p.n+' hạng mục"><i style="width:'+p.pct+'%"></i></span><strong>'+p.d+'<i>/</i>'+p.n+' <small>ảnh</small></strong></span>'
-      +'<span class="rm-c-foot">'+(adm?'<span class="rm-c-own"><em aria-hidden="true">'+esc(ini)+'</em>'+esc(r.nguoiTao.tenHienThi)+'</span>':'<span></span>')+'<span class="rm-c-date">'+esc(fmtDate(r.createdAt))+I.chev+'</span></span>'
-      +'</button></article>';
+    const status=stOf(r),p=prog(r);
+    const owner=isAdm()&&r.nguoiTao&&r.nguoiTao.tenHienThi?'<span class="rm-owner">'+esc(r.nguoiTao.tenHienThi)+'</span>':'';
+    return '<article class="rb-card rm-case"><button type="button" class="rb-main rm-case-open" data-rm="open" data-id="'+esc(r.idCa)+'" aria-haspopup="dialog">'
+      +'<span class="rm-case-top"><b class="rb-plate">'+esc(r.bienSo||'Chưa có biển số')+'</b>'
+      +'<span class="rm-status is-'+status[1]+'"><i aria-hidden="true"></i>'+status[0]+'</span>'+I.chev+'</span>'
+      +'<span class="rm-case-meta">'+esc(r.tenGara||'Chưa có garage')+' <i aria-hidden="true">·</i> '+esc(fmtDate(r.createdAt))+'</span>'
+      +'<span class="rm-case-progress"><span>Ảnh hạng mục</span><strong>'+p.d+'<i>/</i>'+p.n+'</strong></span>'
+      +'<span class="rm-progress-track" role="progressbar" aria-label="Hạng mục đã có ảnh" aria-valuemin="0" aria-valuemax="'+Math.max(p.n,1)+'" aria-valuenow="'+p.d+'" aria-valuetext="'+p.d+' trên '+p.n+' hạng mục"><i style="width:'+p.pct+'%"></i></span>'+owner+'</button></article>';
   }
   function listHtml(){
     const all=mine(),n=plain;
