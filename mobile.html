@@ -29840,7 +29840,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
   let mdEl=null;
   function mdList(m){
     const sel=m.selected||'',row=(id,label,sub)=>'<button type="button" class="rm-md" data-rm="fm-mpick" data-mid="'+esc(id)+'" aria-pressed="'+(id===sel)+'"><span><b>'+esc(label)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(id===sel?I.ok:'')+'</button>';
-    return row('','Tự động','Dùng mô hình đang chọn trong AI nghiệp vụ')+m.entries.map(e=>row(e.id,e.label,'')).join('');
+    return row('','Tự động','Dùng mô hình đang chọn trong AI nghiệp vụ')+m.entries.map(e=>row(e.id,(e.provider?e.provider+' · ':'')+e.model,'')).join('');
   }
   async function openModel(){
     if(mdEl){mdEl.remove();mdEl=null;}
