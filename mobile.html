@@ -29585,7 +29585,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
       tabs+'<div class="rm-dp" data-dp="info"'+(dvTab==='info'?'':' hidden')+'>'+info+'<div id="rmOcr">'+dvOcr(r)+'</div>'+
       '<section class="rb-sec rm-dv-sec"><h4>Liên kết</h4>'+
       linkRow('Link cho garage',done?'Đang khoá vì garage đã gửi':'Garage nhập hạng mục, tải ảnh','garage',I.share,'share','Gửi')+
-      linkRow('Link xem kết quả','Xem ảnh garage gửi ngay trong app','result',I.open,'openl','Mở')+'</section></div>'+
+      '</section></div>'+
       '<div class="rm-dp" data-dp="photos"'+(dvTab==='photos'?'':' hidden')+'>'+galleryHtml(groups,items.length)+'</div>'+
       (can?'<div class="rm-dp" data-dp="forms"'+(dvTab==='forms'?'':' hidden')+'>'+fmSecHtml(r)+'</div>':'')+'</div>'+
       '<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft">'+((can&&perm('edit'))||(done&&can)||(can&&perm('delete'))?'<div class="rm-dv-sub">'+(can&&perm('edit')?'<button type="button" class="dt-btn rb-editb" data-rm="edit" data-id="'+esc(r.idCa)+'">'+I.edit+'Sửa</button>':'')+
