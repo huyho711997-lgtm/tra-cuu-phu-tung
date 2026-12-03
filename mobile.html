@@ -29341,6 +29341,8 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 .rm-oc-a{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:2px}.rm-oc-a .dt-btn{min-height:42px;justify-content:center}
 .rm-oc-e{margin:0;font-size:11.5px;color:var(--ws-muted)}
 .rm-dv-info dd .rm-ai.is-m{margin-left:4px;vertical-align:1px;background:#fdf1d8;color:#8a5d00}
+
+.rm-dv-link.is-tap .rm-dv-lt{cursor:pointer;-webkit-tap-highlight-color:transparent}.rm-dv-link.is-tap:active{background:#e3eef2}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29834,12 +29836,12 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
     const id=esc(r.idCa),urls=fmDocUrls(r),read=r.thongTinGiayTo,busy=fmBusy.has(r.idCa);
     const nDocs=read?(Array.isArray(read.docs)?read.docs.length:Object.keys(read.docs||{}).length):0;
     const sub=busy?(fmProg.get(r.idCa)?'Đã đọc '+fmProg.get(r.idCa).done+'/'+fmProg.get(r.idCa).total+' ảnh · chạy nền':'Đang chuẩn bị '+urls.length+' ảnh giấy tờ…'):!urls.length?'Garage chưa tải ảnh giấy tờ':read?'Đã đọc '+nDocs+' giấy tờ'+(read.at?' · '+esc(fmtDate(read.at)):''):'Chưa đọc · '+urls.length+' ảnh giấy tờ';
-    const row=(ttl,s2,btns,cls)=>'<div class="rm-dv-link'+(cls?' '+cls:'')+'"><div class="rm-dv-lt"><b>'+ttl+'</b><small>'+s2+'</small></div><div class="rm-dv-la">'+btns+'</div></div>';
+    const row=(ttl,s2,btns,cls,tap)=>'<div class="rm-dv-link'+(cls?' '+cls:'')+'"><div class="rm-dv-lt"'+(tap?' role="button" tabindex="0" data-rm="fm-open" data-id="'+id+'" data-f="'+tap+'"':'')+'><b>'+ttl+'</b><small>'+s2+'</small></div><div class="rm-dv-la">'+btns+'</div></div>';
     const ib=(k,f,ic,lb,main)=>'<button type="button" class="rm-dv-ib'+(main?' is-main':'')+'" data-rm="'+k+'" data-id="'+id+'" data-f="'+f+'" aria-label="'+lb+'"'+(busy&&k==='fm-read'?' disabled':'')+'>'+ic+'</button>';
     return '<section class="rb-sec rm-dv-sec" id="rmFm"><h4>Biểu mẫu giám định</h4>'+
       row('AI đọc giấy tờ',sub,ib('fm-model','',I.tune,'Chọn mô hình AI đọc giấy tờ')+(urls.length?ib('fm-read','',busy?'<i class="rm-spin"></i>':read?I.refresh:I.spark,read?'Đọc lại giấy tờ bằng AI':'Đọc giấy tờ bằng AI',true):''),busy?'is-busy':'')+
-      row('Thông báo tai nạn','Điền từ vụ tổn thất và giấy tờ',ib('fm-open','tb',I.edit,'Sửa thông báo tai nạn')+ib('fm-dl','tb',I.dl,'Tải thông báo tai nạn (.docx)',true))+
-      row('Biên bản giám định',fmDmg(r).length+' hạng mục tổn thất',ib('fm-open','bb',I.edit,'Sửa biên bản giám định')+ib('fm-dl','bb',I.dl,'Tải biên bản giám định (.docx)',true))+'</section>';
+      row('Thông báo tai nạn','Điền từ vụ tổn thất và giấy tờ',ib('fm-dl','tb',I.dl,'Tải thông báo tai nạn (.docx)',true),'is-tap','tb')+
+      row('Biên bản giám định',fmDmg(r).length+' hạng mục tổn thất',ib('fm-dl','bb',I.dl,'Tải biên bản giám định (.docx)',true),'is-tap','bb')+'</section>';
   }
   function paintFm(id,force){const r=fmRow(id),el=detEl&&detEl.querySelector('#rmFm'),oc=detEl&&detEl.querySelector('#rmOcr');if(r&&el)el.outerHTML=fmSecHtml(r);if(r&&oc&&(force||!dvEdit))oc.innerHTML=dvOcr(r);}
   /* chip tiến độ nổi: thấy được ở mọi màn hình trong app khi AI đang đọc nền */
