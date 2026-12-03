@@ -29387,6 +29387,24 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 .rm-ch.rm-seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--ws-line);border-radius:14px;background:#eaf0f4}
 .rm-ch.rm-seg2 b{justify-content:center;width:100%;box-sizing:border-box;min-height:40px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font-size:12.5px;font-weight:800;transition:background .18s,color .18s,box-shadow .18s}
 .rm-ch.rm-seg2 input:checked+b{background:#fff;color:var(--app-navy,#183056);box-shadow:0 2px 8px -3px rgba(24,48,86,.4)}
+
+/* ---- form sửa hạng mục gọn ---- */
+.rm-ov.rb-dov .rm-photo-group .rb-it.rm-hm.is-edit{padding:12px}
+.rm-hm-f{display:grid;gap:9px}
+.rm-hm-f .rm-oc-i{gap:3px}.rm-hm-f .rm-oc-i span{font-size:10.5px;font-weight:700;color:var(--ws-muted)}
+.rm-hm-f .rm-oc-i input,.rm-hm-f .rm-oc-i textarea{-webkit-appearance:none;appearance:none;min-height:38px;padding:0 11px;border:1px solid var(--ws-line,#d6e1e6);border-radius:11px;background:#fff;color:var(--ws-text);font:inherit;font-size:13px;font-weight:650;box-sizing:border-box;width:100%}
+.rm-hm-f .rm-oc-i textarea{min-height:62px;padding:8px 11px;line-height:1.4;resize:none}
+.rm-hm-f .rm-oc-i input:focus,.rm-hm-f .rm-oc-i textarea:focus{outline:none;border-color:var(--app-teal,#63adb6);box-shadow:0 0 0 3px rgba(99,173,182,.2)}
+.rm-hm-r{display:flex;align-items:center;justify-content:space-between;gap:10px}.rm-hm-r>span{flex:none;font-size:10.5px;font-weight:700;color:var(--ws-muted)}
+.rm-hm-r .rm-ch.rm-seg2{flex:1;max-width:230px;padding:3px;border-radius:12px}
+.rm-hm-r .rm-ch.rm-seg2 b{min-height:32px;font-size:12px;border-radius:9px}
+.rm-hm-a{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px}
+.rm-hm-a button{min-height:36px;padding:0 18px;border-radius:11px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.rm-hm-c{border:1px solid var(--ws-line,#d6e1e6);background:#fff;color:var(--ws-muted)}
+.rm-hm-s{border:1px solid var(--app-navy,#183056);background:var(--app-navy,#183056);color:#fff;min-width:96px}
+.rm-hm-s:disabled{opacity:.6}
+
+.rm-hm.is-edit .rm-hm-f .rm-oc-i textarea{resize:none;min-height:62px;padding:8px 11px;font-size:13px;font-weight:650}
 </style>
 <script id="tascoRemote">window.TascoRemote=(()=>{
   /* Giám định từ xa: tạo hồ sơ (biển số, garage, danh sách hạng mục cần ảnh) và gửi link cho garage tải ảnh.
@@ -29596,7 +29614,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
     const r=hmR;if(!r||!canManage(r)||!ref)return null;
     const e=hmEntries(r).find(x=>x.it===ref);if(!e)return null;
     const key=e.key,it=e.it,id=esc(r.idCa),plan=it.phuongAnDeXuat,pl=(HM_PLAN.find(x=>x[0]===plan)||[])[1]||'';
-    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {edit:'<div class="rb-it rm-hm is-edit" data-hm-k="'+esc(key)+'"><div class="rm-hm-eh"><b>Sửa hạng mục</b><small>Đồng bộ với webapp</small></div><div class="rm-oc-f"><label class="rm-oc-i"><span>Tên hạng mục</span><input type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off"></label><label class="rm-oc-i"><span>Mô tả hư hỏng</span><textarea data-hm="mucDoHuHong" rows="3" placeholder="Mô tả hư hỏng">'+esc(it.mucDoHuHong||'')+'</textarea></label><div class="rm-oc-i"><span>Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+(plan===v?' checked':'')+'><b>'+l+'</b></label>').join('')+'</div></div></div><div class="rm-oc-a"><button type="button" class="dt-btn" data-rm="hm-cancel">Hủy</button><button type="button" class="dt-btn rb-editb" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div></div>'};
+    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {edit:'<div class="rb-it rm-hm is-edit" data-hm-k="'+esc(key)+'"><div class="rm-hm-f"><label class="rm-oc-i"><span>Tên hạng mục</span><input type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off" enterkeyhint="next"></label><label class="rm-oc-i"><span>Mô tả hư hỏng</span><textarea data-hm="mucDoHuHong" rows="2" placeholder="Mô tả hư hỏng">'+esc(it.mucDoHuHong||'')+'</textarea></label><div class="rm-hm-r"><span>Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+(plan===v?' checked':'')+'><b>'+l+'</b></label>').join('')+'</div></div></div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div></div>'};
     return {btn:'<button type="button" class="rm-dv-more rm-hm-e" data-rm="hm-edit" data-id="'+id+'" data-k="'+esc(key)+'">Sửa</button>',
       body:'<dl class="rm-dv-info rm-hm-i"><div><dt>Mô tả hư hỏng</dt><dd>'+(it.mucDoHuHong?esc(it.mucDoHuHong):'<span class="rm-hm-n">Chưa có</span>')+'</dd></div><div><dt>Đề xuất</dt><dd>'+(pl?'<i class="rm-hm-p is-'+(plan==='thay_the'?'t':'s')+'">'+pl+'</i>':'<span class="rm-hm-n">Chưa có</span>')+'</dd></div></dl>'};
   }
