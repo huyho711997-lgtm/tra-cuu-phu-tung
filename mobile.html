@@ -8894,7 +8894,9 @@ window.TascoAsk=(()=>{
         +rate.sources.map(i=>paintSources[i].join(' ')).join(' · ');
     }
     if(line.type!=='part')return line.proposed==null?'Chưa nhập đơn giá ước tính':'Ước tính nhập tay';
-    if(line.proposed!=null&&line.proposed!==line.stock)return [line.source,'Đơn giá đề xuất nhập tay'].filter(Boolean).join(' · ');
+    const recommendation=line.info?.recommendation;
+    if(line.proposed!=null&&line.proposed!==(recommendation?.price??line.stock))return [line.source,'Đơn giá đề xuất nhập tay'].filter(Boolean).join(' · ');
+    if(recommendation&&!compact)return [line.source,'Trung vị nhóm được chọn · Độ tin cậy: '+recommendation.confidence].filter(Boolean).join(' · ');
     return line.source;
   }
   function quoteSheetRows(quote){
@@ -8928,8 +8930,12 @@ window.TascoAsk=(()=>{
     const part=(label,g)=>'<div class="ak-quote-info-row"><dt>'+label+'</dt><dd>'
       +(g?'<strong>'+currency(g.amount)+'</strong><span>'+g.count+' báo giá'+(g.date?' · mới nhất '+esc(g.date):'')
         +(g.min!==g.max?' · '+quoteMoney.format(g.min)+'–'+quoteMoney.format(g.max):'')+'</span>':'<span>Chưa có báo giá</span>')+'</dd></div>';
-    return '<dl class="ak-quote-info" aria-label="Giá trùng và giá gara ngoài">'
-      +'<div class="ak-quote-info-row"><dt>Giá trùng</dt><dd><strong>'+info.same+' / '+info.total+' báo giá</strong><span>cùng mức giá đang dùng, trong các báo giá gần nhất</span></dd></div>'
+    const rec=info.recommendation;
+    return (rec?'<div class="ak-quote-why"><strong>Vì sao chọn giá này?</strong><span>'
+      +esc(currency(rec.price)+' · '+rec.kind)+'</span><span>'+esc(rec.note+' · Độ tin cậy: '+rec.confidence)
+      +'</span><p>'+esc(rec.rule)+'</p></div>':'')
+      +'<dl class="ak-quote-info" aria-label="Giá trùng và giá gara ngoài">'
+      +'<div class="ak-quote-info-row"><dt>Giá trùng</dt><dd><strong>'+info.same+' / '+info.total+' báo giá</strong><span>cùng mức giá kho đối chiếu, trong các báo giá gần nhất</span></dd></div>'
       +part('Chính hãng',info.genuine)+part('Gara ngoài',info.outside)+'</dl>';
   }
   function editableQuoteHtml(quote,note,open={},showBreakdown=false){
@@ -8956,7 +8962,7 @@ window.TascoAsk=(()=>{
       +'<tr class="ak-quote-expansion"'+(expanded?'':' hidden')+'><td colspan="3"><div class="ak-quote-line-body">'
       +(line.type==='part'?'':'<div class="ak-quote-fields">'+input(line,i,'quantity','Số lượng ('+line.unit+')')
       +input(line,i,'proposed','Đơn giá (VNĐ)')+'</div>')
-      +(line.type==='part'?'<small>Giá kho: '+currency(line.stock)+'</small>':'')
+      +(line.type==='part'?'<small>Giá kho đối chiếu: '+currency(line.stock)+'</small>':'')
       +(line.type==='part'?priceInfoHtml(line.info,currency):'')
       +(line.type==='paint'?paintRateHtml(line,i):'')
       +(line.type==='paint'&&multiplePaint?'<button type="button" class="ak-act ak-quote-remove" data-ak="remove-paint-line" data-quote-row="'+i+'">Bỏ dòng sơn</button>':'')
@@ -10498,6 +10504,9 @@ html.dark .ak-msg.is-user p{background:linear-gradient(135deg,#3b78a8,#2c5d86)}
 .ak-quote-summary[open]>summary svg{transform:rotate(180deg)}
 .ak-quote-actions{margin-top:7px}
 .ak-quote-line-body{display:grid;gap:6px;padding:5px 9px 9px;margin-bottom:7px;border-radius:8px;background:var(--ws-soft)}
+.ak-quote-why{display:grid;gap:3px;min-width:0;font-size:11px;color:var(--ws-muted);overflow-wrap:anywhere}
+.ak-quote-why strong,.ak-quote-why span:first-of-type{font-size:12px;font-weight:700;color:var(--ws-text,inherit)}
+.ak-quote-why p{margin:0}
 .ak-quote-info{display:grid;gap:5px;margin:2px 0 0;padding-top:7px;border-top:1px dashed var(--ws-line)}
 .ak-quote-info-row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:baseline}
 .ak-quote-info dt{margin:0;font-size:11px;font-weight:700;color:var(--ws-muted)}
@@ -15966,6 +15975,8 @@ window.searchData = async function(opts) {
 
         window.TascoPriceAssistant = (() => {
             const quoteLimit = 10;
+            const quoteHistoryLimit = 60;
+            const adviceRule='Tách theo loại hàng; ưu tiên chính hãng nếu không lọc loại hàng. Trong mỗi loại, ưu tiên nhóm giá gần nhau (chênh tối đa 5%) có nhiều báo giá và còn mới. Báo giá cũ 60 ngày có nửa trọng số; giá đề xuất là trung vị của nhóm được chọn.';
             const quickQuoteLimit = 20;
             const quickQuoteIntent = /(?:bảng\s+(?:báo\s+)?giá(?:\s+nhanh)?|báo\s+giá\s+nhanh)/iu;
             const clean = value => String(value ?? '').replace(/[\r\n\t]+/g, ' ').replace(/[<>`*_\[\]]/g, '').trim().slice(0,160);
@@ -16036,7 +16047,7 @@ window.searchData = async function(opts) {
             function adviseQuote(history,now=new Date()){
                 const HALF=60,CLUSTER=1.05;
                 const quarter=d=>d.getUTCFullYear()*4+Math.floor(d.getUTCMonth()/3);
-                const nowQ=quarter(now),year=now.getUTCFullYear(),roman=['I','II','III','IV'];
+                const nowQ=quarter(now),year=now.getUTCFullYear();
                 const median=list=>{const x=list.slice().sort((p,q)=>p-q),m=x.length>>1;return x.length%2?x[m]:(x[m-1]+x[m])/2;};
                 const items=(history||[]).filter(h=>h.details.amount>0).map(h=>{
                     const t=h.details.timestamp?new Date(h.details.timestamp):null,ok=t&&!Number.isNaN(t.getTime());
@@ -16063,14 +16074,21 @@ window.searchData = async function(opts) {
                     const rep=best.items.slice().sort((x,y)=>Math.abs(x.details.amount-best.price)-Math.abs(y.details.amount-best.price)||(y.t||0)-(x.t||0))[0];
                     const tier=!best.latest?4:quarter(best.latest)>=nowQ?1:best.latest.getUTCFullYear()===year?2:3;
                     const confidence=best.items.length>=3&&share>=0.5&&tier<=2?'cao':best.items.length>=2&&share>=0.3&&tier<=3?'khá':'thấp, nên xác nhận thêm';
-                    const scope=tier===1?'quý '+roman[Math.floor(now.getUTCMonth()/3)]+'/'+year:tier===2?'năm '+year:'đã cũ';
+                    const date=best.latest?dateFormat.format(best.latest):'';
                     return {kind,price:best.price,min:Math.min(...amounts),max:Math.max(...amounts),count:best.items.length,total:list.length,
-                        dropped:0,scope,tier,confidence,rep,latest:best.latest,
-                        others:clusters.slice(1,3).map(c=>({price:c.price,count:c.items.length,latest:c.latest})),
-                        note:'mức giá lặp lại '+best.items.length+'/'+list.length+' báo giá'+(best.latest?', gần nhất '+dateFormat.format(best.latest):'')};
+                        confidence,rep,date,
+                        others:clusters.slice(1,3).map(c=>({price:c.price,count:c.items.length})),
+                        note:'Nhóm được chọn: '+best.items.length+'/'+list.length+' báo giá cùng loại'+(date?' · gần nhất '+date:' · không có ngày')};
                 });
             }
 
+            function analyseQuotes(rows){
+                const history=rows.map(row=>({row,details:quoteDetails(row)}))
+                    .filter(item=>item.details.amount>0).sort((a,b)=>b.details.timestamp-a.details.timestamp);
+                const advice=adviseQuote(history);
+                // adviseQuote trả chính hãng trước, rồi không chính hãng và chưa phân loại.
+                return {history,advice,best:advice[0]};
+            }
             function quoteError({error,status}){
                 if(status===401||['PGRST301','PGRST303'].includes(error.code))return new Error('Phiên kho giá không còn hiệu lực. Hãy đăng nhập lại ứng dụng rồi thử lại.');
                 if(status===403||error.code==='42501')return new Error('Tài khoản này chưa có quyền đọc kho giá.');
@@ -16222,40 +16240,41 @@ window.searchData = async function(opts) {
                 return {...parsed,parts:[...parts.values()],quantities,quick:quick||parts.size>1||[...quantities.values()].some(n=>n>1)};
             }
 
-            function formatQuickQuote(params, modelName, items){
+            function formatQuickQuote(params, modelName, items, quantities){
                 const cell=value=>clean(value).replace(/\|/g,'/');
                 const vehicle=[params.p_hang,modelName,params.p_nams[0]].filter(Boolean);
                 const matched=items.filter(item=>item.row);
-                const total=matched.reduce((sum,item)=>sum+item.details.amount,0);
+                const total=matched.reduce((sum,item)=>sum+item.advice.price*(quantities?.get(item.name)||1),0);
                 const entries=items.map(({name,row,details,error,needsPart,advice})=>{
                     if(needsPart)return [name,'Cần tên phụ tùng','—'];
                     if(!row)return [name,error?'Tra cứu chưa hoàn tất':'Chưa có giá','—'];
                     const warehouseName=partKey(row.ten_phu_tung)===partKey(name)?'':row.ten_phu_tung;
-                    return [name,money.format(details.amount),[warehouseName,row.hieu_xe,details.kind,details.date,advice?.note].filter(Boolean).join(' · ')];
+                    return [name,money.format(advice.price),[warehouseName,row.hieu_xe,details.kind,details.date,advice?.note].filter(Boolean).join(' · ')];
                 });
                 const table=entries.map(values=>'| '+values.map(cell).join(' | ')+' |').join('\n');
-                const summary=matched.length?'Tạm tính '+matched.length+'/'+items.length+' hạng mục (mỗi mục 1 cái): '+money.format(total)+' VNĐ.':'Chưa có hạng mục nào có giá.';
+                const summary=matched.length?'Tạm tính '+matched.length+'/'+items.length+' hạng mục: '+money.format(total)+' VNĐ.':'Chưa có hạng mục nào có giá.';
                 return '**Bảng báo giá nhanh**\n'+vehicle.map(cell).join(' · ')+'\n\n'
                     +'| Hạng mục | Đơn giá (VNĐ) | Phiên bản · Loại hàng · Ngày |\n| --- | --- | --- |\n'+table+'\n\n'+summary;
             }
             // Từ các báo giá gần nhất của một hạng mục: bao nhiêu báo giá trùng với giá đang lấy, và giá chính hãng / gara ngoài (không chính hãng).
-            function priceInfo(history){
+            function priceInfo(history,advice){
                 if(!history?.length)return null;
-                const latest=history[0].details.amount;
+                const stock=advice.rep.details.amount;
                 const group=kind=>{
                     const g=history.filter(item=>item.details.kind===kind);
                     if(!g.length)return null;
                     const amounts=g.map(item=>item.details.amount);
                     return {amount:g[0].details.amount,date:g[0].details.date,count:g.length,min:Math.min(...amounts),max:Math.max(...amounts)};
                 };
-                return {total:history.length,same:history.filter(item=>item.details.amount===latest).length,genuine:group('Chính hãng'),outside:group('Không chính hãng')};
+                return {total:history.length,same:history.filter(item=>item.details.amount===stock).length,genuine:group('Chính hãng'),outside:group('Không chính hãng'),
+                    recommendation:{price:advice.price,kind:advice.kind,note:advice.note,confidence:advice.confidence,rule:adviceRule}};
             }
             function makeQuote(params,model,items,quantities){
                 const lines=items.map(({name,row,details,error,needsPart,history,advice})=>{
                     const stock=details?.amount||null;
                     const source=row?[row.ten_phu_tung,row.hieu_xe,details.kind,details.date,advice?.note].filter(Boolean).join(' · ')
                         :needsPart?'Cần tên phụ tùng':error?'Tra cứu chưa hoàn tất':'Chưa có giá trong kho';
-                    return {type:'part',name,unit:'cái',quantity:quantities?.get(name)||1,stock,proposed:stock,source,info:priceInfo(history)};
+                    return {type:'part',name,unit:'cái',quantity:quantities?.get(name)||1,stock,proposed:advice?.price??null,source,info:priceInfo(history,advice)};
                 });
                 return withServiceEstimate([params.p_hang,model,params.p_nams[0]].filter(Boolean).join(' · '),lines);
             }
@@ -16298,7 +16317,7 @@ window.searchData = async function(opts) {
                 const params={
                     p_hang:parsed.brand,p_hieus:parsed.models.slice(0,30),p_nams:years.slice(0,30),
                     p_exact:true,p_kind:parsed.kind||'all',
-                    p_offset:0,p_page_size:quoteLimit+1,p_include_total:false
+                    p_offset:0,p_page_size:quoteHistoryLimit,p_include_total:false
                 };
                 if(!parsed.quick)onContext?.({owner,brand:params.p_hang,models:params.p_hieus,years:params.p_nams,kind:params.p_kind,part:parts[0]});
                 const timeout=new AbortController(),abort=()=>timeout.abort(),timer=setTimeout(abort,30000);
@@ -16331,7 +16350,7 @@ window.searchData = async function(opts) {
                     checkActive();
                     const fromStock=stock.selected.flatMap(item=>item.names).map(partKey).filter(Boolean);
                     const names=[...new Set([...partNames(part),...(parsed.aliases?.get(part)||[]).flatMap(partNames),...fromStock])].slice(0,40);
-                    const request={...params,p_nams:selectedYears,...(models?{p_hieus:models}:{}),...{p_page_size:parsed.quick?40:60}};   // lấy dư để gộp trùng + suy luận giá chuẩn theo quý/năm, rồi mới cắt phần hiển thị
+                    const request={...params,p_nams:selectedYears,...(models?{p_hieus:models}:{})};
                     const directDeadline=AbortSignal.timeout(4500);
                     const directSignal=AbortSignal.any([timeout.signal,directDeadline]);
                     let result;
@@ -16396,11 +16415,8 @@ window.searchData = async function(opts) {
                             const batch=await Promise.allSettled(parts.slice(i,i+4).map(async name=>{
                                 if(/^(?:bên\s+)?(?:trái|phải)$/iu.test(name))return {name,needsPart:true};
                                 const rows=await loadQuotes(name,true);
-                                const history=rows.map(row=>({row,details:quoteDetails(row)}))
-                                    .filter(item=>item.details.amount>0).sort((a,b)=>b.details.timestamp-a.details.timestamp);
-                                const advice=adviseQuote(history);
-                                const best=advice.find(a=>a.kind==='Chính hãng')||advice[0];
-                                return best?{name,row:best.rep.row,details:best.rep.details,history,advice:best}:{name,...history[0],history};
+                                const {history,best}=analyseQuotes(rows);
+                                return best?{name,...best.rep,history,advice:best}:{name};
                             }));
                             if(signal?.aborted||auth.currentUser?.uid!==owner)checkActive();
                             items.push(...batch.map((item,j)=>item.status==='fulfilled'?item.value:{name:parts[i+j],error:item.reason}));
@@ -16413,7 +16429,7 @@ window.searchData = async function(opts) {
                         }
                         const model=parsed.modelQuery||params.p_hieus[0];
                         onQuote?.(makeQuote(params,model,items,parsed.quantities));
-                        return formatQuickQuote(params,model,items);
+                        return formatQuickQuote(params,model,items,parsed.quantities);
                     }
                     const part=parts[0];
                     // Giống màn hình Tra cứu: báo giá MỚI NHẤT trước, gộp các dòng trùng (cùng tên · dòng xe · đời · loại hàng · giá).
@@ -16468,12 +16484,12 @@ window.searchData = async function(opts) {
                         return `**${index+1}) ${clean(row.ten_phu_tung)||'Phụ tùng'} — ${price}**\n${details}${date?' · Ngày báo giá: '+date:''}`;
                     });
                     const summary=rows.length>quoteLimit?'Hiển thị '+quoteLimit+' báo giá mới nhất (đã gộp các báo giá trùng).':'Tìm thấy '+rows.length+' báo giá (mới nhất trước).';
-                    const advice=adviseQuote(rawRows.map(row=>({row,details:quoteDetails(row)})).filter(item=>item.details.amount>0));
-                    const adviceText=advice.length?advice.map(a=>'**Giá đề xuất · '+a.kind+': '+money.format(a.price)+' VNĐ**\n'
-                        +'Mức này lặp lại '+a.count+'/'+a.total+' báo giá'+(a.latest?', gần nhất '+dateFormat.format(a.latest):'')+' · độ tin cậy '+a.confidence
+                    const {advice,best}=analyseQuotes(rawRows);
+                    const adviceText=advice.length?advice.map(a=>'**'+(a===best?'Giá đề xuất':'Giá tham khảo')+' · '+a.kind+': '+money.format(a.price)+' VNĐ**\n'
+                        +a.note+' · Độ tin cậy: '+a.confidence
                         +(a.others.length?'\nMức khác: '+a.others.map(o=>money.format(o.price)+' ('+o.count+' lần)').join(' · '):'')
                         +(a.min===a.max?'':'\nToàn bộ khoảng giá: '+money.format(a.min)+' – '+money.format(a.max)+' VNĐ')).join('\n\n')
-                        +'\n\n_Cách chọn: gom các báo giá cùng mức (lệch ≤5%), ưu tiên mức lặp lại nhiều và mới nhất (báo giá trong quý/năm nặng hơn báo giá cũ), tách riêng chính hãng/không chính hãng._\n\n':'';
+                        +'\n\n**Vì sao chọn giá này?**\n'+adviceRule+'\n\n':'';
                     return `**Kết quả từ kho giá** · ${criteria}\n\n${adviceText}**Chi tiết các báo giá** · ${summary}\n\n${lines.join('\n\n')}\n\nGiá theo dữ liệu báo giá đã lưu; hãy đối chiếu đúng phiên bản xe và loại hàng trước khi sử dụng.`;
                 }catch(error){if(signal?.aborted)throw error;if(timeout.signal.aborted)throw new Error('Tra kho giá quá lâu. Hãy thử lại.');throw error;}
                 finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
