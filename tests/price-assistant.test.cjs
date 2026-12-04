@@ -73,7 +73,7 @@ test('câu hỏi giá cản trước HR-V chỉ hiển thị đúng tên phụ t
     const matches=new RegExp(pattern.replaceAll('[[:space:]]','\\s'),'iu');
     assert.ok(matches.test('Cụm cản trước'));
     assert.ok(!matches.test('Ốp bạc cản trước'));
-    assert.deepEqual(f.calls.at(-1),['limit',11]);
+    assert.deepEqual(f.calls.at(-1),['limit',60]);
     assert.ok(!f.calls.some(([method])=>method==='rpc'));
 });
 
@@ -104,9 +104,9 @@ test('phân biệt lỗi phiên, lỗi quyền và kết quả rỗng', async ()
 test('ngày báo giá hiển thị ngày/tháng/năm đúng với ngày trong kho', async () => {
     const f = fixture({rows:[
         {...quote,ngay_bao_gia:'2026-08-24T00:00:00+00:00'},
-        {...quote,ngay_bao_gia:'2025-10-19'},
-        {...quote,ngay_bao_gia:'6/1/2026'},
-        {...quote,ngay_bao_gia:null}
+        {...quote,ngay_bao_gia:'2025-10-19',gia_duyet:1300000},
+        {...quote,ngay_bao_gia:'6/1/2026',gia_duyet:1400000},
+        {...quote,ngay_bao_gia:null,gia_duyet:1500000}
     ]});
     const out = await f.bridge.search(question);
     assert.match(out,/Ngày báo giá: 24\/08\/2026/);
@@ -155,9 +155,10 @@ test('năm yêu cầu thiếu báo giá thì chỉ gợi ý đời khác, không
         {...quote,hang_xe:'HYUNDAI',hieu_xe:'I10',nam_sx:2019},
         {...quote,hang_xe:'HYUNDAI',hieu_xe:'I10',nam_sx:2020}
     ]});
-    const out=await f.bridge.search('Cảng trước Hyundai i10 2014 bao nhiêu tiền?');
-    assert.match(out,/Không tìm thấy báo giá.*2014/);
-    assert.match(out,/đời khác như 2019, 2020/);
+    let choices;
+    const out=await f.bridge.search('Cảng trước Hyundai i10 2014 bao nhiêu tiền?',undefined,null,undefined,null,undefined,data=>{choices=data;});
+    assert.match(out,/Kho chưa có báo giá.*2014/);
+    assert.deepEqual(Array.from(choices.options,option=>option.label.split(' · ')[0]),['2019','2020']);
     assert.doesNotMatch(out,/1\.200\.000 VNĐ/);
 });
 
@@ -350,4 +351,46 @@ test('expanded quote line shows duplicate-price count and genuine vs outside-gar
     const html=context.render(saved,'',{0:true});
     assert.match(html,/Giá trùng/);assert.match(html,/2 \/ 4 báo giá/);
     assert.match(html,/Gara ngoài/);assert.match(html,/900\.000–1\.000\.000/);
+});
+
+test('tra cứu lẻ và báo giá nhanh dùng cùng giá, kể cả khi trung vị khác giá gốc trong kho', async () => {
+    const f=fixture({rows:[
+        {...quote,gia_duyet:1240000,ngay_bao_gia:'2026-10-16'},
+        {...quote,gia_duyet:1200000,ngay_bao_gia:'2026-10-15'},
+        {...quote,gia_duyet:2000000,ngay_bao_gia:'2026-10-17'},
+        {...quote,gia_duyet:950000,chinh_hang:'Không chính hãng',ngay_bao_gia:'2026-10-17'}
+    ]});
+    const lookup=await f.bridge.search(question);
+    let saved;
+    const prompt='Báo giá 2 cản trước Honda HR-V 2025';
+    const intent=await f.bridge.plan(prompt,[],null,async()=>JSON.stringify({route:'warehouse',brand:'HONDA',
+        model:'HR-V',years:[2025],quick:true,items:[{name:'Cản trước',quantity:2}]}));
+    const quick=await f.bridge.search(prompt,undefined,null,undefined,intent,data=>{saved=data;});
+    assert.deepEqual(f.calls.filter(([name])=>name==='limit'),[['limit',60],['limit',60]]);
+    assert.match(lookup,/Giá đề xuất · Chính hãng: 1\.220\.000 VNĐ/);
+    assert.match(lookup,/Giá tham khảo · Không chính hãng: 950\.000 VNĐ/);
+    assert.match(quick,/\| Cản trước \| 1\.220\.000 \|/);
+    assert.match(quick,/Tạm tính 1\/1 hạng mục: 2\.440\.000 VNĐ/);
+    const line=saved.lines[0];
+    assert.equal(line.stock,1240000);
+    assert.equal(line.proposed,1220000);
+    assert.equal(line.info.same,1);
+    assert.match(line.info.recommendation.note,/2\/3 báo giá cùng loại · gần nhất 16\/10\/2026/);
+
+    const context=vm.createContext({Intl,esc:String,IC:{chev:''}});
+    vm.runInContext(section('  const quoteMoney=new Intl.NumberFormat','  function quoteMessage(element){')
+        +'this.render=editableQuoteHtml;this.rows=quoteSheetRows;',context);
+    const row=context.rows(saved)[4];
+    assert.deepEqual(Array.from(row.slice(2,6)),[2,1240000,1220000,2440000]);
+    assert.match(row[6],/Trung vị nhóm được chọn/);
+    assert.doesNotMatch(row[6],/nhập tay/);
+    assert.match(context.render(saved,'',{0:true}),/Vì sao chọn giá này\?.*1\.220\.000 VNĐ · Chính hãng.*2\/3 báo giá cùng loại · gần nhất 16\/10\/2026/);
+    line.proposed=1240000;
+    assert.match(context.rows(saved)[4][6],/nhập tay/);
+});
+
+test('giá không chính hãng vẫn là giá đề xuất khi không có hàng chính hãng', async () => {
+    const f=fixture({rows:[{...quote,chinh_hang:'Không chính hãng',ngay_bao_gia:null}]});
+    assert.match(await f.bridge.search(question),/Giá đề xuất · Không chính hãng: 1\.200\.000 VNĐ/);
+    assert.match(await f.bridge.search(question),/không có ngày/);
 });
