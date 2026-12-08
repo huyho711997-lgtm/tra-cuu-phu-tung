@@ -5,7 +5,8 @@
  *  - Mọi thứ khác (Supabase, Cloudinary, API, POST...) đi thẳng ra mạng, KHÔNG bao giờ cache.
  * Đổi CACHE_VERSION khi cần buộc làm mới toàn bộ cache.
  */
-const CACHE_VERSION = 'v4';
+importScripts('./tasco-case-notice.js?v=case-card-1');
+const CACHE_VERSION = 'v5';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
 const SHELL_URLS = ['./mobile', './tailwind.css', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
@@ -80,25 +81,25 @@ self.addEventListener('fetch', event => {
   // Còn lại: không can thiệp (Supabase, Cloudinary, API...).
 });
 
-// Notification payloads intentionally contain no case IDs or customer data.
+// When the owner requests detailed lock-screen previews, show only plate and garage.
 const CASE_ICON = new URL('./icons/icon-192.png',self.registration.scope).href;
-function caseNotice(kind) {
-  const bodies={demo:'Đây là thông báo thử, không phải hồ sơ thật.',received:'Garage vừa gửi hồ sơ.',returned:'Một hồ sơ đã được trả lại.'};
-  if(!Object.hasOwn(bodies,kind))return Promise.resolve();
-  return self.registration.showNotification(kind==='demo'?'TASCO DLK · Thông báo thử':'TASCO DLK',{
-    body:bodies[kind],icon:CASE_ICON,tag:'tasco-case-'+kind,data:{tascoCaseNotice:true}
+function caseNotice(payload) {
+  const notice=self.TascoCaseNotice.render(payload);
+  if(!notice)return Promise.resolve();
+  return self.registration.showNotification(notice.title,{
+    body:notice.body,icon:CASE_ICON,tag:notice.tag,data:{tascoCaseNotice:true}
   });
 }
 self.addEventListener('message',event=>{
   if(event.data?.type!=='TASCO_CASE_PUSH_DEMO'||!event.source?.url)return;
   const source=new URL(event.source.url),scope=new URL(self.registration.scope);
   if(source.origin!==scope.origin||!source.pathname.startsWith(scope.pathname))return;
-  event.waitUntil(new Promise(resolve=>setTimeout(resolve,5000)).then(()=>caseNotice('demo')));
+  event.waitUntil(new Promise(resolve=>setTimeout(resolve,5000)).then(()=>caseNotice({kind:'demo'})));
 });
 self.addEventListener('push',event=>{
-  let kind;
-  try{kind=event.data?.json()?.kind;}catch(_){return;}
-  if(kind==='demo'||kind==='received'||kind==='returned')event.waitUntil(caseNotice(kind));
+  let payload;
+  try{payload=event.data?.json();}catch(_){return;}
+  if(payload?.kind==='demo'||payload?.kind==='received'||payload?.kind==='returned')event.waitUntil(caseNotice(payload));
 });
 self.addEventListener('notificationclick',event=>{
   if(event.notification.data?.tascoCaseNotice!==true)return;

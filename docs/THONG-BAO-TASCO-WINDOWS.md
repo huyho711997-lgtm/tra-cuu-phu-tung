@@ -13,7 +13,7 @@ Thử với **một tài khoản giám định**; đăng nhập cùng tài kho�
    ```powershell
    node .\server\case-web-push\windows\run.cjs --test
    ```
-   Dòng “Dịch vụ Push đã nhận…” mới xác nhận Apple nhận yêu cầu; nhìn trên màn hình khóa iPhone xác nhận hiển thị. Sau đó dùng **hồ sơ giả** của tài khoản thử kiểm tra: Chờ garage → Đã gửi; trả lại; sửa nội dung không đổi trạng thái; hồ sơ người khác; tắt chuông/đăng xuất. Thông báo không chứa tên, biển số hay mã; chạm vào mở danh sách Giám định từ xa.
+   Dòng “Dịch vụ Push đã nhận…” mới xác nhận Apple nhận yêu cầu; nhìn trên màn hình khóa iPhone xác nhận hiển thị. Sau đó dùng **hồ sơ giả** của tài khoản thử kiểm tra: Chờ garage → Đã gửi; trả lại; sửa nội dung không đổi trạng thái; hồ sơ người khác; tắt chuông/đăng xuất. Thông báo thật hiển thị biển số và tên gara theo yêu cầu; không chứa tên khách, số điện thoại, mã hồ sơ hay đường dẫn truy cập hồ sơ. Bấm vào mở danh sách Giám định từ xa. Người dùng iPhone có thể giới hạn bản xem trước khi khóa máy. Mẫu thử qua mạng dùng dữ liệu giả và ghi rõ Bản thử.
 
 Bộ gửi chỉ đăng ký theo dõi 60 hồ sơ mới nhất của tài khoản thử, xác minh lại đúng UID người tạo và trạng thái trước khi gửi. Chỉ gửi thay đổi quan sát được trong lúc theo dõi; không báo lần tải đầu, kết nối lại, hoặc tạo hồ sơ mới. Hết 90 ngày, tắt/bật lại chuông nếu cần đăng ký lại. Khi báo chính thức, theo dõi quota Spark (bộ gửi dùng kết nối theo dõi thường trực), không nâng gói tự động.
 

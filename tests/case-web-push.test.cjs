@@ -64,11 +64,11 @@ test('worker routes to TASCO with a fixed URL and ignores injected PII and desti
  const handlers={}, calls=[];
  const self={registration:{scope:'https://example.test/tasco/',showNotification:(title,options)=>calls.push([title,options])},
    addEventListener:(name,fn)=>handlers[name]=fn, clients:{matchAll:async()=>[],openWindow:async url=>calls.push(url)}};
- vm.runInNewContext(worker,{self,URL,setTimeout:fn=>fn()});
+ vm.runInNewContext(worker,{self,URL,setTimeout:fn=>fn(),importScripts:()=>{self.TascoCaseNotice=require('../tasco-case-notice');}});
  let p;
  handlers.message({data:{type:'TASCO_CASE_PUSH_DEMO'},source:{url:'https://example.test/tasco/mobile'},waitUntil:x=>p=x});
  await p;assert.match(calls[0][1].body,/không phải hồ sơ thật/);
- handlers.push({data:{json:()=>({kind:'received',name:'PRIVATE',url:'https://example.invalid/'})},waitUntil:x=>p=x});
+ handlers.push({data:{json:()=>({kind:'received',plate:'51K12345',garage:'Gara An Phú',group:'a'.repeat(24),name:'PRIVATE',url:'https://example.invalid/'})},waitUntil:x=>p=x});
  await p;assert(!JSON.stringify(calls[1]).includes('PRIVATE'));
  handlers.notificationclick({notification:{data:calls[1][1].data,close(){}},waitUntil:x=>p=x});
  await p;assert.equal(calls[2],'https://example.test/tasco/mobile?case-notice=1');
