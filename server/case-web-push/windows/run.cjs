@@ -3,6 +3,8 @@ const {spawnSync}=require('node:child_process');
 const {setTimeout:sleep}=require('node:timers/promises');
 const {join}=require('node:path');
 const {readFileSync}=require('node:fs');
+const {createHmac}=require('node:crypto');
+const caseNotice=require('../../../tasco-case-notice.js');
 const push=require('web-push');
 const {safeKey,changeTracker,parseFrame,eligible}=require('./core.cjs');
 const {point,bytes}=require('../core');
@@ -93,7 +95,7 @@ async function run(){
    const devices=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
    if(!devices.length)throw Error('Chưa có iPhone đăng ký. Bật chuông trên TASCO web trước.');
    let ok=0;
-   for(const d of devices)try{await push.sendNotification(d.sub,JSON.stringify({kind:'demo'}),sendOpts);ok++;}catch(_){}
+   for(const d of devices)try{await push.sendNotification(d.sub,JSON.stringify(caseNotice.payload('demo','51K12345','Gara An Phú')),sendOpts);ok++;}catch(_){}
    if(!ok)throw Error('Dịch vụ Push không nhận được thông báo thử. Kiểm tra mạng/quyền rồi thử lại.');
    log('Dịch vụ Push đã nhận thông báo thử cho '+ok+' thiết bị.');return;
  }
@@ -140,10 +142,19 @@ async function run(){
                  db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}})
                ]);
                if(owner!==uid||status!==change.next)return;
-               for(const d of eligible(devices)){
+               const picked=eligible(devices);
+               if(!picked.length)return;
+               // Only these two fields are read for the preview, after verifying ownership.
+               const [plate,garage]=await Promise.all([
+                 db.raw(path+'/bienSo').catch(()=>null),db.raw(path+'/tenGara').catch(()=>null)
+               ]);
+               // Unique case group without sending any case ID or case link to a device.
+               const group=createHmac('sha256',cfg.privateKey).update(change.id).digest('hex').slice(0,24);
+               const message=JSON.stringify(caseNotice.payload(change.notice,plate,garage,group));
+               for(const d of picked){
                  const fresh=eligible({[d.id]:await db.raw(base+'/devices/'+d.id)})[0];
                  if(!fresh||fresh.at!==d.at||fresh.sub.endpoint!==d.sub.endpoint)continue;
-                 try{await push.sendNotification(fresh.sub,JSON.stringify({kind:change.notice}),sendOpts);log('Đã gửi một thông báo hồ sơ.');}
+                 try{await push.sendNotification(fresh.sub,message,sendOpts);log('Đã gửi một thông báo hồ sơ.');}
                  catch(e){if(e.statusCode!==404&&e.statusCode!==410)log('Dịch vụ Push chưa nhận một thông báo.');}
                }
              }).catch(()=>log('Không gửi được một thay đổi; kiểm tra kết nối/quyền.')).finally(()=>queued--);
