@@ -3592,7 +3592,7 @@ window.TascoBootSplash = (() => {
         <!-- NEW HEADER -->
 <header id="mainHeader" class="ws-topbar">
   <button type="button" class="ws-brand ws-focus" onclick="updateView('home')" aria-label="TASCO DLK · Trang chủ"><span class="ws-mark"><svg class="ws-icon ws-brand-emblem" viewBox="6.3 6.5 19.4 19.4" fill="none" aria-hidden="true"><path class="ws-emblem-t" d="M8.19 9.59Q8.19 8.72 9.06 8.72H22.94Q23.81 8.72 23.81 9.59V12.41Q23.81 13.28 22.94 13.28H18.44V22.41Q18.44 23.28 17.56 23.28H14.44Q13.56 23.28 13.56 22.41V13.28H9.06Q8.19 13.28 8.19 12.41Z"/></svg></span><span><strong>TASCO DLK</strong><small>Insurance workspace</small></span></button>
-  <div class="ws-top-actions"><span id="headerDate" data-shell-date class="ws-date"></span><button type="button" id="tascoUpdatePill" class="ws-update-pill" data-update-short hidden onclick="tascoUpdateApp(this)" aria-label="Có phiên bản mới, chạm để cập nhật"><i aria-hidden="true"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.2-4.2M12 15l4.2-4.2"/><path d="M5 19.5h14"/></svg><span data-update-status>Cập nhật</span></button><button type="button" id="headerAvatar" data-shell-avatar class="ws-avatar" onclick="openUserProfileModal()" aria-label="Mở tài khoản">HQ</button></div>
+  <div class="ws-top-actions"><span id="headerDate" data-shell-date class="ws-date"></span><button type="button" id="tascoUpdatePill" class="ws-update-pill" data-update-short hidden onclick="tascoUpdateApp(this)" aria-label="Có phiên bản mới, chạm để cập nhật"><i aria-hidden="true"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.2-4.2M12 15l4.2-4.2"/><path d="M5 19.5h14"/></svg><span data-update-status>Cập nhật</span></button><button type="button" class="ws-inbox-bell ws-focus" data-case-inbox onclick="window.TascoCaseInbox?.open()" aria-label="Thông báo" aria-haspopup="dialog"><svg class="ws-icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8m-8 11a2 2 0 0 0 4 0"/></svg><span class="ws-inbox-badge" data-inbox-badge aria-hidden="true" hidden></span></button><button type="button" id="headerAvatar" data-shell-avatar class="ws-avatar" onclick="openUserProfileModal()" aria-label="Mở tài khoản">HQ</button></div>
 </header>
 <header id="wsChildbar" class="ws-childbar" hidden><button type="button" onclick="updateView('home')" aria-label="Trở về trang chủ"><svg class="ws-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><div><small>TASCO DLK</small><h1 id="wsPageTitle" tabindex="-1"></h1></div><button type="button" class="ws-home-return" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg><span>Trang chủ</span></button></header>
 <section id="homeSection" data-shell-page="home" hidden aria-label="Trang chủ">
@@ -4404,7 +4404,7 @@ window.TascoAppShell=(()=>{
     if(changed){mountedOwner='';lastCloud=null;Object.keys(scrolls).forEach(key=>delete scrolls[key]);paintCloud(null);}
     const name=user?.fullName||user?.email||'Tài khoản';const words=name.trim().split(/\s+/);const initials=(words.length>1?words[0][0]+words.at(-1)[0]:name.slice(0,2)).toUpperCase();
     setText('[data-account-name]',name);setText('[data-account-email]',user?.email||'');setText('[data-account-role]',user?.role==='admin'?'Quản trị viên':'Thành viên');setText('[data-shell-avatar]',initials);
-    document.querySelectorAll('[data-admin-only]').forEach(node=>node.hidden=user?.role!=='admin');window.TascoNoticeAdmin?.setUser(user);window.TascoProfile?.setUser(user);window.TascoForms?.setUser(user);window.TascoDuty?.setUser(user);window.TascoDirectory?.setUser(user);window.TascoWeekly?.setUser(user);greeting();
+    document.querySelectorAll('[data-admin-only]').forEach(node=>node.hidden=user?.role!=='admin');window.TascoNoticeAdmin?.setUser(user);window.TascoCaseInbox?.setUser(user);window.TascoProfile?.setUser(user);window.TascoForms?.setUser(user);window.TascoDuty?.setUser(user);window.TascoDirectory?.setUser(user);window.TascoWeekly?.setUser(user);greeting();
     syncCloudAccess();
   }
   function connectCloud(){
@@ -7152,7 +7152,7 @@ window.TascoWeekly=(()=>{
     const j=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error('EXPIRED'),{fb:true});
     setTokens(j.id_token,j.refresh_token,j.expires_in,j.user_id,auth.email);
   }
-  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();ls(K.auth,null);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
+  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoCaseInbox?.reset();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();ls(K.auth,null);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
 
   /* ---------- đọc dữ liệu: users một lần, claims + rules theo thời gian thực (SSE) ---------- */
   const dbUrl=(path,extra)=>cfg.dbUrl+path+'.json?auth='+encodeURIComponent(auth.idToken)+(extra||'');
@@ -30844,7 +30844,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
 <link rel="stylesheet" href="tasco-notice-open.css?v=2">
 <script src="tasco-notice-handoff.js?v=1"></script>
-<script src="tasco-notice-open.js?v=2"></script>
+<script src="tasco-notice-open.js?v=3"></script>
+<link rel="stylesheet" href="tasco-case-inbox.css?v=1">
+<script src="tasco-case-inbox.js?v=1"></script>
 <link rel="stylesheet" href="tasco-notice-admin.css?v=1">
 <script src="tasco-notice-preferences.js"></script>
 <script src="tasco-notice-admin.js"></script>

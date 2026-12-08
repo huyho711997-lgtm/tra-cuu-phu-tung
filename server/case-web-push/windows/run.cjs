@@ -6,6 +6,7 @@ const {readFileSync}=require('node:fs');
 const {createHmac,webcrypto}=require('node:crypto');
 const caseNotice=require('../../../tasco-case-notice.js');
 const handoff=require('../../../tasco-notice-handoff.js');
+const inbox=require('./inbox.cjs');
 const notifyPrefs=require('../../../tasco-notice-preferences.js');
 const {allPhotos,ocrStamp,extraEvents}=require('./extra-events.cjs');
 const push=require('web-push');
@@ -154,8 +155,6 @@ async function run(){
                  const status=await db.raw(path+'/trangThai');
                  if(status!==change.next)return;
                }
-               const picked=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
-               if(!picked.length)return;
                // Only these two fields are read for the preview, after verifying ownership.
                const [plate,garage]=await Promise.all([
                  db.raw(path+'/bienSo').catch(()=>null),db.raw(path+'/tenGara').catch(()=>null)
@@ -163,7 +162,13 @@ async function run(){
                // Unique case group without sending any case ID or case link to a device.
                const group=createHmac('sha256',cfg.privateKey).update(change.id+(change.notice==='ocr'||change.notice==='photos'?':'+change.notice:'')).digest('hex').slice(0,24);
                const noticeRef=await handoff.reference(uid,change.id,webcrypto);
-               const message=JSON.stringify({...caseNotice.payload(change.notice,plate,garage,group),noticeRef});
+               const data=caseNotice.payload(change.notice,plate,garage,group);
+               // History is written once per observed event, even if this account has no push device.
+               // A history permission/network failure never suppresses an otherwise valid push.
+               try{await inbox.record(db,uid,data,noticeRef);}catch(_){log('Chưa lưu được lịch sử thông báo.');}
+               const picked=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
+               if(!picked.length)return;
+               const message=JSON.stringify({...data,noticeRef});
                for(const d of picked){
                  const fresh=eligible({[d.id]:await db.raw(base+'/devices/'+d.id)})[0];
                  if(!fresh||fresh.at!==d.at||fresh.sub.endpoint!==d.sub.endpoint)continue;
