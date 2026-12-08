@@ -24,8 +24,8 @@ const field = (key, defaultValue, value=defaultValue) => ({dataset:{lossField:ke
 
 test('nút Sửa dành cho người có quyền sửa; giữ nút thu gọn và không cho sửa biển số trong mục này',()=>{
     const f=fixture();
-    assert.match(f.m.lossHtml(f.r,false,true),/data-rm="loss-edit"[^>]*>Sửa/);
-    assert.match(f.m.lossHtml(f.r,false,true),/aria-expanded="true">Thu gọn/);
+    assert.match(f.m.lossHtml(f.r,false,true),/data-rm="loss-edit"[^>]*>.*<span>Sửa<\/span>/);
+    assert.match(f.m.lossHtml(f.r,false,true),/aria-expanded="true"><span data-loss-toggle-label>Thu gọn<\/span>.*<svg/);
     const edit=f.m.lossHtml(f.r,true,true);
     assert.match(edit,/<textarea[^>]+data-loss-field="moTaTonThat"[^>]*>Vỡ kính/);
     assert.doesNotMatch(edit,/data-loss-field="(?:bienSo|rawText)"/);
