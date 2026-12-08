@@ -7115,6 +7115,8 @@ window.TascoWeekly=(()=>{
   function setTokens(idToken,refreshToken,expiresIn,uid,email){
     auth={idToken,refreshToken,uid,email:email||auth?.email||'',exp:Date.now()+(Number(expiresIn)||3600)*1000};
     ls(K.auth,JSON.stringify({r:refreshToken,uid,email:auth.email}));
+    window.TascoCaseWebPush?.checkOwner(uid);
+    window.dispatchEvent(new Event('tasco:case-web-push-session'));
   }
   async function signIn(email,pw){
     const c=await loadConfig();
@@ -7128,7 +7130,7 @@ window.TascoWeekly=(()=>{
     const j=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error('EXPIRED'),{fb:true});
     setTokens(j.id_token,j.refresh_token,j.expires_in,j.user_id,auth.email);
   }
-  const forget=()=>{stopStreams();auth=null;window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();ls(K.auth,null);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
+  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();ls(K.auth,null);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
 
   /* ---------- đọc dữ liệu: users một lần, claims + rules theo thời gian thực (SSE) ---------- */
   const dbUrl=(path,extra)=>cfg.dbUrl+path+'.json?auth='+encodeURIComponent(auth.idToken)+(extra||'');
@@ -29054,6 +29056,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 #remoteSection .rm-progress-track{display:block;height:3px;margin-top:5px;border-radius:9px;background:var(--ws-line);overflow:hidden}
 #remoteSection .rm-progress-track i{display:block;height:100%;border-radius:inherit;background:var(--ws-accent-text)}
 #remoteSection .rm-owner{display:block;margin-top:5px;color:var(--ws-muted);font-size:10px;line-height:1.3}
+#remoteSection .rm-case-bell[aria-pressed="true"]{background:var(--ws-accent);color:var(--ws-accent-text)}
+#remoteSection .rm-case-bell:disabled{opacity:.55}
 #remoteSection .rm-case-open:focus-visible{outline:2px solid var(--ws-accent-text);outline-offset:-3px;border-radius:15px}
 
 /* ===== Form tạo hồ sơ (premium) ===== */
@@ -29511,7 +29515,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     if(rows===null){host.innerHTML='<div class="rb-root">'+(err?'<div class="dr-empty"><b>Chưa tải được</b>'+esc(err)+'<div class="dr-acts"><button type="button" class="dt-btn is-main" data-rm="reload">Thử lại</button></div></div>':'<div class="wk-load">Đang tải hồ sơ…</div><div class="dr-skel"><i></i><i></i><i></i></div>')+'</div>';return;}
     if(!perm('view')&&!isAdm()&&prof&&prof.permissions&&prof.permissions.list&&prof.permissions.list.view===false){host.innerHTML='<div class="rb-root"><div class="dr-empty"><b>Chưa được cấp quyền</b>Tài khoản này chưa có quyền xem hồ sơ giám định.</div></div>';return;}
     const all=mine(),cnt={all:all.length,wait:0,done:0};all.forEach(r=>{cnt[r.trangThai===DONE?'done':'wait']++;});
-    host.innerHTML='<div class="rb-root"><div class="rb-top"><div><b>'+all.length+' hồ sơ</b><small>'+cnt.wait+' chờ garage · '+cnt.done+' đã gửi</small></div><div class="rb-top-a"><button type="button" class="rb-ic" data-rm="reload" aria-label="Tải lại"'+(loading?' disabled':'')+'>'+I.refresh+'</button>'+
+    const w=window.TascoCaseWebPush;
+    const bell=w?.available()&&uid?'<button type="button" class="rb-ic rm-case-bell" data-rm="case-web-push" aria-label="'+w.label(uid)+'" aria-pressed="'+w.enabled(uid)+'"'+(w.busy()?' disabled':'')+'>'+ico('<path d="M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8m-8 11a2 2 0 0 0 4 0"/>')+'</button>':'';
+    host.innerHTML='<div class="rb-root"><div class="rb-top"><div><b>'+all.length+' hồ sơ</b><small>'+cnt.wait+' chờ garage · '+cnt.done+' đã gửi</small></div><div class="rb-top-a">'+bell+'<button type="button" class="rb-ic" data-rm="reload" aria-label="Tải lại"'+(loading?' disabled':'')+'>'+I.refresh+'</button>'+
       (perm('add')?'<button type="button" class="dt-btn is-main" data-rm="new">'+I.plus+'Tạo hồ sơ</button>':'')+'</div></div>'+(err?'<p class="dt-note is-err">'+esc(err)+'</p>':'')+
       '<div class="rb-seg rm-seg" role="group" aria-label="Lọc trạng thái">'+[['all','Tất cả'],['wait','Chờ garage'],['done','Đã gửi']].map(([k,l])=>'<button type="button" data-rm="flt" data-v="'+k+'" aria-pressed="'+(flt===k)+'">'+l+(cnt[k]?'<i>'+cnt[k]+'</i>':'')+'</button>').join('')+'</div>'+
       '<label class="dr-search">'+I.search+'<input type="search" data-rm-q placeholder="Tìm biển số, garage, mã hồ sơ…" autocomplete="off" enterkeyhint="search" value="'+esc(q)+'"></label><div id="rmList">'+listHtml()+'</div></div>';
@@ -30489,6 +30495,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const b=e.target.closest('#remoteSection [data-rm],.rm-ov [data-rm]');if(!b)return;const k=b.dataset.rm;
     if(k==='open')openDetail(b.dataset.id);else if(k==='dclose')closeDetail();
     else if(k==='flt'){flt=b.dataset.v;render();}else if(k==='reload')load();
+    else if(k==='case-web-push')window.TascoCaseWebPush?.toggle(uid,api).then(m=>{if(m)toast(m);},e=>toast(e?.message||'Không thử được thông báo.'));
     else if(k==='new'){if(perm('add'))openForm();else toast('Bạn chưa có quyền tạo hồ sơ.');}
     else if(k==='edit'){const r=(rows||[]).find(x=>x.idCa===b.dataset.id);if(r&&canManage(r)&&perm('edit')){closeDetail();openForm(r);}else toast('Bạn không có quyền sửa hồ sơ này.');}
     else if(k==='fclose')askClose();
@@ -30543,6 +30550,10 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   });
   document.addEventListener('paste',e=>{const t=e.target;if(!form||!t.matches||!t.matches('[data-rm-add]'))return;const text=(e.clipboardData&&e.clipboardData.getData('text'))||'';if(!/\r?\n/.test(text))return;e.preventDefault();const a=addNames(text);form.add='';paintForm();toast(a?'Đã thêm '+a+' hạng mục.':'Các hạng mục này đã có.');});
   document.addEventListener('keydown',e=>{if(e.key==='Enter'&&form&&e.target.matches&&e.target.matches('[data-rm-add]')){e.preventDefault();const a=addNames(e.target.value);form.add='';paintForm();const n=document.getElementById('rmAdd');if(n)n.focus({preventScroll:true});}});
+  window.addEventListener?.('tasco:case-web-push',()=>{
+    const b=host?.querySelector('[data-rm="case-web-push"]'), w=window.TascoCaseWebPush;
+    if(b&&w){b.disabled=w.busy();b.setAttribute('aria-pressed',String(w.enabled(uid)));b.setAttribute('aria-label',w.label(uid));}
+  });
   return {paint,reset};
 })();
 </script>
@@ -30780,6 +30791,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 </script>
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
+<script src="tasco-case-web-push-config.js"></script>
+<script src="tasco-case-web-push.js"></script>
 </body>
 </html>
 
