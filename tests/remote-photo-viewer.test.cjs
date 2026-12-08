@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const page = fs.readFileSync('mobile.html', 'utf8');
 const script = page.split('<script id="tascoRemote">')[1].split('</script>')[0];
 const env = vm.createContext({window:{},document:{addEventListener(){}}});
-vm.runInContext(script.replace('return {paint,reset};','return {photoGeometry,photoKey,photoDirection,paperType,licenseCompareFields,mergeScannedItem};'),env);
+vm.runInContext(script.replace('return {paint,reset};','return {photoGeometry,photoKey,photoDirection,paperType,category,paperComparison,mergeScannedItem};'),env);
 const fit = (...args) => Object.fromEntries(Object.entries(env.window.TascoRemote.photoGeometry(...args)).map(([key,value]) => [key, Math.round(value)]));
 
 test('ảnh giấy tờ xoay 90 độ vừa khung dọc hoặc ngang, không cắt góc',()=>{
@@ -36,7 +36,7 @@ test('đối chiếu GPLX dùng trường đã lưu của hồ sơ, tôn trọng
     assert.equal(viewer.paperType('GPLX mặt sau'),'gplx');
     assert.equal(viewer.paperType('Cà vẹt xe (2 mặt)'),'cavet');
     const row={thongTinTaiNan:{gplxHang:'C',_xoa:{gplxTo:true}},thongTinGiayTo:{truong:{driver:'Lái xe mẫu',gplxSo:'GPLX-MẪU',gplxHang:'B',gplxTo:'01/01/2030',owner:'Không liên quan'}}};
-    assert.deepEqual(copy(viewer.licenseCompareFields(row)),[['Họ tên lái xe','Lái xe mẫu'],['Số GPLX','GPLX-MẪU'],['Hạng','C']]);
+    assert.deepEqual(copy(viewer.paperComparison(row,"gplx").fields),[['Họ tên lái xe','Lái xe mẫu'],['Số GPLX','GPLX-MẪU'],['Hạng','C']]);
 });
 test('OCR hạng mục thay kết quả theo nguồn ảnh, giữ giấy tờ khác và không đánh dấu ảnh lỗi là đã đọc',()=>{
     const a='reg.jpg',b='license-front.jpg',c='license-back.jpg';
@@ -57,4 +57,31 @@ test('OCR hạng mục thay kết quả theo nguồn ảnh, giữ giấy tờ kh
     assert.equal(read.srcs.includes(AN.urlKey(c)),false);
     assert.equal(read.sig,'');
     assert.equal(prior.truong.gplxSo,'CŨ');
+});
+
+test('trình xem tách riêng kết quả đăng kiểm, cà vẹt và GCN bảo hiểm',()=>{
+    const row={thongTinGiayTo:{truong:{
+      driver:'Lái xe mẫu',gplxSo:'GPLX-MẪU',
+      owner:'Chủ xe mẫu',plate:'T-000',vin:'VIN-MẪU',soMay:'MÁY-MẪU',
+      dkSo:'ĐK-MẪU',dkFrom:'01/12/2026',dkTo:'01/12/2027',
+      bhBbSo:'BB-MẪU',bhBbFrom:'02/12/2026',bhTnSo:'TN-MẪU',bhTnTo:'02/12/2027'
+    }},thongTinTaiNan:{dkSo:'ĐK ĐÃ SỬA',_xoa:{bhBbFrom:true}}};
+    const dk=copy(viewer.paperComparison(row,'dangkiem'));
+    assert.equal(dk.title,'Đăng kiểm trong hồ sơ');
+    assert.deepEqual(dk.fields,[['Số đăng kiểm','ĐK ĐÃ SỬA'],['Hiệu lực từ','01/12/2026'],['Hiệu lực đến','01/12/2027']]);
+    const reg=copy(viewer.paperComparison(row,'cavet'));
+    assert.equal(reg.title,'Cà vẹt xe trong hồ sơ');
+    assert.deepEqual(reg.fields,[['Chủ xe','Chủ xe mẫu'],['Biển số','T-000'],['Số khung','VIN-MẪU'],['Số máy','MÁY-MẪU']]);
+    const insurance=copy(viewer.paperComparison(row,'gcnbaohiem'));
+    assert.equal(insurance.title,'GCN bảo hiểm trong hồ sơ');
+    assert.deepEqual(insurance.fields,[['Số GCN bắt buộc','BB-MẪU'],['Số GCN tự nguyện','TN-MẪU'],['Tự nguyện đến','02/12/2027']]);
+    assert.equal(viewer.paperComparison({bienSo:'T-000',thongTinVuTonThat:{chuXe:'Chủ xe mẫu'}},'cavet'),null);
+    assert.equal(viewer.paperComparison(row,'cccd'),null);
+});
+test('phân loại được tên khác của ba loại giấy tờ và giữ tem đăng kiểm trong ảnh tổng thể',()=>{
+    for(const [name,type] of [['Sổ đăng kiểm','dangkiem'],['GCN kiểm định (2 mặt)','dangkiem'],['Cà-vẹt xe','cavet'],['Đăng ký ô tô','cavet'],['Giấy chứng nhận bảo hiểm','gcnbaohiem'],['GCN TNDS','gcnbaohiem'],['GCNBH VCX','gcnbaohiem']]){
+        assert.equal(viewer.paperType(name),type,name);
+        assert.equal(viewer.category(name),'documents',name);
+    }
+    assert.equal(viewer.category('Tem đăng kiểm xe'),'overall');
 });

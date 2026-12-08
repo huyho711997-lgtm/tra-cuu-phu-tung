@@ -29444,7 +29444,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   const TPL_L={full:'Đầy đủ',dau:'Đầu xe',duoi:'Đuôi xe',than:'Thân bên'};
   /* phân loại hạng mục giống webapp (giấy tờ / tổng thể / tổn thất) */
   function category(name){const l=plain(name);
-    if(/ca vet|giay phep|gplx|cccd|can cuoc|so dang kiem/.test(l))return 'documents';
+    if(/tem dang kiem/.test(l))return 'overall';
+    if(paperType(name)||/giay phep/.test(l))return 'documents';
     if(/tong the|hien trang tong the|tem dang kiem|so khung|thong so lop|vin|4 goc cheo|4 goc xe/.test(l))return 'overall';return 'damages';}
   const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];
   const photos=it=>{const r=it&&(it.hinhAnhGarage??it.linkAnhGarage);return arr(r).length?arr(r):(typeof r==='string'&&r?[r]:[]);};
@@ -29561,22 +29562,30 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const turns=Number(value?.turns);
     return {turns:Number.isInteger(turns)&&turns>=0&&turns<4?turns:0,flipped:value?.flipped===true};
   }
+  const ocrType=value=>plain(value).replace(/[^a-z]/g,'');
   function paperType(name){
-    const n=plain(name);
+    const n=plain(name).replace(/[^a-z0-9]+/g,' ').trim();
     if(/\bgplx\b|giay phep lai xe|bang lai/.test(n))return 'gplx';
-    if(/ca vet|dang ky xe/.test(n))return 'cavet';
+    if(/ca\s*vet|dang ky (xe|o to|phuong tien)/.test(n))return 'cavet';
     if(/cccd|can cuoc/.test(n))return 'cccd';
-    if(/dang kiem/.test(n))return 'dangkiem';
-    if(/bao hiem|gcn bh/.test(n))return 'gcnbaohiem';
+    if(/dang kiem|(?:gcn|giay chung nhan)\s+kiem dinh/.test(n))return 'dangkiem';
+    if(/bao hiem|gcn\s*bh|\b(?:gcn|giay chung nhan)\s*(?:tnds|vcx)\b|giay chung nhan bh/.test(n))return 'gcnbaohiem';
     return '';
   }
-  function licenseCompareFields(row){
-    if(!row)return [];
-    const val=dvOcrVals(row),man=row.thongTinTaiNan||{},ai=row.thongTinGiayTo?.truong||{};
-    const keys=[['driver','Họ tên lái xe'],['gplxSo','Số GPLX'],['gplxHang','Hạng'],['gplxFrom','Hiệu lực từ'],['gplxTo','Hiệu lực đến']];
-    const fields=keys.map(([key,label])=>[key,label,man._xoa?.[key]?'':val(key)]).filter(([, ,value])=>value);
-    // Chỉ tên lái xe lấy từ thông báo vụ tổn thất chưa đủ để gọi là dữ liệu GPLX.
-    return fields.some(([key])=>key!=='driver'||man.driver||ai.driver)?fields.map(([,label,value])=>[label,value]):[];
+  const PAPER_COMPARE={
+    gplx:['GPLX trong hồ sơ', [['driver','Họ tên lái xe'],['gplxSo','Số GPLX'],['gplxHang','Hạng'],['gplxFrom','Hiệu lực từ'],['gplxTo','Hiệu lực đến']]],
+    cavet:['Cà vẹt xe trong hồ sơ', [['owner','Chủ xe'],['plate','Biển số'],['vin','Số khung'],['soMay','Số máy'],['hieuLoai','Hãng / hiệu xe'],['tenXe','Tên xe'],['namSx','Năm sản xuất'],['ownerAddress','Địa chỉ chủ xe']]],
+    dangkiem:['Đăng kiểm trong hồ sơ', [['dkSo','Số đăng kiểm'],['dkFrom','Hiệu lực từ'],['dkTo','Hiệu lực đến']]],
+    gcnbaohiem:['GCN bảo hiểm trong hồ sơ', [['bhBbSo','Số GCN bắt buộc'],['bhBbFrom','Bắt buộc từ'],['bhBbTo','Bắt buộc đến'],['bhTnSo','Số GCN tự nguyện'],['bhTnFrom','Tự nguyện từ'],['bhTnTo','Tự nguyện đến']]]
+  };
+  function paperComparison(row,kind){
+    if(!row||!Object.hasOwn(PAPER_COMPARE,kind))return null;
+    const [title,keys]=PAPER_COMPARE[kind],man=row.thongTinTaiNan||{},read=row.thongTinGiayTo||{};
+    const ai=read.truong||{},textOf=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
+    // Hồ sơ cũ có thể chỉ còn kết quả chi tiết theo ảnh; không lấy dữ liệu nền của vụ tổn thất làm kết quả quét.
+    const legacy=fmAN?.mapDocs?.(arr(read.docs).filter(doc=>ocrType(doc?.loai)===kind))||{};
+    const fields=keys.map(([key,label])=>[label,man._xoa?.[key]?'':textOf(man[key])||textOf(ai[key])||textOf(legacy[key])]).filter(([,value])=>value);
+    return fields.length?{title,fields}:null;
   }
   function openPhoto(group,index,trigger){
     if(!group?.images[index])return;
@@ -29592,7 +29601,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     viewer.innerHTML='<header class="rm-view-head"><div><p></p><h3></h3></div><div class="rm-view-head-actions"><button type="button" data-ai-scan hidden>'+I.spark+'<span>AI quét</span></button>'+
       '<button type="button" data-close autofocus aria-label="Đóng ảnh">'+I.x+'</button></div></header>'+
       '<div class="rm-view-stage"><div class="rm-view-canvas" hidden><img draggable="false"></div><p role="status"></p></div>'+
-      '<aside class="rm-view-compare" aria-label="Đối chiếu GPLX trong hồ sơ" hidden><button type="button" data-compare-toggle aria-expanded="true"><span>GPLX trong hồ sơ</span>'+I.chev+'</button><dl></dl></aside>'+
+      '<aside class="rm-view-compare" aria-label="Đối chiếu giấy tờ trong hồ sơ" hidden><button type="button" data-compare-toggle aria-expanded="true"><span></span>'+I.chev+'</button><dl></dl></aside>'+
       '<footer class="rm-view-nav"><div role="group" aria-label="Chuyển ảnh"><button type="button" data-prev aria-label="Ảnh trước">'+I.back+'</button><output aria-live="polite"></output>'+
       '<button type="button" data-next aria-label="Ảnh sau">'+I.chev+'</button></div>'+
       '<div class="rm-view-tools" role="group" aria-label="Công cụ xem ảnh"><button type="button" data-rotate aria-label="Xoay trái 90°" title="Xoay trái 90°">'+rotateIcon+'<span>Xoay</span></button>'+
@@ -29617,9 +29626,10 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       scan.disabled=!row||fmBusy.has(id);
       scan.querySelector('span').textContent=scan.disabled?'Đang quét…':'AI quét';
       scan.setAttribute('aria-label','AI quét '+photo.name);
-      const fields=isDoc&&paperType(photo.name)==='gplx'?licenseCompareFields(row):[];
-      compare.hidden=!fields.length;
-      const markup=fields.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');
+      const result=isDoc?paperComparison(row,paperType(photo.name)):null;
+      compare.hidden=!result;
+      compareToggle.querySelector('span').textContent=result?.title||'';
+      const markup=(result?.fields||[]).map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');
       if(compareList.innerHTML!==markup)compareList.innerHTML=markup;
     }
     function refreshDirection(repaint=true){
@@ -30238,7 +30248,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
             engine=res.engine||engine;
             const docs=AN.parseOcr(res.text);
             per[i]=target?docs.filter(doc=>{
-              if(target.kind&&plain(doc.loai).replace(/[^a-z]/g,'')!==target.kind)return false;
+              if(target.kind&&ocrType(doc.loai)!==target.kind)return false;
               return Object.entries(AN.mapDocs([doc])).some(([key,value])=>key==='loaiHinh'?Object.values(value).some(Boolean):!!value);
             }):docs;return;
           }
