@@ -1,10 +1,36 @@
-.tn-handoff{box-sizing:border-box;width:min(390px,calc(100% - 32px));max-height:calc(100dvh - 44px);margin:auto;padding:20px;border:1px solid #d6e3ed;border-radius:22px;background:#fff;color:#152d43;box-shadow:0 20px 60px #0a1a3852;font:inherit}
-.tn-handoff::backdrop{background:#071a36a6}
-.tn-handoff-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#466481;font-size:11px;font-weight:800;letter-spacing:.09em}
-.tn-handoff h2{margin:5px 0 6px;font-size:24px;line-height:1.18;font-weight:800}
-.tn-handoff p{margin:0 0 16px;color:#49637d;font-size:14px;line-height:1.45}
-.tn-handoff a,.tn-handoff button{font:inherit;cursor:pointer}
-.tn-handoff [data-close]{width:44px;height:44px;flex:none;border:0;border-radius:99px;background:#edf3f9;color:#234668;font-size:25px;line-height:1}
-.tn-handoff [data-open],.tn-handoff [data-web]{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;border:1px solid #dae5ef;border-radius:12px;text-align:center;text-decoration:none;font-weight:700;color:#234668;background:#f4f8fc}
-.tn-handoff [data-open]{margin-bottom:8px;border-color:#0b5480;background:#0b5480;color:#fff}
-.tn-handoff :is(button,a):focus-visible{outline:2px solid #257bb8;outline-offset:2px}
+.tn-handoff {
+  box-sizing:border-box; width:min(398px,calc(100% - 24px)); max-height:calc(100dvh - 40px);
+  margin:auto; padding:0; overflow:auto; border:1px solid #d9e4ed; border-radius:26px;
+  background:#fff; color:#152d43; box-shadow:0 24px 72px #071a3652; font:inherit;
+}
+.tn-handoff::backdrop { background:#071a369c; }
+.tn-handoff-head {
+  display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 18px;
+  background:linear-gradient(114deg,#edf7fb,#f7fafc); border-bottom:1px solid #e0eaf2;
+}
+.tn-handoff-brand { display:flex; align-items:center; min-width:0; gap:11px; }
+.tn-handoff-brand img { display:block; flex:none; width:44px; height:44px; border-radius:12px; box-shadow:0 3px 10px #0e38562b; }
+.tn-handoff-brand strong,.tn-handoff-brand small { display:block; }
+.tn-handoff-brand strong { font-size:13px; font-weight:800; letter-spacing:.075em; }
+.tn-handoff-brand small { color:#48647b; font-size:12px; font-weight:600; }
+.tn-handoff-copy { padding:20px 18px 15px; }
+.tn-handoff h2 { margin:0 0 6px; font-size:clamp(20px,6vw,24px); line-height:1.18; font-weight:800; letter-spacing:-.035em; }
+.tn-handoff p { margin:0; color:#49637d; font-size:14px; line-height:1.45; }
+.tn-handoff a,.tn-handoff button { font:inherit; cursor:pointer; }
+.tn-handoff [data-close] {
+  display:grid; place-items:center; width:44px; height:44px; flex:none; border:0; border-radius:99px;
+  background:#e7f0f7; color:#234668;
+}
+.tn-handoff-actions { display:grid; gap:7px; padding:0 18px 16px; }
+.tn-handoff [data-open],.tn-handoff [data-web] {
+  box-sizing:border-box; display:flex; gap:8px; justify-content:center; align-items:center;
+  width:100%; min-height:46px; border:0; border-radius:12px;
+  text-align:center; text-decoration:none; font-weight:700; color:#234668; background:#f1f6fa;
+}
+.tn-handoff [data-open] { min-height:50px; background:#16496c; color:#fff; }
+.tn-handoff :is(button,a):focus-visible { outline:2px solid #257bb8; outline-offset:2px; }
+html.dark .tn-handoff { background:#101f30; border-color:#324a60; color:#edf6ff; color-scheme:dark; }
+html.dark .tn-handoff-head { background:linear-gradient(114deg,#193751,#152b40); border-color:#324a60; }
+html.dark .tn-handoff :is(small,p) { color:#b6cbdc; }
+html.dark .tn-handoff :is([data-close],[data-web]) { background:#223b52; color:#edf6ff; }
+html.dark .tn-handoff [data-open] { background:#a8dbf1; color:#10283b; }

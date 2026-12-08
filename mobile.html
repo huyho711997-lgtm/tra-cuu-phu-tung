@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- Safari uses the installed web icon for the app's notification identity. -->
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=tasco-notice">
+    <link rel="manifest" href="manifest.webmanifest?v=tasco-notice">
 <style id="tascoNoZoom">
 /* Không cho trang tự phóng to: chạm đúp, chụm hai ngón, hay zoom khi focus ô nhập. Zoom có chủ đích (xem ảnh, bản đồ, tài liệu) vẫn dùng touch-action riêng của chúng. */
 :where(html,body,*){touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -165,8 +168,6 @@ window.tascoSetBootTheme();
     <!-- PWA: cài lên màn hình chính iPhone/Android không cần App Store -->
     <meta name="apple-mobile-web-app-title" content="Giám định từ xa">
     <meta name="application-name" content="Giám định từ xa">
-    <link rel="manifest" href="manifest.webmanifest?v=giam-dinh">
-    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2">
     <!-- Icon hiển thị trên tab trình duyệt (Favicon) -->
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2" />
     
@@ -30841,9 +30842,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
-<link rel="stylesheet" href="tasco-notice-open.css?v=1">
+<link rel="stylesheet" href="tasco-notice-open.css?v=2">
 <script src="tasco-notice-handoff.js?v=1"></script>
-<script src="tasco-notice-open.js?v=1"></script>
+<script src="tasco-notice-open.js?v=2"></script>
 <link rel="stylesheet" href="tasco-notice-admin.css?v=1">
 <script src="tasco-notice-preferences.js"></script>
 <script src="tasco-notice-admin.js"></script>

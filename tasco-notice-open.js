@@ -26,7 +26,7 @@
     sheet=document.createElement('dialog');const d=sheet;
     d.className='tn-handoff';
     d.setAttribute('aria-labelledby','tnHandoffTitle');
-    d.innerHTML='<div class="tn-handoff-head"><span>GIÁM ĐỊNH TỪ XA</span><button type="button" data-close aria-label="Đóng">×</button></div><h2 id="tnHandoffTitle">Mở hồ sơ</h2><p>Nếu đã cài TASCO trên iPhone, bạn có thể mở hồ sơ ngay trong app.</p><a data-open>Mở trong TASCO</a><button type="button" data-web>Tiếp tục trên web</button>';
+    d.innerHTML='<div class="tn-handoff-head"><div class="tn-handoff-brand"><img src="icons/icon-180.png?v=tasco-notice" width="44" height="44" alt=""><span><strong>TASCO DLK</strong><small>Giám định từ xa</small></span></div><button type="button" data-close aria-label="Đóng"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="tn-handoff-copy"><h2 id="tnHandoffTitle">Mở hồ sơ giám định</h2><p>Mở bằng ứng dụng TASCO đã cài hoặc xem ngay trên web.</p></div><div class="tn-handoff-actions"><a data-open>Mở trong TASCO <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><button type="button" data-web>Tiếp tục trên web</button></div>';
     d.querySelector('[data-open]').href=H.url(ref);
     d.querySelector('[data-web]').addEventListener('click',()=>{d.close();proceed(ref);});
     d.querySelector('[data-close]').addEventListener('click',()=>d.close());

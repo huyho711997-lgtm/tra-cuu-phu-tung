@@ -5,12 +5,12 @@
  *  - Mọi thứ khác (Supabase, Cloudinary, API, POST...) đi thẳng ra mạng, KHÔNG bao giờ cache.
  * Đổi CACHE_VERSION khi cần buộc làm mới toàn bộ cache.
  */
-importScripts('./tasco-case-notice.js?v=case-card-2');
+importScripts('./tasco-case-notice.js?v=case-card-3');
 importScripts('./tasco-notice-handoff.js?v=1');
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
-const SHELL_URLS = ['./mobile', './tailwind.css', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
+const SHELL_URLS = ['./mobile', './tailwind.css', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
 const CDN_HOSTS = new Set([
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
@@ -83,7 +83,7 @@ self.addEventListener('fetch', event => {
 });
 
 // When the owner requests detailed lock-screen previews, show only plate and garage.
-const CASE_ICON = new URL('./icons/icon-192.png',self.registration.scope).href;
+const CASE_ICON = new URL('./icons/icon-192.png?v=tasco-notice',self.registration.scope).href;
 function caseNotice(payload) {
   const notice=self.TascoCaseNotice.render(payload);
   if(!notice)return Promise.resolve();

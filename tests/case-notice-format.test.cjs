@@ -8,9 +8,9 @@ test('plate and garage are legible on iPhone lock screen',()=>{
  assert.equal(formatPlate('59A1-123.45'),'59A1-123.45');
  assert.equal(formatPlate('59A1-1234'),'59A1-1234');
  assert.deepEqual(render(payload('received','51K12345','An Phú','f'.repeat(24))),{
-  title:'51K-123.45 · Đã gửi hồ sơ',body:'Gara An Phú',tag:'tasco-case-'+'f'.repeat(24)
+  title:'Gara đã gửi hồ sơ',body:'51K-123.45 · Gara An Phú',tag:'tasco-case-'+'f'.repeat(24)
  });
- assert.equal(render(payload('returned','51K12345','Garage An Phú')).title,'51K-123.45 · Hồ sơ đã trả lại');
+ assert.equal(render(payload('returned','51K12345','Garage An Phú')).title,'Hồ sơ đã trả lại');
 });
 test('irrelevant fields, arbitrary text and invalid tags cannot make it into a notification',()=>{
  assert.equal(formatPlate('Jane telephone 0987654321'),'');
@@ -22,7 +22,7 @@ test('irrelevant fields, arbitrary text and invalid tags cannot make it into a n
  assert.notEqual(u.tag,v.tag);
 });
 test('legacy payloads and test message do not invent case details',()=>{
- assert.equal(render({kind:'received'}).title,'Đã gửi hồ sơ');
- assert.equal(render({kind:'demo'}).body,'Đây là thông báo thử, không phải hồ sơ thật.');
- const demo=render(payload('demo','51K12345','Gara An Phú'));assert.match(demo.title,/^Bản thử/);assert.match(demo.body,/An Phú/);
+ assert.equal(render({kind:'received'}).title,'Gara đã gửi hồ sơ');
+ assert.equal(render({kind:'demo'}).body,'Dữ liệu mẫu, không phải hồ sơ thật.');
+ const demo=render(payload('demo','51K12345','Gara An Phú'));assert.match(demo.title,/^Thông báo thử/);assert.match(demo.body,/An Phú/);
 });
