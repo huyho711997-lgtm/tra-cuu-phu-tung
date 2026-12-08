@@ -25,3 +25,10 @@ Unregister-ScheduledTask -TaskName 'TASCO Web Push (Spark)' -Confirm:$false
 node .\server\case-web-push\windows\run.cjs --disable
 ```
 Nếu chạy thủ công thì Ctrl+C trước. Gỡ cặp thiết bị bằng chuông; `--disable` chỉ xóa cấu hình và đăng ký của chính tài khoản thử, không chạm hồ sơ hoặc OCR.
+
+## Thiết lập từ xa, không nhập mật khẩu cá nhân
+Nếu Windows đã có tài khoản dịch vụ Firebase cho OCR, quản trị viên có thể dùng lại **tài khoản gửi** này trên cùng Windows và gắn với **một tài khoản nhận đã xác minh**. Không dùng tài khoản dịch vụ đó làm người nhận; không đưa UID thực hoặc bí mật vào Git.
+
+- `node server/case-web-push/windows/build-rules.cjs <rules-backup.json> <UID-gui> <UID-nhan>` tạo bản dự thảo để so sánh với rules đang chạy. Nó thêm chỉ mục/điều kiện giữ UID và chỉ cấp cho tài khoản gửi quyền đọc danh sách thiết bị, đọc/cập nhật cấu hình nhận của UID đã chọn. Nó không cấp quyền đăng ký thiết bị thay người dùng, không chỉnh quyền OCR hiện có, và không tự đăng rules.
+- Chạy `setup.ps1 -UseOcr -SenderUid <UID-gui> -RecipientUid <UID-nhan>` tại máy; biến DPAPI chỉ lưu liên kết tài khoản và khóa Web Push. Bộ gửi đọc tài khoản dịch vụ từ cấu hình OCR cục bộ khi chạy; không sao chép mật khẩu. `run.cjs --check` xác nhận đăng nhập và đọc cấu hình/đăng ký, không gửi tin. Sau đó dùng `install.ps1 -SkipSetup` để cài tác vụ.
+- Khi dừng, chạy `--disable` sau khi tắt tác vụ. Ở chế độ này nó chỉ gỡ cấu hình nhận; mỗi người dùng tự thu hồi đăng ký thiết bị trong TASCO web. Có thể thu hồi thêm quyền tài khoản gửi ở Firebase Rules.

@@ -2,6 +2,7 @@
 const {spawnSync}=require('node:child_process');
 const {setTimeout:sleep}=require('node:timers/promises');
 const {join}=require('node:path');
+const {readFileSync}=require('node:fs');
 const push=require('web-push');
 const {safeKey,changeTracker,parseFrame,eligible}=require('./core.cjs');
 const {point,bytes}=require('../core');
@@ -16,7 +17,17 @@ function readLocal(){
  if(process.platform!=='win32')throw Error('Cần Windows để mở cấu hình thiết bị.');
  const res=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',join(__dirname,'setup.ps1'),'-Read'],{encoding:'utf8',windowsHide:true,timeout:15000});
  if(res.status!==0)throw Error('Chưa có cấu hình trên tài khoản Windows này. Chạy setup.ps1 trước.');
- const cfg=JSON.parse(res.stdout);
+ const cfg=JSON.parse(res.stdout.replace(/^\uFEFF/,''));
+ if(cfg.useOcr===true){
+   if(!/^[A-Za-z0-9_-]{1,128}$/.test(cfg.senderUid||'')||!/^[A-Za-z0-9_-]{1,128}$/.test(cfg.recipientUid||'')||
+      cfg.senderUid===cfg.recipientUid)throw Error('Cấu hình không hợp lệ.');
+   // Read only the existing OCR Firebase credentials, on the same Windows account.
+   // Never copy them to the TASCO config or print them.
+   const input=join(process.env.LOCALAPPDATA,'codex-antigravity-bridge','local-settings.json');
+   const saved=JSON.parse(readFileSync(input,'utf8').replace(/^\uFEFF/,'')).ocrWorker;
+   cfg.email=saved?.email?.trim();
+   cfg.password=saved?.password;
+ }
  if(typeof cfg.email!=='string'||!cfg.email.includes('@')||typeof cfg.password!=='string'||!cfg.password||
     !point(cfg.publicKey)||!bytes(cfg.privateKey,32))throw Error('Cấu hình không hợp lệ.');
  return cfg;
@@ -68,12 +79,15 @@ function firebase(cfg){
  return {auth,raw};
 }
 async function run(){
- const cfg=readLocal(),db=firebase(cfg),{uid}=await db.auth();
+ const cfg=readLocal(),db=firebase(cfg),{uid:senderUid}=await db.auth();
+ if(cfg.useOcr&&senderUid!==cfg.senderUid)throw Error('Firebase trả về tài khoản ngoài dự kiến.');
+ const uid=cfg.useOcr?cfg.recipientUid:senderUid;
  const base='/caseWebPushWindows/'+encodeURIComponent(uid);
  const control=base+'/config';
  const sendOpts={vapidDetails:{subject:'mailto:'+cfg.email,publicKey:cfg.publicKey,privateKey:cfg.privateKey},TTL:300,urgency:'normal',timeout:5000};
  if(hasFlag('--disable')){
-   await db.raw(base,{method:'DELETE'});log('Đã gỡ cấu hình và mọi đăng ký của tài khoản thử.');return;
+   await db.raw(cfg.useOcr?control:base,{method:'DELETE'});
+   log(cfg.useOcr?'Đã gỡ cấu hình nhận; chủ thiết bị có thể tự gỡ đăng ký.':'Đã gỡ cấu hình và mọi đăng ký của tài khoản thử.');return;
  }
  if(hasFlag('--test')){
    const devices=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
@@ -89,6 +103,10 @@ async function run(){
    publish=date();await db.raw(control,{method:'PUT',body:{publicKey:cfg.publicKey,heartbeat:{'.sv':'timestamp'}}});
  };
  await db.raw(control); // fail before tracking if scoped rules not installed
+ if(hasFlag('--check')){
+   await db.raw(base+'/devices',{query:{shallow:true}});
+   log('Đã xác thực bộ gửi và quyền đọc đăng ký. Chưa gửi thông báo.');return;
+ }
  log('TASCO Web Push đã xác thực. Chờ kết nối theo dõi hồ sơ, không thay đổi OCR.');
  while(true){
    let tick=null;
