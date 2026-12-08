@@ -1,3 +1,4 @@
+param([switch]$SkipSetup)
 $ErrorActionPreference = 'Stop'
 $workDir = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $node = (Get-Command node.exe -ErrorAction Stop).Source
@@ -7,10 +8,13 @@ Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
     & npm.cmd ci --ignore-scripts --omit=dev
     if ($LASTEXITCODE -ne 0) { throw 'npm ci that bai.' }
-    & (Join-Path $PSScriptRoot 'setup.ps1')
+    if (!$SkipSetup) { & (Join-Path $PSScriptRoot 'setup.ps1') }
 }
 finally { Pop-Location }
 
+if (!(Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'TASCO-WebPush\pilot.dpapi'))) {
+    throw 'Chua co cau hinh bo gui.'
+}
 # Same user and DPAPI context. Does not change Windows login settings or OCR.
 $runner = Join-Path $PSScriptRoot 'run.cjs'
 $action=New-ScheduledTaskAction -Execute $node -Argument ('"' + $runner + '"') -WorkingDirectory $workDir

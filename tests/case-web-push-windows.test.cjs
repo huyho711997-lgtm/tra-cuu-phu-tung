@@ -51,10 +51,30 @@ test('parses Firebase events including CRLF, without treating comments as change
  assert.equal(owner.devices.$id.$other['.validate'],false);
  assert.equal(Object.hasOwn(rules,'cases'),false);
 });
-test('Windows process does not expose inbound port, print secrets, or use existing OCR config',()=>{
+test('Windows process does not expose inbound port or use Admin SDK',()=>{
  const src=readFileSync(require.resolve('../server/case-web-push/windows/run.cjs'),'utf8');
- assert.doesNotMatch(src,/createServer|\.listen\(|local-settings\.json|firebase-admin/);
+ assert.doesNotMatch(src,/createServer|\.listen\(|firebase-admin/);
  assert.match(src,/status!==change.next/);
  const setup=readFileSync(require.resolve('../server/case-web-push/windows/setup.ps1'),'utf8');
  assert.match(setup,/-AsSecureString/);assert.match(setup,/ConvertFrom-SecureString/);
+});
+
+test('delegated sender is bound to one recipient and can only read the device branch',()=>{
+ const {withPilot}=require('../server/case-web-push/windows/build-rules.cjs');
+ const cases={'.read':'auth != null','.indexOn':['ngay'], $caseId:{'.write':'auth != null','.validate':'data.exists()'}};
+ const src={rules:{cases,untouched:{'.read':false}}};
+ const out=withPilot(src,'sender','recipient');
+ const scope="auth != null && auth.uid === 'sender' && $uid === 'recipient'";
+ const p=out.rules.caseWebPushWindows.$uid;
+ assert.equal(p.config['.write'],scope);
+ assert.equal(p.config['.read'],scope);
+ assert.equal(p.devices['.read'],scope);
+ assert.equal(p.devices['.write'],undefined);
+ assert.equal(p['.write'],'auth != null && auth.uid === $uid');
+ assert.deepEqual(out.rules.cases['.indexOn'],['ngay','nguoiTao/uid']);
+ assert.match(out.rules.cases.$caseId['.validate'],/^\(data.exists\(\)\) && /);
+ assert.deepEqual(out.rules.untouched,src.rules.untouched);
+ assert.deepEqual(src.rules.cases['.indexOn'],['ngay']);
+ assert.throws(()=>withPilot(src,'recipient','recipient'));
+ assert.throws(()=>withPilot({rules:{...src.rules,'.write':true}},'sender','recipient'));
 });

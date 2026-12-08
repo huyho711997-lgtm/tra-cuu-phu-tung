@@ -3,6 +3,7 @@
 const assert=require('node:assert/strict');
 const {createECDH,randomBytes}=require('node:crypto');
 const {changeTracker,parseFrame}=require('./core.cjs');
+const {withPilot}=require('./build-rules.cjs');
 const project='demo-tasco-push', auth='http://127.0.0.1:19099', db='http://127.0.0.1:19000';
 async function account(){
  const r=await fetch(auth+'/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key',{
@@ -20,7 +21,11 @@ function call(path,{token='',method='GET',body,params={},accept}={}){
 }
 const stamp={'.sv':'timestamp'};
 (async()=>{
- const [a,b]=await Promise.all([account(),account()]);
+ const [a,b,worker]=await Promise.all([account(),account(),account()]);
+ const current=await (await call('/.settings/rules',{token:'owner'})).json();
+ if(current?.rules?.caseWebPushWindows)delete current.rules.caseWebPushWindows;
+ const nextRules=withPilot(current,worker.localId,a.localId);
+ assert.equal((await call('/.settings/rules',{token:'owner',method:'PUT',body:nextRules})).status,200);
  const k=createECDH('prime256v1');k.generateKeys();const publicKey=k.getPublicKey().toString('base64url');
  const config='/caseWebPushWindows/'+a.localId+'/config';
  const d='/caseWebPushWindows/'+a.localId+'/devices/'+'9'.repeat(32);
@@ -32,6 +37,11 @@ const stamp={'.sv':'timestamp'};
  assert.equal(await get(d,b.idToken),401,'other user cannot read subscription');
  assert.equal(await get(d,''),401,'anonymous cannot read subscription');
  assert.equal(await put(d,b.idToken,sub),401,'other user cannot write subscription');
+ assert.equal(await get(d,worker.idToken),200,'worker can read recipient subscriptions');
+ assert.equal(await put(d,worker.idToken,sub),401,'worker cannot write subscriptions');
+ assert.equal(await get(d.replace(a.localId,b.localId),worker.idToken),401,'worker cannot read another recipient');
+ assert.equal(await put(config,worker.idToken,{publicKey,heartbeat:stamp}),200,'worker can publish recipient heartbeat');
+ assert.equal(await put(config.replace(a.localId,b.localId),worker.idToken,{publicKey,heartbeat:stamp}),401,'worker cannot configure another recipient');
  assert.equal(await put(d,a.idToken,{...sub,unrelated:true}),401,'unexpected fields rejected');
  const caseId='CASE_demo_'+randomBytes(5).toString('hex'),path='/cases/'+caseId;
  const row={nguoiTao:{uid:a.localId},trangThai:'Chờ điền'};
@@ -40,7 +50,7 @@ const stamp={'.sv':'timestamp'};
  assert.equal(await put(path+'/nguoiTao/uid',b.idToken,b.localId),401,'creator stays pinned');
  assert.equal(await put(path+'/nguoiTao/uid',b.idToken,null),401,'creator UID cannot be removed');
 
- const r=await call('/cases',{token:a.idToken,params:{orderBy:'"nguoiTao/uid"',equalTo:JSON.stringify(a.localId),limitToLast:60},accept:'text/event-stream'});
+ const r=await call('/cases',{token:worker.idToken,params:{orderBy:'"nguoiTao/uid"',equalTo:JSON.stringify(a.localId),limitToLast:60},accept:'text/event-stream'});
  assert.equal(r.status,200,'indexed SSE');
  const rd=r.body.getReader(),track=changeTracker(a.localId),dec=new TextDecoder();
  let buf='';
@@ -56,5 +66,5 @@ const stamp={'.sv':'timestamp'};
    const next=await frame();assert.deepEqual(track(next.type,next.data),[{id:caseId,next:'Đã điền',notice:'received'}]);
  }finally{await rd.cancel().catch(()=>{});}
  assert.equal(await put(d,a.idToken,null),200,'device can be revoked');
- console.log('Emulator: owner-only registration, immutable creator, indexed live SSE, and Garage transition passed.');
+ console.log('Emulator: isolated delegated sender, owner-only registrations, immutable creator, indexed SSE, and Garage transition passed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
