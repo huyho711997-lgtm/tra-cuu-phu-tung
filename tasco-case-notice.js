@@ -32,7 +32,7 @@
     return {kind,...(p?{plate:p}:{}),...(g?{garage:g}:{}),...(/^[a-f0-9]{24}$/.test(group||'')?{group}:{})};
   }
   // iOS controls layout: the event is the bold title; the plate leads the detail line.
-  const labels={received:'Gara đã gửi hồ sơ',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh giám định',ocr:'AI đã đọc giấy tờ'};
+  const labels={received:'Hoàn thành giám định từ xa',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh giám định',ocr:'AI đã đọc giấy tờ'};
   const descriptions={received:'Hồ sơ đã sẵn sàng để kiểm tra.',returned:'Hồ sơ cần được bổ sung.',photos:'Ảnh đã đủ để xem và đối chiếu.',ocr:'Đã có kết quả để đối chiếu.'};
   function render(raw){
     const p=payload(raw?.kind,raw?.plate,raw?.garage,raw?.group);
@@ -44,7 +44,8 @@
       body:detail?detail+' · Dữ liệu mẫu':'Dữ liệu mẫu, không phải hồ sơ thật.',
       tag
     };
-    return {title:labels[p.kind],body:detail||descriptions[p.kind],tag};
+    const body=p.kind==='received'?(p.plate?'Biển số: '+p.plate:descriptions.received):(detail||descriptions[p.kind]);
+    return {title:labels[p.kind],body,tag};
   }
   const api={formatPlate,garageName,payload,render};
   if(typeof module==='object'&&module.exports)module.exports=api;

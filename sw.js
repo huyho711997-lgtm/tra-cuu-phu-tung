@@ -5,7 +5,7 @@
  *  - Mọi thứ khác (Supabase, Cloudinary, API, POST...) đi thẳng ra mạng, KHÔNG bao giờ cache.
  * Đổi CACHE_VERSION khi cần buộc làm mới toàn bộ cache.
  */
-importScripts('./tasco-case-notice.js?v=case-card-3');
+importScripts('./tasco-case-notice.js?v=case-card-4');
 importScripts('./tasco-notice-handoff.js?v=1');
 const CACHE_VERSION = 'v7';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
