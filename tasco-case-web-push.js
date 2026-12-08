@@ -158,23 +158,10 @@
     else if(state.uid && 'Notification' in window && Notification.permission!=='granted')disconnect();
     if(windows.uid)void discover(windows.uid);
   }
-  function openRoute(){
-    const url=new URL(location.href);
-    if(url.searchParams.get('case-notice')!=='1'||document.hidden||document.documentElement.matches('.tasco-locked,.tasco-cover,.tasco-boot-pending'))return;
-    if(!window.TascoAppShell?.page||window.TascoAppShell.page==='login'||typeof window.updateView!=='function')return;
-    url.searchParams.delete('case-notice');history.replaceState(history.state,'',url);
-    window.updateView('remote');
-  }
   if(available()){
     navigator.serviceWorker.ready.then(reg=>{readyReg=reg;});
-    new MutationObserver(openRoute).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
-    window.addEventListener('online',resume);document.addEventListener('visibilitychange',()=>{openRoute();resume();});
-    document.addEventListener('DOMContentLoaded',()=>{openRoute();resume();},{once:true});
-    window.addEventListener('tasco:case-web-push-session',openRoute);
-    navigator.serviceWorker.addEventListener('message',e=>{
-      if(e.data?.type!=='TASCO_OPEN_CASE_NOTICES')return;
-      const url=new URL(location.href);url.searchParams.set('case-notice','1');history.replaceState(history.state,'',url);openRoute();
-    });
+    window.addEventListener('online',resume);document.addEventListener('visibilitychange',resume);
+    document.addEventListener('DOMContentLoaded',resume,{once:true});
   }
   window.TascoCaseWebPush={available,enabled,label,busy:()=>busy,toggle,disconnect,checkOwner};
 })();

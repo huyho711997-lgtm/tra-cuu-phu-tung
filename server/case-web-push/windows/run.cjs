@@ -3,8 +3,9 @@ const {spawnSync}=require('node:child_process');
 const {setTimeout:sleep}=require('node:timers/promises');
 const {join}=require('node:path');
 const {readFileSync}=require('node:fs');
-const {createHmac}=require('node:crypto');
+const {createHmac,webcrypto}=require('node:crypto');
 const caseNotice=require('../../../tasco-case-notice.js');
+const handoff=require('../../../tasco-notice-handoff.js');
 const notifyPrefs=require('../../../tasco-notice-preferences.js');
 const {allPhotos,ocrStamp,extraEvents}=require('./extra-events.cjs');
 const push=require('web-push');
@@ -161,7 +162,8 @@ async function run(){
                ]);
                // Unique case group without sending any case ID or case link to a device.
                const group=createHmac('sha256',cfg.privateKey).update(change.id+(change.notice==='ocr'||change.notice==='photos'?':'+change.notice:'')).digest('hex').slice(0,24);
-               const message=JSON.stringify(caseNotice.payload(change.notice,plate,garage,group));
+               const noticeRef=await handoff.reference(uid,change.id,webcrypto);
+               const message=JSON.stringify({...caseNotice.payload(change.notice,plate,garage,group),noticeRef});
                for(const d of picked){
                  const fresh=eligible({[d.id]:await db.raw(base+'/devices/'+d.id)})[0];
                  if(!fresh||fresh.at!==d.at||fresh.sub.endpoint!==d.sub.endpoint)continue;

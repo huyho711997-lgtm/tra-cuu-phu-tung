@@ -6,6 +6,7 @@
  * Đổi CACHE_VERSION khi cần buộc làm mới toàn bộ cache.
  */
 importScripts('./tasco-case-notice.js?v=case-card-2');
+importScripts('./tasco-notice-handoff.js?v=1');
 const CACHE_VERSION = 'v6';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
@@ -87,7 +88,7 @@ function caseNotice(payload) {
   const notice=self.TascoCaseNotice.render(payload);
   if(!notice)return Promise.resolve();
   return self.registration.showNotification(notice.title,{
-    body:notice.body,icon:CASE_ICON,tag:notice.tag,data:{tascoCaseNotice:true}
+    body:notice.body,icon:CASE_ICON,tag:notice.tag,data:{tascoCaseNotice:true,...(payload?.kind!=='demo'&&self.TascoNoticeHandoff?.ref(payload?.noticeRef)?{ref:payload.noticeRef}:{})}
   });
 }
 self.addEventListener('message',event=>{
@@ -106,11 +107,13 @@ self.addEventListener('notificationclick',event=>{
   event.notification.close();
   event.waitUntil((async()=>{
     const url=new URL('./mobile?case-notice=1',self.registration.scope);
+    const ref=self.TascoNoticeHandoff?.ref(event.notification.data.ref);
+    if(ref)url.searchParams.set('notice-ref',ref);
     const open=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).find(c=>{
       const path=new URL(c.url);
       return path.origin===url.origin&&(path.pathname===url.pathname||path.pathname===url.pathname+'.html');
     });
-    if(open){await open.focus();open.postMessage({type:'TASCO_OPEN_CASE_NOTICES'});}
+    if(open){await open.focus();open.postMessage({type:'TASCO_OPEN_CASE_NOTICES',...(ref?{ref}:{})});}
     else await self.clients.openWindow(url.href);
   })());
 });
