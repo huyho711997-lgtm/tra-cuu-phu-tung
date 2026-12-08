@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "source": "server/case-web-push",
+    "codebase": "tasco-case-web-push",
+    "runtime": "nodejs22"
+  }
+}
