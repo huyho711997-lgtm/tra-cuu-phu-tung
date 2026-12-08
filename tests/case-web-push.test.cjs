@@ -73,3 +73,35 @@ test('worker routes to TASCO with a fixed URL and ignores injected PII and desti
  handlers.notificationclick({notification:{data:calls[1][1].data,close(){}},waitUntil:x=>p=x});
  await p;assert.equal(calls[2],'https://example.test/tasco/mobile?case-notice=1');
 });
+
+test('Spark pilot discover and register directly in the owner-scoped Firebase node',async()=>{
+ const h=page({perm:'granted'});
+ h.browser.TascoWeekly={askBridge:async()=>h.bridge};
+ const requests=[];
+ h.browser.fetch=async(url,options)=>{
+   const u=new URL(url);
+   requests.push({path:u.pathname,method:options.method||'GET',body:options.body&&JSON.parse(options.body)});
+   return {ok:true,json:async()=>({publicKey:'B'+'a'.repeat(86),heartbeat:Date.now()})};
+ };
+ assert.equal(h.api.label('a'),'Thử thông báo');
+ await new Promise(r=>setImmediate(r));
+ assert.equal(h.api.label('a'),'Bật thông báo hồ sơ');
+ const job=h.api.toggle('a',h.bridge);
+ assert.equal(h.calls.at(-1),'subscribe');
+ await job;
+ assert.equal(h.api.enabled('a'),true);
+ await h.api.disconnect();
+ assert.deepEqual(requests.map(r=>r.method),['GET','PUT','DELETE']);
+ assert.equal(requests[0].path,'/caseWebPushWindows/a/config.json');
+ assert.match(requests[1].path,/^\/caseWebPushWindows\/a\/devices\/[a-f0-9]{32}\.json$/);
+ assert.equal(requests[1].body.at['.sv'],'timestamp');
+ assert.equal(h.api.enabled('a'),false);
+});
+test('stale Windows heartbeat does not request a subscription or a cloud fallback',async()=>{
+ const h=page({perm:'granted'});
+ h.browser.TascoWeekly={askBridge:async()=>h.bridge};
+ h.browser.fetch=async()=>({ok:true,json:async()=>({publicKey:'B'+'a'.repeat(86),heartbeat:Date.now()-240000})});
+ h.api.label('a');await new Promise(r=>setImmediate(r));
+ await assert.rejects(h.api.toggle('a',h.bridge),/chưa online/);
+ assert(!h.calls.includes('subscribe'));
+});

@@ -98,7 +98,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('push',event=>{
   let kind;
   try{kind=event.data?.json()?.kind;}catch(_){return;}
-  if(kind==='received'||kind==='returned')event.waitUntil(caseNotice(kind));
+  if(kind==='demo'||kind==='received'||kind==='returned')event.waitUntil(caseNotice(kind));
 });
 self.addEventListener('notificationclick',event=>{
   if(event.notification.data?.tascoCaseNotice!==true)return;
