@@ -35,6 +35,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      # Bật sau khi đã cấu hình APNs và triển khai bộ gửi; mặc định giữ quy trình ký cũ.
+      TASCO_CASE_PUSH_ENABLED: ${{ vars.TASCO_CASE_PUSH_ENABLED }}
     steps:
       - uses: actions/checkout@v4
 
@@ -58,6 +60,7 @@ jobs:
       - name: Cài thư viện và đồng bộ web vào app iOS
         run: |
           npm ci
+          node scripts/prepare-case-push.mjs
           npm run sync
 
       - name: Kiểm tra Xcode (bắt buộc Xcode 26 trở lên)
@@ -97,6 +100,10 @@ jobs:
 
       - name: Build và ký (archive)
         run: |
+          PUSH_ARGS=()
+          if [ "$TASCO_CASE_PUSH_ENABLED" = "1" ]; then
+            PUSH_ARGS+=("CODE_SIGN_ENTITLEMENTS=App/App.entitlements")
+          fi
           xcodebuild archive \
             -project ios/App/App.xcodeproj \
             -scheme App \
@@ -110,7 +117,8 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             MARKETING_VERSION="$APP_VERSION" \
-            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}"
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            "${PUSH_ARGS[@]}"
 
       - name: Ký phát hành và tải lên TestFlight
         run: |
