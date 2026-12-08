@@ -79,9 +79,25 @@ test('the iPhone web app offers an explicit link and a working web fallback',()=
   MutationObserver:class {observe(){}},location:{href:original},URL,history:{replaceState:(_a,_b,u)=>replaced.push(String(u))},queueMicrotask});
  assert.equal(replaced[0],'https://example.test/tasco/mobile#home');
  assert.equal(dialog.open,true);
+ assert.match(dialog.innerHTML,/icon-180\.png\?v=tasco-notice/);
+ assert.match(dialog.innerHTML,/<strong>TASCO DLK<\/strong>/);
  assert.equal(nodes['[data-open]'].href,handoff.url(ref));
  assert.deepEqual(seen,[]);
  nodes['[data-web]'].click();
  assert.deepEqual(seen,['remote']);
  assert.equal(window.TascoNoticeOpen.peek().ref,ref);
+});
+
+test('iPhone discovery and notification both use the project logo without changing the installed app identity',()=>{
+ const manifest=JSON.parse(content('manifest.webmanifest'));
+ assert.equal(manifest.id,'./mobile');
+ assert.equal(manifest.start_url,'./mobile');
+ const html=content('mobile.html');
+ const link=html.match(/rel="apple-touch-icon" sizes="180x180" href="([^"]+)"/);
+ assert(link&&link.index<900);
+ const logo=fs.readFileSync(new URL('../'+link[1],'file://'+__filename));
+ assert.equal(logo.readUInt32BE(16),180);
+ assert.equal(logo.readUInt32BE(20),180);
+ assert.match(content('sw.js'),/icon-192\.png\?v=tasco-notice/);
+ assert(manifest.icons.every(icon=>fs.existsSync(new URL('../'+icon.src,'file://'+__filename))));
 });

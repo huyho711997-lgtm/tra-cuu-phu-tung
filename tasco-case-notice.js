@@ -31,21 +31,20 @@
     const p=formatPlate(plate),g=garageName(garage);
     return {kind,...(p?{plate:p}:{}),...(g?{garage:g}:{}),...(/^[a-f0-9]{24}$/.test(group||'')?{group}:{})};
   }
+  // iOS controls layout: the event is the bold title; the plate leads the detail line.
+  const labels={received:'Gara đã gửi hồ sơ',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh giám định',ocr:'AI đã đọc giấy tờ'};
+  const descriptions={received:'Hồ sơ đã sẵn sàng để kiểm tra.',returned:'Hồ sơ cần được bổ sung.',photos:'Ảnh đã đủ để xem và đối chiếu.',ocr:'Đã có kết quả để đối chiếu.'};
   function render(raw){
     const p=payload(raw?.kind,raw?.plate,raw?.garage,raw?.group);
     if(!p)return null;
     const tag='tasco-case-'+(p.kind==='demo'?'demo':p.group||p.kind);
-    if(p.kind==='demo'){
-      return p.plate&&p.garage
-        ?{title:'Bản thử · '+p.plate,body:p.garage+' · Đã gửi hồ sơ',tag}
-        :{title:'TASCO DLK · Thông báo thử',body:'Đây là thông báo thử, không phải hồ sơ thật.',tag};
-    }
-    const status={received:'Đã gửi hồ sơ',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh yêu cầu',ocr:'AI đã đọc giấy tờ'}[p.kind];
-    return {
-      title:p.plate?p.plate+' · '+status:status,
-      body:p.garage||{received:'Gara vừa gửi hồ sơ.',returned:'Hồ sơ đã được trả lại cho gara.',photos:'Tất cả hạng mục yêu cầu đã có ảnh.',ocr:'Đã có kết quả để đối chiếu.'}[p.kind],
+    const detail=[p.plate,p.garage].filter(Boolean).join(' · ');
+    if(p.kind==='demo')return {
+      title:'Thông báo thử',
+      body:detail?detail+' · Dữ liệu mẫu':'Dữ liệu mẫu, không phải hồ sơ thật.',
       tag
     };
+    return {title:labels[p.kind],body:detail||descriptions[p.kind],tag};
   }
   const api={formatPlate,garageName,payload,render};
   if(typeof module==='object'&&module.exports)module.exports=api;
