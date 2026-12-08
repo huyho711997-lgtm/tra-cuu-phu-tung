@@ -29016,8 +29016,8 @@ html:is(.tasco-locked,.tasco-cover) .rm-photo-viewer::backdrop{display:none}
 .rm-photo-viewer button:focus-visible{outline:2px solid #7ed7df;outline-offset:1px;z-index:1}
 .rm-photo-viewer button svg{display:block;width:18px;height:18px;pointer-events:none}
 .rm-photo-viewer .rm-view-head button{border-color:#314760;background:#172c43}
-.rm-view-stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#101c2a 0%,#060d17 75%);touch-action:pan-y}
-.rm-view-stage.is-zoomed{overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain;scrollbar-width:none}
+.rm-view-stage{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#101c2a 0%,#060d17 75%);touch-action:none}
+.rm-view-stage.is-zoomed{overflow:auto;overflow-anchor:none;overscroll-behavior:contain;scrollbar-width:none}
 .rm-view-stage.is-zoomed::-webkit-scrollbar{display:none}
 .rm-view-canvas{position:relative;min-width:100%;min-height:100%;overflow:hidden;overflow:clip}
 .rm-view-stage img{display:block;position:absolute;top:50%;left:50%;max-width:none;max-height:none;user-select:none;-webkit-user-select:none}
@@ -29545,10 +29545,11 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
             (images.length>4?thumb(4,'Xem '+(images.length-4)+' ảnh còn lại · '+name,'+'+(images.length-4)):'')+'</div>':'')+(hx?hx.body:'')+'</div>';
         }).join(''):'<div class="rb-it rm-cnt">Chưa có hạng mục</div>')+'</div></section>').join('')+'</div></section>';
   }
-  function photoGeometry(imageWidth,imageHeight,width,height,turns,zoomed){
+  const photoZoom=value=>Math.min(4,Math.max(1,Number(value)||1));
+  function photoGeometry(imageWidth,imageHeight,width,height,turns,magnification=1){
     const swap=turns%2!==0;
     const fit=Math.min(width/(swap?imageHeight:imageWidth),height/(swap?imageWidth:imageHeight));
-    const scale=fit*(zoomed?2:1),w=imageWidth*scale,h=imageHeight*scale;
+    const scale=fit*photoZoom(magnification),w=imageWidth*scale,h=imageHeight*scale;
     return {w,h,canvasWidth:Math.max(width,swap?h:w),canvasHeight:Math.max(height,swap?w:h)};
   }
   const pendingPhotoDirections=new Map();
@@ -29614,7 +29615,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const feedback=viewer.querySelector('.rm-view-feedback'),transforms=new Map(),keys=group.images.map(p=>photoKey(p.url));
     const slot=key=>viewerUid+'/'+id+'/'+key;
     const state=()=>photoDirection(pendingPhotoDirections.get(slot(keys[index]))||transforms.get(keys[index])||currentRow()?.huongAnhGiamDinh?.[keys[index]]);
-    let zoomed=false,ready=false,start,feedbackTimer;
+    let zoomScale=1,zoomButtonState=null,ready=false,gesture=null,lastTap=null,lastTouchAt=-Infinity,feedbackTimer;
     viewer.querySelector('.rm-view-head p').textContent=group.label;
     function setFeedback(message,hold=false){
       clearTimeout(feedbackTimer);feedback.textContent=message;feedback.hidden=!message;
@@ -29649,23 +29650,43 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       const result=await scanDocItem(id,group.images[i].itemStart);
       if(viewer.isConnected&&i===index)setFeedback(result||'Không quét được giấy tờ này.');
     });
-    function paintImage(){
+    function zoomAnchor(clientX,clientY){
+      const box=img.getBoundingClientRect(),unit=v=>Math.max(0,Math.min(1,v));
+      return {clientX,clientY,x:unit((clientX-box.left)/(box.width||1)),y:unit((clientY-box.top)/(box.height||1))};
+    }
+    function paintImage(anchor){
       const {turns,flipped}=state();
       if(!ready||!stage.clientWidth||!stage.clientHeight)return;
-      const size=photoGeometry(img.naturalWidth,img.naturalHeight,stage.clientWidth,stage.clientHeight,turns,zoomed);
+      const size=photoGeometry(img.naturalWidth,img.naturalHeight,stage.clientWidth,stage.clientHeight,turns,zoomScale);
       canvas.style.width=size.canvasWidth+'px';canvas.style.height=size.canvasHeight+'px';
       img.style.width=size.w+'px';img.style.height=size.h+'px';
       img.style.transform='translate(-50%, -50%) scaleX('+(flipped?-1:1)+') rotate('+(-turns*90)+'deg)';
-      stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;
-      stage.scrollTop=(stage.scrollHeight-stage.clientHeight)/2;
+      if(anchor&&zoomScale>1){
+        // Giữ điểm đang xem dưới ngón tay, kể cả với ảnh đã xoay hoặc lật.
+        const box=img.getBoundingClientRect();
+        stage.scrollLeft+=box.left+anchor.x*box.width-anchor.clientX;
+        stage.scrollTop+=box.top+anchor.y*box.height-anchor.clientY;
+      }else{
+        stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2;
+        stage.scrollTop=(stage.scrollHeight-stage.clientHeight)/2;
+      }
     }
-    function setZoom(active){
-      zoomed=active;
-      stage.classList.toggle('is-zoomed',active);
-      zoom.setAttribute('aria-pressed',String(active));
-      zoom.setAttribute('aria-label',active?'Thu ảnh về vừa khung':'Phóng to ảnh');
-      zoom.innerHTML=(active?zoomOutIcon:zoomInIcon)+'<span>'+(active?'Thu nhỏ':'Phóng')+'</span>';
-      paintImage();
+    function setZoom(scale,anchor){
+      zoomScale=photoZoom(scale);
+      const active=zoomScale>1;
+      if(active!==zoomButtonState){
+        zoomButtonState=active;
+        stage.classList.toggle('is-zoomed',active);
+        zoom.setAttribute('aria-pressed',String(active));
+        zoom.setAttribute('aria-label',active?'Thu ảnh về vừa khung':'Phóng to ảnh');
+        zoom.innerHTML=(active?zoomOutIcon:zoomInIcon)+'<span>'+(active?'Thu nhỏ':'Phóng')+'</span>';
+      }
+      paintImage(anchor);
+    }
+    function toggleZoom(x,y){
+      if(!ready)return;
+      if(zoomScale>1){setZoom(1);return;}
+      setZoom(2,Number.isFinite(x)&&Number.isFinite(y)?zoomAnchor(x,y):null);
     }
     async function setOrientation(data){
       const key=keys[index],pendingKey=slot(key),r=currentRow();
@@ -29692,9 +29713,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     }
     function show(i){
       const photo=group.images[i];if(!photo)return;
-      index=i;ready=false;start=null;canvas.hidden=true;
+      index=i;ready=false;gesture=null;lastTap=null;canvas.hidden=true;
       rotate.disabled=flip.disabled=zoom.disabled=true;
-      setFeedback('');refreshDocTools();refreshDirection();setZoom(false);
+      setFeedback('');refreshDocTools();refreshDirection();setZoom(1);
       viewer.querySelector('h3').textContent=photo.name;
       viewer.querySelector('output').textContent=(i+1)+' / '+group.images.length;
       prev.disabled=i===0;next.disabled=i===group.images.length-1;
@@ -29717,23 +29738,78 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     next.addEventListener('click',()=>show(index+1));
     rotate.addEventListener('click',()=>{const data=state();setOrientation({...data,turns:(data.turns+1)%4});});
     flip.addEventListener('click',()=>{const data=state();setOrientation({...data,flipped:!data.flipped});});
-    zoom.addEventListener('click',()=>setZoom(!zoomed));
+    zoom.addEventListener('click',()=>toggleZoom());
     viewer.querySelector('[data-close]').addEventListener('click',()=>viewer.close());
     viewer.addEventListener('keydown',e=>{
-      if(zoomed)return;
+      if(zoomScale>1)return;
       if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowLeft'?-1:1));}
     });
-    stage.addEventListener('touchstart',e=>{start=e.touches.length===1&&!zoomed?e.touches[0]:null;},{passive:true});
-    stage.addEventListener('touchcancel',()=>{start=null;},{passive:true});
+    stage.addEventListener('dblclick',e=>{
+      if(!ready||performance.now()-lastTouchAt<600||e.sourceCapabilities?.firesTouchEvents)return;
+      e.preventDefault();toggleZoom(e.clientX,e.clientY);
+    });
+    const point=t=>({x:t.clientX,y:t.clientY});
+    const pair=touches=>{
+      const a=point(touches[0]),b=point(touches[1]);
+      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+    };
+    const oneFinger=(t,skipTap=false)=>({type:'one',id:t.identifier,...point(t),left:stage.scrollLeft,top:stage.scrollTop,moved:false,skipTap});
+    function startPinch(touches){
+      const p=pair(touches);
+      gesture={type:'pinch',distance:p.distance,scale:zoomScale,anchor:zoomAnchor(p.x,p.y)};
+      lastTap=null;
+    }
+    stage.addEventListener('touchstart',e=>{
+      lastTouchAt=performance.now();
+      if(!ready)return;
+      if(e.touches.length===2){if(e.cancelable)e.preventDefault();startPinch(e.touches);}
+      else if(e.touches.length===1)gesture=oneFinger(e.touches[0]);
+      else{gesture={type:'skip'};lastTap=null;}
+    },{passive:false});
+    stage.addEventListener('touchmove',e=>{
+      if(!ready||!gesture)return;
+      if(e.touches.length===2){
+        if(e.cancelable)e.preventDefault();
+        if(gesture.type!=='pinch'){startPinch(e.touches);return;}
+        const p=pair(e.touches),anchor={...gesture.anchor,clientX:p.x,clientY:p.y};
+        setZoom(gesture.scale*p.distance/gesture.distance,anchor);return;
+      }
+      if(e.touches.length!==1||gesture.type!=='one')return;
+      const t=e.touches[0];if(t.identifier!==gesture.id)return;
+      const dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;
+      if(Math.hypot(dx,dy)>8){gesture.moved=true;lastTap=null;}
+      if(zoomScale>1&&gesture.moved){
+        if(e.cancelable)e.preventDefault();
+        stage.scrollLeft=gesture.left-dx;stage.scrollTop=gesture.top-dy;
+      }
+    },{passive:false});
+    stage.addEventListener('touchcancel',()=>{gesture=null;lastTap=null;lastTouchAt=performance.now();},{passive:true});
     stage.addEventListener('touchend',e=>{
-      const from=start;start=null;const end=e.changedTouches[0];if(!from||!end||e.touches.length||zoomed)return;
-      const dx=end.clientX-from.clientX,dy=end.clientY-from.clientY;
-      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)show(index+(dx<0?1:-1));
-    },{passive:true});
+      const from=gesture;gesture=null;lastTouchAt=performance.now();
+      if(!from||!ready)return;
+      if(from.type!=='one'||e.touches.length){
+        lastTap=null;
+        if(e.touches.length===1)gesture=oneFinger(e.touches[0],true);
+        else if(e.touches.length===2)startPinch(e.touches);
+        return;
+      }
+      const end=e.changedTouches[0];if(!end||end.identifier!==from.id||from.skipTap)return;
+      const dx=end.clientX-from.x,dy=end.clientY-from.y;
+      if(from.moved||Math.hypot(dx,dy)>8){
+        lastTap=null;
+        if(zoomScale===1&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)show(index+(dx<0?1:-1));
+        return;
+      }
+      const p=point(end);
+      if(lastTap&&lastTouchAt-lastTap.time<=320&&Math.hypot(p.x-lastTap.x,p.y-lastTap.y)<=28){
+        lastTap=null;if(e.cancelable)e.preventDefault();
+        toggleZoom(p.x,p.y);
+      }else lastTap={...p,time:lastTouchAt};
+    },{passive:false});
     const lockWatcher=new MutationObserver(()=>{
       if(document.documentElement.matches('.tasco-locked,.tasco-cover'))viewer.close();
     });
-    const sizeWatcher=new ResizeObserver(paintImage);
+    const sizeWatcher=new ResizeObserver(()=>paintImage());
     viewer.addEventListener('close',()=>{
       clearTimeout(feedbackTimer);lockWatcher.disconnect();sizeWatcher.disconnect();viewer.remove();
       if(trigger?.isConnected&&!document.documentElement.matches('.tasco-locked,.tasco-cover'))trigger.focus({preventScroll:true});
