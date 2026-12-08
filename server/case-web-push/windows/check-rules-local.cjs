@@ -16,14 +16,13 @@ async function account(){
 function call(path,{token='',method='GET',body,params={},accept}={}){
  const url=new URL(path+'.json',db);url.searchParams.set('ns',project+'-default-rtdb');
  for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
- if(token)url.searchParams.set('auth',token);
- return fetch(url,{method,headers:accept?{Accept:accept}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(7000)});
+ if(token&&token!=='owner')url.searchParams.set('auth',token);
+ return fetch(url,{method,headers:{...(accept?{Accept:accept}:{'Content-Type':'application/json'}),...(token==='owner'?{Authorization:'Bearer owner'}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(7000)});
 }
 const stamp={'.sv':'timestamp'};
 (async()=>{
  const [a,b,worker]=await Promise.all([account(),account(),account()]);
- const current=await (await call('/.settings/rules',{token:'owner'})).json();
- if(current?.rules?.caseWebPushWindows)delete current.rules.caseWebPushWindows;
+ const current={rules: {cases:{'.read':'auth != null','$caseId':{'.read':true,'.write':'auth != null',trangThai:{'.write':"newData.val() === 'Đã điền' && root.child('cases').child($caseId).exists() && root.child('cases').child($caseId).child('trangThai').val() !== 'Đã điền'"}}},'$other':{'.read':'auth != null','.write':'auth != null'}}};
  const nextRules=withPilot(current,worker.localId,a.localId);
  assert.equal((await call('/.settings/rules',{token:'owner',method:'PUT',body:nextRules})).status,200);
  const k=createECDH('prime256v1');k.generateKeys();const publicKey=k.getPublicKey().toString('base64url');
