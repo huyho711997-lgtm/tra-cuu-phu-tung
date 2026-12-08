@@ -29486,9 +29486,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   async function copy(t){try{await navigator.clipboard.writeText(t);return true;}catch(_){try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok;}catch(__){return false;}}}
   async function share(t,u){if(navigator.share){try{await navigator.share({title:'Hồ sơ giám định từ xa',text:t,url:u});return;}catch(e){if(e&&e.name==='AbortError')return;}}if(await copy(u))toast('Đã sao chép liên kết.');else toast('Không sao chép được liên kết.');}
   const unlock=()=>{if(!form&&!detEl&&!okEl&&!document.querySelector('.rb-ov:not(.rm-ov)'))document.documentElement.classList.remove('rb-lock');};
-  function ask({title,text,ok='Đồng ý',cancel='Hủy',danger}){
+  function ask({title,text,ok='Đồng ý',cancel='Hủy',danger,redIcon=false}){
     return new Promise(res=>{let yes=false;const d=document.createElement('dialog');d.className='sc-rename-dialog rb-dlg';
-      d.innerHTML='<form method="dialog"><span class="rb-dlg-ic'+(danger?' is-danger':'')+'" aria-hidden="true">'+I.warn+'</span><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p><div class="sc-rename-actions"><button type="button" class="dt-btn" data-cancel>'+esc(cancel)+'</button><button type="submit" class="dt-btn '+(danger?'sc-delete-confirm':'is-main')+'">'+esc(ok)+'</button></div></form>';
+      d.innerHTML='<form method="dialog"><span class="rb-dlg-ic'+((danger||redIcon)?' is-danger':'')+'" aria-hidden="true">'+I.warn+'</span><h3>'+esc(title)+'</h3><p>'+esc(text)+'</p><div class="sc-rename-actions"><button type="button" class="dt-btn" data-cancel>'+esc(cancel)+'</button><button type="submit" class="dt-btn '+(danger?'sc-delete-confirm':'is-main')+'">'+esc(ok)+'</button></div></form>';
       document.body.appendChild(d);d.querySelector('[data-cancel]').addEventListener('click',()=>d.close());d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();yes=true;d.close();});
       d.addEventListener('close',()=>{d.remove();res(yes);});d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();d.querySelector('[data-cancel]').focus({preventScroll:true});});
   }
@@ -29991,7 +29991,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   }
   async function reopen(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r))return;
-    if(!await ask({title:'Trả hồ sơ lại cho garage?',text:'Hồ sơ '+(r.bienSo||'')+' được mở khoá để garage bổ sung hoặc sửa ảnh rồi gửi lại. Ảnh đã có vẫn được giữ.',ok:'Trả lại',cancel:'Hủy'}))return;
+    if(!await ask({title:'Trả hồ sơ lại cho garage?',text:'Hồ sơ '+(r.bienSo||'')+' được mở khoá để garage bổ sung hoặc sửa ảnh rồi gửi lại. Ảnh đã có vẫn được giữ.',ok:'Trả lại',cancel:'Hủy',redIcon:true}))return;
     try{
       const res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trangThai:WAIT,garageSubmittedAt:null,reopenedAt:{'.sv':'timestamp'},reopenedBy:api.me().email||''})});
       if(!res.ok)throw new Error('HTTP '+res.status);
