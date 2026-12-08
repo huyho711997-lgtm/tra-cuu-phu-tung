@@ -5,6 +5,8 @@ const {join}=require('node:path');
 const {readFileSync}=require('node:fs');
 const {createHmac}=require('node:crypto');
 const caseNotice=require('../../../tasco-case-notice.js');
+const notifyPrefs=require('../../../tasco-notice-preferences.js');
+const {allPhotos,ocrStamp,extraEvents}=require('./extra-events.cjs');
 const push=require('web-push');
 const {safeKey,changeTracker,parseFrame,eligible}=require('./core.cjs');
 const {point,bytes}=require('../core');
@@ -106,7 +108,7 @@ async function run(){
  };
  await db.raw(control); // fail before tracking if scoped rules not installed
  if(hasFlag('--check')){
-   await db.raw(base+'/devices',{query:{shallow:true}});
+   await Promise.all([db.raw(base+'/devices',{query:{shallow:true}}),db.raw(base+'/preferences')]);
    log('Đã xác thực bộ gửi và quyền đọc đăng ký. Chưa gửi thông báo.');return;
  }
  log('TASCO Web Push đã xác thực. Chờ kết nối theo dõi hồ sơ, không thay đổi OCR.');
@@ -114,7 +116,7 @@ async function run(){
    let tick=null;
    try{
      const resp=await db.raw('/cases',{stream:true,query:{orderBy:'"nguoiTao/uid"',equalTo:JSON.stringify(uid),limitToLast:60}});
-     const reader=resp.body.getReader(), dec=new TextDecoder(),track=changeTracker(uid);
+     const reader=resp.body.getReader(), dec=new TextDecoder(),track=changeTracker(uid),extra=extraEvents(uid);
      let buffer='',baseline=false,events=Promise.resolve(),queued=0;
      try{
        while(true){
@@ -126,7 +128,7 @@ async function run(){
            const frame=parseFrame(buffer.slice(0,sep.index));buffer=buffer.slice(sep.index+sep[0].length);
            if(!frame)continue;
            if(['cancel','auth_revoked'].includes(frame.type))throw Error('Firebase đã ngắt quyền theo dõi.');
-           const transitions=track(frame.type,frame.data);
+           const transitions=track(frame.type,frame.data).concat(extra.hints(frame.type,frame.data));
            if(!baseline&&frame.type==='put'&&frame.data?.path==='/'){
              baseline=true;connected=true;publish=0;delay=3000;
              await heartbeat();log('Đang theo dõi trạng thái trực tiếp.');
@@ -137,19 +139,28 @@ async function run(){
              queued++;
              events=events.then(async()=>{
                const path='/cases/'+encodeURIComponent(change.id);
-               const [owner,status,devices]=await Promise.all([
-                 db.raw(path+'/nguoiTao/uid'),db.raw(path+'/trangThai'),
-                 db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}})
-               ]);
-               if(owner!==uid||status!==change.next)return;
-               const picked=eligible(devices);
+               const owner=await db.raw(path+'/nguoiTao/uid');
+               if(owner!==uid)return;
+               const prefs=notifyPrefs.normalize(await db.raw(base+'/preferences'));
+               if(change.notice==='photos'){
+                 const complete=allPhotos(await db.raw(path+'/hangMucYeuCauAnh'));
+                 if(!extra.observe(change.id,'photos',complete)||!prefs.photos)return;
+               }else if(change.notice==='ocr'){
+                 const [at,sig]=await Promise.all([db.raw(path+'/thongTinGiayTo/at'),db.raw(path+'/thongTinGiayTo/sig')]);
+                 if(!extra.observe(change.id,'ocr',ocrStamp(at,sig))||!prefs.ocr)return;
+               }else{
+                 if(!prefs[change.notice])return;
+                 const status=await db.raw(path+'/trangThai');
+                 if(status!==change.next)return;
+               }
+               const picked=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
                if(!picked.length)return;
                // Only these two fields are read for the preview, after verifying ownership.
                const [plate,garage]=await Promise.all([
                  db.raw(path+'/bienSo').catch(()=>null),db.raw(path+'/tenGara').catch(()=>null)
                ]);
                // Unique case group without sending any case ID or case link to a device.
-               const group=createHmac('sha256',cfg.privateKey).update(change.id).digest('hex').slice(0,24);
+               const group=createHmac('sha256',cfg.privateKey).update(change.id+(change.notice==='ocr'||change.notice==='photos'?':'+change.notice:'')).digest('hex').slice(0,24);
                const message=JSON.stringify(caseNotice.payload(change.notice,plate,garage,group));
                for(const d of picked){
                  const fresh=eligible({[d.id]:await db.raw(base+'/devices/'+d.id)})[0];

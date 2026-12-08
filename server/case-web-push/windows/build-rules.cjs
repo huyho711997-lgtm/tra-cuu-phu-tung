@@ -14,6 +14,7 @@ function withPilot(existing,senderUid,recipientUid){
  stem.config['.read']=scope;
  stem.config['.write']=scope;
  stem.devices['.read']=scope;
+ stem.preferences['.read']=scope;
  rules.caseWebPushWindows={$uid:stem};
  const indexes=rules.cases['.indexOn'];
  rules.cases['.indexOn']=[...new Set([...(Array.isArray(indexes)?indexes:indexes?[indexes]:[]),'nguoiTao/uid'])];

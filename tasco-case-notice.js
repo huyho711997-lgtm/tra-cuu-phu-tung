@@ -1,7 +1,7 @@
 /* Shared by the TASCO service worker and the Windows sender. */
 (function(root){
   'use strict';
-  const kinds=new Set(['received','returned','demo']);
+  const kinds=new Set(['received','returned','photos','ocr','demo']);
   function formatPlate(input){
     if(typeof input!=='string'||input.length>30)return '';
     const source=input.normalize('NFKC').trim().toUpperCase();
@@ -40,10 +40,10 @@
         ?{title:'Bản thử · '+p.plate,body:p.garage+' · Đã gửi hồ sơ',tag}
         :{title:'TASCO DLK · Thông báo thử',body:'Đây là thông báo thử, không phải hồ sơ thật.',tag};
     }
-    const status=p.kind==='received'?'Đã gửi hồ sơ':'Hồ sơ đã trả lại';
+    const status={received:'Đã gửi hồ sơ',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh yêu cầu',ocr:'AI đã đọc giấy tờ'}[p.kind];
     return {
       title:p.plate?p.plate+' · '+status:status,
-      body:p.garage||(p.kind==='received'?'Gara vừa gửi hồ sơ.':'Hồ sơ đã được trả lại cho gara.'),
+      body:p.garage||{received:'Gara vừa gửi hồ sơ.',returned:'Hồ sơ đã được trả lại cho gara.',photos:'Tất cả hạng mục yêu cầu đã có ảnh.',ocr:'Đã có kết quả để đối chiếu.'}[p.kind],
       tag
     };
   }

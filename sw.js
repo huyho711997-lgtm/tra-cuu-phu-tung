@@ -5,8 +5,8 @@
  *  - Mọi thứ khác (Supabase, Cloudinary, API, POST...) đi thẳng ra mạng, KHÔNG bao giờ cache.
  * Đổi CACHE_VERSION khi cần buộc làm mới toàn bộ cache.
  */
-importScripts('./tasco-case-notice.js?v=case-card-1');
-const CACHE_VERSION = 'v5';
+importScripts('./tasco-case-notice.js?v=case-card-2');
+const CACHE_VERSION = 'v6';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
 const SHELL_URLS = ['./mobile', './tailwind.css', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'];
@@ -99,7 +99,7 @@ self.addEventListener('message',event=>{
 self.addEventListener('push',event=>{
   let payload;
   try{payload=event.data?.json();}catch(_){return;}
-  if(payload?.kind==='demo'||payload?.kind==='received'||payload?.kind==='returned')event.waitUntil(caseNotice(payload));
+  if(payload&&typeof payload.kind==='string')event.waitUntil(caseNotice(payload));
 });
 self.addEventListener('notificationclick',event=>{
   if(event.notification.data?.tascoCaseNotice!==true)return;
