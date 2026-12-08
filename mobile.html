@@ -28987,12 +28987,27 @@ html[data-tasco-page=remote]{background:var(--app-navy)}
 .rm-ov.rb-dov .rm-photo-group .rb-it-h b{text-transform:none}
 .rm-ov.rb-dov .rm-gallery-section:focus{outline:none}
 dialog.rm-photo-viewer{position:fixed;inset:0;margin:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 0;background:#0c1a2c;color:#f4f8fd;font:inherit;font-family:'Plus Jakarta Sans',sans-serif;overflow:hidden}
-.rm-photo-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.rm-photo-viewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
 .rm-photo-viewer::backdrop{background:#0c1a2c}
 html:is(.tasco-locked,.tasco-cover) .rm-photo-viewer,
 html:is(.tasco-locked,.tasco-cover) .rm-photo-viewer::backdrop{display:none}
 .rm-view-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));border-bottom:1px solid #20334c;background:linear-gradient(110deg,#132840,#0c1a2c)}
 .rm-view-head div{min-width:0;overflow-wrap:anywhere}
+.rm-view-head .rm-view-head-actions{display:flex;align-items:center;gap:6px;flex:none}
+.rm-photo-viewer .rm-view-head button[data-ai-scan]{display:flex;align-items:center;gap:5px;padding:0 9px;border-color:#345b67;background:#183844;color:#b5f0ef;font-size:11px;font-weight:800}
+.rm-photo-viewer [hidden]{display:none!important}
+.rm-view-compare{padding:0 max(12px,env(safe-area-inset-right,0px)) 5px max(12px,env(safe-area-inset-left,0px));border-top:1px solid #2a4059;background:#102138}
+.rm-photo-viewer .rm-view-compare button{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:39px;text-align:left;color:#e9f2fb;font-size:12px;font-weight:800}
+.rm-view-compare button svg{transform:rotate(90deg)}
+.rm-view-compare button[aria-expanded="true"] svg{transform:rotate(-90deg)}
+.rm-view-compare dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;max-height:min(18vh,112px);margin:0;padding:0 0 4px;overflow:auto;touch-action:pan-y}
+.rm-view-compare dt{color:#b1c5da;font-size:10px;line-height:1.25}
+.rm-view-compare dd{margin:2px 0 0;color:#f0f7ff;font-size:12px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.rm-view-feedback{position:absolute;top:calc(65px + env(safe-area-inset-top,0px));left:50%;z-index:2;width:max-content;max-width:90%;transform:translateX(-50%);margin:0;padding:7px 11px;border:1px solid #3b596f;border-radius:9px;background:#162c44;color:#e9f2fb;text-align:center;font-size:11px;font-weight:700;pointer-events:none}
+.rm-photo-viewer button[aria-disabled="true"]{opacity:.55;cursor:wait}
+.rm-doc-ai{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:36px;padding:0 9px;border:1px solid var(--ws-line,#c9dfe3);border-radius:10px;background:var(--ws-accent,#e1f1f3);color:var(--ws-accent-text,#2f7f8a);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.rm-doc-ai svg{width:14px;height:14px;pointer-events:none}
+.rm-doc-ai:disabled{opacity:.55;cursor:wait}
 .rm-view-head h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:#f4f8fd;font-size:15px;font-weight:800;line-height:1.35}
 .rm-view-head p{display:inline-block;margin:0 0 3px;padding:3px 7px;border-radius:6px;background:#163747;color:#9de4e9;font-size:9px;font-weight:800;letter-spacing:.07em;line-height:1.3;text-transform:uppercase}
 .rm-photo-viewer button{flex:none;display:inline-grid;place-items:center;box-sizing:border-box;min-width:44px;min-height:44px;padding:0;border:1px solid transparent;border-radius:12px;background:none;color:#e9f2fb;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -29450,7 +29465,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       d.addEventListener('close',()=>{d.remove();res(yes);});d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();d.querySelector('[data-cancel]').focus({preventScroll:true});});
   }
   function closeAll(){closeDetail();if(okEl){okEl.remove();okEl=null;}closeForm();}
-  function reset(){api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;form=null;closeAll();document.documentElement.classList.remove('rb-lock');}
+  function reset(){api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;form=null;fmBusy.clear();fmProg.clear();pendingPhotoDirections.clear();closeAll();document.documentElement.classList.remove('rb-lock');}
 
   /* ---------- tải dữ liệu ---------- */
   async function load(){
@@ -29512,17 +29527,19 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       const group=groups.find(g=>g.key===item.phanLoai)||groups.find(g=>g.key===category(name));
       const images=photos(item).filter(url=>typeof url==='string'&&url.trim());
       group.items.push({name,images,start:group.images.length,ref:item});
-      group.images.push(...images.map(url=>({url,name})));
+      group.images.push(...images.map(url=>({url,name,itemStart:group.items[group.items.length-1].start})));
     }
     return groups;
   }
-  function galleryHtml(groups,total,title){
+  function galleryHtml(groups,total,title,row){
     return '<section class="rb-sec rm-gallery-section" tabindex="-1"><h4>'+(title||'Hạng mục cần ảnh')+' <em>'+total+'</em></h4>'+
       '<div class="rm-photo-groups">'+groups.filter(group=>group.items.length).map(group=>'<section class="rm-photo-group'+(dvCol.has(group.key)?' is-collapsed':'')+'"><button type="button" class="rm-photo-group-head" data-rm="gtoggle" data-gk="'+group.key+'" aria-expanded="'+(!dvCol.has(group.key))+'"><span class="rm-pg-i is-'+group.key+'" aria-hidden="true">'+(PGI[group.key]||'')+'</span><span class="rm-pg-m"><b>'+group.label+'</b><small>'+group.items.length+' hạng mục</small></span><span class="rm-pg-n'+(group.images.length?' is-ok':'')+'">'+group.images.length+' ảnh</span><i class="rm-pg-c" aria-hidden="true">'+I.chev+'</i></button>'+
         '<div class="rb-list">'+(group.items.length?group.items.map(({name,images,start,ref})=>{
           const hx=group.key==='damages'?hmHook(ref):null;if(hx&&hx.edit)return hx.edit;
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
-          return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(hx?hx.btn:'')+'</div>'+
+          const scan=group.key==='documents'&&images.length&&row&&canEditLoss(row)
+            ?'<button type="button" class="rm-doc-ai" data-rm="doc-scan" data-start="'+start+'" aria-label="'+esc('AI quét '+name)+'"'+(fmBusy.has(row.idCa)?' disabled':'')+'>'+I.spark+'<span>AI quét</span></button>':'';
+          return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(hx?hx.btn:'')+scan+'</div>'+
             (images.length?'<div class="rm-th">'+images.slice(0,4).map((url,i)=>thumb(i,'Xem ảnh '+(i+1)+' · '+name,'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">')).join('')+
             (images.length>4?thumb(4,'Xem '+(images.length-4)+' ảnh còn lại · '+name,'+'+(images.length-4)):'')+'</div>':'')+(hx?hx.body:'')+'</div>';
         }).join(''):'<div class="rb-it rm-cnt">Chưa có hạng mục</div>')+'</div></section>').join('')+'</div></section>';
@@ -29533,8 +29550,38 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const scale=fit*(zoomed?2:1),w=imageWidth*scale,h=imageHeight*scale;
     return {w,h,canvasWidth:Math.max(width,swap?h:w),canvasHeight:Math.max(height,swap?w:h)};
   }
+  const pendingPhotoDirections=new Map();
+  function photoKey(url){
+    // Hai giá trị băm độc lập từ URL ảnh thay cho số thứ tự có thể đổi khi thêm/xóa ảnh.
+    let a=2166136261,b=5381;
+    for(let i=0;i<url.length;i++){const c=url.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c;}
+    return 'p'+(a>>>0).toString(36)+'_'+(b>>>0).toString(36)+'_'+url.length;
+  }
+  function photoDirection(value){
+    const turns=Number(value?.turns);
+    return {turns:Number.isInteger(turns)&&turns>=0&&turns<4?turns:0,flipped:value?.flipped===true};
+  }
+  function paperType(name){
+    const n=plain(name);
+    if(/\bgplx\b|giay phep lai xe|bang lai/.test(n))return 'gplx';
+    if(/ca vet|dang ky xe/.test(n))return 'cavet';
+    if(/cccd|can cuoc/.test(n))return 'cccd';
+    if(/dang kiem/.test(n))return 'dangkiem';
+    if(/bao hiem|gcn bh/.test(n))return 'gcnbaohiem';
+    return '';
+  }
+  function licenseCompareFields(row){
+    if(!row)return [];
+    const val=dvOcrVals(row),man=row.thongTinTaiNan||{},ai=row.thongTinGiayTo?.truong||{};
+    const keys=[['driver','Họ tên lái xe'],['gplxSo','Số GPLX'],['gplxHang','Hạng'],['gplxFrom','Hiệu lực từ'],['gplxTo','Hiệu lực đến']];
+    const fields=keys.map(([key,label])=>[key,label,man._xoa?.[key]?'':val(key)]).filter(([, ,value])=>value);
+    // Chỉ tên lái xe lấy từ thông báo vụ tổn thất chưa đủ để gọi là dữ liệu GPLX.
+    return fields.some(([key])=>key!=='driver'||man.driver||ai.driver)?fields.map(([,label,value])=>[label,value]):[];
+  }
   function openPhoto(group,index,trigger){
     if(!group?.images[index])return;
+    const id=detEl?.dataset.id,viewerUid=uid,viewerApi=api;
+    const currentRow=()=>uid===viewerUid&&api===viewerApi?fmRow(id):null;
     const viewer=document.createElement('dialog');
     const rotateIcon=ico('<path d="M3 12a9 9 0 1 1 4 7.5M3 6v6h6"/>');
     const flipIcon=ico('<path d="M12 3v18m-3-4H3l6-10v10Zm6 0h6L15 7v10Z"/>');
@@ -29542,19 +29589,56 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const zoomOutIcon=ico('<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5m-13-10h6"/>');
     viewer.className='rm-photo-viewer';
     viewer.setAttribute('aria-label','Xem ảnh giám định');
-    viewer.innerHTML='<header class="rm-view-head"><div><p></p><h3></h3></div><button type="button" data-close autofocus aria-label="Đóng ảnh">'+I.x+'</button></header>'+
+    viewer.innerHTML='<header class="rm-view-head"><div><p></p><h3></h3></div><div class="rm-view-head-actions"><button type="button" data-ai-scan hidden>'+I.spark+'<span>AI quét</span></button>'+
+      '<button type="button" data-close autofocus aria-label="Đóng ảnh">'+I.x+'</button></div></header>'+
       '<div class="rm-view-stage"><div class="rm-view-canvas" hidden><img draggable="false"></div><p role="status"></p></div>'+
+      '<aside class="rm-view-compare" aria-label="Đối chiếu GPLX trong hồ sơ" hidden><button type="button" data-compare-toggle aria-expanded="true"><span>GPLX trong hồ sơ</span>'+I.chev+'</button><dl></dl></aside>'+
       '<footer class="rm-view-nav"><div role="group" aria-label="Chuyển ảnh"><button type="button" data-prev aria-label="Ảnh trước">'+I.back+'</button><output aria-live="polite"></output>'+
       '<button type="button" data-next aria-label="Ảnh sau">'+I.chev+'</button></div>'+
       '<div class="rm-view-tools" role="group" aria-label="Công cụ xem ảnh"><button type="button" data-rotate aria-label="Xoay trái 90°" title="Xoay trái 90°">'+rotateIcon+'<span>Xoay</span></button>'+
       '<button type="button" data-flip aria-pressed="false" aria-label="Lật ngang" title="Lật ngang">'+flipIcon+'<span>Lật</span></button>'+
-      '<button type="button" data-zoom aria-pressed="false"></button></div></footer>';
+      '<button type="button" data-zoom aria-pressed="false"></button></div></footer><p class="rm-view-feedback" role="status" hidden></p>';
     const stage=viewer.querySelector('.rm-view-stage'),canvas=stage.querySelector('.rm-view-canvas'),img=canvas.querySelector('img'),status=stage.querySelector('[role=status]');
     const prev=viewer.querySelector('[data-prev]'),next=viewer.querySelector('[data-next]');
     const rotate=viewer.querySelector('[data-rotate]'),flip=viewer.querySelector('[data-flip]'),zoom=viewer.querySelector('[data-zoom]');
-    const transforms=new Map(),state=()=>transforms.get(index)||{turns:0,flipped:false};
-    let zoomed=false,ready=false,start;
+    const scan=viewer.querySelector('[data-ai-scan]'),compare=viewer.querySelector('.rm-view-compare'),compareToggle=compare.querySelector('button'),compareList=compare.querySelector('dl');
+    const feedback=viewer.querySelector('.rm-view-feedback'),transforms=new Map(),keys=group.images.map(p=>photoKey(p.url));
+    const slot=key=>viewerUid+'/'+id+'/'+key;
+    const state=()=>photoDirection(pendingPhotoDirections.get(slot(keys[index]))||transforms.get(keys[index])||currentRow()?.huongAnhGiamDinh?.[keys[index]]);
+    let zoomed=false,ready=false,start,feedbackTimer;
     viewer.querySelector('.rm-view-head p').textContent=group.label;
+    function setFeedback(message,hold=false){
+      clearTimeout(feedbackTimer);feedback.textContent=message;feedback.hidden=!message;
+      if(message&&!hold)feedbackTimer=setTimeout(()=>{feedback.hidden=true;},2200);
+    }
+    function refreshDocTools(){
+      const row=currentRow(),photo=group.images[index],isDoc=group.key==='documents';
+      scan.hidden=!isDoc||!row||!canEditLoss(row);
+      scan.disabled=!row||fmBusy.has(id);
+      scan.querySelector('span').textContent=scan.disabled?'Đang quét…':'AI quét';
+      scan.setAttribute('aria-label','AI quét '+photo.name);
+      const fields=isDoc&&paperType(photo.name)==='gplx'?licenseCompareFields(row):[];
+      compare.hidden=!fields.length;
+      const markup=fields.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');
+      if(compareList.innerHTML!==markup)compareList.innerHTML=markup;
+    }
+    function refreshDirection(repaint=true){
+      const busy=pendingPhotoDirections.has(slot(keys[index]));
+      rotate.setAttribute('aria-disabled',String(busy));flip.setAttribute('aria-disabled',String(busy));
+      flip.setAttribute('aria-pressed',String(state().flipped));
+      if(repaint)paintImage();
+    }
+    viewer.addEventListener('rm:case-refresh',()=>{refreshDocTools();refreshDirection(false);});
+    viewer.addEventListener('rm:direction-refresh',()=>refreshDirection());
+    compareToggle.addEventListener('click',()=>{
+      const expanded=compareToggle.getAttribute('aria-expanded')!=='true';
+      compareToggle.setAttribute('aria-expanded',String(expanded));compareList.hidden=!expanded;
+    });
+    scan.addEventListener('click',async()=>{
+      const i=index;setFeedback('Đang quét hạng mục giấy tờ…',true);
+      const result=await scanDocItem(id,group.images[i].itemStart);
+      if(viewer.isConnected&&i===index)setFeedback(result||'Không quét được giấy tờ này.');
+    });
     function paintImage(){
       const {turns,flipped}=state();
       if(!ready||!stage.clientWidth||!stage.clientHeight)return;
@@ -29573,16 +29657,34 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       zoom.innerHTML=(active?zoomOutIcon:zoomInIcon)+'<span>'+(active?'Thu nhỏ':'Phóng')+'</span>';
       paintImage();
     }
-    function setOrientation(data){
-      transforms.set(index,data);
-      flip.setAttribute('aria-pressed',String(data.flipped));
-      paintImage();
+    async function setOrientation(data){
+      const key=keys[index],pendingKey=slot(key),r=currentRow();
+      if(!ready||pendingPhotoDirections.has(pendingKey))return;
+      if(!r||!canEditLoss(r)){
+        transforms.set(key,data);refreshDirection();setFeedback('Chỉ xem. Tài khoản này không có quyền lưu hướng ảnh.');return;
+      }
+      pendingPhotoDirections.set(pendingKey,data);refreshDirection();setFeedback('Đang lưu hướng ảnh…',true);
+      try{
+        const saved=data.turns||data.flipped?data:null;
+        await fmWrite(id,'PUT','/huongAnhGiamDinh/'+key,saved,()=>{
+          const row=currentRow();if(!row||!canEditLoss(row))throw new Error('Không còn quyền lưu hướng ảnh.');
+        });
+        const row=currentRow();
+        if(row){const directions={...row.huongAnhGiamDinh};if(saved)directions[key]=saved;else delete directions[key];row.huongAnhGiamDinh=directions;}
+        if(viewer.isConnected&&key===keys[index])setFeedback('Đã lưu hướng ảnh.');
+      }catch(_){
+        if(viewer.isConnected&&key===keys[index])setFeedback('Chưa lưu được hướng ảnh. Hãy thử lại.');
+      }finally{
+        if(pendingPhotoDirections.get(pendingKey)===data)pendingPhotoDirections.delete(pendingKey);
+        const active=detEl?.dataset.id===id&&currentRow()?detEl.querySelector('.rm-photo-viewer[open]'):null;
+        active?.dispatchEvent(new Event('rm:direction-refresh'));
+      }
     }
     function show(i){
       const photo=group.images[i];if(!photo)return;
       index=i;ready=false;start=null;canvas.hidden=true;
       rotate.disabled=flip.disabled=zoom.disabled=true;
-      flip.setAttribute('aria-pressed',String(state().flipped));setZoom(false);
+      setFeedback('');refreshDocTools();refreshDirection();setZoom(false);
       viewer.querySelector('h3').textContent=photo.name;
       viewer.querySelector('output').textContent=(i+1)+' / '+group.images.length;
       prev.disabled=i===0;next.disabled=i===group.images.length-1;
@@ -29623,7 +29725,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     });
     const sizeWatcher=new ResizeObserver(paintImage);
     viewer.addEventListener('close',()=>{
-      lockWatcher.disconnect();sizeWatcher.disconnect();viewer.remove();
+      clearTimeout(feedbackTimer);lockWatcher.disconnect();sizeWatcher.disconnect();viewer.remove();
       if(trigger?.isConnected&&!document.documentElement.matches('.tasco-locked,.tasco-cover'))trigger.focus({preventScroll:true});
     });
     detEl.appendChild(viewer);viewer.showModal();show(index);sizeWatcher.observe(stage);
@@ -29737,7 +29839,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       linkRow('Link cho garage',done?'Đang khoá vì garage đã gửi':'Garage nhập hạng mục, tải ảnh','garage',I.share,'share','Gửi')+
       '</section></div>'+
       '<div class="rm-dp" data-dp="photos"'+(dvTab==='photos'?'':' hidden')+'><div id="rmPics">'+dvPics(r)+'</div></div>'+
-      '<div class="rm-dp" data-dp="docs"'+(dvTab==='docs'?'':' hidden')+'>'+galleryHtml(gDoc,cnt(gDoc),'Ảnh giấy tờ')+'</div>'+
+      '<div class="rm-dp" data-dp="docs"'+(dvTab==='docs'?'':' hidden')+'>'+galleryHtml(gDoc,cnt(gDoc),'Ảnh giấy tờ',r)+'</div>'+
       (can?'<div class="rm-dp" data-dp="forms"'+(dvTab==='forms'?'':' hidden')+'>'+fmSecHtml(r)+'</div>':'')+'</div>'+
       (done&&can?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft"><div class="rm-dv-sub"><button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại</button></div></footer>':'')+'</section>';
     el.addEventListener('click',e=>{
@@ -29997,7 +30099,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   const TB_BOXES=[['tndsbb','TNDSBB'],['vcx','VCX'],['tndsTn','TNDS TN'],['tndsHh','TNDS với HH']];
   const BB_LOAI=[['vcx','Xe tham gia VCX tại BH Tasco'],['tpb','Xe là tài sản bên thứ ba bị thiệt hại']],BB_YK=[['dongY','Đồng ý'],['khongDongY','Không đồng ý'],['khac','Ý kiến khác']];
   Object.assign(I,{spark:ico('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>'),doc:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>'),dl:ico('<path d="M12 3v12m-4-4 4 4 4-4M5 19h14"/>'),tune:ico('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')});
-  const fmBusy=new Set(),fmProg=new Map(),fmQa=(root,sel)=>[...root.querySelectorAll(sel)],fmCl=(v,n=300)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
+  const fmBusy=new Map(),fmProg=new Map(),fmQa=(root,sel)=>[...root.querySelectorAll(sel)],fmCl=(v,n=300)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
   let fmEl=null,fm=null,fmModsP=null;
   const fmRow=id=>(rows||[]).find(x=>x.idCa===id);
   const fmBase=()=>(api&&api.pages)||FM_PAGES;
@@ -30036,17 +30138,31 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});return;}catch(e){if(e&&e.name==='AbortError')return;}}
     const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
   }
-  async function fmWrite(id,method,path,body){
-    const res=await fetch(await api.url('/cases/'+encodeURIComponent(id)+path),{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  async function fmWrite(id,method,path,body,guard){
+    const url=await api.url('/cases/'+encodeURIComponent(id)+path);guard?.();
+    const res=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!res.ok)throw new Error('Không lưu được lên máy chủ (HTTP '+res.status+').');
   }
-  async function fmImg(url){
+  async function fmImg(url,direction){
     const res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
     const bm=await createImageBitmap(await res.blob()),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
-    c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
-    return c.toDataURL('image/jpeg',.85);
+    const {turns,flipped}=photoDirection(direction),w=Math.max(1,Math.round(bm.width*k)),h=Math.max(1,Math.round(bm.height*k)),swap=turns%2!==0;
+    try{
+      c.width=swap?h:w;c.height=swap?w:h;
+      const ctx=c.getContext('2d');ctx.translate(c.width/2,c.height/2);ctx.scale(flipped?-1:1,1);ctx.rotate(-turns*Math.PI/2);
+      ctx.drawImage(bm,-w/2,-h/2,w,h);
+      return c.toDataURL('image/jpeg',.85);
+    }finally{bm.close?.();}
   }
-  const fmDocUrls=r=>{const g=groupPhotos(arr(r.hangMucYeuCauAnh)).find(x=>x.key==='documents');return g?g.images.map(x=>x.url).slice(0,8):[];};
+  const fmDocGroup=r=>groupPhotos(arr(r.hangMucYeuCauAnh)).find(x=>x.key==='documents');
+  const fmDocUrls=r=>fmDocGroup(r)?.images.map(x=>x.url).slice(0,8)||[];
+  function scanDocItem(id,start){
+    const row=fmRow(id);
+    if(!row||!canEditLoss(row))return Promise.resolve('Bạn không có quyền cập nhật giấy tờ của hồ sơ này.');
+    const item=fmDocGroup(row)?.items.find(x=>x.start===start&&x.images.length);
+    if(!item)return Promise.resolve('Hạng mục chưa có ảnh để quét.');
+    return fmReadDocs(id,{name:item.name,urls:[...new Set(item.images)],kind:paperType(item.name)});
+  }
   const fmDmg=r=>arr(r.hangMucYeuCauAnh).filter(it=>(it.phanLoai||category(it.tenHangMuc))==='damages');
   function fmSecHtml(r){
     const id=esc(r.idCa),urls=fmDocUrls(r),read=r.thongTinGiayTo,busy=fmBusy.has(r.idCa);
@@ -30059,37 +30175,93 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       row('Thông báo tai nạn','Điền từ vụ tổn thất và giấy tờ',ib('fm-dl','tb',I.dl,'Tải thông báo tai nạn (.docx)',true),'is-tap','tb')+
       row('Biên bản giám định',fmDmg(r).length+' hạng mục tổn thất',ib('fm-dl','bb',I.dl,'Tải biên bản giám định (.docx)',true),'is-tap','bb')+'</section>';
   }
-  function paintFm(id,force){const r=fmRow(id),el=detEl&&detEl.querySelector('#rmFm'),oc=detEl&&detEl.querySelector('#rmOcr');if(r&&el)el.outerHTML=fmSecHtml(r);if(r&&oc&&(force||!dvEdit))oc.innerHTML=dvOcr(r);}
+  function paintFm(id,force){
+    if(detEl?.dataset.id!==id)return;
+    const r=fmRow(id),el=detEl.querySelector('#rmFm'),oc=detEl.querySelector('#rmOcr');
+    if(r&&el)el.outerHTML=fmSecHtml(r);
+    if(r&&oc&&(force||!dvEdit))oc.innerHTML=dvOcr(r);
+    detEl.querySelectorAll('[data-rm="doc-scan"]').forEach(b=>{b.disabled=fmBusy.has(id);});
+    detEl.querySelector('.rm-photo-viewer[open]')?.dispatchEvent(new Event('rm:case-refresh'));
+  }
   /* chip tiến độ nổi: thấy được ở mọi màn hình trong app khi AI đang đọc nền */
   let chipEl=null;
   function fmChip(){
-    const ids=[...fmBusy];
+    const ids=[...fmBusy.keys()];
     if(!ids.length){if(chipEl){chipEl.remove();chipEl=null;}return;}
     if(!chipEl){chipEl=document.createElement('button');chipEl.type='button';chipEl.className='rm-chip';chipEl.setAttribute('role','status');chipEl.addEventListener('click',()=>{const id=chipEl&&chipEl.dataset.id;if(id&&(!detEl||!detEl.isConnected)){try{openDetail(id,'forms');}catch(_){}}});document.body.appendChild(chipEl);}
     const id=ids[0],p=fmProg.get(id)||{done:0,total:0};
     chipEl.dataset.id=id;chipEl.hidden=!!(detEl&&detEl.isConnected);
     chipEl.innerHTML='<i class="rm-spin"></i><span><b>AI đang đọc giấy tờ</b><small>'+(p.total?p.done+'/'+p.total+' ảnh':'Đang chuẩn bị…')+(ids.length>1?' · +'+(ids.length-1)+' hồ sơ':'')+'</small></span>';
   }
-  async function fmReadDocs(id){
-    const r=fmRow(id);if(!r||fmBusy.has(id))return;
-    const urls=fmDocUrls(r);if(!urls.length){toast('Garage chưa tải ảnh giấy tờ.');return;}
-    if(!window.TascoAsk||!window.TascoAsk.readVision){toast('Chưa dùng được AI đọc ảnh. Hãy tải lại trang.');return;}
-    fmBusy.add(id);fmChip();paintFm(id);
+  function mergeScannedItem(AN,prior,per,okUrls,allUrls,engine){
+    const old=prior||{},seen=new Set(),fresh=[];
+    per.forEach((docs,i)=>{
+      if(!docs?.length)return;
+      // Mỗi yêu cầu chỉ gửi một ảnh nên gắn nguồn theo ảnh thực tế, không tin số thứ tự AI trả về.
+      const url=okUrls[i];
+      seen.add(AN.urlKey(url));
+      fresh.push(...AN.mergeOcrDocs([],docs.map(d=>({...d,anh:1})),[url],allUrls));
+    });
+    if(!fresh.length)return null;
+    const legacyUrls=old.sig===AN.signature(allUrls)?allUrls:old.sig===AN.signature(allUrls.slice(0,8))?allUrls.slice(0,8):[];
+    const kept=arr(old.docs).map(doc=>({...doc,src:doc.src||((Number(doc.anh)>0&&legacyUrls[Number(doc.anh)-1])?AN.urlKey(legacyUrls[Number(doc.anh)-1]):'')}))
+      .filter(doc=>!doc.src||!seen.has(doc.src));
+    const freshFields=AN.mapDocs(fresh),existing=old.truong||{},keptFields=AN.mapDocs(kept);
+    const allKeys=allUrls.map(AN.urlKey),srcs=[...new Set([...arr(old.srcs),...kept.map(d=>d.src).filter(Boolean),...seen])];
+    const wideFields={...keptFields,...existing,...freshFields,loaiHinh:{...keptFields.loaiHinh,...existing.loaiHinh,...freshFields.loaiHinh}};
+    const ordered=AN.mergeOcrDocs([...AN.slimDocs(fresh),...kept],[],[],allUrls);
+    return {read:{...old,sig:allKeys.every(k=>srcs.includes(k))?AN.signature(allUrls):'',srcs,at:Date.now(),truong:wideFields,docs:ordered,model:engine||old.model||''},
+      count:seen.size};
+  }
+  async function fmReadDocs(id,target=null){
+    const r=fmRow(id);
+    if(!r||!(target?canEditLoss(r):canManage(r)))return 'Bạn không có quyền cập nhật giấy tờ.';
+    if(fmBusy.has(id))return 'Hồ sơ đang được AI quét.';
+    const urls=target?.urls||fmDocUrls(r);if(!urls.length){const m='Garage chưa tải ảnh giấy tờ.';toast(m);return m;}
+    if(!window.TascoAsk?.readVision){const m='Chưa dùng được AI đọc ảnh. Hãy tải lại trang.';toast(m);return m;}
+    const sessionApi=api,sessionUid=uid,job={};
+    const active=()=>api===sessionApi&&uid===sessionUid&&fmBusy.get(id)===job&&!!fmRow(id);
+    const guard=()=>{if(!active()||!(target?canEditLoss(fmRow(id)):canManage(fmRow(id))))throw new Error('Phiên làm việc hoặc quyền truy cập đã thay đổi.');};
+    fmBusy.set(id,job);fmChip();paintFm(id);
     try{
-      const {AN}=await fmMods();fmAN=AN;
-      const got=await Promise.all(urls.map(u=>fmImg(u).catch(()=>null))),okUrls=urls.filter((u,i)=>got[i]),imgs=got.filter(Boolean);
-      if(!imgs.length)throw new Error('Không mở được ảnh giấy tờ để đọc.');
+      const {AN}=await fmMods();guard();fmAN=AN;
+      const got=await Promise.all(urls.map(u=>fmImg(u,r.huongAnhGiamDinh?.[photoKey(u)]).catch(()=>null))),okUrls=urls.filter((u,i)=>got[i]),imgs=got.filter(Boolean);
+      guard();if(!imgs.length)throw new Error('Không mở được ảnh giấy tờ để đọc.');
       /* đọc song song từng ảnh (tối đa 3 luồng): nhanh hơn nhiều so với một lượt nhiều ảnh, ảnh nào lỗi thì thử lại 1 lần */
       fmProg.set(id,{done:0,total:imgs.length});fmChip();paintFm(id);
       const per=new Array(imgs.length).fill(null);let next=0,engine='',lastErr=null;
       const one=async i=>{
         for(let t=0;t<2;t++){
-          try{const res=await window.TascoAsk.readVision({prompt:AN.PROMPT,images:[imgs[i]],label:'Ảnh '});engine=res.engine||engine;per[i]=AN.parseOcr(res.text);return;}
+          try{
+            guard();
+            const res=await window.TascoAsk.readVision({prompt:AN.PROMPT,images:[imgs[i]],label:'Ảnh '});guard();
+            engine=res.engine||engine;
+            const docs=AN.parseOcr(res.text);
+            per[i]=target?docs.filter(doc=>{
+              if(target.kind&&plain(doc.loai).replace(/[^a-z]/g,'')!==target.kind)return false;
+              return Object.entries(AN.mapDocs([doc])).some(([key,value])=>key==='loaiHinh'?Object.values(value).some(Boolean):!!value);
+            }):docs;return;
+          }
           catch(e){lastErr=e;if(e&&/đăng nhập|Mô hình|khoá|không hỗ trợ/.test(e.message||''))return;}
         }
       };
-      const worker=async()=>{while(next<imgs.length){const i=next++;await one(i);const p=fmProg.get(id);if(p){p.done++;fmChip();paintFm(id);}}};
+      const worker=async()=>{while(next<imgs.length){const i=next++;await one(i);const p=fmBusy.get(id)===job&&fmProg.get(id);if(p){p.done++;fmChip();paintFm(id);}}};
       await Promise.all(Array.from({length:Math.min(3,imgs.length)},worker));
+      guard();
+      if(target){
+        // Lấy chỉ kết quả OCR hiện tại ngay trước khi gộp, không đụng thông tin đã chỉnh tay.
+        const allUrls=fmDocGroup(fmRow(id))?.images.map(p=>p.url)||[];
+        if(!urls.every(url=>allUrls.includes(url)))throw new Error('Ảnh của hạng mục đã thay đổi. Hãy mở lại hồ sơ và quét lại.');
+        if(!per.some(docs=>docs?.length))throw (lastErr||new Error('AI chưa đọc được hạng mục này. Hãy kiểm tra ảnh rồi thử lại.'));
+        const result=await fetch(await sessionApi.url('/cases/'+encodeURIComponent(id)+'/thongTinGiayTo'));guard();
+        if(!result.ok)throw new Error('Không đọc được dữ liệu giấy tờ hiện tại (HTTP '+result.status+').');
+        const prior=await result.json();guard();
+        const {read,count}=mergeScannedItem(AN,prior,per,okUrls,allUrls,engine);
+        await fmWrite(id,'PUT','/thongTinGiayTo',read,guard);guard();
+        fmRow(id).thongTinGiayTo=read;
+        const message=count<urls.length?'Đã lưu kết quả '+count+'/'+urls.length+' ảnh. Có ảnh chưa đọc được.':'Đã lưu kết quả AI vào hồ sơ.';
+        toast(message);return message;
+      }
       let merged=[];per.forEach((d,i)=>{if(d&&d.length)merged=AN.mergeOcrDocs(merged,d,[okUrls[i]],urls);});
       const docs=merged;
       if(!docs.length)throw (lastErr&&!per.some(Boolean)?lastErr:new Error('AI không đọc được nội dung giấy tờ. Hãy chụp rõ, đủ sáng hơn.'));
@@ -30099,12 +30271,12 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       const upd={thongTinGiayTo:read},old=r.thongTinTaiNan||{};
       /* giá trị đã lưu tay đè lên OCR → bỏ các trường vừa đọc được để kết quả mới hiện ra (giống webapp) */
       AN.KEYS.filter(k=>fields[k]).forEach(k=>{if(old[k]!==undefined)upd['thongTinTaiNan/'+k]=null;if(old._xoa&&old._xoa[k])upd['thongTinTaiNan/_xoa/'+k]=null;});
-      await fmWrite(id,'PATCH','',upd);
+      await fmWrite(id,'PATCH','',upd,guard);guard();
       r.thongTinGiayTo=read;
       if(r.thongTinTaiNan){AN.KEYS.filter(k=>fields[k]).forEach(k=>{delete r.thongTinTaiNan[k];if(r.thongTinTaiNan._xoa)delete r.thongTinTaiNan._xoa[k];});}
       toast('Đã đọc '+docs.length+' giấy tờ và điền vào biểu mẫu.');
-    }catch(e){toast((e&&e.message)||'Không đọc được giấy tờ.');}
-    finally{fmBusy.delete(id);fmProg.delete(id);fmChip();paintFm(id);}
+    }catch(e){const message=(e&&e.message)||'Không đọc được giấy tờ.';if(active())toast(message);return message;}
+    finally{if(fmBusy.get(id)===job){fmBusy.delete(id);fmProg.delete(id);fmChip();paintFm(id);}}
   }
   /* ---------- trình sửa biểu mẫu ---------- */
   const FM_WIDE={tb:new Set(['owner','ownerAddress','email','tenXe','driver','diaDiem','congAn','dkSo','bhBbSo','bhTnSo']),bb:new Set(['ngay','place','gdvName','gdvPhone','ownerName','ownerPhone','soKhungMay','noiTaiNan','donViSc','sdtSc','diaChiSc','yKienKhac'])};
@@ -30241,6 +30413,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       if(section){section.focus({preventScroll:true});section.scrollIntoView({block:'start'});}
     }
     else if(k==='reopen')reopen(b.dataset.id);else if(k==='del')del(b.dataset.id);
+    else if(k==='doc-scan')scanDocItem(detEl?.dataset.id,Number(b.dataset.start));
     else if(k==='fm-read')fmReadDocs(b.dataset.id);else if(k==='fm-model')openModel();else if(k==='fm-mclose'){if(mdEl){mdEl.remove();mdEl=null;}}else if(k==='fm-mpick')pickModel(b);else if(k==='fm-open')openFm(b.dataset.id,b.dataset.f);else if(k==='fm-dl')fmDlQuick(b.dataset.id,b.dataset.f);
     else if(k==='fm-close')fmClose();else if(k==='fm-save')fmSave(false);else if(k==='fm-dl2')fmDlEdit();
     else if(fm&&(k==='fm-itadd'||k==='fm-itdel'||k==='fm-insadd'||k==='fm-insdel')){const d=fmRead(),i=Number(b.dataset.i);fm.data=Object.assign(fm.data,d);fm.dirty=true;
