@@ -69,3 +69,12 @@ App chỉ là "vỏ" iOS, mỗi lần mở nó tải trang web mới nhất từ
 - In dấu lên video giữ nguyên số khung hình của video gốc (tối đa 60). Chữ in dấu dựng sẵn một lần nên không bị rớt khung.
 - `native/scripts/patch-plugins.mjs` (chạy trong `npm run sync`) vá plugin camera để đổi fps không làm tụt xuống 720p, và bỏ việc plugin Face ID tự dò sinh trắc học mỗi lần app active (nguyên nhân loé biểu tượng Face ID khi mở app).
 - Video 60 fps nặng hơn, thời gian in dấu vẫn bằng thời lượng video. Máy đời cũ có thể in dấu ra ít khung hơn 60.
+
+## Mở TASCO từ thông báo web
+
+Sau khi bản web và bộ gửi Windows đã cập nhật: cài IPA mới bằng Sideloadly (giữ nguyên Bundle ID/cách ký của bản đang dùng). Bật chuông trên ứng dụng web **Giám định từ xa** đã thêm vào Màn hình chính; không bật APNs trong IPA.
+
+1. Khoá iPhone, chạm thông báo Web Push, chọn **Mở trong TASCO** và đồng ý mở app nếu iOS hỏi.
+2. Kiểm tra cả khi TASCO đang chạy và khi đã đóng. Nếu cần, mở khoá/đăng nhập bằng đúng tài khoản nhận thông báo.
+3. Thông báo thật mở hồ sơ của chính tài khoản đó; thông báo thử hoặc thông báo cũ mở mục Giám định từ xa. Nếu chưa cài IPA mới hoặc chưa muốn mở app, chọn **Tiếp tục trên web**.
+4. Nếu nhận thông báo nhưng không mở đúng hồ sơ, kiểm tra bộ gửi Windows đã lên bản này. Bản gửi cũ không có mã tham chiếu.

@@ -4433,6 +4433,7 @@ window.TascoAppShell=(()=>{
     if(view==='cloud')connectCloud();if(view==='home'){greeting();paintCloud(lastCloud);connectCloud();}
     if(view==='admin'&&previous!=='admin')window.refreshUserList?.();
     window.TascoLookupFlow?.afterNavigate(view);
+    window.dispatchEvent(new Event('tasco:notice-view'));
     if(previous!==view&&view!=='home'){const focusTitle=()=>{if(current!==view)return;(document.getElementById(view==='lookup'?'lookupPageTitle':view==='results'?'resultsPageTitle':view==='cloud'?'cloudPageTitle':view==='rescue'?'rescuePageTitle':view==='garage'?'garagePageTitle':view==='duty'?'dutyPageTitle':view==='directory'?'directoryPageTitle':view==='wkreport'?'wkreportPageTitle':view==='progress'?'progressPageTitle':view==='scene'?'scenePageTitle':view==='reimb'?'reimbPageTitle':view==='remote'?'remotePageTitle':view==='ask'?'askPageTitle':view==='assess'?'assessPageTitle':view==='forms'?'formsPageTitle':view==='account'?'accountPageTitle':'wsPageTitle')||document.getElementById('wsPageTitle')).focus({preventScroll:true});};if(typeof requestAnimationFrame==='function')requestAnimationFrame(focusTitle);else focusTitle();}
     const stay=previous===view&&options.replace===true&&view!=='login';   // làm mới phiên khi quay lại app: vẫn trang cũ → giữ nguyên vị trí cuộn, không đưa về đầu
     const top=options.restore?scrolls[view]||0:stay?Math.max(0,window.scrollY):0;
@@ -29503,7 +29504,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       if(!r.ok)throw new Error('HTTP '+r.status);
       const d=(await r.json())||{};rows=Object.entries(d).filter(([k,x])=>x&&typeof x==='object').map(([k,x])=>Object.assign({idCa:k},x));loadedAt=Date.now();
     }catch(e){err=e&&e.fb?'Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.':'Không tải được danh sách hồ sơ. Kiểm tra mạng rồi thử lại.';}
-    finally{loading=false;render();}
+    finally{loading=false;render();void resumeNotice();}
   }
   const mine=()=>{let a=rows||[];if(!isAdm())a=a.filter(own);return a.slice().sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));};
   function prog(r){const it=arr(r.hangMucYeuCauAnh),n=it.length,d=it.filter(x=>photos(x).length).length;return {n,d,pct:n?Math.round(d*100/n):0,imgs:it.reduce((s,x)=>s+photos(x).length,0)};}
@@ -29513,6 +29514,31 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     api=a;const me=a.me();if(me.uid!==uid){uid=me.uid;prof=null;rows=null;}
     if(host!==b||!b.querySelector('.rb-root')){host=b;render();}
     if((rows===null&&!loading)||(rows&&Date.now()-loadedAt>120000&&!loading&&!form))load();
+    else void resumeNotice();
+  }
+  let noticeWork=null;
+  async function resumeNotice(){
+    const route=window.TascoNoticeOpen,request=route?.peek(),H=window.TascoNoticeHandoff;
+    const locked=()=>document.hidden||document.documentElement.matches('.tasco-locked,.tasco-cover,.tasco-boot-pending');
+    if(!request||!H||!api||!host||!prof||loading||noticeWork===request||locked()||window.TascoAppShell?.page!=='remote')return;
+    const session=api,owner=uid;
+    const current=()=>session===api&&owner===uid&&api?.me()?.uid===owner&&route.peek()===request&&window.TascoAppShell?.page==='remote'&&!locked();
+    noticeWork=request;
+    try{
+      if(!perm('view')){if(current())route.done(request);return;}
+      // Use only the same owner-indexed list as the Windows sender, never pass a link into Firebase.
+      const query='&orderBy='+encodeURIComponent(JSON.stringify('nguoiTao/uid'))+'&equalTo='+encodeURIComponent(JSON.stringify(owner))+'&limitToLast=60';
+      const res=await fetch((await session.url('/cases'))+query,{cache:'no-store'});
+      if(!res.ok)throw Error('Không tải được hồ sơ từ thông báo.');
+      const cases=Object.entries((await res.json())||{}).filter(([,row])=>row&&typeof row==='object').map(([idCa,row])=>({...row,idCa}));
+      const found=await H.find(cases,owner,request.ref);
+      if(!current()||!route.done(request))return;
+      if(!found){toast('Không tìm thấy hồ sơ của bạn. Bạn vẫn có thể xem danh sách.');return;}
+      rows=[...(rows||[]).filter(item=>item.idCa!==found.idCa),found];
+      openDetail(found.idCa,'info');
+    }catch(_){
+      if(current()&&route.done(request))toast('Chưa mở được hồ sơ từ thông báo. Hãy thử lại hoặc tìm trong danh sách.');
+    }finally{if(noticeWork===request)noticeWork=null;}
   }
   /* ---------- danh sách ---------- */
   function cardHtml(r){
@@ -30575,6 +30601,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const b=host?.querySelector('[data-rm="case-web-push"]'), w=window.TascoCaseWebPush;
     if(b&&w){b.disabled=w.busy();b.setAttribute('aria-pressed',String(w.enabled(uid)));b.setAttribute('aria-label',w.label(uid));}
   });
+  window.addEventListener?.('tasco:resume-notice',resumeNotice);
   return {paint,reset};
 })();
 </script>
@@ -30813,7 +30840,10 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
 <script src="tasco-case-web-push-config.js"></script>
-<script src="tasco-case-web-push.js?v=spark-bridge-2"></script>
+<script src="tasco-case-web-push.js?v=handoff-1"></script>
+<link rel="stylesheet" href="tasco-notice-open.css?v=1">
+<script src="tasco-notice-handoff.js?v=1"></script>
+<script src="tasco-notice-open.js?v=1"></script>
 <link rel="stylesheet" href="tasco-notice-admin.css?v=1">
 <script src="tasco-notice-preferences.js"></script>
 <script src="tasco-notice-admin.js"></script>
