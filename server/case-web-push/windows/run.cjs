@@ -1,0 +1,150 @@
+'use strict';
+const {spawnSync}=require('node:child_process');
+const {setTimeout:sleep}=require('node:timers/promises');
+const {join}=require('node:path');
+const push=require('web-push');
+const {safeKey,changeTracker,parseFrame,eligible}=require('./core.cjs');
+const {point,bytes}=require('../core');
+const KEY='AIzaSyCZoQ3_YFxGLPb7eRJ6Ming0mghMUafSKI'; // Existing public Firebase web config. Not an admin credential.
+const ROOT='https://doi-chieu-gara-default-rtdb.asia-southeast1.firebasedatabase.app';
+const HTTP_ERROR='Yêu cầu Firebase không thành công';
+const log=s=>console.log(new Date().toISOString(),s);
+const date=()=>Date.now();
+const hasFlag=f=>process.argv.includes(f);
+function makeKeys(){process.stdout.write(JSON.stringify(push.generateVAPIDKeys()));}
+function readLocal(){
+ if(process.platform!=='win32')throw Error('Cần Windows để mở cấu hình thiết bị.');
+ const res=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',join(__dirname,'setup.ps1'),'-Read'],{encoding:'utf8',windowsHide:true,timeout:15000});
+ if(res.status!==0)throw Error('Chưa có cấu hình trên tài khoản Windows này. Chạy setup.ps1 trước.');
+ const cfg=JSON.parse(res.stdout);
+ if(typeof cfg.email!=='string'||!cfg.email.includes('@')||typeof cfg.password!=='string'||!cfg.password||
+    !point(cfg.publicKey)||!bytes(cfg.privateKey,32))throw Error('Cấu hình không hợp lệ.');
+ return cfg;
+}
+function firebase(cfg){
+ let uid='',token='',refresh='',expiry=0;
+ async function auth(){
+   if(token&&expiry>date()+120000)return {uid,token};
+   const res=await fetch(refresh?'https://securetoken.googleapis.com/v1/token?key='+KEY:
+     'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+KEY,{
+     method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+     headers:{'Content-Type':refresh?'application/x-www-form-urlencoded':'application/json'},
+     body:refresh?new URLSearchParams({grant_type:'refresh_token',refresh_token:refresh}):
+       JSON.stringify({email:cfg.email,password:cfg.password,returnSecureToken:true})
+   });
+   if(!res.ok){refresh='';throw Error('Không xác thực được tài khoản Firebase (HTTP '+res.status+').');}
+   const x=await res.json(),next=x.localId||x.user_id;
+   if(!safeKey(next)||uid&&uid!==next)throw Error('Firebase trả về tài khoản ngoài dự kiến.');
+   uid=next;token=x.idToken||x.id_token;refresh=x.refreshToken||x.refresh_token;
+   expiry=date()+Number(x.expiresIn||x.expires_in)*1000;
+   if(!token||!refresh||!Number.isFinite(expiry))throw Error('Không tạo được phiên Firebase.');
+   return {uid,token};
+ }
+ async function raw(path,{query={},method='GET',body,stream=false}={}){
+   const {token:access}=await auth();
+   if(!access)throw Error('Thiếu phiên Firebase.');
+   const u=new URL(ROOT+path+'.json');
+   for(const [k,v] of Object.entries(query))u.searchParams.set(k,v);
+   u.searchParams.set('auth',access);
+   // Firebase REST streaming can redirect to a Firebase-owned regional host.
+   const follow=async(url)=>{
+     let r=await fetch(url,{
+       method,redirect:'manual',headers:stream?{Accept:'text/event-stream'}:{'Content-Type':'application/json'},
+       ...(body===undefined?{}:{body:JSON.stringify(body)}),
+       signal:AbortSignal.timeout(stream?50*60000:15000)
+     });
+     if(stream&&r.status===307){
+       const next=new URL(r.headers.get('location'),url);
+       if(next.protocol!=='https:'||next.port||next.username||next.password||
+          !/^(?:[a-z0-9-]+\.)+(?:firebaseio\.com|firebasedatabase\.app)$/.test(next.hostname))throw Error('Chuyển hướng Firebase ngoài dự kiến.');
+       await r.body?.cancel();r=await fetch(next,{headers:{Accept:'text/event-stream'},redirect:'error',signal:AbortSignal.timeout(50*60000)});
+     }
+     return r;
+   };
+   const res=await follow(u);
+   if(!res.ok){await res.body?.cancel();throw Error(HTTP_ERROR+' (HTTP '+res.status+').');}
+   return stream?res:res.json();
+ }
+ return {auth,raw};
+}
+async function run(){
+ const cfg=readLocal(),db=firebase(cfg),{uid}=await db.auth();
+ const base='/caseWebPushWindows/'+encodeURIComponent(uid);
+ const control=base+'/config';
+ const sendOpts={vapidDetails:{subject:'mailto:'+cfg.email,publicKey:cfg.publicKey,privateKey:cfg.privateKey},TTL:300,urgency:'normal',timeout:5000};
+ if(hasFlag('--disable')){
+   await db.raw(base,{method:'DELETE'});log('Đã gỡ cấu hình và mọi đăng ký của tài khoản thử.');return;
+ }
+ if(hasFlag('--test')){
+   const devices=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
+   if(!devices.length)throw Error('Chưa có iPhone đăng ký. Bật chuông trên TASCO web trước.');
+   let ok=0;
+   for(const d of devices)try{await push.sendNotification(d.sub,JSON.stringify({kind:'demo'}),sendOpts);ok++;}catch(_){}
+   if(!ok)throw Error('Dịch vụ Push không nhận được thông báo thử. Kiểm tra mạng/quyền rồi thử lại.');
+   log('Dịch vụ Push đã nhận thông báo thử cho '+ok+' thiết bị.');return;
+ }
+ let delay=3000,publish=0,connected=false;
+ const heartbeat=async()=>{
+   if(!connected||date()-publish<60000)return;
+   publish=date();await db.raw(control,{method:'PUT',body:{publicKey:cfg.publicKey,heartbeat:{'.sv':'timestamp'}}});
+ };
+ await db.raw(control); // fail before tracking if scoped rules not installed
+ log('TASCO Web Push đã xác thực. Chờ kết nối theo dõi hồ sơ, không thay đổi OCR.');
+ while(true){
+   let tick=null;
+   try{
+     const resp=await db.raw('/cases',{stream:true,query:{orderBy:'"nguoiTao/uid"',equalTo:JSON.stringify(uid),limitToLast:60}});
+     const reader=resp.body.getReader(), dec=new TextDecoder(),track=changeTracker(uid);
+     let buffer='',baseline=false,events=Promise.resolve(),queued=0;
+     try{
+       while(true){
+         const {done,value}=await reader.read();if(done)break;
+         buffer+=dec.decode(value,{stream:true});
+         if(buffer.length>12*1024*1024)throw Error('Gói dữ liệu vượt giới hạn.');
+         let sep;
+         while((sep=/\r?\n\r?\n/.exec(buffer))){
+           const frame=parseFrame(buffer.slice(0,sep.index));buffer=buffer.slice(sep.index+sep[0].length);
+           if(!frame)continue;
+           if(['cancel','auth_revoked'].includes(frame.type))throw Error('Firebase đã ngắt quyền theo dõi.');
+           const transitions=track(frame.type,frame.data);
+           if(!baseline&&frame.type==='put'&&frame.data?.path==='/'){
+             baseline=true;connected=true;publish=0;delay=3000;
+             await heartbeat();log('Đang theo dõi trạng thái trực tiếp.');
+             tick=setInterval(()=>heartbeat().catch(()=>{}),30000);
+           }
+           for(const change of transitions){
+             if(queued>=20)continue;
+             queued++;
+             events=events.then(async()=>{
+               const path='/cases/'+encodeURIComponent(change.id);
+               const [owner,status,devices]=await Promise.all([
+                 db.raw(path+'/nguoiTao/uid'),db.raw(path+'/trangThai'),
+                 db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}})
+               ]);
+               if(owner!==uid||status!==change.next)return;
+               for(const d of eligible(devices)){
+                 const fresh=eligible({[d.id]:await db.raw(base+'/devices/'+d.id)})[0];
+                 if(!fresh||fresh.at!==d.at||fresh.sub.endpoint!==d.sub.endpoint)continue;
+                 try{await push.sendNotification(fresh.sub,JSON.stringify({kind:change.notice}),sendOpts);log('Đã gửi một thông báo hồ sơ.');}
+                 catch(e){if(e.statusCode!==404&&e.statusCode!==410)log('Dịch vụ Push chưa nhận một thông báo.');}
+               }
+             }).catch(()=>log('Không gửi được một thay đổi; kiểm tra kết nối/quyền.')).finally(()=>queued--);
+           }
+         }
+       }
+     }finally{await reader.cancel().catch(()=>{});await events;}
+   }catch(_){log('Mất kết nối theo dõi. Sẽ kết nối lại.');}
+   finally{connected=false;clearInterval(tick);}
+   await sleep(delay);delay=Math.min(delay*2,60000);
+ }
+}
+if(require.main===module){
+ if(hasFlag('--generate-keys'))makeKeys();
+ else run().catch(e=>{
+   const m=e.message||'';
+   console.error(/^(Cần Windows|Chưa có (cấu hình|iPhone)|Cấu hình không hợp lệ|Không xác thực được|Không tạo được|Firebase trả về|Yêu cầu Firebase|Dịch vụ Push)/.test(m)?
+     m.replace(/https?:\/\/\S+/g,'[đã ẩn]'):'Không khởi động được bộ gửi. Kiểm tra cấu hình cục bộ và quyền Firebase.');
+   process.exitCode=1;
+ });
+
+}

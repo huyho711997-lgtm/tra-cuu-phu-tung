@@ -1,0 +1,8 @@
+# Điều kiện .validate đề xuất cho rules.cases.$caseId
+# Nếu đã có .validate, kết hợp bằng AND; KHÔNG xóa điều kiện sẵn có.
+# Hạn chế đổi UID chủ cho cả người đã đăng nhập; không thay đổi quyền đọc, quyền sửa trạng thái, hay cổng garage.
+# Hồ sơ cũ từng thiếu UID vẫn sửa các trường khác được, không tự gán UID về sau.
+# Tạo hồ sơ mới: cho phép không có UID (tương thích cổng cũ) hoặc UID khớp tài khoản tạo.
+# Firebase bỏ qua .validate khi xóa nguyên hồ sơ; quyền xóa hiện hữu là việc riêng, không thay đổi trong tính năng này.
+
+(!data.exists() ? (!newData.child('nguoiTao/uid').exists() || (auth != null && newData.child('nguoiTao/uid').val() === auth.uid)) : (newData.child('nguoiTao/uid').val() === data.child('nguoiTao/uid').val()))

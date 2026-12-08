@@ -1,0 +1,27 @@
+# TASCO: thông báo hồ sơ qua Windows trên Firebase Spark
+Thử với **một tài khoản giám định**; đăng nhập cùng tài khoản Firebase trong Giám định từ xa trên iPhone và trong cấu hình bộ gửi trên Windows. Bộ gửi riêng, không cài đè OCR, không mở cổng mạng vào Windows, không cần Cloud Functions hay nâng gói. Nếu Windows không chạy hoặc mất mạng, sẽ không có báo ngay; khi kết nối lại dùng ảnh chụp trạng thái mới làm mốc, không gửi bù hàng loạt.
+
+## Đầu triển khai
+1. Quản trị viên đọc và sao lưu **rules đang chạy** của Realtime Database `doi-chieu-gara`. Chỉ ghép nút `caseWebPushWindows` bên trong `rules` từ [rules.fragment.json](../server/case-web-push/windows/rules.fragment.json), **không dán đè toàn bộ rules**. Kiểm tra trên Rules Playground hoặc Emulator: tài khoản khác và chưa đăng nhập không đọc/ghi được nhánh thử; không có quyền cấp cha mở rộng quyền. Thêm chỉ mục `nguoiTao/uid` vào `rules.cases['.indexOn']` (giữ các chỉ mục có sẵn). Rà lại quyền ghi `cases/{id}/nguoiTao` và trạng thái trước khi bật nhận từ hồ sơ thật. Nếu hiện có tài khoản không phải chủ có thể đổi người tạo, chưa chạy thật. [Điều kiện giữ nguyên UID chủ hồ sơ](../server/case-web-push/windows/owner.validation.txt) là bản đề xuất để kiểm thử, không tự áp vào dữ liệu đang chạy.
+2. Trên máy Windows trung gian, dùng bản mới của repo, mở PowerShell ở thư mục repo:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\server\case-web-push\windows\install.ps1
+   ```
+   Cần Node.js 22+. Nhập email và mật khẩu **tài khoản giám định Firebase** trong PowerShell tại máy (không phải mật khẩu Google trừ khi trùng; không gửi vào chat). Cấu hình và bí mật Web Push được mã hóa DPAPI gắn với tài khoản Windows hiện tại ở LocalAppData, không nằm trong repo. Trình cài đăng ký tác vụ tự chạy khi **tài khoản Windows này đăng nhập**; không đổi đăng nhập tự động hay chính sách ngủ. Không chạy cả tác vụ và cửa sổ Node thường trực cùng lúc.
+3. Trên iPhone, mở TASCO web từ biểu tượng Màn hình chính → Giám định từ xa. Khi Windows đang chạy và ghép đúng tài khoản, chuông chuyển từ “Thử thông báo” sang “Bật thông báo hồ sơ”. Bấm để cấp quyền. Nếu vừa cài, đóng mở lại TASCO web để nạp bản mới.
+4. Trên Windows, gửi mẫu qua mạng (không chỉnh hồ sơ):
+   ```powershell
+   node .\server\case-web-push\windows\run.cjs --test
+   ```
+   Dòng “Dịch vụ Push đã nhận…” mới xác nhận Apple nhận yêu cầu; nhìn trên màn hình khóa iPhone xác nhận hiển thị. Sau đó dùng **hồ sơ giả** của tài khoản thử kiểm tra: Chờ garage → Đã gửi; trả lại; sửa nội dung không đổi trạng thái; hồ sơ người khác; tắt chuông/đăng xuất. Thông báo không chứa tên, biển số hay mã; chạm vào mở danh sách Giám định từ xa.
+
+Bộ gửi chỉ đăng ký theo dõi 60 hồ sơ mới nhất của tài khoản thử, xác minh lại đúng UID người tạo và trạng thái trước khi gửi. Chỉ gửi thay đổi quan sát được trong lúc theo dõi; không báo lần tải đầu, kết nối lại, hoặc tạo hồ sơ mới. Hết 90 ngày, tắt/bật lại chuông nếu cần đăng ký lại. Khi báo chính thức, theo dõi quota Spark (bộ gửi dùng kết nối theo dõi thường trực), không nâng gói tự động.
+
+## Dừng thử
+Trên Windows:
+```powershell
+Stop-ScheduledTask -TaskName 'TASCO Web Push (Spark)'
+Unregister-ScheduledTask -TaskName 'TASCO Web Push (Spark)' -Confirm:$false
+node .\server\case-web-push\windows\run.cjs --disable
+```
+Nếu chạy thủ công thì Ctrl+C trước. Gỡ cặp thiết bị bằng chuông; `--disable` chỉ xóa cấu hình và đăng ký của chính tài khoản thử, không chạm hồ sơ hoặc OCR.
