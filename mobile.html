@@ -29368,8 +29368,8 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
 .rm-loss-action svg{width:14px;height:14px;flex:none}
 .rm-loss-action.is-view svg{transform:rotate(90deg)}
 .rm-loss-action.is-view[aria-expanded="true"] svg{transform:rotate(-90deg)}
-.rm-loss .rm-oc-i :is(input,textarea){font-size:16px;background:var(--ws-surface,#fff)}
-.rm-loss .rm-oc-i textarea{width:100%;min-height:68px;padding:8px 12px;border:1px solid var(--ws-line,#d6e1e6);border-radius:11px;background:var(--ws-surface,#fff);color:var(--ws-text);font-family:inherit;line-height:1.4;box-sizing:border-box;resize:vertical}
+.rm-loss .rm-oc-i :is(input,textarea){font-family:inherit;font-size:13px;font-weight:600;line-height:1.45;background:var(--ws-surface,#fff)}
+.rm-loss .rm-oc-i textarea{width:100%;min-height:68px;padding:8px 12px;border:1px solid var(--ws-line,#d6e1e6);border-radius:11px;background:var(--ws-surface,#fff);color:var(--ws-text);box-sizing:border-box;resize:vertical}
 .rm-loss .rm-oc-i textarea:focus{outline:2px solid var(--app-teal,#63adb6);outline-offset:1px;border-color:transparent}
 .rm-dv-info dd .rm-ai.is-m{margin-left:4px;vertical-align:1px;background:#fdf1d8;color:#8a5d00}
 
@@ -29796,7 +29796,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
     const actions=editing?'':'<div class="rm-loss-actions">'
       +(can?'<button type="button" class="rm-loss-action is-edit" data-rm="loss-edit" aria-label="Sửa thông tin vụ tổn thất">'+I.edit+'<span>Sửa</span></button>':'')
       +(items.length>4?'<button type="button" class="rm-loss-action is-view" data-rm="dmore" aria-expanded="'+expanded+'"><span data-loss-toggle-label>'+(expanded?'Thu gọn':'Xem tất cả')+'</span>'+I.chev+'</button>':'')+'</div>';
-    const head='<section class="rb-sec rm-dv-sec rm-loss" data-loss-expanded="'+expanded+'"><h4><span class="rm-loss-title">Thông tin vụ tổn thất</span>'+actions+'</h4>';
+    const head='<section class="rb-sec rm-dv-sec rm-loss" data-loss-expanded="'+expanded+'"><h4'+(editing?' tabindex="-1"':'')+'><span class="rm-loss-title">Thông tin vụ tổn thất</span>'+actions+'</h4>';
     if(editing)return head+'<div class="rm-oc-f">'+LOSS_FIELDS.map(([key,label])=>{
       const value=esc(details[key]??''),attrs=' data-loss-field="'+key+'" placeholder="Chưa có" autocomplete="off"';
       const field=key==='moTaTonThat'||key==='nguyenNhan'
@@ -29818,7 +29818,7 @@ dialog.rm-photo-viewer{background:linear-gradient(180deg,#0d1f38 0%,#081426 100%
   function lossSwitch(sec,r,editing){
     if(!sec||!r||!canEditLoss(r)||sec.closest('.rm-ov')!==detEl)return;
     sec.outerHTML=lossHtml(r,editing,sec.dataset.lossExpanded==='true');
-    const target=detEl.querySelector(editing?'[data-loss-field]':'[data-rm="loss-edit"]');
+    const target=detEl.querySelector(editing?'.rm-loss h4':'[data-rm="loss-edit"]');
     if(target&&!target.closest('[hidden]'))target.focus({preventScroll:true});
   }
   async function lossSave(sec,r){
