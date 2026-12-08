@@ -32,3 +32,10 @@ Nếu Windows đã có tài khoản dịch vụ Firebase cho OCR, quản trị v
 - `node server/case-web-push/windows/build-rules.cjs <rules-backup.json> <UID-gui> <UID-nhan>` tạo bản dự thảo để so sánh với rules đang chạy. Nó thêm chỉ mục/điều kiện giữ UID và chỉ cấp cho tài khoản gửi quyền đọc danh sách thiết bị, đọc/cập nhật cấu hình nhận của UID đã chọn. Nó không cấp quyền đăng ký thiết bị thay người dùng, không chỉnh quyền OCR hiện có, và không tự đăng rules.
 - Chạy `setup.ps1 -UseOcr -SenderUid <UID-gui> -RecipientUid <UID-nhan>` tại máy; biến DPAPI chỉ lưu liên kết tài khoản và khóa Web Push. Bộ gửi đọc tài khoản dịch vụ từ cấu hình OCR cục bộ khi chạy; không sao chép mật khẩu. `run.cjs --check` xác nhận đăng nhập và đọc cấu hình/đăng ký, không gửi tin. Sau đó dùng `install.ps1 -SkipSetup` để cài tác vụ.
 - Khi dừng, chạy `--disable` sau khi tắt tác vụ. Ở chế độ này nó chỉ gỡ cấu hình nhận; mỗi người dùng tự thu hồi đăng ký thiết bị trong TASCO web. Có thể thu hồi thêm quyền tài khoản gửi ở Firebase Rules.
+
+## Thiết lập loại thông báo
+**Tài khoản → Quản lý hệ thống → Thông báo** chỉnh cho tài khoản Firebase đang dùng trong Giám định từ xa, không thay cho người dùng khác. Hai mục trạng thái hồ sơ mặc định bật như trước; mục đủ ảnh và AI đọc giấy tờ mặc định tắt. Mục ảnh chỉ báo khi tất cả hạng mục chuyển từ thiếu sang có ảnh; không báo mỗi lần tải ảnh. AI chỉ báo khi có kết quả đầy đủ mới, không gửi lại lịch sử sau khi khởi động. Giữ chuông trên iPhone để nhận các loại đã chọn.
+
+Nếu cập nhật một lần triển khai Windows đã có, chỉ ghép `preferences` từ rules fragment vào `caseWebPushWindows/$uid` hiện tại. Sao chép chính xác quyền `.read` đã giới hạn người gửi từ `devices` vào `preferences`; giữ nguyên các nhánh và quyền khác. Không cấp cho tài khoản gửi quyền sửa thiết lập.
+
+Tên mặc định của web app trên Màn hình chính là **Giám định từ xa**. iOS dùng tên người dùng đặt khi thêm biểu tượng cho dòng nguồn thông báo. Với biểu tượng cũ, thêm biểu tượng mới từ Safari, giữ tên Giám định từ xa, đăng nhập và bật chuông trên biểu tượng mới. Tắt chuông trong biểu tượng cũ khi biểu tượng mới đã hoạt động để tránh báo hai lần.

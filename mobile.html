@@ -83,6 +83,9 @@ window.tascoIsVideo = function (row) { row = row || {}; var u = String(row.url |
 /* Màn chờ khi mở app (đã có phiên đăng nhập): cùng ngôn ngữ thiết kế với màn khoá Face ID. */
 html.tasco-boot-pending { background: #0b1b30 !important; }
 html.tasco-boot-pending body { overflow: hidden !important; }
+/* iOS can paint the status area from the root/theme colour outside the visible splash. */
+html.tasco-boot-pending:not(.tasco-quick-boot):not(.tasco-lock-boot):not(.tasco-locked),
+html.tasco-boot-pending:not(.tasco-quick-boot):not(.tasco-lock-boot):not(.tasco-locked) body { background-color: #1b4366 !important; }
 html.tasco-boot-pending :is(#loginOverlay,#mainApp,#bottomNav) { visibility: hidden !important; }
 #tascoBootSplash { display: none; position: fixed; inset: 0; z-index: 2147483000; align-items: safe center; justify-content: center; overflow: auto; isolation: isolate; box-sizing: border-box; padding: max(32px,env(safe-area-inset-top)) 24px max(30px,env(safe-area-inset-bottom)); background: linear-gradient(165deg,#16396b 0%,#0b1b30 54%,#050f1f 100%); color: #edf5f7; font-family: 'Plus Jakarta Sans',system-ui,sans-serif; opacity: 1; transition: opacity .46s ease; -webkit-font-smoothing: antialiased; }
 html.tasco-boot-pending #tascoBootSplash { display: flex; }
@@ -145,15 +148,24 @@ html.tasco-lock-boot #tascoBootSplash > * { display: none !important; }
 @media(prefers-reduced-motion:reduce) { #tascoBootSplash *, #tascoBootSplash *::after { animation: none !important; } .boot-mark, .boot-content > .bx { opacity: 1 !important; transform: none !important; } .boot-halo { opacity: .6; } .boot-ring-arc { stroke-dasharray: 30 70; } .boot-progress span { transform: scaleX(1); } #tascoBootSplash { transition: opacity .12s ease; } }
 </style>
     <meta id="tascoThemeColor" name="theme-color" content="#edf5f7">
+<script id="tascoBootTheme">
+window.tascoSetBootTheme = () => {
+  const root=document.documentElement, meta=document.getElementById('tascoThemeColor');
+  const showing=root.matches('.tasco-boot-pending:not(.tasco-quick-boot):not(.tasco-lock-boot):not(.tasco-locked)');
+  if(showing)meta?.setAttribute('content','#1b4366');
+  return showing;
+};
+window.tascoSetBootTheme();
+</script>
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>TASCO DLK · Không gian làm việc</title>
+    <title>Giám định từ xa</title>
     
     <!-- PWA: cài lên màn hình chính iPhone/Android không cần App Store -->
-    <meta name="apple-mobile-web-app-title" content="TASCO DLK">
-    <meta name="application-name" content="TASCO DLK">
-    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="Giám định từ xa">
+    <meta name="application-name" content="Giám định từ xa">
+    <link rel="manifest" href="manifest.webmanifest?v=giam-dinh">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png?v=2">
     <!-- Icon hiển thị trên tab trình duyệt (Favicon) -->
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=2" />
@@ -3442,11 +3454,14 @@ window.TascoBootSplash = (() => {
     resolveEntry?.(entered && !abandoned); resolveEntry = null;
     root.setAttribute('aria-busy', 'false'); root.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('tasco-boot-pending');
+    if(window.TascoLookupFlow?.afterNavigate)window.TascoLookupFlow.afterNavigate(window.TascoAppShell?.page);
+    else document.getElementById('tascoThemeColor')?.setAttribute('content',document.documentElement.classList.contains('dark')?'#0b1b30':'#edf5f7');
   }
   function start() {
     if (startedOnce || dismissed || abandoned) return;
     startedOnce = true; active = true;
     document.documentElement.classList.add('tasco-boot-pending');
+    window.tascoSetBootTheme?.();
     root.setAttribute('data-playing', ''); root.setAttribute('aria-hidden', 'false');
     cycleReady = new Promise(resolve => { resolveCycle = resolve; });
     if (!reduced && !quick) {
@@ -3885,6 +3900,11 @@ window.TascoBootSplash = (() => {
         <section id="sysMgrSection" data-shell-page="admin" class="ws-journey rc um-page" hidden style="display: none;" aria-labelledby="umTitle">
   <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('account')" aria-label="Quay lại tài khoản"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · QUẢN TRỊ</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">TÀI KHOẢN HỆ THỐNG</span><h2 id="umTitle" tabindex="-1">Quản lý<br>người dùng.</h2><p>Phân quyền, khoá tài khoản và theo dõi hoạt động của từng người dùng.</p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><circle cx="90" cy="48" r="26" stroke="currentColor" stroke-width="1.8"/><path d="M38 124c0-24 23-40 52-40s52 16 52 40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="90" cy="48" r="9" stroke="currentColor" stroke-width="6"/></svg></header>
   <div class="ws-search-panel ws-search-panel--premium rc-panel">
+    <button type="button" class="np-entry" data-admin-only hidden onclick="TascoNoticeAdmin.open()" aria-haspopup="dialog">
+      <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8m-8 11a2 2 0 0 0 4 0"/></svg></span>
+      <span><strong>Thông báo</strong><small>Chọn tin sẽ nhận trên iPhone</small></span>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
     <div class="um-stats" id="umStats" aria-live="polite">
       <div><b data-um-stat="total">–</b><small>Tổng</small></div>
       <div><b data-um-stat="active">–</b><small>Hoạt động</small></div>
@@ -4383,7 +4403,7 @@ window.TascoAppShell=(()=>{
     if(changed){mountedOwner='';lastCloud=null;Object.keys(scrolls).forEach(key=>delete scrolls[key]);paintCloud(null);}
     const name=user?.fullName||user?.email||'Tài khoản';const words=name.trim().split(/\s+/);const initials=(words.length>1?words[0][0]+words.at(-1)[0]:name.slice(0,2)).toUpperCase();
     setText('[data-account-name]',name);setText('[data-account-email]',user?.email||'');setText('[data-account-role]',user?.role==='admin'?'Quản trị viên':'Thành viên');setText('[data-shell-avatar]',initials);
-    document.querySelectorAll('[data-admin-only]').forEach(node=>node.hidden=user?.role!=='admin');window.TascoProfile?.setUser(user);window.TascoForms?.setUser(user);window.TascoDuty?.setUser(user);window.TascoDirectory?.setUser(user);window.TascoWeekly?.setUser(user);greeting();
+    document.querySelectorAll('[data-admin-only]').forEach(node=>node.hidden=user?.role!=='admin');window.TascoNoticeAdmin?.setUser(user);window.TascoProfile?.setUser(user);window.TascoForms?.setUser(user);window.TascoDuty?.setUser(user);window.TascoDirectory?.setUser(user);window.TascoWeekly?.setUser(user);greeting();
     syncCloudAccess();
   }
   function connectCloud(){
@@ -4539,7 +4559,7 @@ window.TascoAppShell=(()=>{
     },{passive:true});
     document.addEventListener('touchcancel',()=>{if(g&&g.mode==='drag')snapBack();g=null;},{passive:true});
   })();
-  return {setUser,navigate,back,camera,cameraHome,canCloud,lastView,get page(){return current;}};
+  return {setUser,navigate,back,camera,cameraHome,canCloud,lastView,isAdmin:()=>user?.role==='admin',get page(){return current;}};
 })();
 
 </script>
@@ -21028,6 +21048,7 @@ window.TascoLookupFlow = (() => {
   const text = (selector, value) => document.querySelectorAll(selector).forEach(element => { element.textContent = value; });
   function syncBrowserChrome(view = node('mainApp').dataset.page) {
     document.documentElement.dataset.tascoPage = view;
+    if (window.tascoSetBootTheme?.()) return;
     const color = ['lookup','results','cloud','rescue','garage','assess','duty','directory','wkreport','progress','scene','reimb','remote','ask','forms','account','admin'].includes(view) ? '#183056' : document.documentElement.classList.contains('dark') ? '#0b1b30' : '#edf5f7';
     node('tascoThemeColor').setAttribute('content',color);
   }
@@ -30793,6 +30814,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=spark-bridge-2"></script>
+<link rel="stylesheet" href="tasco-notice-admin.css?v=1">
+<script src="tasco-notice-preferences.js"></script>
+<script src="tasco-notice-admin.js"></script>
 </body>
 </html>
 
