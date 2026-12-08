@@ -105,3 +105,24 @@ test('stale Windows heartbeat does not request a subscription or a cloud fallbac
  await assert.rejects(h.api.toggle('a',h.bridge),/chưa online/);
  assert(!h.calls.includes('subscribe'));
 });
+
+test('Giám định từ xa can register with its real adapter shape (url and me, no token)',async()=>{
+ const h=page({perm:'granted'});
+ const remote={me:()=>({uid:'a'}),url:async()=>{throw Error('Do not extract a token from a URL');}};
+ h.browser.TascoWeekly={askBridge:async()=>h.bridge};
+ const methods=[];
+ h.browser.fetch=async(_,o)=>{methods.push(o.method||'GET');return {ok:true,json:async()=>({publicKey:'B'+'a'.repeat(86),heartbeat:Date.now()})};};
+ h.api.label('a');await new Promise(r=>setImmediate(r));
+ const pending=h.api.toggle('a',remote);
+ assert.equal(h.calls.at(-1),'subscribe','subscribe remains in the original tap');
+ assert.match(await pending,/Đã bật thông báo/);assert.equal(h.api.enabled('a'),true);
+ assert.deepEqual(methods,['GET','PUT']);
+});
+
+test('does not use a separate auth bridge if it signed in as a different account',async()=>{
+ const h=page({live:true,perm:'granted'});
+ await Promise.resolve();
+ h.browser.TascoWeekly={askBridge:async()=>({me:()=>({uid:'b'}),token:()=>{throw Error('Must not be called');}})};
+ await assert.rejects(h.api.toggle('a',{me:()=>({uid:'a'})}),/đăng nhập/i);
+ assert(!h.calls.includes('register'));
+});

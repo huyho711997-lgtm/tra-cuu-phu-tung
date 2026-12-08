@@ -103,13 +103,17 @@
     try{sub=await pending;}catch(_){throw new Error('Không đăng ký được. Kiểm tra Cài đặt → Thông báo → TASCO DLK.');}
     const device={id:state.id||random(16),revokeKey:state.revokeKey||random(32),uid:'',remove:true,...(useWindows?{windowsUid:uid}:{})};
     try {
-      if(seq!==version || bridge?.me?.()?.uid!==uid)throw new Error('Hãy đăng nhập lại trước khi bật thông báo.');
-      const token=await bridge.token();
-      if(seq!==version || bridge.me().uid!==uid)throw new Error('Phiên đăng nhập đã thay đổi.');
+      const sameAccount = session => seq===version && bridge?.me?.()?.uid===uid && session?.me?.()?.uid===uid;
+      if(!sameAccount(bridge))throw new Error('Hãy đăng nhập lại trước khi bật thông báo.');
+      // Giám định từ xa dùng sceneApi (me/url only); use the existing Firebase session bridge for its token.
+      const session=typeof bridge.token==='function'?bridge:await window.TascoWeekly?.askBridge?.();
+      if(!sameAccount(session)||typeof session?.token!=='function')throw new Error('Hãy đăng nhập lại Giám định từ xa trước khi bật thông báo.');
+      const token=await session.token();
+      if(!sameAccount(session))throw new Error('Phiên đăng nhập đã thay đổi.');
       if(useWindows)cachedToken={uid,value:token};
       save(device);
       await request('register',device,sub.toJSON(),token);
-      if(seq!==version||bridge.me().uid!==uid)throw new Error('Phiên đăng nhập đã thay đổi.');
+      if(!sameAccount(session))throw new Error('Phiên đăng nhập đã thay đổi.');
       save({...device,uid,remove:false});
       return 'Đã bật thông báo hồ sơ trên thiết bị này.';
     } catch(error) {
