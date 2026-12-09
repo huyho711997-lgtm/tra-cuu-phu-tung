@@ -4,21 +4,17 @@
   const first=home?.querySelector('.ws-home-grid > .ws-feature');
   if(!first)return;
   const slides=[
-    ['remote','Hồ sơ nghiệp vụ','Giám định từ xa.','Theo dõi hồ sơ, ảnh và giấy tờ gara gửi.','Mở giám định',
-      '<g transform="rotate(-9 107 99)"><rect x="56" y="29" width="95" height="140" rx="13" fill="#0c273e" opacity=".57" transform="translate(5 7)"/><rect x="56" y="29" width="95" height="140" rx="13" fill="{{body}}"/><rect x="65" y="38" width="77" height="121" rx="8" fill="#163751" stroke="#abd6d7" stroke-opacity=".34"/><path d="M85 33a5 5 0 0 1 5-5h8a6 6 0 0 1 12 0h8a5 5 0 0 1 5 5v10H85z" fill="{{accent}}"/><path d="M78 68h46M78 78h31M78 88h35" stroke="#a7cfd1" stroke-opacity=".63" stroke-width="2.5" stroke-linecap="round"/><rect x="77" y="102" width="54" height="38" rx="6" fill="#42697b"/><circle cx="93" cy="113" r="4" fill="#b8dcda"/><path d="m79 134 13-11 10 6 12-13 14 16v5H79z" fill="#9bbfc3"/></g><g transform="rotate(9 146 130)"><rect x="119" y="101" width="57" height="58" rx="11" fill="#102b43" opacity=".7" transform="translate(4 5)"/><rect x="119" y="101" width="57" height="58" rx="11" fill="{{accent}}" stroke="#d0e9e5" stroke-opacity=".6"/><path d="M135 130l8 8 17-18" fill="none" stroke="#123d50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'],
-    ['garage','Mạng lưới đối tác','Quản lý gara.','Tìm gara và xem thông tin liên hệ khi cần.','Mở danh sách',
-      '<path d="M29 154h145v10H29z" fill="#0c263d" opacity=".68"/><path d="m31 76 70-36 70 36v73H31z" fill="{{body}}"/><path d="m28 77 73-38 73 38-5 9-68-35-68 35z" fill="{{accent}}"/><path d="M53 89h95v60H53z" fill="#183c50"/><path d="M55 93h91v24H55z" fill="#769ba4"/><path d="M55 100h91m-91 8h91" fill="none" stroke="#a8c9c9" stroke-opacity=".54" stroke-width="1.5"/><path d="M66 134l9-15h47l11 15 5 4v12H60v-12z" fill="{{accent}}"/><path d="m79 122-7 12h55l-7-12z" fill="#31586a"/><path d="M66 141h8m51 0h7" fill="none" stroke="#e1eeeb" stroke-width="2" stroke-linecap="round"/><circle cx="73" cy="151" r="6" fill="#16384d"/><circle cx="125" cy="151" r="6" fill="#16384d"/>'],
-    ['rescue','Hỗ trợ hiện trường','Chi phí cứu hộ.','Tra đơn giá và ước tính chi phí kéo, cẩu xe.','Tính chi phí',
-      '<path d="M28 152h149v10H28z" fill="#0c263d" opacity=".7"/><path d="m101 117 58-64h14v9l-58 58z" fill="{{accent}}"/><path d="M166 64v25q0 9 8 9 6 0 6-7" fill="none" stroke="#aacbc8" stroke-width="2" stroke-linecap="round"/><path d="M33 113h9l3-28h34l17 23h10v10h69v26H33z" fill="{{body}}"/><path d="M49 90h27l13 19H47z" fill="#235169"/><path d="M52 92h22l10 14H50z" fill="#a4c9ce"/><path d="M107 117h68v8h-68zM33 135h9v5h-9z" fill="{{accent}}"/><path d="M42 144h126" fill="none" stroke="#adcdd1" stroke-opacity=".55"/><g fill="#17384b" stroke="#a1c8cb" stroke-width="1.8"><circle cx="65" cy="143" r="13"/><circle cx="152" cy="143" r="13"/></g><g fill="#96b7bc"><circle cx="65" cy="143" r="4"/><circle cx="152" cy="143" r="4"/></g>']
+    ['remote','Hồ sơ nghiệp vụ','Giám định từ xa','Theo dõi hồ sơ, ảnh và giấy tờ gara gửi.','Mở giám định'],
+    ['garage','Mạng lưới đối tác','Quản lý gara','Tìm gara và xem thông tin liên hệ khi cần.','Mở danh sách'],
+    ['rescue','Hỗ trợ hiện trường','Chi phí cứu hộ','Tra đơn giá và ước tính chi phí kéo, cẩu xe.','Tính chi phí']
   ];
-  function illustration(key,art){
-    const body='wh-'+key+'-body',accent='wh-'+key+'-accent';
-    return '<svg class="wh-art" viewBox="0 0 200 190" aria-hidden="true"><defs>'+
-      '<linearGradient id="'+body+'" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#729eaa"/><stop offset="1" stop-color="#3b637a"/></linearGradient>'+
-      '<linearGradient id="'+accent+'" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c1dcda"/><stop offset="1" stop-color="#86b5bc"/></linearGradient></defs>'+
-      '<path d="M47 155h108a12 12 0 0 0 12-12V64a51 51 0 0 0-51-51H86a51 51 0 0 0-51 51v79a12 12 0 0 0 12 12z" fill="#abcfd7" opacity=".07"/>'+
-      art.replaceAll('{{body}}','url(#'+body+')').replaceAll('{{accent}}','url(#'+accent+')')+'</svg>';
-  }
+  const marks={
+    lookup:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 6v1m0 10v1M6 12h1m10 0h1"/>',
+    remote:'<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',
+    garage:'<path d="M3 11l9-6 9 6v8H3zm4 8v-7h10v7M7 15h10"/>',
+    rescue:'<path d="M4 8h8v9H3V9a1 1 0 0 1 1-1Zm8 3h4l4 4v2h-2m-5 0H8"/><circle cx="6.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/><path d="m8 8 6-4h4m0 0v4"/>'
+  };
+  const glyph=key=>'<span class="wh-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">'+marks[key]+'</svg></span>';
   const arrow='<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
   const pauseIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 5v10m6-10v10"/></svg>';
   const playIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 8 6-8 6z"/></svg>';
@@ -33,17 +29,20 @@
   dots.setAttribute('role','group');dots.setAttribute('aria-label','Chọn thẻ nổi bật');
   pause.type='button';pause.setAttribute('aria-controls',track.id);
   first.before(carousel);carousel.append(frame);frame.append(track,controls);controls.append(index,dots,pause);
+  first.querySelector('.ws-mechanical')?.remove();
+  first.querySelector('.ws-feature-foot')?.remove();
+  first.insertAdjacentHTML('beforeend',glyph('lookup'));
   track.append(first);
-  const cards=[{key:'lookup',label:'Tra cứu phụ tùng',node:first},...slides.map(([key,label,title,caption,action,art])=>{
+  const cards=[{key:'lookup',label:'Tra cứu phụ tùng',node:first},...slides.map(([key,label,title,caption,action])=>{
     const node=part('article','ws-feature wh-slide');
     node.dataset.highlight=key;
     // Only constant, built-in copy and artwork are used in this markup.
     node.innerHTML='<span class="ws-eyebrow"><i></i>'+label+'</span><h2>'+title+'</h2><p>'+caption+'</p>'+
       '<button type="button" class="ws-primary">'+action+arrow+'</button>'+
-      illustration(key,art);
+      glyph(key);
     node.querySelector('button').addEventListener('click',()=>{if(allowed(key))window.tascoGo?.(key);});
     track.append(node);
-    return {key,label:({remote:'Giám định từ xa',garage:'Quản lý gara',rescue:'Chi phí cứu hộ'})[key],node};
+    return {key,label:title,node};
   })];
   const allowed=key=>key==='lookup'||key==='remote'||window.TascoFeatures?.has?.(key)===true;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mouse=matchMedia('(hover: hover)');
