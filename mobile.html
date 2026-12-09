@@ -24788,14 +24788,34 @@ window.TascoCameraRescue = (function () {
     return 0;
   }
 
+  function abortVideo() { return new DOMException('Đã hủy', 'AbortError'); }
+  // A camera/decoder callback may never fire. Release the job while keeping its source for retry.
+  function videoDeadline(promise, ms, message, signal) {
+    return new Promise(function (resolve, reject) {
+      var timer;
+      function cleanup() { clearTimeout(timer); if (signal) signal.removeEventListener('abort', abort); }
+      function abort() { cleanup(); reject(abortVideo()); }
+      timer = setTimeout(function () { cleanup(); reject(new Error(message)); }, ms);
+      Promise.resolve(promise).then(function (value) { cleanup(); resolve(value); }, function (error) { cleanup(); reject(error); });
+      if (signal) {
+        if (signal.aborted) abort();
+        else signal.addEventListener('abort', abort, { once: true });
+      }
+    });
+  }
+
   async function burn(source, lines, appearance, onProgress, signal, opts) {
     opts = opts || {};
     var isUrl = typeof source === 'string', url = isUrl ? source : URL.createObjectURL(source), video = document.createElement('video');
     if (isUrl) video.crossOrigin = 'anonymous';  // giữ canvas sạch để ghi lại được
     video.playsInline = true; video.setAttribute('playsinline', ''); video.preload = 'auto'; video.src = url;
-    var audioCtx = null, recorder = null, stopDraw = false, watchdog = 0, stalled = false;
+    var audioCtx = null, recorder = null, stream = null, stopDraw = false, watchdog = 0, stopTimer = 0, abortRecording = null;
     try {
-      await new Promise(function (ok, fail) { video.onloadedmetadata = ok; video.onerror = function () { fail(new Error('Không đọc được video. Thử quay lại.')); }; });
+      var unreadable = 'Không đọc được video đã quay. Hãy bấm Thử lại.';
+      await videoDeadline(new Promise(function (ok, fail) {
+        if (video.readyState >= 1) { ok(); return; }
+        video.onloadedmetadata = ok; video.onerror = function () { fail(new Error(unreadable)); };
+      }), 12000, unreadable, signal);
       var vw = video.videoWidth, vh = video.videoHeight; if (!vw || !vh) throw new Error('Video không có hình.');
       var scale = Math.min(1, (opts.longSide || LONG_SIDE) / Math.max(vw, vh)), w = Math.round(vw * scale / 2) * 2, h = Math.round(vh * scale / 2) * 2;
       var skip = await firstLiveTime(video);   // bỏ đoạn đen đầu video gốc (nếu có)
@@ -24803,7 +24823,7 @@ window.TascoCameraRescue = (function () {
       var canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
       var ctx = canvas.getContext('2d', { alpha: false });
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';  // thu nhỏ không vỡ chi tiết
-      var stream = canvas.captureStream(60);  // trần 60 fps; video gốc 30 thì ra 30, gốc 60 thì giữ 60 (chỉ vẽ khi có khung mới)
+      stream = canvas.captureStream(60);  // trần 60 fps; video gốc 30 thì ra 30, gốc 60 thì giữ 60 (chỉ vẽ khi có khung mới)
       /* Chữ in dấu không đổi suốt video: dựng một lần ra lớp riêng rồi dán lên mỗi khung (nhẹ hơn nhiều so với vẽ lại chữ + bóng mỗi khung). */
       var stampLayer = document.createElement('canvas'); stampLayer.width = w; stampLayer.height = h;
       if (!opts.noStamp) drawCameraStamp(stampLayer.getContext('2d'), lines, w, h, appearance);
@@ -24822,48 +24842,64 @@ window.TascoCameraRescue = (function () {
       var usedBps = typeof opts.bitrate === 'function' ? opts.bitrate(duration) : (opts.bitrate || videoBitrate(duration));
       recorder = new MediaRecorder(stream, Object.assign({ videoBitsPerSecond: usedBps, audioBitsPerSecond: AUDIO_BPS }, mime ? { mimeType: mime } : {}));
       recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-      var done = new Promise(function (ok) { recorder.onstop = ok; });
+      var rejectRecorder;
+      var done = new Promise(function (ok, fail) {
+        rejectRecorder = fail;
+        recorder.onstop = ok;
+        recorder.onerror = function () { fail(new Error('Bộ ghi không hoàn tất video. Hãy bấm Thử lại.')); };
+      });
+      done.catch(function () {});  // lỗi bộ ghi có thể đến lúc đang chờ video.play()
       function draw() {
         if (stopDraw) return;
-        ctx.drawImage(video, 0, 0, w, h);
-        ctx.drawImage(stampLayer, 0, 0);
+        try { ctx.drawImage(video, 0, 0, w, h); ctx.drawImage(stampLayer, 0, 0); }
+        catch (error) { finish(error); return; }
         var now = performance.now(); if (now - lastProgress > 250) { lastProgress = now; onProgress(Math.max(0, Math.min(100, (video.currentTime - skip) / duration * 100))); }
         if (video.currentTime >= skip + duration - 0.05 || video.ended) { finish(); return; }
         if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(draw); else requestAnimationFrame(draw);
       }
-      function finish() { if (stopDraw) return; stopDraw = true; try { video.pause(); } catch (_) {} if (recorder.state !== 'inactive') recorder.stop(); }
-      video.onended = finish;
-      signal.addEventListener('abort', finish);
+      function finish(error) {
+        if (stopDraw) return;
+        stopDraw = true; try { video.pause(); } catch (_) {}
+        if (error) rejectRecorder(error);
+        stopTimer = setTimeout(function () { rejectRecorder(new Error('Bộ ghi không trả lại video. Hãy bấm Thử lại.')); }, 10000);
+        try { if (recorder.state !== 'inactive') recorder.stop(); } catch (err) { rejectRecorder(err); }
+      }
+      video.onended = function () { finish(); };
+      abortRecording = function () { finish(abortVideo()); };
+      signal.addEventListener('abort', abortRecording, { once: true });
       /* Đặt khung đầu có hình lên canvas TRƯỚC khi bộ ghi chạy, rồi giữ khung đó một chút cho bộ mã hóa khởi động xong mới phát tiếp.
          Trước đây bộ ghi chạy khi canvas còn trống nên đoạn đầu video bị đen. */
       video.pause();
       await new Promise(function (ok) { if (Math.abs(video.currentTime - skip) < 0.001 && video.readyState >= 2) { ok(); return; } var tm = setTimeout(ok, 1500); video.addEventListener('seeked', function f() { clearTimeout(tm); video.removeEventListener('seeked', f); ok(); }); video.currentTime = skip; });
       function paintFirst() { ctx.drawImage(video, 0, 0, w, h); ctx.drawImage(stampLayer, 0, 0); }
+      if (signal.aborted) throw abortVideo();
       paintFirst();
       var started = new Promise(function (ok) { var tm = setTimeout(ok, 900); recorder.addEventListener('start', function () { clearTimeout(tm); ok(); }, { once: true }); });
       recorder.start(1000);
       await started;
-      for (var warm = performance.now() + 250; performance.now() < warm;) { paintFirst(); await new Promise(function (r) { requestAnimationFrame(r); }); }
-      await Promise.race([video.play(), new Promise(function (_, no) { setTimeout(function () { no(new Error('Không phát được video để nén. Hãy bấm Thử lại.')); }, 6000); })]);
+      for (var warm = performance.now() + 250; performance.now() < warm && !stopDraw;) { paintFirst(); await new Promise(function (r) { setTimeout(r, 33); }); }
+      if (stopDraw) await done;
+      await videoDeadline(video.play(), 6000, 'Không phát được video để nén. Hãy bấm Thử lại.', signal);
       draw();
       /* Đồng hồ báo treo: video đứng yên >20 giây (màn hình tắt, app bị tạm dừng…) thì dừng và báo lỗi thay vì chờ mãi. */
       var lastT = -1, lastMove = performance.now();
       watchdog = setInterval(function () {
         if (stopDraw) { clearInterval(watchdog); return; }
         if (Math.abs(video.currentTime - lastT) > 0.01) { lastT = video.currentTime; lastMove = performance.now(); }
-        else if (performance.now() - lastMove > 20000) { stalled = true; finish(); }
+        else if (performance.now() - lastMove > 20000) finish(new Error('Video bị đứng khi đóng dấu. Hãy giữ màn hình sáng rồi bấm Thử lại.'));
       }, 2000);
       await done;
       clearInterval(watchdog);
       if (signal.aborted) throw new DOMException('Đã hủy', 'AbortError');
-      if (stalled) throw new Error('Quá trình nén bị đứng (video không chạy tiếp). Giữ màn hình sáng, không thoát app rồi bấm Thử lại.');
       var type = (recorder.mimeType || mime || 'video/mp4').split(';')[0];
       var blob = new Blob(chunks, { type: type });
       if (!blob.size) throw new Error('Chưa tạo được video. Thử lại.');
       return { blob: blob, ext: type.indexOf('webm') >= 0 ? 'webm' : 'mp4', duration: duration, bitrate: usedBps, trimmed: !opts.maxSeconds && (video.duration || 0) > MAX_SECONDS + 0.5 };
     } finally {
-      stopDraw = true; clearInterval(watchdog);
+      stopDraw = true; clearInterval(watchdog); clearTimeout(stopTimer);
+      if (abortRecording) signal.removeEventListener('abort', abortRecording);
       try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (_) {}
+      try { if (stream) stream.getTracks().forEach(function (track) { track.stop(); }); } catch (_) {}
       try { audioCtx && audioCtx.close(); } catch (_) {}
       try { video.pause(); video.removeAttribute('src'); video.load(); } catch (_) {}
       if (!isUrl) URL.revokeObjectURL(url);
@@ -24889,22 +24925,23 @@ window.TascoCameraRescue = (function () {
   }
   async function burnFast(source, lines, appearance, onProgress, signal, opts) {
     opts = opts || {};
-    var MB = await loadMB();
+    var msg = 'Không mở được video bằng bộ xử lý nhanh.';
+    var MB = await videoDeadline(loadMB(), 15000, msg, signal);
     var isUrl = typeof source === 'string';
     var input = new MB.Input({ source: isUrl ? new MB.UrlSource(source) : new MB.BlobSource(source), formats: MB.ALL_FORMATS });
     var conv = null, stall = 0, hid = false, onVis = null;
     try {
-      var vt = await input.getPrimaryVideoTrack();
+      var vt = await videoDeadline(input.getPrimaryVideoTrack(), 15000, msg, signal);
       if (!vt) throw new Error('fast: no video');
-      var at = await input.getPrimaryAudioTrack().catch(function () { return null; });
-      var total = await input.computeDuration();
+      var at = await videoDeadline(input.getPrimaryAudioTrack(), 15000, msg, signal);
+      var total = await videoDeadline(input.computeDuration(), 15000, msg, signal);
       if (!(total > 0)) throw new Error('fast: no duration');
       var maxS = opts.maxSeconds || MAX_SECONDS, end = Math.min(total, maxS);
       var dw = vt.displayWidth, dh = vt.displayHeight;
       var scale = Math.min(1, (opts.longSide || LONG_SIDE) / Math.max(dw, dh));
       var w = Math.max(2, Math.round(dw * scale / 2) * 2), h = Math.max(2, Math.round(dh * scale / 2) * 2);
       var audioBps = 0;
-      if (at) { try { var st = await at.computePacketStats(200); audioBps = st && st.averageBitrate > 0 ? st.averageBitrate : 192000; } catch (_) { audioBps = 192000; } }
+      if (at) { try { var st = await videoDeadline(at.computePacketStats(200), 8000, msg, signal); audioBps = st && st.averageBitrate > 0 ? st.averageBitrate : 192000; } catch (err) { if (signal.aborted) throw err; audioBps = 192000; } }
       var bps = typeof opts.bitrate === 'function' ? opts.bitrate(end, audioBps) : (opts.bitrate || fastBitrate(end, audioBps, MAX_BYTES));
       var videoOpts = { codec: 'avc', bitrate: bps, forceTranscode: true, allowTransformationMetadata: false, keyFrameInterval: 2, processedWidth: w, processedHeight: h };
       if (!opts.noStamp) {
@@ -24915,7 +24952,7 @@ window.TascoCameraRescue = (function () {
         videoOpts.process = function (sample) { sample.draw(ctx, 0, 0, w, h); ctx.drawImage(stampLayer, 0, 0); return canvas; };
       } else { videoOpts.width = w; videoOpts.height = h; videoOpts.fit = 'contain'; }
       var output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: 'in-memory' }), target: new MB.BufferTarget() });
-      conv = await MB.Conversion.init({ input: input, output: output, video: videoOpts, audio: at ? {} : undefined, trim: end < total - 0.05 ? { start: 0, end: end } : undefined, showWarnings: false });
+      conv = await videoDeadline(MB.Conversion.init({ input: input, output: output, video: videoOpts, audio: at ? {} : undefined, trim: end < total - 0.05 ? { start: 0, end: end } : undefined, showWarnings: false }), 18000, msg, signal);
       if (!conv.isValid) throw new Error('fast: invalid ' + JSON.stringify((conv.discardedTracks || []).map(function (d) { return d.reason; })));
       if (at && !conv.utilizedTracks.some(function (t) { return t.type === 'audio'; })) throw new Error('fast: audio dropped');   // không chấp nhận video mất tiếng
       var lastP = -1, lastMove = performance.now();
@@ -24923,12 +24960,15 @@ window.TascoCameraRescue = (function () {
       onVis = function () { if (document.hidden) hid = true; else lastMove = performance.now(); };
       document.addEventListener('visibilitychange', onVis);
       conv.onProgress = function (p) { if (p !== lastP) { lastP = p; lastMove = performance.now(); } onProgress(Math.max(0, Math.min(100, p * 100))); };
-      var onAbort = function () { try { conv.cancel(); } catch (_) {} };
-      signal.addEventListener('abort', onAbort);
+      var stopWait;
+      var interrupted = new Promise(function (_, reject) { stopWait = reject; });
+      var onAbort = function () { stopWait(abortVideo()); try { Promise.resolve(conv.cancel()).catch(function () {}); } catch (_) {} };
+      signal.addEventListener('abort', onAbort, { once: true });
       var stalled = false;
-      /* Đứng yên > 45 giây (app bị tạm dừng, bộ mã hoá kẹt) -> dừng, báo lỗi thay vì chờ mãi. */
+      /* Đứng yên khi app còn mở: không chờ cả lệnh hủy của bộ mã hóa nếu lệnh này cũng bị treo. */
       stall = setInterval(function () { if (!document.hidden && performance.now() - lastMove > 45000) { stalled = true; onAbort(); } }, 3000);
-      try { await conv.execute(); }
+      if (signal.aborted) onAbort();
+      try { await Promise.race([interrupted, signal.aborted ? interrupted : conv.execute()]); }
       catch (e) { if (signal.aborted) throw new DOMException('Đã hủy', 'AbortError'); if (hid) throw Object.assign(new Error('Bị gián đoạn do thoát app'), { interrupted: true }); if (stalled) throw Object.assign(new Error('Xử lý video bị đứng. Giữ màn hình sáng, không thoát app rồi bấm Thử lại.'), { stalled: true }); throw e; }
       finally { clearInterval(stall); signal.removeEventListener('abort', onAbort); document.removeEventListener('visibilitychange', onVis); }
       if (signal.aborted) throw new DOMException('Đã hủy', 'AbortError');
@@ -25039,7 +25079,7 @@ window.TascoCameraRescue = (function () {
       if (act === 'cancel') {
         if (!armT) { b.textContent = 'Chắc chắn?'; armT = setTimeout(function () { armT = 0; paintPill(true); }, 3000); return; }
         clearTimeout(armT); armT = 0;
-        if (current && current.abort) { current.canceled = true; current.abort.abort(); }
+        if (current && current.abort && !current.saving) { current.canceled = true; current.abort.abort(); }
       }
       if (act === 'retry') { var f = failed.shift(); if (f) { f.err = ''; jobs.push(f); paintPill(true); pump(); } }
       if (act === 'drop') { var d = failed.shift(); if (d) { if (d.cleanup) { try { d.cleanup(); } catch (_) {} } paintPill(true); } }
@@ -25052,7 +25092,7 @@ window.TascoCameraRescue = (function () {
     var el = pillNode(), n = jobs.length + (current && jobs.indexOf(current) < 0 ? 1 : 0), html = '', key = '', title = '', pct = 0;
     if (failed.length) {
       key = 'err|' + failed.length + '|' + failed[0].err;
-      html = '<div class="cvbg-row is-error"><span class="cvbg-ic">!</span><span class="cvbg-tx"><b>Chưa đóng dấu được video</b><small>' + esc2(failed[0].err || 'Thử lại hoặc bỏ video này.') + '</small></span><button type="button" data-cvbg="retry">Thử lại</button><button type="button" data-cvbg="drop">Bỏ</button></div>';
+      html = '<div class="cvbg-row is-error"><span class="cvbg-ic">!</span><span class="cvbg-tx"><b>' + (failed[0].encoded ? 'Chưa lưu được video' : 'Chưa xử lý được video') + '</b><small>' + esc2(failed[0].err || 'Thử lại hoặc bỏ video này.') + '</small></span><button type="button" data-cvbg="retry">Thử lại</button><button type="button" data-cvbg="drop">Bỏ</button></div>';
     } else if (n) {
       var j = current || jobs[0];
       if (recording) {
@@ -25061,9 +25101,9 @@ window.TascoCameraRescue = (function () {
       } else {
         pct = Math.max(0, Math.min(100, (j && j.pct) || 0));
         var eta = pct > 4 && pct < 99 && j && j.t0 ? ' · còn ~' + fmt((now - j.t0) / 1000 * (100 - pct) / pct) : '';
-        title = 'Đang đóng dấu video · ' + Math.round(pct) + '%' + eta;
-        key = 'run|' + n + '|' + (armT ? 1 : 0);
-        html = '<div class="cvbg-row"><span class="cvbg-ic is-spin">' + ICON_FILM + '</span><span class="cvbg-tx"><b data-cvbg-t>' + title + '</b><small>' + (n > 1 ? '+' + (n - 1) + ' video chờ · ' : '') + 'Giữ app mở tới khi xong</small></span><button type="button" data-cvbg="cancel">' + (armT ? 'Chắc chắn?' : 'Hủy') + '</button></div>' +
+        title = j && j.saving ? 'Đang đưa video vào hàng chờ Cloud…' : 'Đang đóng dấu video · ' + Math.round(pct) + '%' + eta;
+        key = 'run|' + n + '|' + (j && j.saving ? 'saving' : armT ? 'armed' : 'encode');
+        html = '<div class="cvbg-row"><span class="cvbg-ic is-spin">' + ICON_FILM + '</span><span class="cvbg-tx"><b data-cvbg-t>' + title + '</b><small>' + (n > 1 ? '+' + (n - 1) + ' video chờ · ' : '') + 'Giữ app mở tới khi xong</small></span>' + (j && j.saving ? '' : '<button type="button" data-cvbg="cancel">' + (armT ? 'Chắc chắn?' : 'Hủy') + '</button>') + '</div>' +
           '<i class="cvbg-bar" data-cvbg-bar style="--p:' + (pct / 100).toFixed(3) + '"></i>';
       }
     } else if (flashMsg) {
@@ -25097,17 +25137,24 @@ window.TascoCameraRescue = (function () {
     var abort = new AbortController(); job.abort = abort; job.paused = false; job.canceled = false; job.t0 = Date.now(); job.pct = 0; current = job; paintPill(true);
     var wake = null; try { wake = await navigator.wakeLock.request('screen'); } catch (_) {}
     try {
-      var location = await job.metadata.locationPromise;
-      var appearance = job.metadata.appearance;
-      var lines = cameraWatermarkLines(location, job.metadata.capturedAt, 'camera', appearance);
-      var out = await encodeToFit(job.src || job.file, lines, appearance, function (p) { job.pct = p; paintPill(); }, abort.signal,
-        { longSide: modeLongSide(), onRestart: function () { job.t0 = Date.now(); job.pct = 0; paintPill(true); } },
-        async function (pass, prev, fast) { if (!fast) await askMore(pass, prev); job.t0 = Date.now(); job.pct = 0; paintPill(true); });
-      if (out.blob.size >= CLOUD_MAX) throw new Error('Video vẫn nặng hơn 100 MB sau khi nén. Hãy quay ngắn hơn.');
       if (job.owner !== window.mobileCloudEmail?.()) throw new Error('Tài khoản đã thay đổi. Video chưa được lưu.');
-      var file = new File([out.blob], 'video_' + job.metadata.capturedAt + '.' + out.ext, { type: out.blob.type, lastModified: job.metadata.capturedAt });
-      job.pct = 100; paintPill(true);
-      await TascoCloud.queuePhotos([file], job.title, async function () { return { capturedAt: job.metadata.capturedAt, location: location, category: job.metadata.category || '' }; }, job.album);
+      if (!job.encoded) {
+        var location = await videoDeadline(job.metadata.locationPromise, 5000, 'Chưa xác định được vị trí.', abort.signal)
+          .catch(function (error) { if (error && error.name === 'AbortError') throw error; return null; });
+        var appearance = job.metadata.appearance;
+        var lines = cameraWatermarkLines(location, job.metadata.capturedAt, 'camera', appearance);
+        var encoded = await encodeToFit(job.src || job.file, lines, appearance, function (p) { job.pct = p; paintPill(); }, abort.signal,
+          { longSide: modeLongSide(), onRestart: function () { job.t0 = Date.now(); job.pct = 0; paintPill(true); } },
+          async function (pass, prev, fast) { if (!fast) await askMore(pass, prev); job.t0 = Date.now(); job.pct = 0; paintPill(true); });
+        if (encoded.blob.size >= CLOUD_MAX) throw new Error('Video vẫn nặng hơn 100 MB sau khi nén. Hãy quay ngắn hơn.');
+        job.encoded = { file: new File([encoded.blob], 'video_' + job.metadata.capturedAt + '.' + encoded.ext, { type: encoded.blob.type, lastModified: job.metadata.capturedAt }),
+          duration: encoded.duration, trimmed: encoded.trimmed, location: location };
+      }
+      if (abort.signal.aborted) throw abortVideo();
+      if (job.owner !== window.mobileCloudEmail?.()) throw new Error('Tài khoản đã thay đổi. Video chưa được lưu.');
+      var out = job.encoded;
+      job.saving = true; job.pct = 100; paintPill(true);
+      await TascoCloud.queuePhotos([out.file], job.title, async function () { return { capturedAt: job.metadata.capturedAt, location: out.location, category: job.metadata.category || '' }; }, job.album, { silent: true });
       if (job.cleanup) { try { job.cleanup(); } catch (_) {} job.cleanup = null; }
       try { window.tascoCountCategory && window.tascoCountCategory(job.metadata.category || ''); } catch (_) {}
       var t = Math.round((Date.now() - job.t0) / 1000);
@@ -25116,12 +25163,12 @@ window.TascoCameraRescue = (function () {
     } catch (error) {
       if (error && error.name === 'AbortError') return job.canceled ? 'canceled' : (job.paused ? 'paused' : 'canceled');
       job.err = (error && error.message) || 'Chưa xử lý được video.'; return 'failed';
-    } finally { try { wake && wake.release && wake.release(); } catch (_) {} }
+    } finally { job.saving = false; try { wake && wake.release && wake.release(); } catch (_) {} }
   }
   /* Camera native báo bắt đầu/kết thúc quay: tạm dừng đóng dấu trong lúc quay. */
   function setRecording(on) {
     on = !!on; if (recording === on) return; recording = on;
-    if (on && current && current.abort) { current.paused = true; current.abort.abort(); }
+    if (on && current && current.abort && !current.saving) { current.paused = true; current.abort.abort(); }
     paintPill(true);
     if (!on) pump();
   }
@@ -25177,9 +25224,10 @@ window.TascoCameraRescue = (function () {
   };
   /* Camera native gọi khi quay xong: src là URL capacitor:// của tệp video trong máy. */
   async function processRecorded(opts) {
-    enqueue({ metadata: opts.metadata, title: mobileCameraTitle, album: mobileCameraAlbum, owner: mobileCameraOwner, file: null, src: opts.src, cleanup: opts.cleanup || null });
+    var context = opts.context || { title: mobileCameraTitle, album: mobileCameraAlbum, owner: mobileCameraOwner };
+    enqueue({ metadata: opts.metadata, title: context.title, album: context.album, owner: context.owner, file: null, src: opts.src, cleanup: opts.cleanup || null });
     if (fastSupported()) loadMB().catch(function () {});   // tải sẵn bộ xử lý nhanh
-    releaseCamera();
+    if (opts.restart !== false) releaseCamera();
   }
   /* Nén video đã nằm trong hàng chờ (đã in dấu từ trước) xuống dưới giới hạn Cloudinary. Trả File mới, hoặc null nếu người dùng để sau.
      Có hộp thoại riêng (cần một lần chạm của người dùng để iOS cho phát video) và nút lưu bản gốc vào Ảnh trước khi nén. */
@@ -26947,7 +26995,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
   if (!CP) return;
   window.TASCO_NATIVE_CAMERA = true;
 
-  var st = { running: false, starting: null, gen: 0, rect: null, zooms: [1], zoom: 1, position: 'rear', flashModes: [], flash: 'off', mode: 'photo', recording: false, recBusy: false, recStart: 0, recTimer: null, recMeta: null };
+  var st = { running: false, starting: null, gen: 0, rect: null, zooms: [1], zoom: 1, position: 'rear', flashModes: [], flash: 'off', mode: 'photo', recording: false, recBusy: false, recStart: 0, recTimer: null, recMeta: null, recStop: null, recFinishing: false };
   /* Quay video bằng camera native cần bản app có server.url đúng tên miền (đọc tệp video qua CORS): 'TascoApp/3'. */
   var canNativeVideo = /TascoApp\/([3-9]|\d\d)/.test(navigator.userAgent);
   document.documentElement.classList.add('tasco-native-camera-ready');
@@ -27092,11 +27140,11 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
     st.gen++;
     var wasActive = st.running || st.starting;
     st.running = false; st.rect = null; st.fitKey = ''; refitBusy = false; refitAgain = false; refitFails = 0; clearTimeout(settleTimer);
-    if (st.recording) { st.recording = false; clearInterval(st.recTimer); try { window.TascoVideoCapture && window.TascoVideoCapture.setRecording(false); } catch (_) {} var mm = cameraModal(); if (mm) mm.dataset.recording = 'false'; }
+    if (st.recording) { st.recording = false; st.recMeta = null; if (st.recStop) st.recStop.finish(); st.recStop = null; clearInterval(st.recTimer); try { window.TascoVideoCapture && window.TascoVideoCapture.setRecording(false); } catch (_) {} var mm = cameraModal(); if (mm) mm.dataset.recording = 'false'; }
     root.classList.remove('tasco-native-cam'); setTransparent(false); clearPlane();
     var m = cameraModal(); if (m) delete m.dataset.nativeTurn;
     st.land = null;
-    if (wasActive) CP.stop({ force: true }).catch(function () {});
+    if (wasActive) return CP.stop({ force: true }).catch(function () {});
   }
 
   async function refreshCapabilities() {
@@ -27110,7 +27158,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
   }
 
   function startNative(keepOrient) {
-    if (!modalOpen()) return Promise.resolve(null);
+    if (st.recFinishing || !modalOpen()) return Promise.resolve(null);
     if (st.starting) return st.starting;
     var gen = ++st.gen;
     // Mỗi lần mở camera mới bắt đầu ở chế độ chụp ảnh.
@@ -27493,28 +27541,39 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
     var m = cameraModal(); if (!m) return;
     m.dataset.nativeMode = st.mode; m.dataset.recording = st.recording ? 'true' : 'false';
     var btn = m.querySelector('.camera-video-btn'); if (btn && btn.lastChild) btn.lastChild.textContent = st.mode === 'video' ? 'Ảnh' : 'Video';
-    if (btn) btn.disabled = st.recording || cameraControlsState.busy;
+    if (btn) btn.disabled = st.recording || st.recBusy || st.recFinishing || cameraControlsState.busy;
     var count = document.getElementById('cameraPhotoCount');
-    if (count && st.mode === 'video') count.textContent = st.recording ? '● ' + fmtTime((Date.now() - st.recStart) / 1000) + ' / 3:00' : 'Bấm nút đỏ để quay';
+    if (count && st.mode === 'video') count.textContent = st.recording
+      ? (st.recStop && st.recBusy ? 'Đang chốt video…' : '● ' + fmtTime((Date.now() - st.recStart) / 1000) + ' / 3:00')
+      : 'Bấm nút đỏ để quay';
     else if (count && st.mode === 'photo') { try { syncCameraPhotoTray(); } catch (_) {} }
   }
-  function finishRecording(path) {
-    if (!st.recording) return;
-    st.recording = false; clearInterval(st.recTimer); try { window.TascoVideoCapture.setRecording(false); } catch (_) {} updateModeUI();
-    if (!path) { feedback('Chưa lưu được video. Thử quay lại.'); return; }
-    var meta = st.recMeta; st.recMeta = null;
-    stopNative();  // giải phóng camera trong lúc in dấu
-    window.TascoVideoCapture.processRecorded({
-      src: cap.convertFileSrc(path), metadata: meta,
-      cleanup: function () { CP.deleteFile({ path: path }).catch(function () {}); }
-    });
+  function finishRecording(path, take) {
+    if (!path || !st.recording || !take || st.recMeta !== take) return false;
+    st.recording = false; st.recMeta = null; st.recStop = null; st.recFinishing = true;
+    clearInterval(st.recTimer); updateModeUI();
+    feedback('Đã nhận video, đang chuẩn bị lưu…', 2400);
+    var released = stopNative(); // đợi plugin nhả camera trước khi mã hóa
+    var gen = st.gen;
+    withTimeout(released, 3000).catch(function () {}).then(function () {
+      st.recFinishing = false; updateModeUI();
+      return window.TascoVideoCapture.processRecorded({
+        src: cap.convertFileSrc(path), metadata: take.metadata, context: take.context,
+        restart: gen === st.gen && modalOpen(),
+        cleanup: function () { CP.deleteFile({ path: path }).catch(function () {}); }
+      });
+    }).catch(function () {
+      feedback('Chưa đưa được video vào hàng xử lý.', 4000);
+    }).finally(function () { window.TascoVideoCapture.setRecording(false); });
+    return true;
   }
   async function toggleRecording() {
     if (!st.running || st.recBusy || cameraControlsState.busy) return;
     st.recBusy = true;
     try {
       if (!st.recording) {
-        st.recMeta = createCameraPhotoMetadata();
+        st.recMeta = { metadata: createCameraPhotoMetadata(),
+          context: { title: mobileCameraTitle, album: mobileCameraAlbum, owner: mobileCameraOwner } };
         var recOpts = { videoStabilizationMode: pro.stab, videoBitrate: 12000000, videoCodec: 'avc1', maxDuration: window.TascoVideoCapture.maxSeconds, mirrorFrontCamera: !!cameraAppearance.mirrorFront };
         if (st.fps === 60) recOpts.videoBitrate = 16000000;   // 60 khung/giây cần bitrate cao hơn
         try { await CP.startRecordVideo(recOpts); }
@@ -27522,21 +27581,38 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
         st.recording = true; st.recStart = Date.now(); try { window.TascoVideoCapture.setRecording(true); } catch (_) {}
         st.recTimer = setInterval(updateModeUI, 500);
       } else {
-        var res = await CP.stopRecordVideo();
-        finishRecording(res && res.videoFilePath);
+        var take = st.recMeta, signalFinished;
+        var finished = new Promise(function (resolve) { signalFinished = resolve; });
+        st.recStop = { take: take, finish: signalFinished };
+        updateModeUI();
+        // Một số phiên trả tệp qua sự kiện trước hoặc muộn hơn lời gọi dừng. Cả hai dùng chung một lần bàn giao.
+        var stopped = Promise.resolve(CP.stopRecordVideo()).then(function (res) {
+          if (!res || !res.videoFilePath) throw new Error('Camera chưa trả tệp video.');
+          finishRecording(res.videoFilePath, take);
+        });
+        try { await withTimeout(Promise.race([stopped, finished]), 12000); }
+        catch (error) {
+          if (st.recording && st.recMeta === take) {
+            feedback('Camera chưa trả video. Hãy giữ app mở; nếu cần, bấm Dừng lại.', 5000);
+          }
+        }
       }
     } catch (error) {
-      if (st.recording) { st.recording = false; clearInterval(st.recTimer); try { window.TascoVideoCapture.setRecording(false); } catch (_) {} }
+      if (!st.recording) st.recMeta = null;
       feedback('Chưa quay được video: ' + String((error && error.message) || error || ''), 4000);
     } finally { st.recBusy = false; updateModeUI(); }
   }
-  // Tự dừng khi đủ 3 phút.
-  try { CP.addListener('recordingFinished', function (e) { if (e && e.reason && e.reason !== 'manual') finishRecording(e.videoFilePath); }); } catch (_) {}
+  try { CP.addListener('recordingFinished', function (e) {
+    if (!e || !e.videoFilePath) return;
+    var pending = st.recStop;
+    if (e.reason === 'manual' && !pending) return;
+    if (finishRecording(e.videoFilePath, pending ? pending.take : st.recMeta) && pending) pending.finish();
+  }); } catch (_) {}
 
   var webRecordVideo = window.tascoRecordVideo;
   window.tascoRecordVideo = async function () {
     if (!canNativeVideo) return webRecordVideo();
-    if (st.recording || st.recBusy || cameraControlsState.busy || cameraUiState.captureBusy || mobileCameraSaving) return;
+    if (st.recording || st.recBusy || st.recFinishing || cameraControlsState.busy || cameraUiState.captureBusy || mobileCameraSaving) return;
     if (!window.TascoVideoCapture.supported()) { feedback('Thiết bị này chưa hỗ trợ in dấu lên video. Cập nhật iOS rồi thử lại.', 3500); return; }
     st.mode = st.mode === 'video' ? 'photo' : 'video';
     cameraControlsState.busy = true; updateModeUI();
