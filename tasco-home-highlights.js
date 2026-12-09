@@ -23,13 +23,14 @@
   const pauseIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 5v10m6-10v10"/></svg>';
   const playIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 8 6-8 6z"/></svg>';
   const part=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;return e;};
-  const carousel=part('section','wh-carousel'),track=part('div','wh-track'),controls=part('div','wh-controls');
+  const carousel=part('section','wh-carousel'),frame=part('div','wh-frame');
+  const track=part('div','wh-track'),controls=part('div','wh-controls');
   const dots=part('div','wh-dots'),pause=part('button','wh-play');
   carousel.setAttribute('aria-label','Nổi bật trên Trang chủ');
   track.id='tascoHighlights';
   dots.setAttribute('role','group');dots.setAttribute('aria-label','Chọn thẻ nổi bật');
   pause.type='button';pause.setAttribute('aria-controls',track.id);
-  first.before(carousel);carousel.append(track,controls);controls.append(dots,pause);
+  first.before(carousel);carousel.append(frame);frame.append(track,controls);controls.append(dots,pause);
   track.append(first);
   const cards=[{key:'lookup',label:'Tra cứu phụ tùng',node:first},...slides.map(([key,label,title,caption,action,art])=>{
     const node=part('article','ws-feature wh-slide');
@@ -54,6 +55,7 @@
   }
   function interact(){lastInteraction=Date.now();}
   function paint(){
+    frame.dataset.highlight=active;
     for(const card of cards){
       const selected=card.key===active;
       const button=buttons.get(card.key);
