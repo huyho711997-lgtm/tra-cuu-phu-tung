@@ -25180,7 +25180,7 @@ window.TascoCameraRescue = (function () {
         var eta = pct > 4 && pct < 99 && j && j.t0 ? ' · còn ~' + fmt((now - j.t0) / 1000 * (100 - pct) / pct) : '';
         title = j && j.saving ? 'Đang đưa video vào hàng chờ Cloud…' : pct > 0 ? 'Đang đóng dấu video · ' + Math.round(pct) + '%' + eta : ((j && j.stage) || 'Đang mở video vừa quay…');
         key = 'run|' + n + '|' + (j && j.saving ? 'saving' : armT ? 'armed' : 'encode');
-        html = '<div class="cvbg-row"><span class="cvbg-ic is-spin">' + ICON_FILM + '</span><span class="cvbg-tx"><b data-cvbg-t>' + title + '</b><small>' + (n > 1 ? '+' + (n - 1) + ' video chờ · ' : '') + 'Giữ app mở tới khi xong</small></span>' + (j && j.saving ? '' : '<button type="button" data-cvbg="cancel">' + (armT ? 'Chắc chắn?' : 'Hủy') + '</button>') + '</div>' +
+        html = '<div class="cvbg-row"><span class="cvbg-ic is-spin">' + ICON_FILM + '</span><span class="cvbg-tx"><b data-cvbg-t>' + title + '</b><small>' + (n > 1 ? '+' + (n - 1) + ' video chờ · ' : '') + 'Giữ app mở tới khi xong' + (current && current.diag ? ' · ' + esc2(current.diag) : '') + '</small></span>' + (j && j.saving ? '' : '<button type="button" data-cvbg="cancel">' + (armT ? 'Chắc chắn?' : 'Hủy') + '</button>') + '</div>' +
           '<i class="cvbg-bar" data-cvbg-bar style="--p:' + (pct / 100).toFixed(3) + '"></i>';
       }
     } else if (flashMsg) {
@@ -25240,6 +25240,7 @@ window.TascoCameraRescue = (function () {
         } catch (e) { if (e && e.name === 'AbortError') throw e; sWhy = String((e && e.message) || e || ''); }
         if (abort.signal.aborted) throw abortVideo();
         if (!sBlob || !sBlob.size || sBlob.size >= CLOUD_MAX) {
+          job.diag = 'tệp có dấu nhưng ' + (sBlob ? 'nặng ' + Math.round(sBlob.size / 1048576) + ' MB' : 'không đọc được: ' + sWhy);
           try { feedback('Video đã có dấu nhưng ' + (sBlob ? 'nặng ' + Math.round(sBlob.size / 1048576) + ' MB' : 'chưa đọc được (' + sWhy + ')') + ', đang nén lại.', 6000); } catch (_) {}
         }
         if (sBlob && sBlob.size > 0 && sBlob.size < CLOUD_MAX) {
@@ -25359,7 +25360,7 @@ window.TascoCameraRescue = (function () {
     var context = opts.context || { title: mobileCameraTitle, album: mobileCameraAlbum, owner: mobileCameraOwner };
     enqueue({ metadata: opts.metadata, title: context.title, album: context.album, owner: context.owner,
       file: null, src: opts.src, cleanup: opts.cleanup || null, prepare: opts.prepare, shareOriginal: opts.shareOriginal,
-      stamped: !!opts.stamped, duration: opts.duration || 0 });
+      stamped: !!opts.stamped, duration: opts.duration || 0, diag: opts.diag || '' });
     if (fastSupported()) loadMB().catch(function () {});   // tải sẵn bộ xử lý nhanh
   }
   /* Nén video đã nằm trong hàng chờ (đã in dấu từ trước) xuống dưới giới hạn Cloudinary. Trả File mới, hoặc null nếu người dùng để sau.
@@ -27700,6 +27701,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
     window.TascoVideoCapture.processRecorded({
       src: cap.convertFileSrc(path), metadata: take.metadata, context: take.context,
       stamped: !!stamped, duration: Math.max(1, (Date.now() - (st.recStart || Date.now())) / 1000),
+      diag: stamped ? '' : 'v31 ' + (st.liveStamp ? 'native không báo cờ dấu' : 'live=' + (st.liveStamp === undefined ? 'chưa hỏi' : 'tắt: ' + st.liveStampWhy)),
       prepare: async function () {
         var sameSession = modalOpen() && cameraUiState.session === captureSession;
         if (sameSession) {
