@@ -24815,7 +24815,7 @@ window.TascoCameraRescue = (function () {
         // A live inline media element gives WKWebView a visible playback target while the native camera is stopped.
         preview = document.createElement('aside');
         preview.className = 'cvbg-source';
-        preview.innerHTML = '<button type="button" disabled>Phát để đóng dấu</button>';
+        preview.innerHTML = '<button type="button" disabled>Chạm để đóng dấu video</button>';
         preview.querySelector('button').onclick = function () {
           if (!stopDraw && resumeInline) resumeInline();
         };
@@ -24898,6 +24898,8 @@ window.TascoCameraRescue = (function () {
         };
         preview.querySelector('button').disabled = false;
         resumeInline();
+        /* iOS chặn tự phát: sau 1,2 giây chưa chạy thì phóng to bảng ở giữa màn hình với nút lớn để người dùng biết cần chạm. */
+        setTimeout(function () { if (!stopDraw && preview && preview.dataset.playing !== 'true') preview.dataset.waiting = 'true'; }, 1200);
       }) : video.play();
       await videoDeadline(playback, preview ? 18000 : 6000, 'Không phát được video để nén. Hãy bấm Thử lại.', signal);
       draw();
@@ -25051,6 +25053,22 @@ window.TascoCameraRescue = (function () {
   async function encodeToFit(source, lines, appearance, onProgress, signal, opts, onPass) {
     var fast = await encodeFast(source, lines, appearance, onProgress, signal, opts, onPass);
     if (fast) return fast;
+    /* Tệp quay xong nằm ở địa chỉ capacitor:// (không hỗ trợ đọc từng đoạn, và canvas bị coi là khác nguồn): đọc về dạng Blob rồi thử lại đường nhanh,
+       đường phát lại bên dưới cũng dùng Blob này nên không còn khung đen và không cần chạm. */
+    if (typeof source === 'string') {
+      try {
+        var res = await videoDeadline(fetch(source), 30000, 'Không đọc được tệp video vừa quay.', signal);
+        var len = Number(res.headers.get('content-length')) || 0;
+        if (res.ok && len < 350 * 1048576) {
+          var local = await videoDeadline(res.blob(), 120000, 'Không đọc được tệp video vừa quay.', signal);
+          if (local.size && local.size < 350 * 1048576) {
+            source = local;
+            fast = await encodeFast(source, lines, appearance, onProgress, signal, opts, onPass);
+            if (fast) return fast;
+          }
+        }
+      } catch (e) { if (e && e.name === 'AbortError') throw e; console.warn('Không đọc được video về dạng Blob:', e); }
+    }
     if (opts && opts.onFallback) opts.onFallback();
     onProgress(0);
     var out = await burn(source, lines, appearance, onProgress, signal, opts); learn(out);
@@ -25437,6 +25455,7 @@ window.TascoCameraRescue = (function () {
 .cvbg-source video{display:block;width:100%;height:76px;object-fit:contain;background:#080f19;border-radius:5px}
 .cvbg-source button{pointer-events:auto;min-height:32px;border:0;border-radius:5px;background:#213d57;color:inherit;font:inherit}
 .cvbg-source[data-playing=true] button{display:none}
+.cvbg-source[data-waiting=true]:not([data-playing=true]){top:50%;right:auto;left:50%;transform:translate(-50%,-50%);width:min(86vw,340px);gap:10px;padding:12px;border-radius:18px;font-size:14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}.cvbg-source[data-waiting=true]:not([data-playing=true]) video{height:190px;border-radius:12px}.cvbg-source[data-waiting=true]:not([data-playing=true]) button{min-height:48px;border-radius:12px;background:#63adb6;color:#06202a;font-size:15px;font-weight:700}
 .cvbg-row.cvbg-actions{justify-content:flex-end;flex-wrap:wrap;gap:6px;padding-top:0}
 .cvbg-row.is-error .cvbg-tx small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 @media(max-width:360px){.cvbg-row.is-error{gap:6px}.cvbg-row.is-error button{padding-inline:7px}}
