@@ -129,7 +129,7 @@ export async function patchStamp() {
     '            call.resolve(["videoFilePath": fileURL.absoluteString, "reason": reason, "stamped": self.cameraController.tascoLastStamped])\n');
 
   edit('khai báo hàm', 'p', '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n',
-    '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoStampSupported", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoReadChunk", returnType: CAPPluginReturnPromise),\n');
+    '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoStampSupported", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoReadChunk", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoRemoveVideo", returnType: CAPPluginReturnPromise),\n');
 
   edit('hàm báo hỗ trợ', 'p', '    @objc func startRecordVideo(_ call: CAPPluginCall) {\n',
 `    // ${MARK}: web hỏi bản app này đã biết đóng dấu lúc quay chưa
@@ -138,11 +138,23 @@ export async function patchStamp() {
     }
 
     // ${MARK}: đọc tệp video vừa quay từng khúc (base64). Trang web chạy từ https nên fetch() tới tệp trong máy bị chặn (khác nguồn).
-    // Chỉ đọc tệp trong thư mục Documents của app.
+    // Chỉ đọc tệp video do camera tạo (cpcp_video_*) trong thư mục Documents của app. Nhận "name" (tên tệp) hoặc "path" (file://).
+    private func tascoVideoURL(_ call: CAPPluginCall) -> URL? {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return nil }
+        var candidate: URL?
+        if let name = call.getString("name") {
+            candidate = documents.appendingPathComponent((name as NSString).lastPathComponent)
+        } else if let path = call.getString("path"), let url = URL(string: path), url.isFileURL {
+            candidate = url
+        }
+        guard let url = candidate?.standardizedFileURL,
+              url.path.hasPrefix(documents.standardizedFileURL.path),
+              url.lastPathComponent.hasPrefix("cpcp_video_") else { return nil }
+        return url
+    }
+
     @objc func tascoReadChunk(_ call: CAPPluginCall) {
-        guard let path = call.getString("path"), let url = URL(string: path), url.isFileURL,
-              let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
-              url.standardizedFileURL.path.hasPrefix(documents.standardizedFileURL.path) else {
+        guard let url = self.tascoVideoURL(call) else {
             call.reject("Đường dẫn tệp không hợp lệ")
             return
         }
@@ -162,7 +174,14 @@ export async function patchStamp() {
         }
     }
 
-    @objc func startRecordVideo(_ call: CAPPluginCall) {
+    @objc func tascoRemoveVideo(_ call: CAPPluginCall) {
+        guard let url = self.tascoVideoURL(call) else {
+            call.reject("Đường dẫn tệp không hợp lệ")
+            return
+        }
+        try? FileManager.default.removeItem(at: url)
+        call.resolve()
+    }
 `);
 
   for (const s of steps) {

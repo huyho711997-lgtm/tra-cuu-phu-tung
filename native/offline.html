@@ -35,6 +35,13 @@
   #camTop .lbl strong{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #flashBtn{flex:none;width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.16);display:grid;place-items:center}
   #flashBtn[aria-pressed=true]{background:var(--teal);color:#183056;border-color:var(--teal)}
+  #modeBtn{flex:none;min-width:64px;height:44px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:700}
+  #modeBtn[aria-pressed=true]{background:var(--teal);color:#183056;border-color:var(--teal)}
+  #recTime{position:absolute;z-index:2;right:12px;padding:5px 10px;border-radius:999px;background:rgba(7,20,35,.66);font-size:12px;font-weight:700;color:#ff8a8a;display:none}
+  html.rec #recTime{display:block}
+  html.rec #shutter i{border-radius:12px;width:34px;height:34px;background:#ee4a4a}
+  html.rec #modeBtn,html.rec #catBtn,html.rec #doneBtn,html.rec #closeCam{opacity:.35;pointer-events:none}
+  html.vid #shutter i{background:#ee4a4a}
   #frame{position:absolute;z-index:1;pointer-events:none;box-shadow:0 0 0 200vmax var(--navy)}
   #gps{position:absolute;z-index:2;left:12px;padding:5px 10px;border-radius:999px;background:rgba(7,20,35,.66);font-size:12px;font-weight:600}
   #gps[data-s=ok]{color:#8fe0a8}#gps[data-s=wait]{color:#f4e3a1}#gps[data-s=off]{color:#ff9d9d}
@@ -84,10 +91,12 @@
   <div id="camTop">
     <button type="button" class="x" id="closeCam" aria-label="Đóng camera"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="lbl"><small>CHỤP OFFLINE</small><strong id="albumLbl">Chưa chọn album</strong></div>
+    <button type="button" id="modeBtn" aria-pressed="false" aria-label="Chuyển chụp ảnh / quay video">Video</button>
     <button type="button" id="flashBtn" aria-pressed="false" aria-label="Đèn flash" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 3 5 13h6l-1 8 8-10h-6l1-8Z"/></svg></button>
   </div>
   <div id="frame"></div>
   <div id="gps" data-s="wait">Đang tìm GPS…</div>
+  <div id="recTime" role="timer">● 0:00</div>
   <div id="camBottom">
     <div id="zoomBar"></div>
     <div id="ctrl">
@@ -124,6 +133,7 @@
   var sel = { albumId: '', category: '' };
   var counts = {};            // số ảnh chụp offline trong phiên theo hạng mục
   var total = 0, pending = 0, busy = false, running = false, zoomLevel = 1, flashOn = false;
+  var mode = 'photo', rec = null, recTimer = null;   // mode: photo | video; rec: lần quay video đang chạy
   var gps = null;             // {latitude, longitude, accuracy, at}
   var watchId = null;
 
@@ -162,7 +172,7 @@
     renderQueue(); return pending;
   }
   function renderQueue() {
-    $('queueNote').textContent = pending ? pending + ' ảnh chụp offline đang chờ gửi. Mở app khi có mạng, ảnh sẽ tự lên Cloud.' : '';
+    $('queueNote').textContent = pending ? pending + ' ảnh/video chụp offline đang chờ gửi. Mở app khi có mạng, sẽ tự lên Cloud.' : '';
     $('doneBtn').textContent = 'Xong (' + total + ')';
   }
 
@@ -204,25 +214,43 @@
     if (running) return;
     await readMeta(); renderLabels();
     root.classList.add('cam');
+    await startCamera();
+  }
+  /* Mở camera theo chế độ: ảnh 4:3, video 16:9 có tiếng (đóng dấu ngay lúc quay nên bấm dừng là xong). */
+  async function startCamera() {
+    var isVideo = mode === 'video';
+    root.classList.toggle('vid', isVideo);
     var topEl = $('camTop'), bottom = $('camBottom');
-    var y = Math.round(topEl.getBoundingClientRect().bottom), w = innerWidth, h = Math.round(w * 4 / 3);
+    var y = Math.round(topEl.getBoundingClientRect().bottom), w = innerWidth, h = Math.round(w * (isVideo ? 16 / 9 : 4 / 3));
     var room = innerHeight - y - bottom.offsetHeight;
     if (h > room) y = Math.max(y, Math.round(y + (room - h) / 2));   // máy thấp: lùi khung ra giữa vùng trống
     try {
-      var result = await CP.start({ position: 'rear', toBack: true, aspectRatio: '4:3', aspectMode: 'contain', y: y, rotateWhenOrientationChanged: false, force: true, gridMode: '3x3', captureResolution: { width: 4032, height: 3024 }, enableVideoMode: false, disableAudio: true, videoQuality: 'high' });
+      var result = await CP.start({ position: 'rear', toBack: true, aspectRatio: isVideo ? '16:9' : '4:3', aspectMode: 'contain', y: y, rotateWhenOrientationChanged: false, force: true, gridMode: '3x3', captureResolution: { width: 4032, height: 3024 }, enableVideoMode: isVideo, disableAudio: !isVideo, videoQuality: isVideo ? '1080p' : 'high' });
       running = true;
       var f = $('frame'); f.style.left = (result.x || 0) + 'px'; f.style.top = (result.y || y) + 'px'; f.style.width = (result.width || w) + 'px'; f.style.height = (result.height || h) + 'px';
-      var g = $('gps'); g.style.top = ((result.y || y) + 10) + 'px';
+      var g = $('gps'); g.style.top = ((result.y || y) + 10) + 'px'; $('recTime').style.top = ((result.y || y) + 10) + 'px';
       try { var zv = (await CP.getZoomButtonValues()).values || [1]; buildZoom(zv.filter(function (v) { return v > 0; })); } catch (_) { buildZoom([1]); }
       try { var fm = (await CP.getSupportedFlashModes()).result || []; $('flashBtn').hidden = fm.indexOf('on') < 0; } catch (_) { $('flashBtn').hidden = true; }
-      startGps();
+      if (isVideo) { try { var rr = (await CP.getSupportedVideoFrameRates()).frameRates || []; if (rr.indexOf(30) >= 0) await CP.setVideoFrameRate({ frameRate: 30 }); } catch (_) {} }
+      $('shutter').setAttribute('aria-label', isVideo ? 'Quay video' : 'Chụp ảnh');
+      $('modeBtn').textContent = isVideo ? 'Ảnh' : 'Video'; $('modeBtn').setAttribute('aria-pressed', String(isVideo));
+      if (watchId == null) startGps();
     } catch (error) {
       root.classList.remove('cam'); running = false;
       toast(/denied|permission|authoriz/i.test(fail(error)) ? 'Chưa cấp quyền camera. Vào Cài đặt > TASCO DLK > bật Camera.' : 'Chưa mở được camera. Thử đóng rồi mở lại.', 4200);
     }
   }
+  $('modeBtn').onclick = async function () {
+    if (busy || rec || !running) return;
+    busy = true;
+    try { await CP.stop({ force: true }); } catch (_) {}
+    running = false; flashOn = false; $('flashBtn').setAttribute('aria-pressed', 'false');
+    mode = mode === 'video' ? 'photo' : 'video';
+    try { await startCamera(); } finally { busy = false; }
+  };
   async function closeCam() {
-    if (busy) return;
+    if (busy || rec) return;
+    mode = 'photo'; root.classList.remove('vid');
     stopGps();
     try { if (running) await CP.stop({ force: true }); } catch (_) {}
     running = false; root.classList.remove('cam'); flashOn = false; $('flashBtn').setAttribute('aria-pressed', 'false');
@@ -254,6 +282,11 @@
     var scale = Math.min(1, 3024 / Math.max(bitmap.width, bitmap.height)), W = Math.round(bitmap.width * scale), H = Math.round(bitmap.height * scale);
     var canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
     var ctx = canvas.getContext('2d'); ctx.drawImage(bitmap, 0, 0, W, H); if (bitmap.close) bitmap.close();
+    drawStampLines(ctx, W, H, info);
+    return { b64: canvas.toDataURL('image/jpeg', 0.92).split(',')[1], width: W, height: H };
+  }
+  /* Vẽ các dòng dấu (tiêu đề, ngày giờ, GPS, hạng mục) vào góc dưới phải. Dùng chung cho ảnh và ảnh dấu của video. */
+  function drawStampLines(ctx, W, H, info) {
     var lines = [];
     if (info.title) lines.push(info.title);
     lines.push(stampDate(new Date(info.capturedAt)));
@@ -268,7 +301,11 @@
     ctx.font = face(size); ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
     ctx.shadowColor = 'rgba(0,0,0,.85)'; ctx.shadowBlur = Math.round(size / 4); ctx.shadowOffsetX = 0; ctx.shadowOffsetY = Math.round(size / 14); ctx.fillStyle = '#fff';
     for (var i = lines.length - 1, y = H - margin; i >= 0; i--, y -= lh) ctx.fillText(lines[i], W - margin, y);
-    return { b64: canvas.toDataURL('image/jpeg', 0.92).split(',')[1], width: W, height: H };
+  }
+  /* Ảnh dấu (PNG nền trong suốt) dọc + ngang cho video; native dán lên từng khung lúc quay. */
+  function stampPack(info) {
+    function make(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; drawStampLines(c.getContext('2d'), w, h, info); var u = c.toDataURL('image/png'); return u.slice(u.indexOf(',') + 1); }
+    return { portrait: make(1080, 1920), landscape: make(1920, 1080) };
   }
   async function saveShot(shot, info) {
     var id = uid(), stamped = await stampImage(shot, info);
@@ -278,8 +315,46 @@
     await FS.writeFile({ path: QUEUE_DIR + '/' + id + '.json', data: JSON.stringify(record), directory: DIR, encoding: 'utf8', recursive: true });
     return id;
   }
+  function fmtTime(sec) { return Math.floor(sec / 60) + ':' + pad(Math.floor(sec % 60)); }
+  async function saveVideo(path, info, stamped, seconds) {
+    var name = String(path).split('/').pop().split('?')[0], id = uid();
+    var record = { v: 1, kind: 'video', id: id, file: name, stamped: !!stamped, duration: Math.round(seconds), capturedAt: info.capturedAt, email: meta.email, ownerId: meta.ownerId, title: info.title, albumId: sel.albumId || '', albumName: albumName(), category: info.category || '', coords: info.coords || null };
+    await FS.writeFile({ path: QUEUE_DIR + '/' + id + '.json', data: JSON.stringify(record), directory: DIR, encoding: 'utf8', recursive: true });
+  }
+  async function finishVideo(path, stamped) {
+    var cur = rec; if (!cur || !path) return;
+    rec = null; clearInterval(recTimer); root.classList.remove('rec');
+    try {
+      await saveVideo(path, cur.info, stamped, (Date.now() - cur.start) / 1000);
+      total++; pending++; counts[cur.info.category] = (counts[cur.info.category] || 0) + 1;
+      renderLabels(); renderQueue();
+      toast('Đã lưu video ' + total + (cur.info.coords ? '' : ' · chưa có GPS') + (stamped ? '' : ' · chưa đóng dấu'), 2200);
+    } catch (error) { toast('Chưa lưu được video: ' + (fail(error) || 'thử lại'), 3500); }
+  }
+  async function toggleVideo() {
+    if (!rec) {
+      var info = { capturedAt: Date.now(), coords: gps && Date.now() - gps.at < 90000 ? { latitude: gps.latitude, longitude: gps.longitude, accuracy: gps.accuracy } : null, title: meta.title, category: sel.category };
+      var pack = stampPack(info);
+      /* Dưới giới hạn 100 MB của Cloud cho đoạn dài nhất (3 phút). */
+      await CP.startRecordVideo({ videoCodec: 'avc1', videoBitrate: 3900000, maxDuration: 180, stampPortrait: pack.portrait, stampLandscape: pack.landscape });
+      rec = { info: info, start: Date.now() }; root.classList.add('rec');
+      $('recTime').textContent = '● 0:00'; recTimer = setInterval(function () { if (rec) $('recTime').textContent = '● ' + fmtTime((Date.now() - rec.start) / 1000) + ' / 3:00'; }, 500);
+    } else {
+      var res = await CP.stopRecordVideo();
+      if (!res || !res.videoFilePath) throw new Error('Camera chưa trả tệp video.');
+      await finishVideo(res.videoFilePath, res.stamped === true);
+    }
+  }
+  if (CP) { try { CP.addListener('recordingFinished', function (e) { if (e && e.videoFilePath && rec && e.reason !== 'manual') finishVideo(e.videoFilePath, e.stamped === true); }); } catch (_) {} }
   $('shutter').onclick = async function () {
     if (busy || !running) return;
+    if (mode === 'video') {
+      busy = true;
+      try { await toggleVideo(); }
+      catch (error) { toast('Chưa quay được video: ' + (fail(error) || 'thử lại'), 3500); }
+      finally { busy = false; }
+      return;
+    }
     busy = true; $('shutter').disabled = true;
     var capturedAt = Date.now(), coords = gps && Date.now() - gps.at < 90000 ? { latitude: gps.latitude, longitude: gps.longitude, accuracy: gps.accuracy } : null;
     var category = sel.category;

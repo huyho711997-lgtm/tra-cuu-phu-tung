@@ -20481,7 +20481,18 @@ function cameraAutoUpload(file){
 }
 function cameraSyncLocalPrefs(){const box=document.querySelector('[data-camera-local="autoUpload"]');if(box)box.checked=cameraAutoUploadEnabled();}
 document.addEventListener('change',event=>{const box=event.target?.closest?.('[data-camera-local="autoUpload"]');if(!box)return;try{localStorage.setItem('tasco_camera_autoupload_v1',box.checked?'1':'0');}catch(_){}updateCustomCameraDoneBtn();});
+/* App iPhone mất mạng mà Cloud chưa sẵn sàng (không xác minh được tài khoản): mở camera offline nằm sẵn trong app (chụp ảnh + quay video,
+   có đóng dấu, lưu trong máy, có mạng tự đưa lên Cloud) thay vì báo lỗi và không chụp được gì. */
+function goOfflineCamera(){
+  if(!window.TASCO_NATIVE||navigator.onLine!==false)return false;
+  try{
+    const cloudOk=Boolean(window.TascoAppShell?.canCloud())&&Boolean(window.TascoCloud?.isReady())&&(!window.TascoCloud.isUploadReady||window.TascoCloud.isUploadReady());
+    if(cloudOk)return false;
+    location.href='capacitor://localhost/offline.html';return true;
+  }catch(_){return false;}
+}
 async function openMobileCamera(title,albumContext,initialCategory){
+  if(goOfflineCamera())return;
   if(!window.TascoAppShell?.canCloud()){TascoCloud.notify('Admin chưa cấp quyền Cloud cho tài khoản này.');return;}
   const selectedAlbum=albumContext===undefined?TascoCloud.captureContext():albumContext;
   const sessionAlbum=selectedAlbum?Object.freeze({...selectedAlbum}):null;
@@ -27098,6 +27109,25 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
     return new File([a], name, { type: 'image/jpeg', lastModified: when });
   }
   async function del(path) { try { await FS.deleteFile({ path: path, directory: DIR }); } catch (_) {} }
+  function camPlugin() { try { return cap.Plugins && cap.Plugins.CameraPreview; } catch (_) { return null; } }
+  /* Trả File video; 0 nếu chưa nhận được (nặng quá 100 MB hoặc lỗi đọc, giữ lại thử sau); null nếu tệp không còn. */
+  async function readOfflineVideo(rec, when) {
+    var CPp = camPlugin(); if (!CPp || !CPp.tascoReadChunk) return 0;
+    var parts = [], off = 0, total = Infinity, LIMIT = 100 * 1024 * 1024;
+    while (off < total) {
+      var chunk;
+      try { chunk = await CPp.tascoReadChunk({ name: rec.file, offset: off, length: 4194304 }); }
+      catch (e) { if (off === 0) return /No such file|couldn.t be opened|không/i.test(String((e && e.message) || e)) ? null : 0; return 0; }
+      total = chunk.size; if (!chunk.read) break;
+      var bin = atob(chunk.data), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      parts.push(bytes); off += chunk.read;
+      if (off >= LIMIT) return 0;
+    }
+    if (!parts.length || off < total) return 0;
+    return new File(parts, 'offline-' + rec.id + '.mp4', { type: 'video/mp4', lastModified: when });
+  }
+  async function removeOfflineVideo(rec) { try { var CPp = camPlugin(); if (CPp && CPp.tascoRemoveVideo) await CPp.tascoRemoveVideo({ name: rec.file }); } catch (_) {} }
 
   /* Nhận ảnh chụp offline vào hàng đợi Cloud. Ảnh chỉ bị xoá khỏi máy sau khi đã vào hàng đợi (IndexedDB) thành công. */
   async function importOffline() {
@@ -27114,10 +27144,17 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
         try { var rj = await FS.readFile({ path: jp, directory: DIR, encoding: 'utf8' }); rec = JSON.parse(rj.data); } catch (_) { rec = null; }
         if (!rec || !rec.file || !/^[\w.-]+$/.test(String(rec.file))) { await del(jp); continue; }   // tệp hỏng: bỏ
         if (rec.email && String(rec.email).toLowerCase() !== mail) { skipped++; continue; }      // ảnh của tài khoản khác: giữ nguyên
-        var ip = QUEUE + '/' + rec.file, data = null;
-        try { data = (await FS.readFile({ path: ip, directory: DIR })).data; } catch (_) { data = null; }
-        if (!data) { await del(jp); continue; }                                                    // mất ảnh: bỏ bản ghi mồ côi
-        var when = Number(rec.capturedAt) || Date.now(), file = toFile(String(data), 'offline-' + rec.id + '.jpg', when);
+        var ip = QUEUE + '/' + rec.file, data = null, file = null, isVideo = rec.kind === 'video', when = Number(rec.capturedAt) || Date.now();
+        if (isVideo) {
+          /* Video quay offline: tệp nằm trong Documents (do camera native tạo, đã đóng dấu lúc quay), đọc từng khúc qua cầu nối native. */
+          try { file = await readOfflineVideo(rec, when); } catch (_) { file = null; }
+          if (file === 0) { skipped++; continue; }                                                 // quá giới hạn Cloud / chưa đọc được: giữ lại
+          if (!file) { await del(jp); continue; }                                                  // mất tệp: bỏ bản ghi mồ côi
+        } else {
+          try { data = (await FS.readFile({ path: ip, directory: DIR })).data; } catch (_) { data = null; }
+          if (!data) { await del(jp); continue; }                                                  // mất ảnh: bỏ bản ghi mồ côi
+          file = toFile(String(data), 'offline-' + rec.id + '.jpg', when);
+        }
         var coords = rec.coords && isFinite(rec.coords.latitude) && isFinite(rec.coords.longitude) ? rec.coords : null;
         var info = { capturedAt: when, category: String(rec.category || ''), location: coords ? { coords: { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }, address: '', addressStatus: 'unavailable', status: 'ready' } : null };
         var meta = async function () { return info; };
@@ -27126,10 +27163,11 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
         try {
           try { await c.queuePhotos([file], title, meta, album, { silent: true }); }
           catch (e1) { if (!album) throw e1; await c.queuePhotos([file], title, meta, null, { silent: true }); }   // album đã bị xoá: lưu vào Tất cả ảnh
-          await del(ip); await del(jp); done++;
+          if (isVideo) { await removeOfflineVideo(rec); } else { await del(ip); }
+          await del(jp); done++;
         } catch (e2) { break; }                                                                    // lỗi mạng/tài khoản: giữ lại, thử ở lần sau
       }
-      if (done) { try { c.notify('Đã nhận ' + done + ' ảnh chụp offline, đang gửi lên Cloud.'); } catch (_) {} }
+      if (done) { try { c.notify('Đã nhận ' + done + ' ảnh/video chụp offline, đang gửi lên Cloud.'); } catch (_) {} }
       return done;
     } finally { running = false; }
   }
@@ -28015,7 +28053,7 @@ window.TascoVersion = (function () {
 /* Hiện bản web, bản vỏ iOS và việc bản app có bộ ghi đóng dấu lúc quay hay chưa (để biết đã cài đúng IPA mới). */
 (function () {
   'use strict';
-  window.TASCO_BUILD = 'v35';
+  window.TASCO_BUILD = 'v36';
   async function fill() {
     var el = document.querySelector('#tascoAppInfo [data-app-info]'); if (!el) return;
     var ua = navigator.userAgent || '', shell = (ua.match(/TascoApp\/(\d+)/) || [])[1];
