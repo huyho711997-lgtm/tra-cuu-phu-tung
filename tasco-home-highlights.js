@@ -25,12 +25,14 @@
   const part=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;return e;};
   const carousel=part('section','wh-carousel'),frame=part('div','wh-frame');
   const track=part('div','wh-track'),controls=part('div','wh-controls');
+  const index=part('span','wh-index'),current=part('strong','wh-index-current'),total=part('span','wh-index-total');
   const dots=part('div','wh-dots'),pause=part('button','wh-play');
+  index.setAttribute('aria-hidden','true');index.append(current,total);
   carousel.setAttribute('aria-label','Nổi bật trên Trang chủ');
   track.id='tascoHighlights';
   dots.setAttribute('role','group');dots.setAttribute('aria-label','Chọn thẻ nổi bật');
   pause.type='button';pause.setAttribute('aria-controls',track.id);
-  first.before(carousel);carousel.append(frame);frame.append(track,controls);controls.append(dots,pause);
+  first.before(carousel);carousel.append(frame);frame.append(track,controls);controls.append(index,dots,pause);
   track.append(first);
   const cards=[{key:'lookup',label:'Tra cứu phụ tùng',node:first},...slides.map(([key,label,title,caption,action,art])=>{
     const node=part('article','ws-feature wh-slide');
@@ -50,12 +52,15 @@
   const buttons=new Map();
   for(const card of cards){
     const btn=part('button','wh-dot');btn.type='button';btn.dataset.highlightDot=card.key;
-    btn.setAttribute('aria-label',card.label);btn.setAttribute('aria-controls',track.id);
+    btn.setAttribute('aria-label',card.label);btn.setAttribute('aria-controls',track.id);btn.title=card.label;
     btn.addEventListener('click',()=>{interact();go(card.key,true);});dots.append(btn);buttons.set(card.key,btn);
   }
   function interact(){lastInteraction=Date.now();}
   function paint(){
     frame.dataset.highlight=active;
+    const number=visible.findIndex(card=>card.key===active)+1;
+    current.textContent=String(number).padStart(2,'0');
+    total.textContent='/ '+String(visible.length).padStart(2,'0');
     for(const card of cards){
       const selected=card.key===active;
       const button=buttons.get(card.key);
