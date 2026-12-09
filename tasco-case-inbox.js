@@ -102,16 +102,93 @@
     }catch(_){if(seq===epoch&&sheet?.open)sheet.querySelector('[data-inbox-status]').textContent='Chưa đánh dấu được. Bạn thử lại nhé.';}
     finally{if(seq===epoch){busy=false;paint();}}
   }
+  function setupPreferences(d){
+    const find=sel=>d.querySelector(sel);
+    const panel=find('[data-inbox-settings]'),toggle=find('[data-inbox-gear]');
+    const status=find('[data-inbox-pref-status]'),fields=find('[data-inbox-pref-fields]');
+    const master=find('[data-inbox-pref-master]'),save=find('[data-inbox-pref-save]'),retry=find('[data-inbox-pref-retry]');
+    const inputs=Array.from(fields.querySelectorAll('[data-inbox-pref-key]'));
+    let auth=null, preferences=null, pending=false, serial=0, previous=null;
+    const raw=()=>Object.fromEntries(inputs.map(input=>[input.dataset.inboxPrefKey,input.checked]));
+    const equal=(a,b)=>a&&b&&Object.keys(titles).every(key=>a[key]===b[key]);
+    const alive=()=>sheet===d&&d.open&&!panel.hidden&&home();
+    const same=(context,request)=>alive()&&serial===request&&context.seq===epoch&&context.api.me()?.uid===context.uid;
+    function paintPrefs(){
+      const val=raw();
+      master.checked=Object.values(val).some(Boolean);
+      fields.disabled=pending||!preferences;
+      save.disabled=pending||!preferences||!!equal(preferences,val);
+    }
+    function values(settings){for(const input of inputs)input.checked=settings[input.dataset.inboxPrefKey];paintPrefs();}
+    async function ask(context,path,request,init={}){
+      const url=await context.api.url('/caseWebPushWindows/'+encodeURIComponent(context.uid)+path);
+      if(!same(context,request))throw Error('context');
+      const response=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000),...init});
+      if(!response.ok)throw Error('request');
+      const result=await response.json();
+      if(!same(context,request))throw Error('context');
+      return result;
+    }
+    async function refresh(){
+      const request=++serial,seq=epoch;
+      pending=true;preferences=null;previous=null;auth=null;fields.hidden=true;retry.hidden=true;
+      status.textContent='Đang tải cài đặt…';paintPrefs();
+      try{
+        const prefs=window.TascoNoticePreferences;
+        const api=await window.TascoWeekly?.askBridge?.(),uid=api?.me?.()?.uid;
+        if(!alive()||request!==serial||seq!==epoch)return;
+        if(!UID.test(uid||'')){status.textContent='Đăng nhập Giám định từ xa trước khi chỉnh thông báo.';retry.hidden=false;return;}
+        const context={api,uid,seq};
+        const [config,saved]=await Promise.all([ask(context,'/config',request),ask(context,'/preferences',request)]);
+        if(typeof config?.publicKey!=='string'||!config.publicKey){status.textContent='Tài khoản này chưa được thiết lập nhận thông báo.';return;}
+        auth=context;preferences=prefs.normalize(saved);fields.hidden=false;values(preferences);
+        status.textContent='';
+      }catch(_){if(alive()&&request===serial){status.textContent='Không tải được cài đặt. Bạn thử lại nhé.';retry.hidden=false;}}
+      finally{if(alive()&&request===serial){pending=false;paintPrefs();}}
+    }
+    toggle.addEventListener('click',()=>{
+      if(pending&&auth)return; // do not interrupt a submitted save
+      panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));
+      if(!panel.hidden)void refresh();else ++serial;
+    });
+    retry.addEventListener('click',()=>void refresh());
+    master.addEventListener('change',()=>{
+      const selected=raw();
+      if(master.checked)values(previous||window.TascoNoticePreferences.defaults);
+      else {previous=selected;values(Object.fromEntries(Object.keys(titles).map(key=>[key,false])));}
+    });
+    for(const input of inputs)input.addEventListener('change',paintPrefs);
+    save.addEventListener('click',async()=>{
+      if(save.disabled||!auth)return;
+      const context=auth,request=++serial,next=raw();
+      if(!same(context,request)){void refresh();return;}
+      pending=true;status.textContent='Đang lưu…';paintPrefs();
+      try{
+        const stored=await ask(context,'/preferences',request,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
+        if(!equal(next,stored))throw Error('not confirmed');
+        preferences=next;
+        status.textContent=Object.values(next).some(Boolean)?'Đã lưu cài đặt.':'Đã tắt thông báo mới. Lịch sử vẫn giữ nguyên.';
+      }catch(_){
+        if(alive()&&request===serial)status.textContent='Chưa xác nhận được thay đổi. Bạn thử lưu lại.';
+      }finally{if(alive()&&request===serial){pending=false;paintPrefs();}}
+    });
+  }
+  const prefsPanel='<section id="ciSettings" class="ci-settings" data-inbox-settings aria-label="Cài đặt thông báo" hidden>'+
+    '<header><h3>Cài đặt thông báo</h3><p>Áp dụng cho tài khoản này trên mọi thiết bị. Không xóa thông báo cũ.</p></header>'+
+    '<fieldset data-inbox-pref-fields hidden disabled><label class="ci-pref-row ci-pref-main"><span>Nhận thông báo hồ sơ<small>Khi bật lại, mặc định nhận hoàn thành và trả hồ sơ.</small></span><input type="checkbox" role="switch" aria-label="Nhận thông báo hồ sơ" data-inbox-pref-master></label>'+
+    Object.entries(titles).map(([key,title])=>'<label class="ci-pref-row"><span>'+title+'</span><input type="checkbox" role="switch" data-inbox-pref-key="'+key+'"></label>').join('')+
+    '<button type="button" class="ci-pref-save" data-inbox-pref-save disabled>Lưu cài đặt</button></fieldset>'+
+    '<p class="ci-pref-status" data-inbox-pref-status role="status"></p><button type="button" class="ci-retry" data-inbox-pref-retry hidden>Thử tải lại</button></section>';
   function open(){
     if(!home()||sheet?.open)return;
     const d=el('dialog','ci-sheet'),trigger=$('[data-case-inbox]');
     d.setAttribute('aria-labelledby','ciTitle');
-    d.innerHTML='<div class="ci-grab" aria-hidden="true"></div><header class="ci-header"><div class="ci-heading"><span class="ci-emblem" aria-hidden="true">'+symbol('M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8m-8 11a2 2 0 0 0 4 0')+'</span><div><span class="ci-eyebrow">TRANG CHỦ TASCO</span><h2 id="ciTitle">Thông báo</h2></div></div><button type="button" class="ci-close" data-inbox-close aria-label="Đóng">'+symbol('m6 6 12 12M18 6 6 18')+'</button></header><div class="ci-bar"><span>Giám định từ xa</span><button type="button" data-inbox-all disabled>Đọc tất cả</button></div><div data-inbox-status class="ci-status" role="status"></div><div data-inbox-list class="ci-list"></div>';
+    d.innerHTML='<div class="ci-grab" aria-hidden="true"></div><header class="ci-header"><div class="ci-heading"><span class="ci-emblem" aria-hidden="true">'+symbol('M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8m-8 11a2 2 0 0 0 4 0')+'</span><div><span class="ci-eyebrow">TRANG CHỦ TASCO</span><h2 id="ciTitle">Thông báo</h2></div></div><div class="ci-header-actions"><button type="button" class="ci-close" data-inbox-gear aria-label="Cài đặt thông báo" aria-expanded="false" aria-controls="ciSettings">'+symbol('M4 7h16M4 17h16M8 4v6m8 4v6')+'</button><button type="button" class="ci-close" data-inbox-close aria-label="Đóng">'+symbol('m6 6 12 12M18 6 6 18')+'</button></div></header>'+prefsPanel+'<div class="ci-bar"><span>Giám định từ xa</span><button type="button" data-inbox-all disabled>Đọc tất cả</button></div><div data-inbox-status class="ci-status" role="status"></div><div data-inbox-list class="ci-list"></div>';
     d.querySelector('[data-inbox-close]').addEventListener('click',()=>d.close());
     d.querySelector('[data-inbox-all]').addEventListener('click',()=>{d.querySelector('[data-inbox-status]').textContent='';void markRead(list.slice());});
     d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
     d.addEventListener('close',()=>{d.remove();if(sheet===d)sheet=null;if(home())trigger?.focus({preventScroll:true});});
-    sheet=d;document.body.append(d);d.showModal();paint();void load(true);
+    setupPreferences(d);sheet=d;document.body.append(d);d.showModal();paint();void load(true);
   }
   window.TascoCaseInbox={open,setUser,reset};
   const onContext=()=>{if(!home()&&sheet?.open)sheet.close();void load();};

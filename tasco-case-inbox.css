@@ -39,3 +39,26 @@
 .ci-sheet :is(button,a):focus-visible{outline:2px solid var(--ws-accent-text);outline-offset:1px}
 @media(max-width:365px){.ci-time{font-size:10px}.ci-item{gap:6px}.ci-list{padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){#mainHeader .ws-inbox-bell{transition:none}}
+
+/* Account-wide settings inside the notification tray. */
+.ci-header-actions{display:flex;flex:none;gap:6px}
+.ci-close[aria-expanded=true]{background:var(--ws-accent);border-color:var(--app-teal)}
+.ci-settings{margin:14px 18px 0;padding:13px;border:1px solid var(--ws-line);border-radius:17px;background:var(--ws-surface)}
+.ci-settings[hidden],.ci-settings [hidden]{display:none!important}
+.ci-settings h3{margin:0;color:var(--ws-text);font-size:15px;font-weight:750}
+.ci-settings p,.ci-pref-row small{font-size:11px;color:var(--ws-muted);line-height:1.5}
+.ci-settings header p{margin:3px 0 8px}
+.ci-settings fieldset{border:0;padding:0;margin:0;min-inline-size:0}
+.ci-pref-row{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:44px;border-top:1px solid var(--ws-line);color:var(--ws-text);font-size:12px;cursor:pointer}
+.ci-pref-main{padding:5px 0;font-weight:750}
+.ci-pref-row small{display:block;font-weight:500}
+.ci-pref-row input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:36px;height:22px;margin:0;border:1px solid var(--ws-line);border-radius:99px;background:var(--ws-soft);cursor:pointer}
+.ci-pref-row input::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--ws-muted)}
+.ci-pref-row input:checked{background:var(--ws-accent-text);border-color:var(--ws-accent-text)}
+.ci-pref-row input:checked::after{left:17px;background:var(--ws-surface)}
+.ci-pref-row input:focus-visible{outline:2px solid var(--ws-accent-text);outline-offset:2px}
+.ci-pref-save{min-height:44px;width:100%;margin-top:6px;border-radius:11px;background:var(--ws-accent-text);color:var(--ws-surface);font-size:12px;font-weight:750}
+.ci-pref-save:disabled{background:var(--ws-soft);color:var(--ws-muted)}
+.ci-pref-status{margin:8px 0 0}
+.ci-pref-status:empty{display:none}
+@media(max-width:365px){.ci-header{margin-inline:12px}.ci-heading{gap:8px}.ci-header h2{font-size:22px}.ci-emblem{width:37px;height:37px}.ci-settings{margin-inline:12px}}
