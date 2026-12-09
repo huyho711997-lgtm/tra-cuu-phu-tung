@@ -49,6 +49,7 @@
     if(window.TascoAppShell?.page==='remote')window.dispatchEvent(new Event('tasco:resume-notice'));
   }
   window.TascoNoticeOpen={
+    openHistory:ref=>{if(H.ref(ref))proceed(ref);},
     peek:()=>queued,
     done:request=>{if(request!==queued)return false;queued=null;return true;}
   };
