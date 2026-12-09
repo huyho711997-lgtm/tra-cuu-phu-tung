@@ -182,6 +182,8 @@ export async function patchStamp() {
         try? FileManager.default.removeItem(at: url)
         call.resolve()
     }
+
+    @objc func startRecordVideo(_ call: CAPPluginCall) {
 `);
 
   for (const s of steps) {
