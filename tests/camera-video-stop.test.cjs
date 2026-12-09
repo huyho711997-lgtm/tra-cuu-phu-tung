@@ -11,9 +11,9 @@ function native(stopResult){
   const calls=[],notices=[],timers=new Map();
   let next=0, event;
   const s={running:true,recording:true,mode:'video',gen:1,recBusy:false,recMeta:{metadata:{capturedAt:1},context:{owner:'camera-session-owner',album:'camera-session-album'}}};
-  const stub={st:s,cameraModal:()=>null,cameraControlsState:{},feedback:(...x)=>notices.push(x),
+  const stub={st:s,cameraModal:()=>null,cameraControlsState:{},cameraUiState:{session:7},document:{hidden:false},feedback:(...x)=>notices.push(x),
     setTimeout:(fn,ms)=>{const id=++next;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),clearInterval:()=>{},
-    stopNative:()=>{s.gen++;return Promise.resolve();},modalOpen:()=>true,cap:{convertFileSrc:p=>'native:'+p},
+    stopNative:()=>{s.gen++;s.running=false;return Promise.resolve();},startNative:async()=>calls.push(['restart']),modalOpen:()=>true,cap:{convertFileSrc:p=>'native:'+p,Plugins:{Share:{share:x=>calls.push(['share',x])}},isPluginAvailable:k=>k==='Share'},
     CP:{stopRecordVideo:stopResult,addListener:(_,fn)=>event=fn,deleteFile:()=>Promise.resolve()},
     window:{TascoVideoCapture:{setRecording:x=>calls.push(['recording',x]),processRecorded:async x=>calls.push(['file',x])}}};
   vm.createContext(stub);
@@ -33,6 +33,14 @@ test('manual stop event recovers a hanging bridge promise, preserving recording 
   assert.equal(x.calls.filter(c=>c[0]==='file').length,1);
   assert.equal(x.calls[0][1].context.owner,'camera-session-owner');
   assert.equal(x.calls[0][1].src,'native:file:///clip.mov');
+  const job=x.calls[0][1];
+  assert.equal(x.s.recFinishing,true);
+  const restore=await job.prepare();
+  assert.equal(x.calls.some(c=>c[0]==='restart'),false);
+  restore();
+  assert.equal(x.calls.at(-1)[0],'restart');
+  await job.shareOriginal();
+  assert.equal(x.calls.at(-1)[1].files[0],'file:///clip.mov');
 });
 
 test('timed out stop unlocks the UI and still accepts the original late file',async()=>{
@@ -86,13 +94,18 @@ test('retrying a Cloud save reuses the encoded video and keeps its source until 
   assert.equal(await x.runJob(job),'done');assert.equal(encoded,1);assert.equal(queued,2);assert.equal(cleaned,1);
 });
 
-async function runFallback(emitStop){
-  let tracksStopped=0,revoked=0,clock=0;
+async function runFallback(emitStop,tapRequired=false){
+  let tracksStopped=0,revoked=0,clock=0,mounted=0,removed=0;
+  const button={}; let playCount=0;
+  const preview={dataset:{},querySelector:()=>button,prepend:()=>{},remove:()=>removed++};
   const track={stop:()=>tracksStopped++};
   const element={
     readyState:2,currentTime:0,duration:2,videoWidth:240,videoHeight:320,
     setAttribute(){}, removeAttribute(){}, load(){}, pause(){},
-    async play(){this.currentTime=2;}
+    async play(){
+      if(++playCount===1 && tapRequired){setTimeout(()=>button.onclick(),0);throw new Error('autoplay blocked');}
+      this.currentTime=2;
+    }
   };
   const canvas={captureStream:()=>({getTracks:()=>[track]}),getContext:()=>({drawImage(){}})};
   class Recorder extends EventTarget {
@@ -105,14 +118,16 @@ async function runFallback(emitStop){
   }
   const x=vm.createContext({DOMException,Blob,MediaRecorder:Recorder,window:{},clearInterval,clearTimeout,
     setTimeout:(fn,ms)=>setTimeout(fn,ms===10000 ? 2 : ms),setInterval,performance:{now:()=>clock+=300},
-    document:{createElement:tag=>tag==='video'?element:canvas}, URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>revoked++},
+    document:{createElement:tag=>tag==='video'?element:tag==='aside'?preview:canvas,body:{append:()=>mounted++}}, URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>revoked++},
     firstLiveTime:async()=>0,drawCameraStamp:()=>{},pickMime:()=> 'video/mp4',videoBitrate:()=>1000,
     LONG_SIDE:1920,AUDIO_BPS:192000,MAX_SECONDS:180});
   vm.runInContext(core+section('  async function burn(source','  /* ---------- Đường nhanh'),x);
-  const result=x.burn(new Blob(['source']),[],null,()=>{},new AbortController().signal);
+  const result=x.burn(new Blob(['source']),[],null,()=>{},new AbortController().signal,{inlinePreview:true});
   if(emitStop){assert.equal((await result).blob.size,10);}
   else{await assert.rejects(result,/Bộ ghi không trả lại video/);}
-  assert.equal(tracksStopped,1);assert.equal(revoked,1);
+  assert.equal(tracksStopped,1);assert.equal(revoked,1);assert.equal(mounted,1);assert.equal(removed,1);
 }
 test('fallback encoding finishes with a video and cleans up its tracks',()=>runFallback(true));
 test('missing fallback recorder stop event cannot leave the job locked',()=>runFallback(false));
+
+test('an autoplay rejection leaves the native preview playable by a direct tap',()=>runFallback(true,true));
