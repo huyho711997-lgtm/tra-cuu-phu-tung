@@ -40,19 +40,19 @@
 .tasco-workspace #homeSection .wh-track .ws-feature-foot{display:none}
 .wh-controls{
   display:flex;align-items:center;justify-content:center;
-  min-height:45px;margin:0 clamp(16px,5vw,25px);border-top:1px solid var(--wh-line)
+  margin:0 clamp(16px,5vw,25px);border-top:1px solid var(--wh-line)
 }
 .wh-dots{display:flex;justify-content:center}
 .wh-dot{
-  display:grid;place-items:center;flex:0 0 36px;width:36px;min-height:44px;padding:0;border:0;border-radius:8px;
+  display:grid;place-items:center;flex:0 0 26px;width:26px;min-height:28px;padding:0;border:0;border-radius:8px;
   background:transparent;color:var(--wh-accent);touch-action:manipulation
 }
 .wh-dot::before{
-  content:'';box-sizing:border-box;width:6px;height:6px;border-radius:50%;
+  content:'';box-sizing:border-box;width:5px;height:5px;border-radius:50%;
   background:var(--wh-inactive)
 }
-.wh-dot[aria-current=true]::before{width:9px;height:9px;background:currentColor}
-.wh-controls[data-autoplay=paused] .wh-dot[aria-current=true]::before{background:transparent;border:1.5px solid currentColor}
+.wh-dot[aria-current=true]::before{width:7px;height:7px;background:currentColor}
+.wh-controls[data-autoplay=paused] .wh-dot[aria-current=true]::before{background:transparent;border:1px solid currentColor}
 .wh-carousel :is(.ws-primary,.wh-dot):focus-visible{outline:2px solid var(--wh-accent)!important;outline-offset:-2px!important}
 @media(hover:hover){
   .wh-dot:not([aria-current]):hover::before{background:var(--wh-accent)}
