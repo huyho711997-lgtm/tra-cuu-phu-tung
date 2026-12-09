@@ -4,13 +4,21 @@
   const first=home?.querySelector('.ws-home-grid > .ws-feature');
   if(!first)return;
   const slides=[
-    ['remote','Giám định từ xa',['Hồ sơ.','Trong tầm tay.'],'Theo dõi ảnh, giấy tờ và tiến độ hồ sơ gara gửi.','Mở giám định',
-      '<rect x="58" y="31" width="102" height="151" rx="16"/><path d="M88 32v-4a8 8 0 0 1 8-8h26a8 8 0 0 1 8 8v4M76 67h65M76 90h43"/><rect x="73" y="108" width="75" height="51" rx="8"/><circle cx="98" cy="123" r="5"/><path d="m76 150 18-13 11 8 16-18 24 19"/><circle class="wh-art-fill" cx="151" cy="154" r="23"/><path d="m141 154 7 7 13-15"/>'],
-    ['garage','Quản lý gara',['Đúng gara.','Rõ đầu mối.'],'Xem thông tin gara và tìm đầu mối khi cần.','Mở danh sách',
-      '<path d="m34 90 76-53 76 53v73H34z"/><path d="M50 162v-56h120v56M42 89h137"/><path d="m62 138 12-17h66l14 17 7 4v13H59v-13z"/><path d="M76 140h6m55 0h7M80 121l-9 17h77l-10-17"/><circle cx="78" cy="155" r="8"/><circle cx="142" cy="155" r="8"/>'],
-    ['rescue','Chi phí cứu hộ',['Cứu hộ.','Tính nhanh.'],'Tra đơn giá, ước tính chi phí kéo và cẩu xe.','Tính chi phí',
-      '<path d="M37 130h18V93h31l18 23h19v-8h70v39H37z"/><path d="M59 98h23l16 19H59zM119 108l51-49h9v10l-39 39m38-40v31a7 7 0 0 0 14 0M110 138h68"/><circle class="wh-art-fill" cx="72" cy="148" r="13"/><circle class="wh-art-fill" cx="164" cy="148" r="13"/><circle cx="72" cy="148" r="4"/><circle cx="164" cy="148" r="4"/>']
+    ['remote','Hồ sơ nghiệp vụ',['Giám định','từ xa.'],'Xem ảnh và giấy tờ gara gửi, theo dõi tiến độ hồ sơ.','Mở giám định',
+      '<g transform="rotate(-9 107 99)"><rect x="56" y="29" width="95" height="140" rx="13" fill="#0c273e" opacity=".57" transform="translate(5 7)"/><rect x="56" y="29" width="95" height="140" rx="13" fill="{{body}}"/><rect x="65" y="38" width="77" height="121" rx="8" fill="#163751" stroke="#abd6d7" stroke-opacity=".34"/><path d="M85 33a5 5 0 0 1 5-5h8a6 6 0 0 1 12 0h8a5 5 0 0 1 5 5v10H85z" fill="{{accent}}"/><path d="M78 68h46M78 78h31M78 88h35" stroke="#a7cfd1" stroke-opacity=".63" stroke-width="2.5" stroke-linecap="round"/><rect x="77" y="102" width="54" height="38" rx="6" fill="#42697b"/><circle cx="93" cy="113" r="4" fill="#b8dcda"/><path d="m79 134 13-11 10 6 12-13 14 16v5H79z" fill="#9bbfc3"/></g><g transform="rotate(9 146 130)"><rect x="119" y="101" width="57" height="58" rx="11" fill="#102b43" opacity=".7" transform="translate(4 5)"/><rect x="119" y="101" width="57" height="58" rx="11" fill="{{accent}}" stroke="#d0e9e5" stroke-opacity=".6"/><path d="M135 130l8 8 17-18" fill="none" stroke="#123d50" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>'],
+    ['garage','Mạng lưới đối tác',['Quản lý','gara.'],'Tìm gara và xem thông tin liên hệ khi cần.','Mở danh sách',
+      '<path d="M29 154h145v10H29z" fill="#0c263d" opacity=".68"/><path d="m31 76 70-36 70 36v73H31z" fill="{{body}}"/><path d="m28 77 73-38 73 38-5 9-68-35-68 35z" fill="{{accent}}"/><path d="M53 89h95v60H53z" fill="#183c50"/><path d="M55 93h91v24H55z" fill="#769ba4"/><path d="M55 100h91m-91 8h91" fill="none" stroke="#a8c9c9" stroke-opacity=".54" stroke-width="1.5"/><path d="M66 134l9-15h47l11 15 5 4v12H60v-12z" fill="{{accent}}"/><path d="m79 122-7 12h55l-7-12z" fill="#31586a"/><path d="M66 141h8m51 0h7" fill="none" stroke="#e1eeeb" stroke-width="2" stroke-linecap="round"/><circle cx="73" cy="151" r="6" fill="#16384d"/><circle cx="125" cy="151" r="6" fill="#16384d"/>'],
+    ['rescue','Hỗ trợ hiện trường',['Chi phí','cứu hộ.'],'Tra đơn giá và ước tính chi phí kéo, cẩu xe.','Tính chi phí',
+      '<path d="M28 152h149v10H28z" fill="#0c263d" opacity=".7"/><path d="m101 117 58-64h14v9l-58 58z" fill="{{accent}}"/><path d="M166 64v25q0 9 8 9 6 0 6-7" fill="none" stroke="#aacbc8" stroke-width="2" stroke-linecap="round"/><path d="M33 113h9l3-28h34l17 23h10v10h69v26H33z" fill="{{body}}"/><path d="M49 90h27l13 19H47z" fill="#235169"/><path d="M52 92h22l10 14H50z" fill="#a4c9ce"/><path d="M107 117h68v8h-68zM33 135h9v5h-9z" fill="{{accent}}"/><path d="M42 144h126" fill="none" stroke="#adcdd1" stroke-opacity=".55"/><g fill="#17384b" stroke="#a1c8cb" stroke-width="1.8"><circle cx="65" cy="143" r="13"/><circle cx="152" cy="143" r="13"/></g><g fill="#96b7bc"><circle cx="65" cy="143" r="4"/><circle cx="152" cy="143" r="4"/></g>']
   ];
+  function illustration(key,art){
+    const body='wh-'+key+'-body',accent='wh-'+key+'-accent';
+    return '<svg class="wh-art" viewBox="0 0 200 190" aria-hidden="true"><defs>'+
+      '<linearGradient id="'+body+'" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#729eaa"/><stop offset="1" stop-color="#3b637a"/></linearGradient>'+
+      '<linearGradient id="'+accent+'" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#c1dcda"/><stop offset="1" stop-color="#86b5bc"/></linearGradient></defs>'+
+      '<path d="M47 155h108a12 12 0 0 0 12-12V64a51 51 0 0 0-51-51H86a51 51 0 0 0-51 51v79a12 12 0 0 0 12 12z" fill="#abcfd7" opacity=".07"/>'+
+      art.replaceAll('{{body}}','url(#'+body+')').replaceAll('{{accent}}','url(#'+accent+')')+'</svg>';
+  }
   const arrow='<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
   const pauseIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 5v10m6-10v10"/></svg>';
   const playIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 8 6-8 6z"/></svg>';
@@ -29,14 +37,14 @@
     // Only constant, built-in copy and artwork are used in this markup.
     node.innerHTML='<span class="ws-eyebrow"><i></i>'+label+'</span><h2>'+title.join('<br>')+'</h2><p>'+caption+'</p>'+
       '<button type="button" class="ws-primary">'+action+arrow+'</button>'+
-      '<svg class="wh-art" viewBox="0 0 220 200" aria-hidden="true"><circle class="wh-art-halo" cx="111" cy="103" r="93"/><circle class="wh-art-ring" cx="111" cy="103" r="82"/><g>'+art+'</g></svg>';
+      illustration(key,art);
     node.querySelector('button').addEventListener('click',()=>{if(allowed(key))window.tascoGo?.(key);});
     track.append(node);
-    return {key,label,node};
+    return {key,label:({remote:'Giám định từ xa',garage:'Quản lý gara',rescue:'Chi phí cứu hộ'})[key],node};
   })];
   const allowed=key=>key==='lookup'||key==='remote'||window.TascoFeatures?.has?.(key)===true;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mouse=matchMedia('(hover: hover)');
-  let active='lookup',visible=[],timer=0,lastInteraction=0,inView=false,paused=reduced.matches,hover=false,focus=false,drag=false,frame=0,target=null,resumeFromPlay=false;
+  let active='lookup',visible=[],timer=0,lastInteraction=0,inView=false,paused=reduced.matches,hover=false,focus=false,gesture=null,suppressClickUntil=0,resumeFromPlay=false;
   const inHome=()=>!home.hidden&&document.getElementById('mainApp')?.dataset.page==='home'&&!document.hidden&&!document.documentElement.matches('.tasco-locked,.tasco-cover,.tasco-boot-pending')&&!document.querySelector('dialog[open]');
   const buttons=new Map();
   for(const card of cards){
@@ -49,42 +57,60 @@
     for(const card of cards){
       const selected=card.key===active;
       const button=buttons.get(card.key);
+      card.node.hidden=!selected;
       if(selected)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
-      if(!card.node.contains(document.activeElement))card.node.inert=!selected;
     }
     const label=paused?'Bật tự chuyển thẻ':'Tạm dừng tự chuyển thẻ';
     if(pause.getAttribute('aria-label')!==label){
       pause.innerHTML=paused?playIcon:pauseIcon;pause.setAttribute('aria-label',label);pause.title=label;
     }
   }
-  const offset=node=>node.offsetLeft;
   function go(key,animate){
     const card=visible.find(x=>x.key===key);
-    if(!card||!track.clientWidth)return;
-    target=key;active=key;paint();
-    track.scrollTo({left:offset(card.node),behavior:animate&&!reduced.matches?'smooth':'instant'});
+    if(!card||active===key)return;
+    const focused=track.contains(document.activeElement);
+    active=key;paint();
+    if(focused)buttons.get(key)?.focus({preventScroll:true});
+    if(animate&&!reduced.matches)card.node.animate?.([{opacity:.68},{opacity:1}],{duration:180,easing:'ease-out'});
   }
   function sync(){
     const next=cards.filter(x=>allowed(x.key));
     if(visible.length&&next.map(x=>x.key).join()===visible.map(x=>x.key).join())return;
     visible=next;
-    for(const card of cards){const show=visible.includes(card);card.node.hidden=!show;buttons.get(card.key).hidden=!show;}
+    for(const card of cards)buttons.get(card.key).hidden=!visible.includes(card);
     controls.hidden=visible.length<2;
     if(!visible.some(x=>x.key===active))active=visible[0].key;
-    paint();requestAnimationFrame(()=>go(active,false));
+    paint();
   }
-  track.addEventListener('scroll',()=>{
-    if(frame)return;
-    frame=requestAnimationFrame(()=>{
-      frame=0;
-      if(target){const dest=visible.find(x=>x.key===target);if(dest&&Math.abs(offset(dest.node)-track.scrollLeft)>2)return;target=null;}
-      const nearest=visible.reduce((best,card)=>Math.abs(offset(card.node)-track.scrollLeft)<Math.abs(offset(best.node)-track.scrollLeft)?card:best,visible[0]);
-      if(nearest&&active!==nearest.key){active=nearest.key;interact();paint();}
-    });
+  function move(direction){
+    const i=visible.findIndex(x=>x.key===active),j=(i+direction+visible.length)%visible.length;
+    if(visible.length>1)go(visible[j].key,true);
+  }
+  track.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    suppressClickUntil=0;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,horizontal:false};interact();
   },{passive:true});
-  track.addEventListener('pointerdown',()=>{drag=true;target=null;interact();},{passive:true});
-  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{if(drag){drag=false;interact();}},{passive:true});
-  track.addEventListener('wheel',()=>{target=null;interact();},{passive:true});
+  track.addEventListener('pointermove',e=>{
+    if(gesture?.id!==e.pointerId||gesture.horizontal)return;
+    const dx=Math.abs(e.clientX-gesture.x),dy=Math.abs(e.clientY-gesture.y);
+    if(dy>12&&dy>=dx){gesture=null;return;}
+    if(dx>12&&dx>dy*1.25){gesture.horizontal=true;if(e.pointerType==='mouse')try{track.setPointerCapture(e.pointerId);}catch(_){}}
+  },{passive:true});
+  window.addEventListener('pointerup',e=>{
+    if(gesture?.id!==e.pointerId)return;
+    const dx=e.clientX-gesture.x;
+    const horizontal=gesture.horizontal;
+    gesture=null;interact();
+    if(!horizontal)return;
+    suppressClickUntil=Date.now()+360;
+    if(Math.abs(dx)>=42)move(dx<0?1:-1);
+  },{passive:true});
+  for(const event of ['pointercancel','lostpointercapture'])track.addEventListener(event,e=>{
+    if(gesture?.id===e.pointerId&&(event==='pointercancel'||e.target===track)){gesture=null;interact();}
+  },{passive:true});
+  track.addEventListener('click',e=>{
+    if(Date.now()<suppressClickUntil&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
   carousel.addEventListener('pointerenter',()=>{if(mouse.matches)hover=true;});
   carousel.addEventListener('pointerleave',()=>{if(hover){hover=false;interact();}});
   carousel.addEventListener('focusin',()=>{focus=true;resumeFromPlay=false;});
@@ -98,17 +124,15 @@
   pause.addEventListener('click',()=>{paused=!paused;resumeFromPlay=!paused;interact();paint();});
   reduced.addEventListener('change',()=>{if(reduced.matches)paused=true;interact();paint();});
   new IntersectionObserver(entries=>{inView=entries[0].intersectionRatio>=.55;if(inView)interact();},{threshold:.55}).observe(carousel);
-  new ResizeObserver(()=>{if(track.clientWidth)go(active,false);}).observe(track);
   window.addEventListener('tasco:features',sync);
   window.addEventListener('tasco:notice-view',()=>{sync();interact();});
   document.addEventListener('visibilitychange',interact);
   sync();interact();
   const dwell=7000;
   timer=setInterval(()=>{
-    if(paused||hover||(focus&&!resumeFromPlay)||drag||!inView||!inHome()||visible.length<2){interact();return;}
+    if(paused||hover||(focus&&!resumeFromPlay)||gesture||!inView||!inHome()||visible.length<2){interact();return;}
     if(Date.now()-lastInteraction<dwell)return;
-    const i=visible.findIndex(x=>x.key===active),j=(i+1)%visible.length;
-    go(visible[j].key,j!==0);interact();
+    move(1);interact();
   },500);
   window.addEventListener('pagehide',e=>{if(!e.persisted)clearInterval(timer);});
 })();
