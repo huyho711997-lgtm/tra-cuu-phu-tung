@@ -27722,8 +27722,15 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
   /* Bản app có bộ ghi đóng dấu (tascoStampSupported) mới dùng; bản cũ giữ đường xử lý sau khi quay. Chỉ hỏi một lần. */
   async function liveStampSupported() {
     if (st.liveStamp !== undefined) return st.liveStamp;
-    var ok = false;
-    try { ok = !!(CP.tascoStampSupported && (await withTimeout(Promise.resolve(CP.tascoStampSupported()), 1500)).supported); } catch (_) {}
+    var ok = false, why = '';
+    /* Gọi qua proxy của plugin; nếu proxy chưa biết hàm mới thì gọi thẳng cầu nối native. */
+    var calls = [];
+    if (CP.tascoStampSupported) calls.push(function () { return CP.tascoStampSupported(); });
+    if (cap.nativePromise) calls.push(function () { return cap.nativePromise('CameraPreview', 'tascoStampSupported', {}); });
+    for (var i = 0; i < calls.length && !ok; i++) {
+      try { var r = await withTimeout(Promise.resolve(calls[i]()), 2500); ok = !!(r && r.supported); } catch (e) { why = String((e && e.message) || e || ''); }
+    }
+    st.liveStampWhy = ok ? '' : (why || 'app chưa có bộ ghi mới');
     return (st.liveStamp = ok);
   }
   async function prepareLiveStamp(metadata) {
@@ -27754,7 +27761,8 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
         if (stampPack) {
           recOpts.stampPortrait = stampPack.portrait; recOpts.stampLandscape = stampPack.landscape;
           recOpts.videoBitrate = stampPack.bitrate;
-        }
+          feedback('Đang đóng dấu trực tiếp lúc quay.', 1800);
+        } else feedback('Chưa đóng dấu trực tiếp được (' + (st.liveStampWhy || 'không dựng được ảnh dấu') + '). Sẽ đóng dấu sau khi quay.', 3500);
         try { await CP.startRecordVideo(recOpts); }
         catch (first) { if (pro.stab === 'off') throw first; recOpts.videoStabilizationMode = 'off'; await CP.startRecordVideo(recOpts); feedback('Máy chưa hỗ trợ chế độ chống rung này, đang quay không chống rung.', 3000); }
         st.recording = true; st.recStart = Date.now(); try { window.TascoVideoCapture.setRecording(true); } catch (_) {}
