@@ -25233,8 +25233,15 @@ window.TascoCameraRescue = (function () {
         var sLoc = await videoDeadline(job.metadata.locationPromise, 5000, 'Chưa xác định được vị trí.', abort.signal)
           .catch(function (error) { if (error && error.name === 'AbortError') throw error; return null; });
         var sBlob = null;
-        try { var sRes = await fetch(job.src); if (sRes.ok) sBlob = await sRes.blob(); } catch (_) {}
+        var sWhy = '';
+        try {
+          var sRes = await videoDeadline(fetch(job.src), 30000, 'Không đọc được tệp video.', abort.signal);
+          if (sRes.ok) sBlob = await videoDeadline(sRes.blob(), 120000, 'Không đọc được tệp video.', abort.signal); else sWhy = 'HTTP ' + sRes.status;
+        } catch (e) { if (e && e.name === 'AbortError') throw e; sWhy = String((e && e.message) || e || ''); }
         if (abort.signal.aborted) throw abortVideo();
+        if (!sBlob || !sBlob.size || sBlob.size >= CLOUD_MAX) {
+          try { feedback('Video đã có dấu nhưng ' + (sBlob ? 'nặng ' + Math.round(sBlob.size / 1048576) + ' MB' : 'chưa đọc được (' + sWhy + ')') + ', đang nén lại.', 6000); } catch (_) {}
+        }
         if (sBlob && sBlob.size > 0 && sBlob.size < CLOUD_MAX) {
           job.encoded = { file: new File([sBlob], 'video_' + job.metadata.capturedAt + '.mp4', { type: 'video/mp4', lastModified: job.metadata.capturedAt }),
             duration: job.duration || 0, trimmed: false, location: sLoc };
@@ -27686,7 +27693,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
     if (!path || !st.recording || !take || st.recMeta !== take) return false;
     st.recording = false; st.recMeta = null; st.recStop = null; st.recFinishing = true; st.stopFails = 0;
     clearInterval(st.recTimer); updateModeUI();
-    feedback('Đã nhận video, đang chuẩn bị lưu…', 2400);
+    feedback(st.recStamped && !stamped ? 'Bộ ghi native không báo đã đóng dấu, sẽ đóng dấu sau khi quay.' : 'Đã nhận video, đang chuẩn bị lưu…', 4000);
     var released = stopNative(true);
     var captureSession = cameraUiState.session;
     var share = cap.Plugins.Share;
@@ -27761,7 +27768,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
         if (stampPack) {
           recOpts.stampPortrait = stampPack.portrait; recOpts.stampLandscape = stampPack.landscape;
           recOpts.videoBitrate = stampPack.bitrate;
-          feedback('Đang đóng dấu trực tiếp lúc quay.', 1800);
+          st.recStamped = true; feedback('Đang đóng dấu trực tiếp lúc quay.', 1800);
         } else feedback('Chưa đóng dấu trực tiếp được (' + (st.liveStampWhy || 'không dựng được ảnh dấu') + '). Sẽ đóng dấu sau khi quay.', 3500);
         try { await CP.startRecordVideo(recOpts); }
         catch (first) { if (pro.stab === 'off') throw first; recOpts.videoStabilizationMode = 'off'; await CP.startRecordVideo(recOpts); feedback('Máy chưa hỗ trợ chế độ chống rung này, đang quay không chống rung.', 3000); }
