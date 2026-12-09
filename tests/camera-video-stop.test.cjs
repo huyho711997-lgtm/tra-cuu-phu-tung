@@ -202,3 +202,12 @@ test('Để sau keeps the native original available; only confirmed Bỏ cleans 
   assert.equal(upload,0);
   assert.equal(x.failed.length,0);
 });
+
+test('two failed stops reset the recording state instead of leaving the stop button stuck',async()=>{
+  const x=native(()=>Promise.reject(new Error('not recording')));
+  await x.stop();await flush();
+  assert.equal(x.s.recording,true);
+  await x.stop();await flush();
+  assert.equal(x.s.recording,false);assert.equal(x.s.recMeta,null);assert.equal(x.s.recBusy,false);
+  assert.ok(x.calls.some(c=>c[0]==='recording'&&c[1]===false));
+});

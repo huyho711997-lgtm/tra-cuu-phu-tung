@@ -27636,7 +27636,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
   }
   function finishRecording(path, take) {
     if (!path || !st.recording || !take || st.recMeta !== take) return false;
-    st.recording = false; st.recMeta = null; st.recStop = null; st.recFinishing = true;
+    st.recording = false; st.recMeta = null; st.recStop = null; st.recFinishing = true; st.stopFails = 0;
     clearInterval(st.recTimer); updateModeUI();
     feedback('Đã nhận video, đang chuẩn bị lưu…', 2400);
     var released = stopNative(true);
@@ -27696,7 +27696,16 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
         try { await withTimeout(Promise.race([stopped, finished]), 12000); }
         catch (error) {
           if (st.recording && st.recMeta === take) {
-            feedback('Camera chưa trả video. Hãy giữ app mở; nếu cần, bấm Dừng lại.', 5000);
+            st.stopFails = (st.stopFails || 0) + 1;
+            if (st.stopFails >= 2) {
+              /* Dừng thất bại 2 lần liên tiếp: phía native không còn quay (hoặc không phản hồi) nên đặt lại trạng thái, tránh nút dừng kẹt mãi. */
+              st.recording = false; st.recMeta = null; st.recStop = null; st.stopFails = 0; clearInterval(st.recTimer);
+              try { window.TascoVideoCapture.setRecording(false); } catch (_) {}
+              feedback('Camera không trả được video. Đã đặt lại camera, hãy quay lại đoạn này.', 6000);
+              setTimeout(function () { restartNative(); }, 0);
+            } else {
+              feedback('Camera chưa trả video. Hãy giữ app mở và bấm Dừng thêm một lần nữa.', 5000);
+            }
           }
         }
       }
