@@ -5,6 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { patchStamp } from './patch-stamp.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.resolve(here, '..', 'node_modules/@capgo/camera-preview/ios/Sources/CapgoCameraPreviewPlugin/CameraController.swift');
@@ -57,3 +58,4 @@ async function patchBiometric() {
 
 await patchCamera();
 await patchBiometric();
+await patchStamp();

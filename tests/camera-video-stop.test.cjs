@@ -211,3 +211,15 @@ test('two failed stops reset the recording state instead of leaving the stop but
   assert.equal(x.s.recording,false);assert.equal(x.s.recMeta,null);assert.equal(x.s.recBusy,false);
   assert.ok(x.calls.some(c=>c[0]==='recording'&&c[1]===false));
 });
+
+test('file already stamped by native recorder is handed over flagged, so JS skips burning',async()=>{
+  const x=native(()=>Promise.resolve({videoFilePath:'file:///clip.mp4',stamped:true}));
+  await x.stop(); await flush();
+  const file=x.calls.find(c=>c[0]==='file');
+  assert(file);assert.equal(file[1].stamped,true);assert(file[1].duration>=1);
+});
+test('file from an old app build (no stamped flag) still goes through the burn path',async()=>{
+  const x=native(()=>Promise.resolve({videoFilePath:'file:///clip.mov'}));
+  await x.stop(); await flush();
+  assert.equal(x.calls.find(c=>c[0]==='file')[1].stamped,false);
+});
