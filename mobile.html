@@ -27385,7 +27385,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
          đặt đúng lúc bấm quay thì những khung đầu bị đen. */
       st.fps = 0;
       if (isVideo) {
-        try { var rr = (await CP.getSupportedVideoFrameRates()).frameRates || []; if (rr.indexOf(60) >= 0) { await CP.setVideoFrameRate({ frameRate: 60 }); st.fps = 60; } } catch (_) {}
+        try { var rr = (await CP.getSupportedVideoFrameRates()).frameRates || []; if (rr.indexOf(30) >= 0) { await CP.setVideoFrameRate({ frameRate: 30 }); st.fps = 30; }   /* 30 fps: mỗi khung được phơi sáng lâu hơn (sáng hơn khi thiếu sáng, đỡ nhiễu) và nhẹ hơn khi đóng dấu lúc quay */ } catch (_) {}
         if (gen !== st.gen) return null;
       }
       placePlane(); renderCameraLensChoices(); syncCameraViewport(); updateModeUI();
@@ -28015,7 +28015,7 @@ window.TascoVersion = (function () {
 /* Hiện bản web, bản vỏ iOS và việc bản app có bộ ghi đóng dấu lúc quay hay chưa (để biết đã cài đúng IPA mới). */
 (function () {
   'use strict';
-  window.TASCO_BUILD = 'v34';
+  window.TASCO_BUILD = 'v35';
   async function fill() {
     var el = document.querySelector('#tascoAppInfo [data-app-info]'); if (!el) return;
     var ua = navigator.userAgent || '', shell = (ua.match(/TascoApp\/(\d+)/) || [])[1];
