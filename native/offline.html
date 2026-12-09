@@ -163,6 +163,7 @@
       }
     } catch (_) {}
     sel.albumId = store('off_album') || ''; sel.category = store('off_category') || '';
+    try { var want = new URLSearchParams(location.search).get('album'); if (want && meta.albums.some(function (x) { return x.id === want; })) { sel.albumId = want; store('off_album', want); } } catch (_) {}   // app chính mở từ album nào thì chụp vào album đó
     if (sel.albumId && !meta.albums.some(function (a) { return a.id === sel.albumId; })) sel.albumId = '';
   }
   async function countPending() {

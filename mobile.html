@@ -17986,7 +17986,7 @@ window.TascoCloud = (() => {
     if(!state.albums.length){showAlbumCreator();return;}scrollToAlbums();
   }
   function scrollToAlbums(){const panel=state.root?.querySelector('.cloud-albums-panel');panel?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});panel?.querySelector('h2')?.focus({preventScroll:true});}
-  function captureAlbum(category,expected){if(!cloudReady()){if(!state.busy)refresh();return;}if(!uploadReady()){storageSettings();return;}const context=captureContext();if(expected&&(!context||context.albumId!==expected.albumId||context.ownerId!==expected.ownerId)){notify('Album đã thay đổi. Hãy mở lại danh sách hạng mục.');return;}if(context)state.config.capture(context.albumName,context,category);else chooseAlbum();}
+  function captureAlbum(category,expected){{const ctx=captureContext();if(window.goOfflineCamera&&window.goOfflineCamera(ctx?ctx.albumId:''))return;}if(!cloudReady()){if(!state.busy)refresh();return;}if(!uploadReady()){storageSettings();return;}const context=captureContext();if(expected&&(!context||context.albumId!==expected.albumId||context.ownerId!==expected.ownerId)){notify('Album đã thay đổi. Hãy mở lại danh sách hạng mục.');return;}if(context)state.config.capture(context.albumName,context,category);else chooseAlbum();}
   const albumAttempts=new Map();
   async function createAlbum(name){
     if(!hasAccess())throw new Error('CLOUD_FORBIDDEN');
@@ -20483,16 +20483,17 @@ function cameraSyncLocalPrefs(){const box=document.querySelector('[data-camera-l
 document.addEventListener('change',event=>{const box=event.target?.closest?.('[data-camera-local="autoUpload"]');if(!box)return;try{localStorage.setItem('tasco_camera_autoupload_v1',box.checked?'1':'0');}catch(_){}updateCustomCameraDoneBtn();});
 /* App iPhone mất mạng mà Cloud chưa sẵn sàng (không xác minh được tài khoản): mở camera offline nằm sẵn trong app (chụp ảnh + quay video,
    có đóng dấu, lưu trong máy, có mạng tự đưa lên Cloud) thay vì báo lỗi và không chụp được gì. */
-function goOfflineCamera(){
+function goOfflineCamera(albumId){
   if(!window.TASCO_NATIVE||navigator.onLine!==false)return false;
   try{
     const cloudOk=Boolean(window.TascoAppShell?.canCloud())&&Boolean(window.TascoCloud?.isReady())&&(!window.TascoCloud.isUploadReady||window.TascoCloud.isUploadReady());
     if(cloudOk)return false;
-    location.href='capacitor://localhost/offline.html';return true;
+    location.href='capacitor://localhost/offline.html'+(albumId?'?album='+encodeURIComponent(albumId):'');return true;
   }catch(_){return false;}
 }
+window.goOfflineCamera=goOfflineCamera;
 async function openMobileCamera(title,albumContext,initialCategory){
-  if(goOfflineCamera())return;
+  if(goOfflineCamera(albumContext?.albumId||''))return;
   if(!window.TascoAppShell?.canCloud()){TascoCloud.notify('Admin chưa cấp quyền Cloud cho tài khoản này.');return;}
   const selectedAlbum=albumContext===undefined?TascoCloud.captureContext():albumContext;
   const sessionAlbum=selectedAlbum?Object.freeze({...selectedAlbum}):null;
@@ -28053,7 +28054,7 @@ window.TascoVersion = (function () {
 /* Hiện bản web, bản vỏ iOS và việc bản app có bộ ghi đóng dấu lúc quay hay chưa (để biết đã cài đúng IPA mới). */
 (function () {
   'use strict';
-  window.TASCO_BUILD = 'v36';
+  window.TASCO_BUILD = 'v37';
   async function fill() {
     var el = document.querySelector('#tascoAppInfo [data-app-info]'); if (!el) return;
     var ua = navigator.userAgent || '', shell = (ua.match(/TascoApp\/(\d+)/) || [])[1];
