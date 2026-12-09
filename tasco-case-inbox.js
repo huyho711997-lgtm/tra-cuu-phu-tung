@@ -200,14 +200,14 @@
     if(!home()||sheet?.open)return;
     const d=el('dialog','ci-sheet'),trigger=$('[data-case-inbox]');
     d.setAttribute('aria-labelledby','ciTitle');
-    d.innerHTML='<header class="ci-header"><div class="ci-grab" aria-hidden="true"></div><div class="ci-heading"><div><span class="ci-eyebrow">TASCO DLK <i></i> TRANG CHỦ</span><h2 id="ciTitle">Thông báo</h2></div><button type="button" class="ci-close" data-inbox-close aria-label="Đóng" autofocus>'+symbol(icons.close)+'</button></div></header>'+
+    d.innerHTML='<header class="ci-header"><div class="ci-grab" aria-hidden="true"></div><div class="ci-heading"><div class="ci-heading-label"><span class="ci-heading-icon" aria-hidden="true">'+symbol(icons.bell)+'</span><h2 id="ciTitle" tabindex="-1">Thông báo</h2></div><button type="button" class="ci-close" data-inbox-close aria-label="Đóng">'+symbol(icons.close)+'</button></div></header>'+
       '<div class="ci-nav" role="group" aria-label="Bảng thông báo"><button type="button" data-inbox-history-tab aria-pressed="true" aria-controls="ciHistory">'+symbol(icons.bell)+'Lịch sử</button><button type="button" data-inbox-gear aria-pressed="false" aria-controls="ciSettings">'+symbol(icons.settings)+'Cài đặt</button></div>'+
       '<section id="ciHistory" data-inbox-history aria-label="Lịch sử thông báo"><div class="ci-bar"><span data-inbox-summary>Giám định từ xa</span><button type="button" data-inbox-all hidden disabled>'+symbol(icons.check)+'Đọc tất cả</button></div><div data-inbox-status class="ci-status" role="status"></div><div data-inbox-list class="ci-list"></div></section>'+prefsPanel;
     d.querySelector('[data-inbox-close]').addEventListener('click',()=>d.close());
     d.querySelector('[data-inbox-all]').addEventListener('click',()=>{d.querySelector('[data-inbox-status]').textContent='';void markRead(list.slice());});
     d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
     d.addEventListener('close',()=>{d.remove();if(sheet===d)sheet=null;if(home())trigger?.focus({preventScroll:true});});
-    setupPreferences(d);sheet=d;document.body.append(d);d.showModal();paint();void load(true);
+    setupPreferences(d);sheet=d;document.body.append(d);d.showModal();d.querySelector('#ciTitle').focus({preventScroll:true});paint();void load(true);
   }
   window.TascoCaseInbox={open,setUser,reset};
   const onContext=()=>{if(!home()&&sheet?.open)sheet.close();void load();};
