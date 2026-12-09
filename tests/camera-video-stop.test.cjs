@@ -131,3 +131,74 @@ test('fallback encoding finishes with a video and cleans up its tracks',()=>runF
 test('missing fallback recorder stop event cannot leave the job locked',()=>runFallback(false));
 
 test('an autoplay rejection leaves the native preview playable by a direct tap',()=>runFallback(true,true));
+
+test('Để sau keeps the native original available; only confirmed Bỏ cleans it up', async()=>{
+  let upload=0,cleanup=0,exported=0,prep=0,restored=0,owner='case-owner';
+  const nodes=[];
+  const document={
+    createElement(){
+      const node={
+        style:{}, attrs:{},
+        addEventListener(name,fn){this[name]=fn;},
+        setAttribute(name,value){this.attrs[name]=value;},
+        querySelector(){return {style:{setProperty(){}}};},
+        remove(){this.removed=true;},
+        choose(type,value){this.click({target:{closest:()=>({dataset:{[type]:value}})}});}
+      };
+      return node;
+    },
+    body:{append:node=>nodes.push(node)}
+  };
+  const x=vm.createContext({document,DOMException,AbortController,File,Blob,
+    setTimeout:(fn,ms)=>ms===5000 ? 0 : setTimeout(fn,ms),clearTimeout,
+    navigator:{},CLOUD_MAX:100*1048576,TARGET_BYTES:88*1048576,ICON_FILM:'',
+    window:{mobileCloudEmail:()=>owner}, cameraWatermarkLines:()=>[],modeLongSide:()=>1280,
+    TascoCloud:{queuePhotos:async()=>upload++}, encodeFast:async()=>null,
+    burn:async()=>({blob:{size:101*1048576},bitrate:3000000}),learn:()=>{},
+    fmt:()=> '0:04'
+  });
+  vm.runInContext(core+section('  function tapGate(text, label) {','  async function start() {')+
+    section('  var jobs = [], failed = [], current = null','  /* Camera native báo'),x);
+  const job={title:'test',metadata:{capturedAt:7,locationPromise:Promise.resolve(null)},src:'native:clip.mov',
+    owner:'case-owner',prepare:async()=>{prep++;return ()=>restored++;},
+    shareOriginal:async()=>exported++,cleanup:()=>cleanup++};
+  x.enqueue(job);
+  await flush();
+  let gate=nodes.find(n=>n.className==='cvs-ov');
+  assert(gate);
+  assert.match(gate.innerHTML,/Để sau/);
+  gate.choose('gate','no');
+  await flush();
+  assert.equal(gate.removed,true);
+  assert.equal(prep,1);
+  assert.equal(restored,1);
+  assert.equal(upload,0);
+  assert.equal(cleanup,0);
+  assert.equal(x.failed.length,1);
+  assert.equal(x.failed[0],job);
+  assert.equal(job.deferred,true);
+  const pill=nodes.find(n=>n.className==='cvbg');
+  assert.match(pill.innerHTML,/Đã để sau/);
+  assert.match(pill.innerHTML,/Thử lại/);
+  assert.match(pill.innerHTML,/Bản gốc/);
+  owner='other-owner';
+  x.paintPill(true);
+  pill.choose('cvbg','original');
+  assert.equal(exported,0);
+  owner='case-owner'; x.paintPill(true);
+  pill.choose('cvbg','original');
+  await flush();
+  assert.equal(exported,1);
+  assert.equal(cleanup,0);
+  pill.choose('cvbg','retry'); await flush();
+  assert.equal(prep,2);
+  gate=nodes.filter(n=>n.className==='cvs-ov').at(-1); gate.choose('gate','no');
+  await flush();
+  pill.choose('cvbg','drop');
+  assert.match(pill.innerHTML,/Xác nhận bỏ/);
+  assert.equal(cleanup,0);
+  pill.choose('cvbg','drop');
+  assert.equal(cleanup,1);
+  assert.equal(upload,0);
+  assert.equal(x.failed.length,0);
+});
