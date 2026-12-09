@@ -1,0 +1,25 @@
+.wh-carousel{min-width:0;align-self:start}
+.wh-track{position:relative;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:100%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-inline:contain;scrollbar-width:none;border-radius:var(--home-radius,26px);box-shadow:0 18px 36px -25px #183056a6}
+.wh-track::-webkit-scrollbar{display:none}
+.tasco-workspace #homeSection .wh-track>.ws-feature{min-width:0;scroll-snap-align:start;scroll-snap-stop:always;box-shadow:inset 0 1px 0 #fff1;animation:none}
+.wh-carousel [hidden]{display:none!important}
+.tasco-workspace #homeSection .wh-slide{--wh-accent:#84bfc7;--wh-fill:#214266}
+.tasco-workspace #homeSection .wh-slide[data-highlight=garage]{--wh-accent:#b3d6d6;--wh-fill:#28505e;background:linear-gradient(135deg,#162e4b,#244b57)}
+.tasco-workspace #homeSection .wh-slide[data-highlight=rescue]{--wh-accent:#d8cf9c;--wh-fill:#394c61;background:linear-gradient(135deg,#183056,#2b4258)}
+.tasco-workspace #homeSection .wh-slide .ws-eyebrow{text-transform:uppercase}
+.tasco-workspace #homeSection .wh-slide h2{max-width:70%;font-size:clamp(28px,8.5vw,42px)}
+.wh-art{position:absolute;z-index:0;width:55%;height:auto;right:-6%;top:19%;color:var(--wh-accent);pointer-events:none}
+.wh-art g{fill:#182e48;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.wh-art-halo{fill:currentColor;opacity:.14}
+.wh-art-ring{fill:none;stroke:currentColor;stroke-width:1;opacity:.55}
+.wh-art-fill{fill:var(--wh-fill)}
+.wh-controls{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;min-height:44px;margin:2px 0 -10px}
+.wh-dots{grid-column:2;justify-self:center;display:flex}
+.wh-dot,.wh-play{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--ws-accent-text);touch-action:manipulation}
+.wh-dot::before{content:'';width:6px;height:6px;border-radius:99px;background:var(--ws-accent-text);opacity:.45}
+.wh-dot[aria-current=true]::before{width:20px;opacity:1}
+.wh-play{grid-column:3}
+.wh-play svg{width:17px;height:17px;pointer-events:none}
+.wh-carousel :is(.wh-dot,.wh-play):focus-visible{outline-offset:-2px!important}
+@media(min-width:768px){.wh-art{width:min(48%,270px);right:-4%;top:16%}}
+@media(max-width:360px){.tasco-workspace #homeSection .wh-slide h2{max-width:74%;font-size:29px}.wh-art{width:52%;right:-9%;top:24%}}
