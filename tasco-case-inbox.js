@@ -29,19 +29,27 @@
     if(badge){badge.hidden=!count;badge.textContent=count?String(count):'';}
     if(btn)btn.setAttribute('aria-label',count?'Thông báo, '+count+' chưa đọc':'Thông báo');
   }
+  const icons={bell:'M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8m-8 11a2 2 0 0 0 4 0',settings:'M4 7h16M4 17h16M8 4v6m8 4v6',close:'m6 6 12 12M18 6 6 18',check:'m5 12 4 4L19 6'};
   const symbol=(path,cls='')=>'<svg class="ws-icon '+cls+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
   const el=(tag,cls,label)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(label)x.textContent=label;return x;};
   function paint(){
     paintBadge();if(!sheet?.open||!home())return;
     const box=sheet.querySelector('[data-inbox-list]'),mark=sheet.querySelector('[data-inbox-all]');
-    mark.disabled=busy||!list.some(x=>!x.read);
+    const unread=list.filter(x=>!x.read).length;
+    mark.hidden=!unread;
+    mark.disabled=busy||!unread;
+    sheet.querySelector('[data-inbox-summary]').textContent=unread?unread+' chưa đọc':'Giám định từ xa';
     const sign=mode+':'+list.map(x=>x.id+'/'+x.read).join(',');
     if(box.dataset.sign===sign)return;
     box.dataset.sign=sign;box.replaceChildren();
     if(!list.length){
-      const text={loading:'Đang tải thông báo…',login:'Đăng nhập Giám định từ xa để xem thông báo của bạn.',error:'Chưa tải được thông báo. Hãy thử lại.',ready:'Chưa có thông báo mới để xem.'}[mode];
+      const text={loading:'Đang tải thông báo…',login:'Đăng nhập Giám định từ xa để xem thông báo của bạn.',error:'Chưa tải được thông báo. Hãy thử lại.',ready:'Chưa có thông báo'}[mode];
       const empty=el('div','ci-empty-box');
-      empty.append(el('p','ci-empty',text));box.append(empty);
+      if(mode==='ready'){
+        const graphic=el('span','ci-empty-icon');graphic.innerHTML=symbol(icons.bell);
+        empty.append(graphic,el('strong','ci-empty-title',text),el('p','ci-empty','Thông báo hồ sơ mới sẽ xuất hiện tại đây.'));
+      }else empty.append(el('p','ci-empty',text));
+      box.append(empty);
       if(mode==='login'||mode==='error'){
         const b=el('button','ci-retry',mode==='login'?'Mở Giám định từ xa':'Thử lại');b.type='button';
         b.addEventListener('click',()=>{if(mode==='login'){sheet?.close();window.updateView?.('remote');}else void load(true);});empty.append(b);
@@ -104,7 +112,8 @@
   }
   function setupPreferences(d){
     const find=sel=>d.querySelector(sel);
-    const panel=find('[data-inbox-settings]'),toggle=find('[data-inbox-gear]');
+    const panel=find('[data-inbox-settings]'),history=find('[data-inbox-history]');
+    const toggle=find('[data-inbox-gear]'),inboxTab=find('[data-inbox-history-tab]');
     const status=find('[data-inbox-pref-status]'),fields=find('[data-inbox-pref-fields]');
     const master=find('[data-inbox-pref-master]'),save=find('[data-inbox-pref-save]'),retry=find('[data-inbox-pref-retry]');
     const inputs=Array.from(fields.querySelectorAll('[data-inbox-pref-key]'));
@@ -118,6 +127,7 @@
       master.checked=Object.values(val).some(Boolean);
       fields.disabled=pending||!preferences;
       save.disabled=pending||!preferences||!!equal(preferences,val);
+      toggle.disabled=inboxTab.disabled=pending&&!!auth;
     }
     function values(settings){for(const input of inputs)input.checked=settings[input.dataset.inboxPrefKey];paintPrefs();}
     async function ask(context,path,request,init={}){
@@ -146,11 +156,18 @@
       }catch(_){if(alive()&&request===serial){status.textContent='Không tải được cài đặt. Bạn thử lại nhé.';retry.hidden=false;}}
       finally{if(alive()&&request===serial){pending=false;paintPrefs();}}
     }
-    toggle.addEventListener('click',()=>{
-      if(pending&&auth)return; // do not interrupt a submitted save
-      panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));
-      if(!panel.hidden)void refresh();else ++serial;
-    });
+    function select(settings){
+      if((pending&&auth)||settings===!panel.hidden)return;
+      panel.hidden=!settings;history.hidden=settings;
+      toggle.setAttribute('aria-pressed',String(settings));
+      inboxTab.setAttribute('aria-pressed',String(!settings));
+      if(settings){
+        const hasDraft=preferences&&auth?.seq===epoch&&auth.api.me()?.uid===auth.uid&&!equal(preferences,raw());
+        if(!hasDraft)void refresh();
+      }else ++serial;
+    }
+    toggle.addEventListener('click',()=>select(true));
+    inboxTab.addEventListener('click',()=>select(false));
     retry.addEventListener('click',()=>void refresh());
     master.addEventListener('change',()=>{
       const selected=raw();
@@ -174,16 +191,18 @@
     });
   }
   const prefsPanel='<section id="ciSettings" class="ci-settings" data-inbox-settings aria-label="Cài đặt thông báo" hidden>'+
-    '<header><h3>Cài đặt thông báo</h3><p>Áp dụng cho tài khoản này trên mọi thiết bị. Không xóa thông báo cũ.</p></header>'+
-    '<fieldset data-inbox-pref-fields hidden disabled><label class="ci-pref-row ci-pref-main"><span>Nhận thông báo hồ sơ<small>Khi bật lại, mặc định nhận hoàn thành và trả hồ sơ.</small></span><input type="checkbox" role="switch" aria-label="Nhận thông báo hồ sơ" data-inbox-pref-master></label>'+
+    '<header class="ci-settings-intro"><h3>Nhận thông báo</h3><p>Áp dụng cho tài khoản này trên mọi thiết bị. Lịch sử cũ vẫn được giữ.</p></header>'+
+    '<fieldset data-inbox-pref-fields hidden disabled><label class="ci-pref-row ci-pref-main"><span>Nhận thông báo hồ sơ<small>Khi bật lại, mặc định nhận hoàn thành và trả hồ sơ.</small></span><input type="checkbox" role="switch" aria-label="Nhận thông báo hồ sơ" data-inbox-pref-master></label><div class="ci-pref-categories" role="group" aria-label="Loại thông báo">'+
     Object.entries(titles).map(([key,title])=>'<label class="ci-pref-row"><span>'+title+'</span><input type="checkbox" role="switch" data-inbox-pref-key="'+key+'"></label>').join('')+
-    '<button type="button" class="ci-pref-save" data-inbox-pref-save disabled>Lưu cài đặt</button></fieldset>'+
+    '</div><button type="button" class="ci-pref-save" data-inbox-pref-save disabled>Lưu cài đặt</button></fieldset>'+
     '<p class="ci-pref-status" data-inbox-pref-status role="status"></p><button type="button" class="ci-retry" data-inbox-pref-retry hidden>Thử tải lại</button></section>';
   function open(){
     if(!home()||sheet?.open)return;
     const d=el('dialog','ci-sheet'),trigger=$('[data-case-inbox]');
     d.setAttribute('aria-labelledby','ciTitle');
-    d.innerHTML='<div class="ci-grab" aria-hidden="true"></div><header class="ci-header"><div class="ci-heading"><span class="ci-emblem" aria-hidden="true">'+symbol('M18 8a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8m-8 11a2 2 0 0 0 4 0')+'</span><div><span class="ci-eyebrow">TRANG CHỦ TASCO</span><h2 id="ciTitle">Thông báo</h2></div></div><div class="ci-header-actions"><button type="button" class="ci-close" data-inbox-gear aria-label="Cài đặt thông báo" aria-expanded="false" aria-controls="ciSettings">'+symbol('M4 7h16M4 17h16M8 4v6m8 4v6')+'</button><button type="button" class="ci-close" data-inbox-close aria-label="Đóng">'+symbol('m6 6 12 12M18 6 6 18')+'</button></div></header>'+prefsPanel+'<div class="ci-bar"><span>Giám định từ xa</span><button type="button" data-inbox-all disabled>Đọc tất cả</button></div><div data-inbox-status class="ci-status" role="status"></div><div data-inbox-list class="ci-list"></div>';
+    d.innerHTML='<header class="ci-header"><div class="ci-grab" aria-hidden="true"></div><div class="ci-heading"><div><span class="ci-eyebrow">TASCO DLK <i></i> TRANG CHỦ</span><h2 id="ciTitle">Thông báo</h2></div><button type="button" class="ci-close" data-inbox-close aria-label="Đóng" autofocus>'+symbol(icons.close)+'</button></div></header>'+
+      '<div class="ci-nav" role="group" aria-label="Bảng thông báo"><button type="button" data-inbox-history-tab aria-pressed="true" aria-controls="ciHistory">'+symbol(icons.bell)+'Lịch sử</button><button type="button" data-inbox-gear aria-pressed="false" aria-controls="ciSettings">'+symbol(icons.settings)+'Cài đặt</button></div>'+
+      '<section id="ciHistory" data-inbox-history aria-label="Lịch sử thông báo"><div class="ci-bar"><span data-inbox-summary>Giám định từ xa</span><button type="button" data-inbox-all hidden disabled>'+symbol(icons.check)+'Đọc tất cả</button></div><div data-inbox-status class="ci-status" role="status"></div><div data-inbox-list class="ci-list"></div></section>'+prefsPanel;
     d.querySelector('[data-inbox-close]').addEventListener('click',()=>d.close());
     d.querySelector('[data-inbox-all]').addEventListener('click',()=>{d.querySelector('[data-inbox-status]').textContent='';void markRead(list.slice());});
     d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
