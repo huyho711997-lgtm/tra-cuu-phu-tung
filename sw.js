@@ -7,10 +7,10 @@
  */
 importScripts('./tasco-case-notice.js?v=case-card-4');
 importScripts('./tasco-notice-handoff.js?v=1');
-const CACHE_VERSION = 'v17';
+const CACHE_VERSION = 'v18';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
-const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=6', './tasco-home-highlights.js?v=6', './tasco-case-inbox.css?v=1', './tasco-case-inbox.js?v=1', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
+const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=7', './tasco-home-highlights.js?v=6', './tasco-case-inbox.css?v=1', './tasco-case-inbox.js?v=1', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
 const CDN_HOSTS = new Set([
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
