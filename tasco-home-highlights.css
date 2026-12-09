@@ -1,7 +1,7 @@
 .wh-carousel{--wh-min-height:clamp(198px,49.5vw,207px);min-width:0;align-self:start}
 .wh-frame{
   --wh-end:#213e59;
-  --wh-ink:#eef6f8;--wh-soft:#bed2df;--wh-accent:#c4e9eb;
+  --wh-accent:#c4e9eb;
   --wh-line:#bed9e43d;--wh-inactive:#9ab6c1;
   overflow:hidden;border-radius:var(--home-radius,26px);color:#e3f0f2;
   background:radial-gradient(ellipse at 95% 24%,#85c6ce1d,transparent 69%),linear-gradient(145deg,#172d4a 10%,var(--wh-end));
@@ -39,28 +39,23 @@
 }
 .tasco-workspace #homeSection .wh-track .ws-feature-foot{display:none}
 .wh-controls{
-  display:flex;align-items:center;justify-content:center;gap:6px;
+  display:flex;align-items:center;justify-content:center;
   min-height:45px;margin:0 clamp(16px,5vw,25px);border-top:1px solid var(--wh-line)
 }
-.wh-index{
-  display:flex;gap:4px;align-items:baseline;justify-content:center;min-width:42px;white-space:nowrap;
-  color:var(--wh-soft);font-size:10px;line-height:1;font-variant-numeric:tabular-nums
-}
-.wh-index-current{font-size:11px;font-weight:750;color:var(--wh-ink)}
-.wh-dots{display:flex;justify-content:center;min-width:0}
-.wh-dot,.wh-play{
-  display:grid;place-items:center;min-height:44px;border:0;border-radius:8px;
+.wh-dots{display:flex;justify-content:center}
+.wh-dot{
+  display:grid;place-items:center;flex:0 0 36px;width:36px;min-height:44px;padding:0;border:0;border-radius:8px;
   background:transparent;color:var(--wh-accent);touch-action:manipulation
 }
-.wh-dot{flex:0 0 32px;width:32px}
-.wh-dot::before{content:'';width:10px;height:2px;border-radius:99px;background:var(--wh-inactive)}
-.wh-dot[aria-current=true]::before{width:16px;height:3px;background:var(--wh-accent)}
-.wh-play{width:44px;flex:0 0 44px;position:relative;padding:0}
-.wh-play::before{content:'';position:absolute;inset:15px auto 15px 0;width:1px;background:var(--wh-line)}
-.wh-play svg{width:17px;height:17px;pointer-events:none}
-.wh-carousel :is(.ws-primary,.wh-dot,.wh-play):focus-visible{outline:2px solid var(--wh-accent)!important;outline-offset:-2px!important}
+.wh-dot::before{
+  content:'';box-sizing:border-box;width:6px;height:6px;border-radius:50%;
+  background:var(--wh-inactive)
+}
+.wh-dot[aria-current=true]::before{width:9px;height:9px;background:currentColor}
+.wh-controls[data-autoplay=paused] .wh-dot[aria-current=true]::before{background:transparent;border:1.5px solid currentColor}
+.wh-carousel :is(.ws-primary,.wh-dot):focus-visible{outline:2px solid var(--wh-accent)!important;outline-offset:-2px!important}
 @media(hover:hover){
-  .wh-dot:hover::before{background:var(--wh-accent)}
+  .wh-dot:not([aria-current]):hover::before{background:var(--wh-accent)}
   .tasco-workspace #homeSection .wh-track>.ws-feature .ws-primary:hover{text-decoration:underline;text-underline-offset:4px}
 }
 @media(max-width:360px){

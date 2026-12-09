@@ -20,19 +20,14 @@
       art.replaceAll('{{body}}','url(#'+body+')').replaceAll('{{accent}}','url(#'+accent+')')+'</svg>';
   }
   const arrow='<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>';
-  const pauseIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 5v10m6-10v10"/></svg>';
-  const playIcon='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m7 4 8 6-8 6z"/></svg>';
   const part=(tag,cls)=>{const e=document.createElement(tag);e.className=cls;return e;};
   const carousel=part('section','wh-carousel'),frame=part('div','wh-frame');
   const track=part('div','wh-track'),controls=part('div','wh-controls');
-  const index=part('span','wh-index'),current=part('strong','wh-index-current'),total=part('span','wh-index-total');
-  const dots=part('div','wh-dots'),pause=part('button','wh-play');
-  index.setAttribute('aria-hidden','true');index.append(current,total);
+  const dots=part('div','wh-dots');
   carousel.setAttribute('aria-label','Nổi bật trên Trang chủ');
   track.id='tascoHighlights';
   dots.setAttribute('role','group');dots.setAttribute('aria-label','Chọn thẻ nổi bật');
-  pause.type='button';pause.setAttribute('aria-controls',track.id);
-  first.before(carousel);carousel.append(frame);frame.append(track,controls);controls.append(index,dots,pause);
+  first.before(carousel);carousel.append(frame);frame.append(track,controls);controls.append(dots);
   track.append(first);
   const cards=[{key:'lookup',label:'Tra cứu phụ tùng',node:first},...slides.map(([key,label,title,caption,action,art])=>{
     const node=part('article','ws-feature wh-slide');
@@ -53,23 +48,24 @@
   for(const card of cards){
     const btn=part('button','wh-dot');btn.type='button';btn.dataset.highlightDot=card.key;
     btn.setAttribute('aria-label',card.label);btn.setAttribute('aria-controls',track.id);btn.title=card.label;
-    btn.addEventListener('click',()=>{interact();go(card.key,true);});dots.append(btn);buttons.set(card.key,btn);
+    btn.addEventListener('click',()=>{
+      interact();
+      if(card.key===active){paused=!paused;resumeFromPlay=!paused;paint();return;}
+      go(card.key,true);
+    });
+    dots.append(btn);buttons.set(card.key,btn);
   }
   function interact(){lastInteraction=Date.now();}
   function paint(){
     frame.dataset.highlight=active;
-    const number=visible.findIndex(card=>card.key===active)+1;
-    current.textContent=String(number).padStart(2,'0');
-    total.textContent='/ '+String(visible.length).padStart(2,'0');
+    controls.dataset.autoplay=paused?'paused':'playing';
     for(const card of cards){
       const selected=card.key===active;
       const button=buttons.get(card.key);
       card.node.hidden=!selected;
       if(selected)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
-    }
-    const label=paused?'Bật tự chuyển thẻ':'Tạm dừng tự chuyển thẻ';
-    if(pause.getAttribute('aria-label')!==label){
-      pause.innerHTML=paused?playIcon:pauseIcon;pause.setAttribute('aria-label',label);pause.title=label;
+      const label=selected?card.label+' · '+(paused?'Bật tự chuyển thẻ':'Tạm dừng tự chuyển thẻ'):card.label;
+      if(button.getAttribute('aria-label')!==label){button.setAttribute('aria-label',label);button.title=label;}
     }
   }
   function go(key,animate){
@@ -128,7 +124,6 @@
     const i=visible.findIndex(x=>x.key===active),j=(i+(e.key==='ArrowRight'?1:visible.length-1))%visible.length;
     buttons.get(visible[j].key)?.focus({preventScroll:true});go(visible[j].key,true);
   });
-  pause.addEventListener('click',()=>{paused=!paused;resumeFromPlay=!paused;interact();paint();});
   reduced.addEventListener('change',()=>{if(reduced.matches)paused=true;interact();paint();});
   new IntersectionObserver(entries=>{inView=entries[0].intersectionRatio>=.55;if(inView)interact();},{threshold:.55}).observe(carousel);
   window.addEventListener('tasco:features',sync);
