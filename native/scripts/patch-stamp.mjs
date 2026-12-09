@@ -129,12 +129,37 @@ export async function patchStamp() {
     '            call.resolve(["videoFilePath": fileURL.absoluteString, "reason": reason, "stamped": self.cameraController.tascoLastStamped])\n');
 
   edit('khai báo hàm', 'p', '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n',
-    '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoStampSupported", returnType: CAPPluginReturnPromise),\n');
+    '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoStampSupported", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoReadChunk", returnType: CAPPluginReturnPromise),\n');
 
   edit('hàm báo hỗ trợ', 'p', '    @objc func startRecordVideo(_ call: CAPPluginCall) {\n',
 `    // ${MARK}: web hỏi bản app này đã biết đóng dấu lúc quay chưa
     @objc func tascoStampSupported(_ call: CAPPluginCall) {
         call.resolve(["supported": true])
+    }
+
+    // ${MARK}: đọc tệp video vừa quay từng khúc (base64). Trang web chạy từ https nên fetch() tới tệp trong máy bị chặn (khác nguồn).
+    // Chỉ đọc tệp trong thư mục Documents của app.
+    @objc func tascoReadChunk(_ call: CAPPluginCall) {
+        guard let path = call.getString("path"), let url = URL(string: path), url.isFileURL,
+              let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first,
+              url.standardizedFileURL.path.hasPrefix(documents.standardizedFileURL.path) else {
+            call.reject("Đường dẫn tệp không hợp lệ")
+            return
+        }
+        let offset = max(0, call.getInt("offset") ?? 0)
+        let length = min(max(1, call.getInt("length") ?? 4_194_304), 8_388_608)
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                let handle = try FileHandle(forReadingFrom: url)
+                defer { try? handle.close() }
+                let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0
+                try handle.seek(toOffset: UInt64(offset))
+                let data = try handle.read(upToCount: length) ?? Data()
+                call.resolve(["data": data.base64EncodedString(), "size": size, "read": data.count])
+            } catch {
+                call.reject(error.localizedDescription)
+            }
+        }
     }
 
     @objc func startRecordVideo(_ call: CAPPluginCall) {

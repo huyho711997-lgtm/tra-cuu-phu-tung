@@ -25236,8 +25236,26 @@ window.TascoCameraRescue = (function () {
         var sBlob = null;
         var sWhy = '';
         try {
-          var sRes = await videoDeadline(fetch(job.src), 30000, 'Không đọc được tệp video.', abort.signal);
-          if (sRes.ok) sBlob = await videoDeadline(sRes.blob(), 120000, 'Không đọc được tệp video.', abort.signal); else sWhy = 'HTTP ' + sRes.status;
+          /* Trang chạy từ https nên fetch() tới tệp trong máy bị chặn (khác nguồn): đọc từng khúc qua cầu nối native. */
+          var capP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.CameraPreview;
+          if (job.path && window.Capacitor && (capP && capP.tascoReadChunk || window.Capacitor.nativePromise)) {
+            var parts = [], off = 0, total = Infinity;
+            while (off < total) {
+              if (abort.signal.aborted) throw abortVideo();
+              var args = { path: job.path, offset: off, length: 4194304 };
+              var chunk = await videoDeadline(capP && capP.tascoReadChunk ? capP.tascoReadChunk(args) : window.Capacitor.nativePromise('CameraPreview', 'tascoReadChunk', args), 20000, 'Không đọc được tệp video.', abort.signal);
+              total = chunk.size; if (!chunk.read) break;
+              var bin = atob(chunk.data), bytes = new Uint8Array(bin.length);
+              for (var bi = 0; bi < bin.length; bi++) bytes[bi] = bin.charCodeAt(bi);
+              parts.push(bytes); off += chunk.read;
+              if (off > CLOUD_MAX) break;   // quá giới hạn Cloud: khỏi đọc tiếp, sẽ nén lại
+            }
+            if (parts.length) sBlob = new Blob(parts, { type: 'video/mp4' });
+            if (sBlob && total !== Infinity && off < total && off <= CLOUD_MAX) { sWhy = 'đọc thiếu ' + off + '/' + total; sBlob = null; }
+          } else {
+            var sRes = await videoDeadline(fetch(job.src), 30000, 'Không đọc được tệp video.', abort.signal);
+            if (sRes.ok) sBlob = await videoDeadline(sRes.blob(), 120000, 'Không đọc được tệp video.', abort.signal); else sWhy = 'HTTP ' + sRes.status;
+          }
         } catch (e) { if (e && e.name === 'AbortError') throw e; sWhy = String((e && e.message) || e || ''); }
         if (abort.signal.aborted) throw abortVideo();
         if (!sBlob || !sBlob.size || sBlob.size >= CLOUD_MAX) {
@@ -25360,7 +25378,7 @@ window.TascoCameraRescue = (function () {
   async function processRecorded(opts) {
     var context = opts.context || { title: mobileCameraTitle, album: mobileCameraAlbum, owner: mobileCameraOwner };
     enqueue({ metadata: opts.metadata, title: context.title, album: context.album, owner: context.owner,
-      file: null, src: opts.src, cleanup: opts.cleanup || null, prepare: opts.prepare, shareOriginal: opts.shareOriginal,
+      file: null, src: opts.src, path: opts.path || '', cleanup: opts.cleanup || null, prepare: opts.prepare, shareOriginal: opts.shareOriginal,
       stamped: !!opts.stamped, duration: opts.duration || 0, diag: opts.diag || '' });
     if (fastSupported()) loadMB().catch(function () {});   // tải sẵn bộ xử lý nhanh
   }
@@ -27701,7 +27719,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
     var share = cap.Plugins.Share;
     window.TascoVideoCapture.processRecorded({
       src: cap.convertFileSrc(path), metadata: take.metadata, context: take.context,
-      stamped: !!stamped, duration: Math.max(1, (Date.now() - (st.recStart || Date.now())) / 1000),
+      path: path, stamped: !!stamped, duration: Math.max(1, (Date.now() - (st.recStart || Date.now())) / 1000),
       diag: stamped ? '' : 'v31 ' + (st.liveStamp ? 'native không báo cờ dấu' : 'live=' + (st.liveStamp === undefined ? 'chưa hỏi' : 'tắt: ' + st.liveStampWhy)),
       prepare: async function () {
         var sameSession = modalOpen() && cameraUiState.session === captureSession;
@@ -27997,7 +28015,7 @@ window.TascoVersion = (function () {
 /* Hiện bản web, bản vỏ iOS và việc bản app có bộ ghi đóng dấu lúc quay hay chưa (để biết đã cài đúng IPA mới). */
 (function () {
   'use strict';
-  window.TASCO_BUILD = 'v33';
+  window.TASCO_BUILD = 'v34';
   async function fill() {
     var el = document.querySelector('#tascoAppInfo [data-app-info]'); if (!el) return;
     var ua = navigator.userAgent || '', shell = (ua.match(/TascoApp\/(\d+)/) || [])[1];
