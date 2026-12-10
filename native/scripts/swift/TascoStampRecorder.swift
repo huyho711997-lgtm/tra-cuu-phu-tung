@@ -6,7 +6,7 @@ import UIKit
 /// nên bấm dừng là tệp đã có dấu, không phải xử lý lại như trước.
 /// Dấu là ảnh PNG nền trong suốt do web dựng sẵn (vì chữ không đổi suốt đoạn quay), có hai bản dọc/ngang.
 final class TascoStampRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, AVCaptureAudioDataOutputSampleBufferDelegate {
-    let url: URL
+    private(set) var url: URL
     let videoOutput = AVCaptureVideoDataOutput()
     private(set) var audioOutput: AVCaptureAudioDataOutput?
     /// Gọi (trên luồng nền) khi đã quay đủ thời lượng tối đa.
@@ -14,10 +14,12 @@ final class TascoStampRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDe
 
     private let queue = DispatchQueue(label: "vn.tasco.stamp.recorder", qos: .userInitiated)
     private let ciContext = CIContext(options: [.cacheIntermediates: false])
-    private let stampPortrait: CIImage?
-    private let stampLandscape: CIImage?
-    private let bitrate: Int
-    private let maxSeconds: Double
+    private var stampPortrait: CIImage?
+    private var stampLandscape: CIImage?
+    private var bitrate: Int = 4_000_000
+    private var maxSeconds: Double = 0
+    /// Chỉ ghi khi đã arm. Gắn sẵn vào phiên từ lúc xem trước (bỏ khung hình khi chưa quay) để bấm quay KHÔNG phải cấu hình lại camera (cấu hình lại làm hình đen vài giây).
+    private var active = false
 
     private var writer: AVAssetWriter?
     private var videoInput: AVAssetWriterInput?
@@ -46,6 +48,31 @@ final class TascoStampRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDe
     }
 
     /// Gắn vào phiên camera (gọi bên trong begin/commitConfiguration). Trả false nếu không gắn được đầu ra hình.
+    /// Bắt đầu một đoạn quay trên bộ ghi đã gắn sẵn: chỉ đặt tham số, không đụng tới phiên camera.
+    func arm(url: URL, portrait: Data?, landscape: Data?, bitrate: Int, maxSeconds: Double, orientation: AVCaptureVideoOrientation, mirror: Bool) {
+        queue.sync {
+            self.url = url
+            self.stampPortrait = portrait.flatMap { CIImage(data: $0) }
+            self.stampLandscape = landscape.flatMap { CIImage(data: $0) }
+            self.bitrate = max(1_000_000, bitrate)
+            self.maxSeconds = maxSeconds
+            self.writer = nil; self.videoInput = nil; self.audioInput = nil; self.adaptor = nil; self.stamp = nil
+            self.firstPTS = .invalid; self.finishing = false; self.limitFired = false; self.failure = nil
+            if let connection = self.videoOutput.connection(with: .video) {
+                if connection.isVideoOrientationSupported { connection.videoOrientation = orientation }
+                if connection.isVideoMirroringSupported { connection.automaticallyAdjustsVideoMirroring = false; connection.isVideoMirrored = mirror }
+            }
+            self.active = true
+        }
+    }
+
+    /// Sau khi chốt tệp: về trạng thái chờ (vẫn gắn trong phiên), chuẩn bị cho đoạn quay kế tiếp.
+    func disarm() {
+        queue.async { self.active = false; self.finishing = false; self.writer = nil; self.videoInput = nil; self.audioInput = nil; self.adaptor = nil; self.stamp = nil }
+    }
+
+    var isAttached: Bool { videoOutput.connection(with: .video) != nil }
+
     func attach(to session: AVCaptureSession, orientation: AVCaptureVideoOrientation, mirror: Bool) -> Bool {
         guard session.canAddOutput(videoOutput) else { return false }
         session.addOutput(videoOutput)
@@ -89,7 +116,7 @@ final class TascoStampRecorder: NSObject, AVCaptureVideoDataOutputSampleBufferDe
     // MARK: - Nhận khung hình (cả hình lẫn tiếng cùng một hàng đợi nên không cần khoá)
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        if finishing { return }
+        if !active || finishing { return }
         if output === videoOutput { handleVideo(sampleBuffer) } else { handleAudio(sampleBuffer) }
     }
 

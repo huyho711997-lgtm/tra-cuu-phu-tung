@@ -27321,7 +27321,8 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
     var w = swap ? r.height : r.width, h = swap ? r.width : r.height;
     /* Khung xem trước = đúng vùng sẽ được lưu: ảnh sẽ cắt theo tỉ lệ đã chọn (vd. 9:16), nên khung và lớp che
        phải cắt cùng tỉ lệ, nếu không thấy đủ nhưng ảnh lưu lại thiếu hai bên. */
-    try {
+    /* Video quay trọn khung camera (không cắt theo Tỷ lệ ảnh) nên dấu định vị phải bám đúng mép khung đó, không bám khung đã cắt của ảnh. */
+    if (st.mode !== 'video') try {
       var crop = cameraCropFrame(w, h, cameraOrientedRatio((cameraDocMode || window.TascoCardCam?.on()) ? 'native' : cameraAppearance.aspectRatio, w > h ? 'landscape' : 'portrait', w, h));
       if (crop && crop.width > 0 && crop.height > 0) { w = crop.width; h = crop.height; }
     } catch (_) {}
@@ -27472,14 +27473,29 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
         } catch (_) { st.fitKey = ''; }
       }
       customCameraFacingMode = st.position === 'front' ? 'user' : 'environment';
+      var prevZoom = st.zoom;   // ống kính đang chọn trước khi mở lại (đổi Ảnh <-> Video, xoay màn hình)
       await refreshCapabilities();
       if (gen !== st.gen) return null;
+      /* Mở lại camera (nhất là sang chế độ video) iOS có thể khởi động ở ống kính siêu rộng 0.5x trong khi giao diện báo 1x:
+         đặt lại đúng ống kính đã chọn (mặc định 1x) để khỏi bị lệch về 0.5. */
+      try {
+        var wantZoom = st.zooms.indexOf(prevZoom) >= 0 ? prevZoom : (st.zooms.indexOf(1) >= 0 ? 1 : st.zooms[0]);
+        await CP.setZoom({ level: wantZoom }); st.zoom = wantZoom; cameraControlsState.zoom = wantZoom;
+      } catch (_) {}
       await applyPro();
       /* 60 khung/giây nếu máy hỗ trợ. Đặt ngay lúc mở chế độ video (lúc xem trước) để camera đổi định dạng xong trước khi bấm quay;
          đặt đúng lúc bấm quay thì những khung đầu bị đen. */
       st.fps = 0;
       if (isVideo) {
         try { var rr = (await CP.getSupportedVideoFrameRates()).frameRates || []; if (rr.indexOf(30) >= 0) { await CP.setVideoFrameRate({ frameRate: 30 }); st.fps = 30; }   /* 30 fps: mỗi khung được phơi sáng lâu hơn (sáng hơn khi thiếu sáng, đỡ nhiễu) và nhẹ hơn khi đóng dấu lúc quay */ } catch (_) {}
+        if (gen !== st.gen) return null;
+        /* Gắn sẵn bộ ghi đóng dấu vào phiên camera ngay từ lúc xem trước: gắn lúc bấm quay buộc iOS cấu hình lại camera nên hình bị đen vài giây. */
+        try {
+          if (await liveStampSupported()) {
+            var pre = CP.tascoPrearm ? CP.tascoPrearm() : (cap.nativePromise ? cap.nativePromise('CameraPreview', 'tascoPrearm', {}) : null);
+            await withTimeout(Promise.resolve(pre), 3000);
+          }
+        } catch (_) {}
         if (gen !== st.gen) return null;
       }
       placePlane(); renderCameraLensChoices(); syncCameraViewport(); updateModeUI();
@@ -28109,7 +28125,7 @@ window.TascoVersion = (function () {
 /* Hiện bản web, bản vỏ iOS và việc bản app có bộ ghi đóng dấu lúc quay hay chưa (để biết đã cài đúng IPA mới). */
 (function () {
   'use strict';
-  window.TASCO_BUILD = 'v38';
+  window.TASCO_BUILD = 'v39';
   async function fill() {
     var el = document.querySelector('#tascoAppInfo [data-app-info]'); if (!el) return;
     var ua = navigator.userAgent || '', shell = (ua.match(/TascoApp\/(\d+)/) || [])[1];

@@ -33,6 +33,7 @@ export async function patchStamp() {
     var tascoStampPortrait: Data?
     var tascoStampLandscape: Data?
     var tascoRecorder: TascoStampRecorder?
+    var tascoRecording = false
     var tascoLastStamped = false
 `);
 
@@ -51,38 +52,41 @@ export async function patchStamp() {
 
   edit('dừng quay', 'c', '    func stopRecording(completion: @escaping (URL?, String?, Error?) -> Void) {\n',
 `    // ${MARK}
+    // Gắn sẵn bộ ghi (chờ, bỏ khung hình) lúc xem trước video: bấm quay chỉ cần "arm", không cấu hình lại phiên nên hình không bị đen.
+    func tascoPrearm() {
+        guard let session = self.captureSession, self.tascoRecorder == nil || !(self.tascoRecorder!.isAttached && session.outputs.contains(where: { $0 === self.tascoRecorder!.videoOutput })) else { return }
+        let recorder = TascoStampRecorder(url: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("tasco_idle.mp4"),
+                                          portrait: nil, landscape: nil, bitrate: 4_000_000, maxSeconds: 0, wantsAudio: self.audioInput != nil)
+        var attached = false
+        self.configureCaptureSession {
+            attached = recorder.attach(to: session, orientation: self.getPhysicalOrientation(), mirror: false)
+        }
+        self.tascoRecorder = attached ? recorder : nil
+    }
+
     private func tascoBeginStamped(to url: URL, maxDuration: Float?, mirror: Bool) -> Bool {
         guard let session = self.captureSession else { return false }
-        let recorder = TascoStampRecorder(
-            url: url,
-            portrait: self.tascoStampPortrait,
-            landscape: self.tascoStampLandscape,
-            bitrate: self.videoBitrate ?? 4_000_000,
-            maxSeconds: Double(maxDuration ?? 0),
-            wantsAudio: self.audioInput != nil
-        )
-        var attached = false
-        let orientation = self.getPhysicalOrientation()
-        self.configureCaptureSession {
-            attached = recorder.attach(to: session, orientation: orientation, mirror: mirror)
+        if self.tascoRecorder == nil || !(self.tascoRecorder!.isAttached && session.outputs.contains(where: { $0 === self.tascoRecorder!.videoOutput })) {
+            self.tascoPrearm()   // chưa gắn sẵn (bản web cũ): gắn bây giờ như trước
         }
-        guard attached else { return false }
+        guard let recorder = self.tascoRecorder else { return false }
         recorder.onLimit = { [weak self] in
             DispatchQueue.main.async { self?.tascoStopStamped(reason: "maxDuration") }
         }
-        self.tascoRecorder = recorder
+        recorder.arm(url: url, portrait: self.tascoStampPortrait, landscape: self.tascoStampLandscape,
+                     bitrate: self.videoBitrate ?? 4_000_000, maxSeconds: Double(maxDuration ?? 0),
+                     orientation: self.getPhysicalOrientation(), mirror: mirror)
+        self.tascoRecording = true
         return true
     }
 
     private func tascoStopStamped(reason: String) {
-        guard let recorder = self.tascoRecorder else { return }
-        self.tascoRecorder = nil
+        guard self.tascoRecording, let recorder = self.tascoRecorder else { return }
+        self.tascoRecording = false
         recorder.stop { [weak self] url, error in
+            recorder.disarm()
             DispatchQueue.main.async {
                 guard let self = self else { return }
-                if let session = self.captureSession {
-                    self.configureCaptureSession { recorder.detach(from: session) }
-                }
                 let recordingSessionId = self.recordingIdQueue.sync {
                     self.recordingIdByOutputFileURL.removeValue(forKey: recorder.url) ?? 0
                 }
@@ -103,7 +107,7 @@ export async function patchStamp() {
 
     func stopRecording(completion: @escaping (URL?, String?, Error?) -> Void) {
         // ${MARK}
-        if self.tascoRecorder != nil {
+        if self.tascoRecording {
             guard self.stopRecordingCompletion == nil else {
                 completion(nil, nil, CameraControllerError.invalidOperation)
                 return
@@ -129,12 +133,20 @@ export async function patchStamp() {
     '            call.resolve(["videoFilePath": fileURL.absoluteString, "reason": reason, "stamped": self.cameraController.tascoLastStamped])\n');
 
   edit('khai báo hàm', 'p', '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n',
-    '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoStampSupported", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoReadChunk", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoRemoveVideo", returnType: CAPPluginReturnPromise),\n');
+    '        CAPPluginMethod(name: "startRecordVideo", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoStampSupported", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoPrearm", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoReadChunk", returnType: CAPPluginReturnPromise),\n        CAPPluginMethod(name: "tascoRemoveVideo", returnType: CAPPluginReturnPromise),\n');
 
   edit('hàm báo hỗ trợ', 'p', '    @objc func startRecordVideo(_ call: CAPPluginCall) {\n',
 `    // ${MARK}: web hỏi bản app này đã biết đóng dấu lúc quay chưa
     @objc func tascoStampSupported(_ call: CAPPluginCall) {
         call.resolve(["supported": true])
+    }
+
+    // ${MARK}: web gọi sau khi mở xem trước video để gắn sẵn bộ ghi (tránh hình đen lúc bấm quay)
+    @objc func tascoPrearm(_ call: CAPPluginCall) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.cameraController.tascoPrearm()
+            call.resolve()
+        }
     }
 
     // ${MARK}: đọc tệp video vừa quay từng khúc (base64). Trang web chạy từ https nên fetch() tới tệp trong máy bị chặn (khác nguồn).
