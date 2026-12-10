@@ -27476,12 +27476,6 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
       var prevZoom = st.zoom;   // ống kính đang chọn trước khi mở lại (đổi Ảnh <-> Video, xoay màn hình)
       await refreshCapabilities();
       if (gen !== st.gen) return null;
-      /* Mở lại camera (nhất là sang chế độ video) iOS có thể khởi động ở ống kính siêu rộng 0.5x trong khi giao diện báo 1x:
-         đặt lại đúng ống kính đã chọn (mặc định 1x) để khỏi bị lệch về 0.5. */
-      try {
-        var wantZoom = st.zooms.indexOf(prevZoom) >= 0 ? prevZoom : (st.zooms.indexOf(1) >= 0 ? 1 : st.zooms[0]);
-        await CP.setZoom({ level: wantZoom }); st.zoom = wantZoom; cameraControlsState.zoom = wantZoom;
-      } catch (_) {}
       await applyPro();
       /* 60 khung/giây nếu máy hỗ trợ. Đặt ngay lúc mở chế độ video (lúc xem trước) để camera đổi định dạng xong trước khi bấm quay;
          đặt đúng lúc bấm quay thì những khung đầu bị đen. */
@@ -27498,6 +27492,12 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
         } catch (_) {}
         if (gen !== st.gen) return null;
       }
+      /* Mở lại camera (nhất là sang chế độ video) iOS (và việc đổi fps/định dạng) có thể đưa camera ở ống kính siêu rộng 0.5x trong khi giao diện báo 1x:
+         đặt lại đúng ống kính đã chọn (mặc định 1x) để khỏi bị lệch về 0.5. */
+      try {
+        var wantZoom = st.zooms.indexOf(prevZoom) >= 0 ? prevZoom : (st.zooms.indexOf(1) >= 0 ? 1 : st.zooms[0]);
+        await CP.setZoom({ level: wantZoom }); st.zoom = wantZoom; cameraControlsState.zoom = wantZoom;
+      } catch (_) {}
       placePlane(); renderCameraLensChoices(); syncCameraViewport(); updateModeUI();
       return true;
     })();
@@ -28125,7 +28125,7 @@ window.TascoVersion = (function () {
 /* Hiện bản web, bản vỏ iOS và việc bản app có bộ ghi đóng dấu lúc quay hay chưa (để biết đã cài đúng IPA mới). */
 (function () {
   'use strict';
-  window.TASCO_BUILD = 'v39';
+  window.TASCO_BUILD = 'v40';
   async function fill() {
     var el = document.querySelector('#tascoAppInfo [data-app-info]'); if (!el) return;
     var ua = navigator.userAgent || '', shell = (ua.match(/TascoApp\/(\d+)/) || [])[1];
@@ -28137,7 +28137,9 @@ window.TascoVersion = (function () {
         var r = CP && CP.tascoStampSupported ? await CP.tascoStampSupported() : (cap && cap.nativePromise ? await cap.nativePromise('CameraPreview', 'tascoStampSupported', {}) : null);
         ok = !!(r && r.supported);
       } catch (e) { ok = false; why = String((e && e.message) || e || ''); }
-      parts.push(ok ? 'IPA có đóng dấu lúc quay ✓' : 'IPA CŨ: chưa có đóng dấu lúc quay' + (why ? ' (' + why + ')' : ''));
+      var pre = false;
+      if (ok) { try { var cap2 = window.Capacitor; await (cap2.Plugins.CameraPreview.tascoPrearm ? cap2.Plugins.CameraPreview.tascoPrearm() : cap2.nativePromise('CameraPreview', 'tascoPrearm', {})); pre = true; } catch (_) {} }
+      parts.push(ok ? 'IPA có đóng dấu lúc quay ✓' + (pre ? ' · gắn sẵn ✓' : ' · CHƯA gắn sẵn (cài lại IPA mới)') : 'IPA CŨ: chưa có đóng dấu lúc quay' + (why ? ' (' + why + ')' : ''));
     }
     el.textContent = parts.join(' · ');
   }
