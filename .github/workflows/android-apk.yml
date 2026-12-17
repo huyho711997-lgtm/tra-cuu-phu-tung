@@ -1,0 +1,93 @@
+name: Android APK (cài trực tiếp lên điện thoại Android)
+
+# Tạo file TASCO-DLK.apk (bản debug, đã tự ký bằng khoá debug) để cài thẳng lên máy Android, không cần Google Play.
+# App là vỏ Capacitor mở trang web mobile.html trên GitHub Pages, giống bản iOS.
+# Cách chạy: tab Actions -> "Android APK" -> Run workflow. File đưa lên mục Releases (thẻ android-latest).
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # cần để cập nhật Release android-latest
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Cài Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" >/dev/null
+
+      - name: Cài thư viện, tạo dự án Android và đồng bộ web
+        run: |
+          npm ci
+          npm install --no-save @capacitor/android@8.6.2
+          npm run web
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+
+      - name: Cấp quyền camera, vị trí, micro cho app
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          for P in CAMERA RECORD_AUDIO ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do
+            grep -q "android.permission.$P\"" "$M" || sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$P\" />\n</manifest>#" "$M"
+          done
+          grep -n "uses-permission" "$M"
+
+      - name: Build APK debug
+        working-directory: native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -Pandroid.injected.version.code="${GITHUB_RUN_NUMBER}"
+
+      - name: Đổi tên file APK
+        run: |
+          SRC=$(ls android/app/build/outputs/apk/debug/*.apk | head -1)
+          test -f "$SRC" || { echo "::error::Không thấy file APK sau khi build"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/apk" && cp "$SRC" "$RUNNER_TEMP/apk/TASCO-DLK.apk"
+          ls -lh "$RUNNER_TEMP/apk/TASCO-DLK.apk"
+          echo "APK_PATH=$RUNNER_TEMP/apk/TASCO-DLK.apk" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TASCO-DLK-apk
+          path: ${{ env.APK_PATH }}
+          retention-days: 30
+
+      - name: Cập nhật Release android-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ github.workspace }}
+        run: |
+          NOTES="Bản app Android (APK debug), build số ${GITHUB_RUN_NUMBER} (commit ${GITHUB_SHA::7}). Tải TASCO-DLK.apk về điện thoại, cho phép cài từ nguồn không xác định rồi mở file để cài."
+          if gh release view android-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit android-latest --repo "$GITHUB_REPOSITORY" --notes "$NOTES" --prerelease
+          else
+            gh release create android-latest --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "App Android mới nhất (APK cài trực tiếp)" --notes "$NOTES"
+          fi
+          gh release upload android-latest "$APK_PATH" --repo "$GITHUB_REPOSITORY" --clobber
+          echo "### File .apk: https://github.com/${GITHUB_REPOSITORY}/releases/tag/android-latest" >> "$GITHUB_STEP_SUMMARY"
