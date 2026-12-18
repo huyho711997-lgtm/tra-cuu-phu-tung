@@ -8191,7 +8191,7 @@ window.TascoWeekly=(()=>{
     else if(a==='save'){
       /* tệp đã dựng sẵn từ trước khi bấm: share() phải chạy ngay trong cú chạm */
       const f=x.file;if(!x.ready||!f)return;
-      window.TascoPhotoExport.save(f).then(r=>{if(!xp||xp!==x)return;x.msg=r==='shared'?'Đã mở bảng lưu ảnh.':r==='download'?'Đã tải ảnh về máy.':r==='cancelled'?'Bạn chưa chọn nơi lưu.':'';updateX();}).catch(er=>{if(xp===x){x.msg='Chưa lưu được: '+(er?.message||er);updateX();}});
+      window.TascoPhotoExport.save(f).then(r=>{if(!xp||xp!==x)return;x.msg=r==='saved'?'Đã lưu vào thư viện Ảnh.':r==='shared'?'Đã mở bảng lưu ảnh.':r==='download'?'Đã tải ảnh về máy.':r==='cancelled'?'Bạn chưa chọn nơi lưu.':'';updateX();}).catch(er=>{if(xp===x){x.msg='Chưa lưu được: '+(er?.message||er);updateX();}});
     }
   }
 
@@ -17321,6 +17321,7 @@ window.TascoPhotoExport=(()=>{
       download(file);return 'download';
     }
     if(!isIOS){download(file);return 'download';}
+    if(hasNative()){try{await nativeSave([file]);return 'saved';}catch(_){/* thiếu quyền/bản app cũ: rơi về bảng chia sẻ bên dưới */}}
     if(gesture&&canShare(file)){
       // share() must run synchronously in the tap, with an actual image File.
       try{await navigator.share({files:[file]});return 'shared';}
@@ -17328,8 +17329,18 @@ window.TascoPhotoExport=(()=>{
     }
     return present(file);
   }
+  /* Trong app iPhone: ghi thẳng vào thư viện Ảnh bằng plugin native, không mở bảng chia sẻ. */
+  function nativePlugin(){const cp=window.Capacitor?.Plugins?.CameraPreview;return window.Capacitor?.isNativePlatform?.()&&cp&&typeof cp.tascoSaveToPhotos==='function'?cp:null;}
+  const hasNative=()=>Boolean(isIOS&&nativePlugin());
+  async function nativeSave(files){
+    const cp=nativePlugin();if(!cp)throw new Error('App chưa hỗ trợ lưu thẳng vào Ảnh.');
+    const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(f);});
+    let n=0;
+    for(let i=0;i<files.length;i+=10){const images=await Promise.all(files.slice(i,i+10).map(b64));await cp.tascoSaveToPhotos({images});n+=images.length;}
+    return n;
+  }
   window.addEventListener('pagehide',()=>active?.close());
-  return {isIOS,label:isIOS?'Lưu vào Ảnh':'Tải ảnh',file,save,close:()=>active?.close()};
+  return {isIOS,label:isIOS?'Lưu vào Ảnh':'Tải ảnh',file,save,close:()=>active?.close(),hasNative,nativeSave};
 })();
 
 /* Full-screen photo viewer. Transforms are local; exported rotations contain rotated pixels. */
@@ -17417,8 +17428,8 @@ window.TascoPhotoViewer=(()=>{
       try{
         let blob=await TascoMarkup.flatten(row.url,row.annotations);if(rotation)blob=await rotatedBlob(blob,rotation);
         const file=TascoPhotoExport.file(blob,'tasco_'+new Date(row.captured_at).getTime()+'_danh-dau.jpg');
-        if(TascoPhotoExport.isIOS)notice('Trong bảng của iPhone, chọn “Lưu hình ảnh” để thêm ảnh vào thư viện.');
-        const result=await TascoPhotoExport.save(file,{gesture:false});if(!closed&&result==='cancelled')notice('Đã hủy mở bảng lưu ảnh.');
+        if(TascoPhotoExport.isIOS&&!TascoPhotoExport.hasNative())notice('Trong bảng của iPhone, chọn “Lưu hình ảnh” để thêm ảnh vào thư viện.');
+        const result=await TascoPhotoExport.save(file,{gesture:false});if(!closed&&result==='saved')notice('Đã lưu vào thư viện Ảnh.');if(!closed&&result==='cancelled')notice('Đã hủy mở bảng lưu ảnh.');
       }catch(error){if(!closed)notice(error?.name==='AbortError'?'Đã hủy.':'Chưa tạo được ảnh có nét vẽ: '+(error?.message||'lỗi mạng'));}
       finally{downloading=false;if(!closed)render();}
     }
@@ -17576,7 +17587,7 @@ window.TascoPhotoViewer=(()=>{
           const file=await prepareExport();if(!file||closed||revision!==exportRevision)return;
           return TascoPhotoExport.save(file,{gesture:false});
         })();
-        if(!closed&&revision===exportRevision){if(result==='download')notice('Đã chuẩn bị tệp ảnh để tải về.');if(result==='cancelled')notice('Đã hủy mở bảng lưu ảnh.');}
+        if(!closed&&revision===exportRevision){if(result==='saved')notice('Đã lưu vào thư viện Ảnh.');if(result==='download')notice('Đã chuẩn bị tệp ảnh để tải về.');if(result==='cancelled')notice('Đã hủy mở bảng lưu ảnh.');}
       }catch(error){if(!closed&&revision===exportRevision)notice(error.name==='AbortError'?'Tải ảnh quá lâu. Kiểm tra kết nối rồi thử lại.':error.message||'Chưa chuẩn bị được ảnh. Hãy thử lại.');}
       finally{downloading=false;if(!closed)render();}
     }
@@ -19260,7 +19271,7 @@ window.TascoCloud = (() => {
   function downloadUseGallery(){
     try{
       const mobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-      return mobile&&Boolean(navigator.share&&navigator.canShare?.({files:[new File([new Uint8Array(1)],'a.jpg',{type:'image/jpeg'})]}));
+      return mobile&&(Boolean(window.TascoPhotoExport?.hasNative?.())||Boolean(navigator.share&&navigator.canShare?.({files:[new File([new Uint8Array(1)],'a.jpg',{type:'image/jpeg'})]})));
     }catch(_){return false;}
   }
   function downloadMime(name){
@@ -19493,6 +19504,19 @@ window.TascoCloud = (() => {
         await Promise.all([worker(),worker()]);job.check();
         const verified=await account();job.check();if(verified.id!==job.owner){job.close();return;}
         await prepareDownloadArchive(job);showResults();
+        if(job.gallery&&job.batches?.length&&window.TascoPhotoExport?.hasNative?.()){
+          /* App iPhone: tự lưu lần lượt mọi đợt vào thư viện Ảnh, không cần chạm nút. Lỗi thì dừng, nút bên dưới cho thử lại. */
+          try{
+            while(job.next<job.batches.length&&!job.closed){
+              await window.TascoPhotoExport.nativeSave(job.batches[job.next]);job.next++;
+              const saved=job.batches.slice(0,job.next).reduce((sum,list)=>sum+list.length,0);
+              job.update(job.next>=job.batches.length?'Đã lưu xong':'Đã lưu '+saved+' / '+job.good.size+' ảnh',100,saved+' ảnh đã vào thư viện Ảnh');
+            }
+            if(!job.closed&&job.next>=job.batches.length){q('[data-download="share"]').hidden=true;notify('Đã lưu '+job.good.size+' ảnh vào thư viện Ảnh.');}
+          }catch(error){
+            if(!job.closed){paintGalleryShare();q('[data-download-error]').hidden=false;q('[data-download-error]').textContent='Chưa lưu được vào thư viện Ảnh: '+String(error&&(error.message||error.errorMessage)||error).slice(0,90);}
+          }
+        }
       }catch(error){
         if(job.closed)return;
         if(error.name==='AbortError'&&job.controller.signal.aborted){job.close();return;}
@@ -19509,7 +19533,8 @@ window.TascoCloud = (() => {
         const batch=job.batches[job.next];if(!batch)return;
         try{
           job.check();
-          await navigator.share({files:batch}); // phải là lệnh await đầu tiên sau cú chạm
+          if(window.TascoPhotoExport?.hasNative?.())await window.TascoPhotoExport.nativeSave(batch);
+          else await navigator.share({files:batch}); // phải là lệnh await đầu tiên sau cú chạm
           job.next++;
           const saved=job.batches.slice(0,job.next).reduce((sum,list)=>sum+list.length,0);
           if(job.next>=job.batches.length){
@@ -19520,7 +19545,7 @@ window.TascoCloud = (() => {
           }
         }catch(error){
           if(error.name==='AbortError'||job.closed)return;
-          q('[data-download-error]').hidden=false;q('[data-download-error]').textContent='Chưa mở được bảng lưu ảnh. Hãy thử lại.';
+          q('[data-download-error]').hidden=false;q('[data-download-error]').textContent=window.TascoPhotoExport?.hasNative?.()?'Chưa lưu được vào thư viện Ảnh: '+String(error&&(error.message||error.errorMessage)||error).slice(0,90):'Chưa mở được bảng lưu ảnh. Hãy thử lại.';
         }
         return;
       }
