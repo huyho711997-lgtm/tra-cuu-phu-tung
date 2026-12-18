@@ -60,7 +60,31 @@
 </script>
 <style id="tascoLockCritical">
 /* CSS tối thiểu của màn khoá phải nằm ở <head>: bản đầy đủ nằm rất sâu trong trang, trước đó màn khoá (kèm biểu tượng Face ID) hiện trần không định dạng. */
-#tascoLock{display:none;position:fixed;inset:0;z-index:2147483600;background:#0b1b30}
+/* Toàn bộ bố cục màn khoá nằm ở <head> (bản sao của khối bên dưới): trước đây chỉ có nền, nên khung hình đầu tiên chữ nằm lệch trái rồi mới vụt vào giữa khi CSS đầy đủ nạp xong. */
+#tascoLock{display:none;position:fixed;inset:0;z-index:2147483600;align-items:center;justify-content:center;box-sizing:border-box;padding:max(32px,env(safe-area-inset-top)) 28px max(32px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 30%,rgba(64,150,170,.3) 0,transparent 60%),linear-gradient(165deg,#16396b 0%,#0b1b30 54%,#050f1f 100%);color:#fff;text-align:center;-webkit-font-smoothing:antialiased}
+#tascoLock.is-fading{opacity:0;pointer-events:none;transition:opacity .5s ease}
+#tascoLock .al-inner{display:flex;flex-direction:column;align-items:center;width:100%;max-width:340px}
+#tascoLock .al-mark{position:relative;width:148px;height:148px;display:grid;place-items:center}
+#tascoLock .al-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#tascoLock .al-ring circle{fill:none;stroke-linecap:round;transform-box:fill-box;transform-origin:center}
+#tascoLock .al-ring-track{stroke:#84bfc7;stroke-width:1.2;opacity:.16}
+#tascoLock .al-ring-arc{stroke:#b9e3e9;stroke-width:2.4;opacity:0;transition:opacity .3s}
+#tascoLock.is-opening .al-ring-arc{opacity:1;animation:alSpin 1.7s cubic-bezier(.45,.05,.55,.95) infinite}
+#tascoLock .al-tile{position:relative;width:96px;height:96px;border-radius:27px;overflow:hidden;background:#16396b;box-shadow:0 26px 52px -14px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.13),inset 0 1px 0 rgba(255,255,255,.2)}
+#tascoLock .al-logo{display:block;width:100%;height:100%}
+#tascoLock h1{margin:34px 0 0;font-size:27px;font-weight:700;letter-spacing:.15em;text-indent:.15em;line-height:1.25}
+#tascoLock .al-sub{margin:10px 0 0;font-size:13px;line-height:1.6;color:#a7c3d0}
+html.tasco-locked #tascoLock .al-inner{animation:alIn .6s cubic-bezier(.2,.8,.2,1) both}
+#tascoLock.is-opening :is(.al-btn,.al-msg){visibility:hidden;pointer-events:none}
+@keyframes alIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes alSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#tascoLock.is-opening .al-ring-arc{animation:none}html.tasco-locked #tascoLock .al-inner{animation:none}}
+#tascoLock .al-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;margin-top:38px;padding:0 20px;border:0;border-radius:18px;background:#84bfc7;color:#0b1b30;font:inherit;font-size:15px;font-weight:700;box-shadow:0 14px 30px -12px rgba(132,191,199,.65)}
+#tascoLock .al-btn svg{width:22px;height:22px;flex:none}
+#tascoLock .al-btn:active{transform:scale(.98)}
+#tascoLock .al-btn:disabled{opacity:.65}
+#tascoLock .al-msg{min-height:18px;margin:14px 0 0;font-size:12px;line-height:1.6;color:#f2c7c3}
+html.tasco-cover:not(.tasco-locked) #tascoLock .al-btn,html.tasco-cover:not(.tasco-locked) #tascoLock .al-msg,html.tasco-cover:not(.tasco-locked) #tascoLock .al-sub{visibility:hidden}
 html.tasco-locked #tascoLock,html.tasco-cover #tascoLock,html.tasco-lock-fade #tascoLock{display:flex}
 html.tasco-locked body,html.tasco-cover body{overflow:hidden!important}
 html.tasco-locked :is(#loginOverlay,#mainApp,#bottomNav,#tascoBootSplash),html.tasco-cover :is(#loginOverlay,#mainApp,#bottomNav,#tascoBootSplash){visibility:hidden!important}
