@@ -20177,7 +20177,8 @@ async function addWatermarkToImageFile(file,categoryName,options={}) {
   const task=(async()=>{
     let image,canvas;
     try{
-      let appearance=metadata.appearance||cameraAppearanceSnapshot();const location=await metadata.locationPromise;
+      /* Mạng yếu: tra địa chỉ có thể treo cả chục giây. Chờ tối đa 6s rồi in bằng vị trí gần nhất đã có (hoặc chỉ tọa độ), địa chỉ bổ sung sau khi tải lên. */
+      let appearance=metadata.appearance||cameraAppearanceSnapshot();const location=await Promise.race([metadata.locationPromise,new Promise(resolve=>setTimeout(()=>resolve(cameraLocationState.latest||cameraLocationError('timeout')),6000))]);
       image=await cameraLoadImage(file);
       /* Chế độ tài liệu: tìm trang giấy, nắn thẳng, làm trắng nền & rõ chữ trước khi đóng dấu; khung giữ nguyên tỉ lệ của trang. */
       let docScanned=false;
@@ -20702,6 +20703,7 @@ async function closeCustomCameraModal(savePhotos=false){
   if(!savingInBackground)try{window.TascoCameraRescue?.dropAll(customCameraPhotos.filter(file=>cameraQueueState.get(file)!=='sending'));}catch(_){}
   customCameraPhotos=[];
   mobileCameraAlbum=null;
+  if(!savingInBackground)setTimeout(()=>{try{window.TascoCameraRescue?.again?.();}catch(_){}},1500);   // ảnh gốc giữ lại do lỗi đóng dấu (nếu có) được đề nghị lưu ngay sau khi đóng camera
   try{renderCustomCameraPreviewStrip();}catch(_){}
   try{updateCustomCameraDoneBtn();}catch(_){}
 }
@@ -27810,23 +27812,35 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
   window.tascoCameraStampIdle = function () { return stampChain; };   // luôn resolve, không bao giờ reject
   function enqueueStamp(job) {
     stampPending++;
+    /* Ghi ngay ảnh gốc vào kho cứu trên máy (IndexedDB) NGAY LÚC CHỤP, trước khi chờ đóng dấu/tra địa chỉ/mạng:
+       app bị tắt, mạng treo hay đóng dấu lỗi thì ảnh vẫn còn và được đề nghị lưu lại ở lần mở sau. */
+    var metadata0 = job.metadata, b640 = job.b64;
+    var rawReady = fetch('data:image/jpeg;base64,' + b640).then(function (r) { return r.blob(); }).then(function (blob) {
+      var raw = new File([blob], 'capture_' + metadata0.capturedAt + '_' + job.seq + '.jpg', { type: 'image/jpeg', lastModified: metadata0.capturedAt });
+      metadata0.quality = job.quality; metadata0.fx = job.fx;
+      cameraPhotoMetadata.set(raw, metadata0);
+      try { window.TascoCameraRescue && TascoCameraRescue.keep(raw); } catch (_) {}
+      return raw;
+    });
+    job.b64 = null;
     stampChain = stampChain.then(async function () {
+      var file = null;
       try {
-        if (job.session !== cameraUiState.session) return;   // đã đóng/đổi phiên camera: bỏ ảnh này
-        var blob = await (await fetch('data:image/jpeg;base64,' + job.b64)).blob(); job.b64 = null;
+        file = await rawReady;
+        if (job.session !== cameraUiState.session) { try { TascoCameraRescue.drop(file); } catch (_) {} return; }   // đã đóng/đổi phiên camera: bỏ ảnh này
         var metadata = job.metadata;
-        var file = new File([blob], 'capture_' + metadata.capturedAt + '_' + job.seq + '.jpg', { type: 'image/jpeg', lastModified: metadata.capturedAt });
-        metadata.quality = job.quality; metadata.fx = job.fx;
-        cameraPhotoMetadata.set(file, metadata);
         var stamped = await addWatermarkToImageFile(file, '', { isCameraSource: true });
-        if (job.session !== cameraUiState.session) return;
-        if (stamped === file) throw new Error('Chưa đóng dấu được ảnh. Vui lòng chụp lại.');
+        if (job.session !== cameraUiState.session) { try { TascoCameraRescue.drop(file); } catch (_) {} return; }
+        if (stamped === file) throw new Error('Chưa đóng dấu được ảnh. Ảnh gốc đã được giữ lại trong máy, sẽ hiện lại để bạn lưu.');
+        try { TascoCameraRescue.drop(file); } catch (_) {}   // bản đã đóng dấu được giữ ở bước kế (cameraAutoUpload gọi keep)
         customCameraPhotos.push(stamped);
         cameraAutoUpload(stamped);
         renderCustomCameraPreviewStrip();
         feedback('Đã chụp ' + (customCameraPhotos.length + stampPending - 1) + ' ảnh.' + (cameraQueueState.has(stamped) ? ' Đang gửi lên Cloud.' : ''), 1100);
       } catch (error) {
-        if (job.session === cameraUiState.session) feedback((error && error.message) || 'Một ảnh chưa xử lý được. Vui lòng chụp lại.');
+        /* Lỗi xử lý: KHÔNG bỏ ảnh. Bản gốc vẫn nằm trong kho cứu và được đề nghị lưu lại khi đóng camera. */
+        if (job.session === cameraUiState.session) feedback((error && error.message) || 'Ảnh chưa xử lý xong, đã giữ bản gốc trong máy và sẽ hiện lại để bạn lưu.', 3500);
+        try { window.TascoCameraRescue?.again?.(); } catch (_) {}
       } finally {
         job.b64 = null; stampPending--;
         try { updateCustomCameraDoneBtn(); } catch (_) {}
