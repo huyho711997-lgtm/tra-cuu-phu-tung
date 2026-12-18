@@ -18616,8 +18616,10 @@ window.TascoCloud = (() => {
   function imageURL(value) {try{const url=new URL(value);return url.protocol==='https:'&&url.hostname==='res.cloudinary.com'?url.href:'';}catch(_){return '';}}
   function clearURLs() {state.urls.forEach(url=>URL.revokeObjectURL(url));state.urls.clear();}
   function thumbnail(row) {
-    const cloud=imageURL(row.secure_url||row.upload?.secure_url);if(cloud)return cloud;
-    if(!row.blob)return '';if(!state.urls.has(row.id))state.urls.set(row.id,URL.createObjectURL(row.blob));return state.urls.get(row.id);
+    /* Ảnh còn chờ đồng bộ đang giữ bản gốc trên máy: hiện bản này (tức thì, không cần mạng). Trước đây ưu tiên link Cloud của ảnh vừa tải lên,
+       link đó chưa sẵn sàng/tải chậm khi mạng yếu nên ô ảnh hiện dấu "?". */
+    if(row.blob){if(!state.urls.has(row.id))state.urls.set(row.id,URL.createObjectURL(row.blob));return state.urls.get(row.id);}
+    return imageURL(row.secure_url||row.upload?.secure_url)||'';
   }
   function previewURL(url,size=360){if(/\/video\/upload\//.test(url))return url.replace(/\/video\/upload\/(?!s--)/,'/video/upload/so_0,c_fill,w_'+size+',h_'+size+',q_auto/').replace(/\.[a-z0-9]+(\?.*)?$/i,'.jpg');return url.replace(/\/image\/upload\/(?!s--)/,'/image/upload/c_fill,w_'+size+',h_'+size+',q_auto,f_auto/');}
   /* Dấu hiệu video trên ô: nút phát kính mờ ở giữa + nhãn VIDEO góc trái (đồng bộ với bảng in dấu và trình xem). */
