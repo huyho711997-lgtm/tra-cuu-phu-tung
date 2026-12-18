@@ -17213,7 +17213,7 @@ window.TascoVoiceCloud?.configure({url:SUPABASE_PROJECT_URL,anonKey:SUPABASE_ANO
             <label class="camera-setting-check"><span>Soi gương camera trước<small>Ảnh lưu cùng chiều bản xem</small></span><input type="checkbox" data-camera-pref="mirrorFront" checked></label>
             <label class="camera-setting-check"><span>Lưới bố cục<small>Căn thẳng và chia khung hình</small></span><input type="checkbox" data-camera-pref="showGrid" checked></label>
             <label class="camera-setting-check"><span>Tự tải ảnh lên Cloud khi chụp<small>Ảnh trước được gửi lên trong lúc bạn chụp ảnh sau, bấm Xong sẽ nhanh hơn</small></span><input type="checkbox" data-camera-local="autoUpload" checked></label>
-            <label class="camera-setting-check"><span>Tự lưu ảnh về máy<small>Khi bấm Lưu Cloud, mở bảng lưu cả loạt ảnh vừa chụp vào máy</small></span><input type="checkbox" data-camera-pref="autoSaveDevice"></label>
+            <label class="camera-setting-check"><span>Tự lưu ảnh về máy<small>Khi bấm Lưu Cloud, tự lưu cả loạt ảnh vừa chụp vào thư viện Ảnh (trên app iPhone không hỏi lại)</small></span><input type="checkbox" data-camera-pref="autoSaveDevice"></label>
           </div>
           <details class="camera-settings-group"><summary><span>Tùy chọn khác</span><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg></summary><div class="camera-settings-fields">
             <label class="camera-setting-check"><span>Dấu căn giữa</span><input type="checkbox" data-camera-pref="showCrosshair" checked></label>
@@ -19759,7 +19759,7 @@ const cameraAspectRatios={native:null,'3:4':[3,4],'4:3':[4,3],'1:1':[1,1],'9:16'
 window.tascoShutterHaptic=function(){try{if(!cameraAppearance||cameraAppearance.shutterHaptic===false)return;var H=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;if(H&&typeof H.impact==='function'){var r=H.impact({style:'LIGHT'});if(r&&r.catch)r.catch(function(){});return;}if(navigator.vibrate&&navigator.vibrate(10))return;/* iOS 17.4+ (WebKit): bật/tắt <input switch> tạo haptic hệ thống, không cần plugin native */var l=window.__tascoHapticEl;if(!l){l=document.createElement('label');l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden';var c=document.createElement('input');c.type='checkbox';c.setAttribute('switch','');c.tabIndex=-1;l.appendChild(c);document.body.appendChild(l);window.__tascoHapticEl=l;}l.click();}catch(e){}};
 /* Dòng tiêu đề (TASCO DLK) mặc định xanh than của giao diện app (--app-navy); ngày giờ và địa chỉ trắng. */
 const cameraStampNavy='#183056';
-const cameraAppearanceDefaults={aspectRatio:'native',title:'TASCO DLK',showTitle:true,showDate:true,showSeconds:true,showLocation:true,showCoordinates:false,layout:'lines',position:'bottom-right',textSize:1,font:'sans',bold:true,color:'#ffffff',titleColor:cameraStampNavy,titleSize:1,textOutline:false,opacity:100,style:'shadow',lineHeight:1.35,textWidth:90,margin:2.5,mirrorFront:true,showGrid:true,showCrosshair:true,shutterFlash:true,shutterHaptic:true,autoSaveDevice:false};
+const cameraAppearanceDefaults={aspectRatio:'native',title:'TASCO DLK',showTitle:true,showDate:true,showSeconds:true,showLocation:true,showCoordinates:false,layout:'lines',position:'bottom-right',textSize:1,font:'sans',bold:true,color:'#ffffff',titleColor:cameraStampNavy,titleSize:1,textOutline:false,opacity:100,style:'shadow',lineHeight:1.35,textWidth:90,margin:2.5,mirrorFront:true,showGrid:true,showCrosshair:true,shutterFlash:true,shutterHaptic:true,autoSaveDevice:true};
 const cameraStampFonts={sans:'Arial, sans-serif',jakarta:'"Plus Jakarta Sans", Arial, sans-serif',serif:'Georgia, serif',mono:'"Courier New", monospace',tahoma:'Tahoma, sans-serif'};
 function sanitizeCameraAppearance(value={}){
   const result={...cameraAppearanceDefaults};
@@ -19776,8 +19776,29 @@ let cameraAppearance={...cameraAppearanceDefaults};
 // Preferences are restored for the authenticated user by TascoCameraPreferences.
 function cameraAppearanceSnapshot(){return Object.freeze({...cameraAppearance});}
 function saveCameraAppearance(){window.TascoCameraPreferences?.changed();}
+/* Trong app iPhone: ghi thẳng cả loạt ảnh vào thư viện Ảnh bằng plugin native (không mở bảng chia sẻ, không hỏi người dùng).
+   Trả true nếu đã giao việc cho native; lỗi (thiếu quyền, bản app cũ chưa có hàm) thì rơi về cách mở bảng chia sẻ như trước. */
+function cameraSaveBatchNative(files,fallback){
+  const cp=window.Capacitor?.Plugins?.CameraPreview;
+  if(!(window.Capacitor?.isNativePlatform?.()&&cp&&typeof cp.tascoSaveToPhotos==='function'))return false;
+  const toB64=file=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(r.error);r.readAsDataURL(file);});
+  (async()=>{
+    const done=[];
+    for(let i=0;i<files.length;i+=10){ /* mỗi lần tối đa 10 ảnh để không dồn bộ nhớ khi chụp loạt lớn */
+      const images=await Promise.all(files.slice(i,i+10).map(toB64));
+      await cp.tascoSaveToPhotos({images});done.push(images.length);
+    }
+    const n=done.reduce((a,b)=>a+b,0);
+    try{cameraFeedback('Đã lưu '+n+' ảnh vào thư viện Ảnh.');}catch(_){}
+  })().catch(error=>{
+    try{cameraFeedback('Chưa lưu thẳng được vào thư viện Ảnh: '+String(error&&(error.message||error.errorMessage)||error).slice(0,80));}catch(_){}
+    /* Không mở bảng chia sẻ ở đây: lệnh share chỉ chạy được ngay lúc chạm nút, sau await sẽ bị iOS từ chối. */
+  });
+  return true;
+}
 function cameraSaveBatchToDevice(files){
   if(!cameraAppearance.autoSaveDevice||!files.length)return;
+  if(cameraSaveBatchNative(files))return;
   const p=(n,l=2)=>String(n).padStart(l,'0');
   const named=files.map((file,index)=>{
     const d=new Date(file.lastModified||Date.now());
