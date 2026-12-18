@@ -20589,7 +20589,10 @@ async function openMobileCamera(title,albumContext,initialCategory){
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){TascoCloud.notify('Camera cần mở trang bằng HTTPS và được cấp quyền truy cập.');return;}
   // Request sensor access in the opening click, before account/network awaits consume Safari's user activation.
   requestCameraOrientationPermission(true);
-  const preferenceEmail=window.mobileCloudEmail?.();if(!await window.TascoCloudAccess.refresh({force:true})){TascoCloud.notify('Chưa có quyền truy cập Cloud.');return;}if(!await window.TascoCameraPreferences.ready()||preferenceEmail!==window.mobileCloudEmail?.()){TascoCloud.notify('Đăng nhập đúng tài khoản để tải thiết lập camera.');return;}
+  /* Mạng yếu/mất mạng: không để hai bước kiểm tra này (mỗi bước có thể chờ 8–10 giây) chặn việc mở camera. Chờ tối đa 1,5 giây rồi dùng quyền
+     và thiết lập camera đã lưu trên máy; bản làm mới vẫn chạy nền và cập nhật khi mạng ổn. Máy chủ trả lời rõ là KHÔNG có quyền thì vẫn chặn. */
+  const quick=(promise,fallback,ms=1500)=>Promise.race([Promise.resolve(promise).catch(()=>fallback),new Promise(resolve=>setTimeout(()=>resolve(fallback),ms))]);
+  const preferenceEmail=window.mobileCloudEmail?.();if(!await quick(window.TascoCloudAccess.refresh({force:true}),window.TascoAppShell.canCloud())){TascoCloud.notify('Chưa có quyền truy cập Cloud.');return;}if(!await quick(window.TascoCameraPreferences.ready(),preferenceEmail||true)||preferenceEmail!==window.mobileCloudEmail?.()){TascoCloud.notify('Đăng nhập đúng tài khoản để tải thiết lập camera.');return;}
   if(!window.TascoAppShell.canCloud()){TascoCloud.notify('Chưa có quyền truy cập Cloud.');return;}
   mobileCameraAlbum=sessionAlbum;mobileCameraTitle=mobileCameraAlbum?.albumName||title||'Ảnh của tôi';mobileCameraOwner=window.mobileCloudEmail?.();customCameraPhotos=[];
   {const label=document.getElementById('cameraAlbumLabel');if(label){const text='TASCO DLK · '+(mobileCameraAlbum?.albumName?'ALBUM '+mobileCameraAlbum.albumName:'ẢNH HỒ SƠ');label.textContent=text.toUpperCase();label.title=mobileCameraTitle;}}
