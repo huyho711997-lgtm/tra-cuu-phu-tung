@@ -4103,14 +4103,18 @@ window.TascoCloudAccess=(()=>{
   const same=(a,b)=>Boolean(a?.id&&a.id===b?.id&&a.email?.toLowerCase()===b.email?.toLowerCase());
   /* Quyền đã được máy chủ xác nhận giữ nguyên đến khi máy chủ trả lời khác (tự kiểm tra lại mỗi 30 giây và khi mở lại app).
      Trước đây hết hạn sau 45 giây nên quay lại app sau khi để nền là bị đẩy về trang chủ. */
-  function allowedFor(user){return same(identity,user)&&snapshot?.allowed===true&&Date.now()-snapshot.checkedAt<12*3600*1000;}
+  /* Quyền đã xác nhận được lưu trên máy (14 ngày) để mất mạng vẫn vào được Cloud; có mạng thì tự kiểm tra lại mỗi 30 giây và thu hồi ngay khi máy chủ nói không. */
+  const CACHE='tasco_cloud_access_v1',GRACE=14*24*3600*1000;
+  const readCache=user=>{try{const v=JSON.parse(localStorage.getItem(CACHE)||'null');return v&&v.id===user?.id&&String(v.email||'').toLowerCase()===String(user.email||'').toLowerCase()&&v.allowed===true&&Date.now()-v.checkedAt<GRACE?{allowed:true,admin:v.admin===true,checkedAt:v.checkedAt,error:''}:null;}catch(_){return null;}};
+  const writeCache=(user,snap)=>{try{if(snap.allowed)localStorage.setItem(CACHE,JSON.stringify({id:user.id,email:user.email,allowed:true,admin:snap.admin===true,checkedAt:snap.checkedAt}));else localStorage.removeItem(CACHE);}catch(_){}};
+  function allowedFor(user){return same(identity,user)&&snapshot?.allowed===true&&Date.now()-snapshot.checkedAt<GRACE;}
   function pending(){return Boolean(identity)&&!snapshot;}
   function isAdmin(){return allowedFor(identity)&&snapshot?.admin===true;}
   function emit(){window.dispatchEvent(new CustomEvent('tasco:cloud-access',{detail:{user:identity?{...identity}:null,allowed:allowedFor(identity),admin:isAdmin(),error:snapshot?.error||''}}));}
   function setIdentity(user){
     const next=user?.id&&user?.email?{id:user.id,email:user.email}:null;
     if(same(identity,next))return;
-    revision++;identity=next;snapshot=null;inflight=null;emit();
+    revision++;identity=next;snapshot=identity?readCache(identity):null;inflight=null;emit();
     if(identity)refresh({force:true});
   }
   function errorText(error){
@@ -4137,7 +4141,7 @@ window.TascoCloudAccess=(()=>{
         const value=await request('tasco_cloud_access');
         if(token!==revision||!same(owner,identity))return false;
         if(value?.user_id!==owner.id||String(value.email||'').toLowerCase()!==owner.email.toLowerCase())throw new Error('Phiên đăng nhập đã thay đổi.');
-        snapshot={allowed:value.allowed===true,admin:value.admin===true,checkedAt:Date.now(),error:''};emit();return allowedFor(owner);
+        snapshot={allowed:value.allowed===true,admin:value.admin===true,checkedAt:Date.now(),error:''};writeCache(owner,snapshot);emit();return allowedFor(owner);
       }catch(error){
         if(token===revision&&same(owner,identity)){
           // Lỗi mạng/hết giờ (thường ngay khi app vừa mở lại): giữ quyền đã xác nhận, chỉ thu hồi khi máy chủ trả lời là không có quyền.
@@ -13177,6 +13181,28 @@ window.TascoScene=(()=>{
                 storage: tascoAuthStorage
             }
         });
+        /* Đăng nhập khi mất mạng: access token chỉ sống ~1 giờ; hết hạn + mất mạng thì thư viện không làm mới được và báo "không có phiên"
+           dù phiên vẫn nằm trong máy -> app đẩy ra màn hình đăng nhập. Lỗi mạng KHÔNG được coi là đăng xuất: dùng lại phiên đã lưu (user + token cũ);
+           có mạng lại thì thư viện tự làm mới token. Refresh token bị thu hồi/hết hạn thật thì thư viện đã xoá phiên khỏi máy nên vẫn phải đăng nhập lại. */
+        const TASCO_AUTH_KEY = 'tasco_dlk_supabase_auth';
+        async function tascoStoredAuthSession() {
+            try {
+                const raw = await tascoAuthStorage.getItem(TASCO_AUTH_KEY), o = raw ? JSON.parse(raw) : null, s = o && (o.currentSession || o);
+                return s && s.user && s.user.id && s.refresh_token ? s : null;
+            } catch (_) { return null; }
+        }
+        window.tascoStoredAuthSession = tascoStoredAuthSession;
+        {
+            const original = supabase.auth.getSession.bind(supabase.auth);
+            supabase.auth.getSession = async (...args) => {
+                const result = await original(...args);
+                if (result?.data?.session) return result;
+                const retryable = navigator.onLine === false || /retryable|fetch|network|timeout|failed/i.test(String(result?.error?.name || '') + ' ' + String(result?.error?.message || ''));
+                if (!retryable) return result;
+                const stored = await tascoStoredAuthSession();
+                return stored ? { data: { session: stored }, error: null } : result;
+            };
+        }
         // Client phụ dùng khi Admin tạo tài khoản, tránh đè phiên đăng nhập chính.
         const secondarySupabase = createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY, {
             auth: {
@@ -13237,7 +13263,9 @@ window.TascoScene=(()=>{
         }
         function onAuthStateChanged(authRef, callback) {
             let disposed = false, revision = 0;
-            const { data } = authRef._client.auth.onAuthStateChange((event, session) => {
+            const { data } = authRef._client.auth.onAuthStateChange(async (event, sdkSession) => {
+                let session = sdkSession;
+                if (!session && event === 'INITIAL_SESSION') session = await tascoStoredAuthSession();   // mở app lúc mất mạng: vào bằng phiên đã lưu
                 authRef._setCurrentUser(session?.user || null);
                 const user = authRef.currentUser, current = ++revision;
                 // SDK auth events run under its session lock. Start API work after it releases.
@@ -13728,6 +13756,7 @@ window.TascoScene=(()=>{
                     let profile = {};
                     const profileCacheKey = 'tasco_profile_cache_' + user.uid;
                     try {
+                        if (navigator.onLine === false) throw new Error('offline');   // mất mạng: vào ngay bằng hồ sơ đã lưu, không chờ truy vấn hết giờ
                         /* Lỗi mạng/máy chủ thoáng qua (đã gặp lỗi 500 timeout) không được coi là hết phiên: thử lại tối đa 3 lần. */
                         for (let attempt = 0; ; attempt++) {
                             try { profileSnap = await getDoc(doc(db, "user_profiles", user.uid)); break; }
