@@ -19084,11 +19084,23 @@ window.TascoCloud = (() => {
       const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),isVideo?600000:90000+Math.ceil((record.blob?.size||0)/1048576)*30000);
       try{
         const form=new FormData();form.append('file',record.blob,record.file_name);form.append('upload_preset',record.cloud.preset);const folder=(record.cloud.folder?record.cloud.folder+'/':'')+'cloud_cua_toi/'+record.owner_id;form.append('folder',folder);form.append('asset_folder',folder);form.append('tags','tasco_cloud_cua_toi');
-        let response;
-        try{response=await fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(record.cloud.cloudName)+(isVideo?'/video/upload':'/image/upload'),{method:'POST',body:form,signal:controller.signal});}
-        catch(error){throw error?.name==='AbortError'?error:networkUploadError(isVideo);}
-        data=await response.json().catch(()=>null);
-        if(!response.ok||!data)throw cloudinaryError(data,record.cloud);
+        /* Mạng chập chờn: thử lại tối đa 4 lần (chờ 1s, 3s, 7s) khi rớt kết nối, hết giờ, 429 hoặc lỗi 5xx; lỗi cấu hình (4xx khác) dừng ngay. */
+        const endpoint='https://api.cloudinary.com/v1_1/'+encodeURIComponent(record.cloud.cloudName)+(isVideo?'/video/upload':'/image/upload');
+        for(let attempt=0;;attempt++){
+          let response=null,failure=null;
+          try{
+            const body=attempt?(()=>{const again=new FormData();for(const [k,v] of form.entries())again.append(k,v);return again;})():form;
+            response=await fetch(endpoint,{method:'POST',body,signal:controller.signal});
+          }catch(error){failure=error?.name==='AbortError'?error:networkUploadError(isVideo);}
+          if(response){
+            data=await response.json().catch(()=>null);
+            if(response.ok&&data)break;
+            if(response.status!==429&&response.status<500)throw cloudinaryError(data,record.cloud);
+            failure=cloudinaryError(data,record.cloud);
+          }
+          if(controller.signal.aborted||attempt>=3)throw failure;
+          await wait(1000*(2**attempt+attempt));
+        }
       }finally{clearTimeout(timeout);}
     }
     if(!imageURL(data?.secure_url)||!data?.public_id)throw cloudinaryError(data,record.cloud);
@@ -19107,7 +19119,7 @@ window.TascoCloud = (() => {
      lại khi có ảnh chờ thuộc album chưa đồng bộ. Gặp lỗi: các luồng đang chạy làm nốt ảnh của mình rồi dừng, không nhận thêm ảnh. */
   async function processQueue() {
     if(state.uploading){state.rerun=true;try{state.kick?.();}catch(_){}return;}   // đang tải: đánh thức thêm luồng cho ảnh mới vào hàng đợi
-    if(state.deleting||state.albumSaving||state.deleteDialog||state.albumDialog)return;state.uploading=true;state.rerun=false;let failed=false;state.syncedCount=state.syncedCount||0;
+    if(state.deleting||state.albumSaving||state.deleteDialog||state.albumDialog)return;state.uploading=true;state.rerun=false;state.lastFatal=false;clearTimeout(state.retryTimer);state.retryTimer=0;let failed=false;state.syncedCount=state.syncedCount||0;
     let wake=null;try{wake=await navigator.wakeLock?.request?.('screen');}catch(_){wake=null;}  // iOS tạm dừng mạng khi màn hình tắt
     try {
       const owner=await account({maxAge:15000});state.user=owner;
@@ -19148,7 +19160,7 @@ window.TascoCloud = (() => {
           const result=await cloudRequest(api.from(table).upsert(row,{onConflict:'id'}).select('id,owner_id'),'lưu ảnh vào thư viện');if(result.error)throw result.error;
           if(!Array.isArray(result.data)||!result.data.some(saved=>saved.id===row.id&&saved.owner_id===owner.id))throw new Error('Cloud chưa xác nhận ảnh. Bản ảnh vẫn được giữ để thử lại.');
           await localStore('delete',record.id);state.syncedCount++;
-        }catch(error){const presetError=String(error?.code||'').startsWith('CLOUDINARY_');record.error=presetError?error.message:message(error);record.upload_error_code=presetError?error.code:'';try{await localStore('put',record);}catch(_){}if(!failed)notify(record.error);failed=true;stop=true;}
+        }catch(error){const presetError=String(error?.code||'').startsWith('CLOUDINARY_');state.lastFatal=presetError||record.upload_error_code==='VIDEO_TOO_LARGE';record.error=presetError?error.message:message(error);record.upload_error_code=presetError?error.code:'';try{await localStore('put',record);}catch(_){}if(!failed)notify(record.error);failed=true;stop=true;}
         repaint();
       }
       const running=new Set();
@@ -19162,15 +19174,31 @@ window.TascoCloud = (() => {
       while(running.size)await Promise.all([...running]);
       state.kick=null;
       clearTimeout(paintTimer);paintTimer=0;state.pending=await pendingFor(owner.id);paintPending();
-    }catch(error){failed=true;notify(['CLOUD_LOGIN','CLOUD_ACCOUNT'].includes(error.message)?'Đăng nhập đúng tài khoản Cloud để đồng bộ ảnh.':message(error));}
+    }catch(error){failed=true;if(['CLOUD_LOGIN','CLOUD_ACCOUNT','CLOUD_FORBIDDEN'].includes(error.message))state.lastFatal=true;notify(['CLOUD_LOGIN','CLOUD_ACCOUNT'].includes(error.message)?'Đăng nhập đúng tài khoản Cloud để đồng bộ ảnh.':message(error));}
     /* Ảnh được đưa vào hàng đợi trong lúc đang tải (chụp liên tục) thì tải tiếp ngay; lỗi thì dừng, không lặp vô hạn. */
     finally{
       state.kick=null;state.uploading=false;try{wake?.release?.();}catch(_){}
+      /* Lỗi tạm thời (mạng yếu, máy chủ bận): ảnh vẫn nằm trong hàng đợi trên máy, tự thử lại sau 5s, 15s, 30s, 60s, rồi mỗi 2 phút
+         thay vì dừng hẳn chờ người dùng bấm. Có ảnh tải thành công thì đếm lại từ đầu. Lỗi cấu hình/tài khoản không tự lặp. */
+      if(!failed)state.retryStep=0;
+      else scheduleRetry();
       if(state.rerun&&!failed){state.rerun=false;paintPending();processQueue();return;}  // còn ảnh mới trong hàng đợi: tải tiếp, chưa làm mới thư viện
       const synced=state.syncedCount;state.syncedCount=0;
       if(synced)notify('Đã lưu '+synced+' '+(synced>1?'mục':'ảnh')+' vào Cloud của tôi.');
       await refresh(false,{quiet:true});  // làm mới êm: giữ lưới đang hiển thị, chỉ cập nhật một lần khi xong
     }
+  }
+  function scheduleRetry(){
+    clearTimeout(state.retryTimer);state.retryTimer=0;
+    if(state.lastFatal||state.deleting||state.albumSaving)return;
+    const delays=[5000,15000,30000,60000,120000],step=Math.min(state.retryStep||0,delays.length-1);state.retryStep=(state.retryStep||0)+1;
+    state.retryTimer=setTimeout(async()=>{
+      state.retryTimer=0;
+      if(state.uploading||document.hidden||navigator.onLine===false||!hasAccess()||!state.localReady)return scheduleRetry();
+      try{state.pending=await pendingFor(state.user?.id||'');}catch(_){}
+      if(!state.pending.length){state.retryStep=0;return;}
+      processQueue();
+    },delays[step]);
   }
   let directRecords=new WeakMap();
   const unsavedDirect=new Set();
@@ -24751,6 +24779,8 @@ window.TascoCameraRescue = (function () {
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { shown = false; setTimeout(check, 1500); } });
   /* Lưu nền thất bại: cho phép hỏi lại ngay (bình thường chỉ hỏi một lần mỗi phiên). */
   function again() { shown = false; setTimeout(check, 1200); }
+  /* Có mạng lại: hỏi lại ngay các ảnh còn sót (bộ đếm 2 phút ban đầu có thể đã dừng khi đang mất mạng). */
+  window.addEventListener('online', function () { again(); });
   return { keep: keep, drop: drop, dropAll: dropAll, check: check, again: again };
 })();
 </script>
