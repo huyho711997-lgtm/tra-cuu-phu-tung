@@ -4254,8 +4254,19 @@ window.TascoPersonalStorage=(()=>{
     if(inflight)return inflight;
     const token=revision,identity={...owner};
     const job=(async()=>{
-      try{const row=await request('tasco_storage_connection');if(token!==revision||!same(identity,owner)||!permitted())return null;snapshot={ownerId:identity.id,connection:decode(row,identity),checkedAt:Date.now(),error:''};return current();}
-      catch(error){if(token===revision&&same(identity,owner))snapshot={ownerId:identity.id,connection:null,checkedAt:Date.now(),error:errorText(error)};return null;}
+      const cacheKey='tasco_storage_conn_v1:'+identity.id;
+      try{const row=await request('tasco_storage_connection');if(token!==revision||!same(identity,owner)||!permitted())return null;snapshot={ownerId:identity.id,connection:decode(row,identity),checkedAt:Date.now(),error:''};try{if(row)localStorage.setItem(cacheKey,JSON.stringify(row));else localStorage.removeItem(cacheKey);}catch(_){}return current();}
+      catch(error){
+        if(token===revision&&same(identity,owner)){
+          /* Mạng chập chờn/máy chủ chậm KHÔNG có nghĩa là "chưa có tài khoản lưu trữ": giữ kết nối đã biết (trong phiên hoặc bản lưu trên máy)
+             để ảnh vẫn vào hàng đợi và tự tải lên khi mạng ổn. Chỉ lỗi quyền/thiếu hàm trên máy chủ mới coi là mất kết nối. */
+          const hard=['42501','PGRST202','42P01','42883'].includes(error?.code);
+          let kept=!hard&&snapshot?.ownerId===identity.id?snapshot.connection:null;
+          if(!kept&&!hard){try{const raw=JSON.parse(localStorage.getItem(cacheKey)||'null');if(raw)kept=decode(raw,identity);}catch(_){}}
+          snapshot=kept?{ownerId:identity.id,connection:kept,checkedAt:Date.now()-25000,error:''}:{ownerId:identity.id,connection:null,checkedAt:Date.now(),error:errorText(error)};
+        }
+        return null;
+      }
       finally{if(token===revision)setTimeout(emit,0);}
     })();
     inflight=job;emit();job.finally(()=>{if(inflight===job){inflight=null;emit();}});return job;
