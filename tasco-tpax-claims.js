@@ -52,9 +52,9 @@
     const h=hue(r.trang_thai);
     return '<div class="dr-card"><button type="button" class="dr-main" data-detail="'+esc(r.so_hs)+'" aria-haspopup="dialog"><div class="dr-who"><b class="dr-plate">'+esc(r.bien_xe||'—')+'</b><small>'+esc(r.ten_kh||'—')+'</small><small>'+esc(r.gara||'—')+' · '+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</small></div><i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i>'+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</button></div>';
   }
-  function detail(r){
-    const kv=(l,v)=>'<dt>'+l+'</dt><dd>'+esc(v||'—')+'</dd>';
-    return '<dl class="dr-kv">'+kv('Số hồ sơ',r.so_hs)+kv('Trạng thái',r.trang_thai+(r.pt_hoan_thanh!=null?' ('+r.pt_hoan_thanh+'%)':''))+kv('Khách hàng',r.ten_kh)+kv('Gara',r.gara)+kv('Giám định viên',r.gdv)+kv('Ngày mở',dmy(r.ngay_mo))+kv('Ngày tai nạn',dmy(r.ngay_tai_nan))+kv('Ước tổn thất',money(r.so_tien))+kv('Loại hình',r.lh_nv)+kv('Số hợp đồng',r.so_hd)+kv('Số GCN',r.gcn)+kv('Đơn vị xử lý',r.don_vi_xu_ly)+'</dl><div class="dr-acts"><button type="button" class="dt-btn" data-copy="'+esc(r.so_hs)+'">Sao chép số hồ sơ</button></div><div class="tp-files" data-tp-files><div class="dr-skel"><i></i></div></div>';
+  function infoHtml(r){
+    const row=(l,v)=>'<div><dt>'+l+'</dt><dd>'+esc(v||'—')+'</dd></div>';
+    return '<section class="rb-sec rm-dv-sec"><h4><span>Thông tin hồ sơ</span><button type="button" class="rm-dv-more" data-copy="'+esc(r.so_hs)+'">Sao chép số hồ sơ</button></h4><dl class="rm-dv-info">'+row('Số hồ sơ',r.so_hs)+row('Khách hàng',r.ten_kh)+row('Biển số xe',r.bien_xe)+row('Gara',r.gara)+row('Giám định viên',r.gdv)+row('Ngày mở',dmy(r.ngay_mo))+row('Ngày tai nạn',dmy(r.ngay_tai_nan))+row('Ước tổn thất',money(r.so_tien))+'</dl></section><section class="rb-sec rm-dv-sec"><h4><span>Hợp đồng bảo hiểm</span></h4><dl class="rm-dv-info">'+row('Loại hình',r.lh_nv)+row('Số hợp đồng',r.so_hd)+row('Số GCN',r.gcn)+row('Đơn vị xử lý',r.don_vi_xu_ly)+'</dl></section>';
   }
   function paint(){
     if(!ov)return;
@@ -72,16 +72,30 @@
     const list=filtered();
     $('[data-tp-count]').textContent=list.length+' hồ sơ'+(q||gdv||st?' phù hợp':'');
     body.innerHTML=list.length?'<div class="dr-list">'+list.slice(0,shown).map(card).join('')+'</div>'+(list.length>shown?'<button type="button" class="dt-btn dr-more-btn" data-more>Xem thêm '+Math.min(60,list.length-shown)+' hồ sơ</button>':''):'<div class="dr-empty"><b>Không có hồ sơ phù hợp</b>Thử đổi từ khóa hoặc bộ lọc.</div>';
-    if(openSo&&ov.querySelector('.tp-detail'))paintFiles(openSo);
+    if(openSo&&dEl())paintFiles(openSo);
+  }
+  let dvTab='info';
+  const TI={info:svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),ho_so:svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),ton_that:svg('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>')};
+  const dEl=()=>document.querySelector('.tp-detail');
+  function setTab(k){
+    dvTab=k;const el=dEl();if(!el)return;
+    el.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===k;b.classList.toggle('is-on',on);b.setAttribute('aria-selected',on);});
+    el.querySelectorAll('[data-dp]').forEach(p=>{p.hidden=p.dataset.dp!==k;});
+    el.querySelector('.rb-body')?.scrollTo({top:0});
   }
   function openDetail(so){
     const r=rows.find(x=>x.so_hs===so);if(!r)return;
-    openSo=so;
-    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-detail';
-    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-label="Chi tiết hồ sơ"><div class="dr-sheet-h"><h4>'+esc(r.bien_xe||r.so_hs)+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-db">'+detail(r)+'</div></div>';
-    ov.appendChild(bg);paintFiles(so);
+    closeDetail();openSo=so;dvTab='info';
+    const pct=Math.max(0,Math.min(100,Number(r.pt_hoan_thanh)||0)),done=/hoàn thành|đã duyệt|đã bồi thường/i.test(r.trang_thai||'');
+    const tabs=[['info','Thông tin'],['ho_so','Giấy tờ'],['ton_that','Ảnh tổn thất']];
+    const el=document.createElement('div');el.className='rb-ov rb-dov rm-ov tp-detail';
+    el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bien_xe||r.so_hs)+'"><div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>Hồ sơ TPAX</small><h3>'+esc(r.bien_xe||r.so_hs)+'</h3></div><button type="button" class="rb-ic" data-dclose aria-label="Đóng">'+I.x+'</button></header><div class="rb-body"><div class="rb-hero rm-dv-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Gara phụ trách</small><strong class="rm-gname">'+esc(r.gara||r.ten_kh||'—')+'</strong></div><em class="rb-chip is-'+(done?'ok':'wait')+'">'+esc(r.trang_thai||'—')+'</em></div><div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+pct+'%"></i></span><div class="rm-dv-hs"><b>'+pct+'% hoàn thành</b><span>'+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</span></div></div></div><div class="rm-dtabs" role="tablist" style="--n:3">'+tabs.map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(k==='info')+'"'+(k==='info'?' class="is-on"':'')+'><i class="rm-ti">'+TI[k]+'</i><span>'+l+'</span><em data-cnt="'+k+'" hidden></em></button>').join('')+'</div><div class="rm-dp" data-dp="info">'+infoHtml(r)+'</div><div class="rm-dp" data-dp="ho_so" hidden><div class="tp-files" data-tp-files="ho_so"><div class="dr-skel"><i></i></div></div></div><div class="rm-dp" data-dp="ton_that" hidden><div class="tp-files" data-tp-files="ton_that"><div class="dr-skel"><i></i></div></div></div></div></section>';
+    el.addEventListener('click',e=>{if(e.target===el)closeDetail();else handle(e);});
+    el.addEventListener('change',onChange);
+    document.body.appendChild(el);document.documentElement.classList.add('rb-lock');
+    paintFiles(so);
   }
-  function closeDetail(){ov?.querySelector('.tp-detail')?.remove();openSo='';}
+  function closeDetail(){dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';}
   function pick(kind){
     const title=kind==='gdv'?'Giám định viên':'Trạng thái';
     const opts=kind==='gdv'?[...new Set(rows.map(r=>r.gdv).filter(Boolean))].sort().map(v=>[v,gname(v),rows.filter(r=>r.gdv===v).length]):[...new Set(rows.map(r=>r.trang_thai).filter(Boolean))].sort().map(v=>[v,v,rows.filter(r=>r.trang_thai===v).length]);
@@ -106,18 +120,21 @@
     return '<div class="tp-file"><button type="button" class="tp-th" data-open="'+esc(f.drive_file_id)+'" aria-label="Mở '+esc(f.name)+'">'+(img?'<img alt="" data-thumb="'+esc(f.drive_file_id)+'">':'<span>'+(f.mime==='application/pdf'?'PDF':'VIDEO')+'</span>')+'</button><div class="dr-who"><b>'+esc(f.name)+'</b><small>'+size(f.size)+' · '+esc(gname(f.uploaded_by_email))+' · '+new Date(f.created_at).toLocaleDateString('vi-VN')+'</small></div><i class="dr-st" style="--h:'+t[1]+'" title="'+esc(f.tpax_note||'')+'">'+t[0]+'</i>'+(mine?'<button type="button" class="tp-del" data-del="'+esc(f.drive_file_id)+'" aria-label="Xóa tệp">'+I.x+'</button>':'')+'</div>';
   }
   async function paintFiles(so){
-    const box=ov?.querySelector('.tp-detail [data-tp-files]');if(!box)return;
+    const el=dEl();if(!el)return;
     const list=await loadFiles(so);
-    if(!list){box.innerHTML='<div class="dr-empty">Không đọc được danh sách tài liệu.</div>';return;}
+    if(!dEl()||openSo!==so)return;
+    if(!list){el.querySelectorAll('[data-tp-files]').forEach(b=>{b.innerHTML='<div class="dr-empty">Không đọc được danh sách tài liệu.</div>';});return;}
     const me=(await client.auth.getUser()).data?.user?.id;
-    box.innerHTML=CATS.map(([k,l,hint])=>{
-      const items=list.filter(f=>f.category===k);
-      return '<section class="tp-sec"><div class="tp-sh"><div><b>'+l+'</b><small>'+hint+'</small></div><label class="dt-btn tp-add">'+I.plus+'Thêm<input type="file" multiple accept="image/*,application/pdf" data-up="'+k+'" hidden></label></div><div class="tp-fl">'+(items.length?items.map(f=>fileRow(f,f.uploaded_by===me&&f.tpax_status==='pending')).join(''):'<p class="tp-none">Chưa có tệp nào.</p>')+'</div><p class="tp-prog" data-prog="'+k+'" hidden></p></section>';
-    }).join('');
-    box.querySelectorAll('img[data-thumb]').forEach(async(im,i)=>{if(i>11)return;try{im.src=await blobUrl(im.dataset.thumb);}catch(_){im.replaceWith(Object.assign(document.createElement('span'),{textContent:'ẢNH'}));}});
+    CATS.forEach(([k,l,hint])=>{
+      const items=list.filter(f=>f.category===k),box=el.querySelector('[data-tp-files="'+k+'"]'),c=el.querySelector('[data-cnt="'+k+'"]');
+      if(c){c.textContent=items.length;c.hidden=!items.length;}
+      if(!box)return;
+      box.innerHTML='<section class="rb-sec rm-dv-sec"><h4><span>'+l+'</span><label class="dt-btn tp-add">'+I.plus+'Thêm<input type="file" multiple accept="image/*,application/pdf" data-up="'+k+'" hidden></label></h4><p class="tp-hint">'+hint+'</p><div class="tp-fl">'+(items.length?items.map(f=>fileRow(f,f.uploaded_by===me&&f.tpax_status==='pending')).join(''):'<p class="tp-none">Chưa có tệp nào.</p>')+'</div><p class="tp-prog" data-prog="'+k+'" hidden></p></section>';
+      box.querySelectorAll('img[data-thumb]').forEach(async(im,i)=>{if(i>11)return;try{im.src=await blobUrl(im.dataset.thumb);}catch(_){im.replaceWith(Object.assign(document.createElement('span'),{textContent:'ẢNH'}));}});
+    });
   }
   async function uploadFiles(so,cat,files){
-    const D=root.TascoDrive,prog=()=>ov.querySelector('.tp-detail [data-prog="'+cat+'"]');
+    const D=root.TascoDrive,prog=()=>document.querySelector('.tp-detail [data-prog="'+cat+'"]');
     const say=t=>{const p=prog();if(!p)return;p.hidden=!t;p.textContent=t||'';};
     if(!D){say('Chưa sẵn sàng tải lên Drive.');return;}
     let s0;try{s0=await D.status({force:true});}catch(e){say(e.message);return;}
@@ -157,21 +174,24 @@
   }
 
   /* ---------- khung trang ---------- */
+  function handle(e){
+    if(e.target.closest('[data-tp-x]'))return close();
+    if(e.target.closest('[data-dclose]'))return closeDetail();
+    const tb=e.target.closest('[data-tab]');if(tb)return setTab(tb.dataset.tab);
+    const pk=e.target.closest('[data-pick]');if(pk)return pick(pk.dataset.pick);
+    if(e.target.closest('[data-more]')){shown+=60;return paint();}
+    const tg=e.target.closest('[data-detail]');if(tg)return openDetail(tg.dataset.detail);
+    const op=e.target.closest('[data-open]');if(op)return openFile(op.dataset.open);
+    const dl=e.target.closest('[data-del]');if(dl){if(confirm('Xóa tệp này? Tệp cũng sẽ bị xóa trên Drive.'))removeFile(dl.dataset.del,dl);return;}
+    const cp=e.target.closest('[data-copy]');if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Đã sao chép';}catch(_){}}
+  }
+  function onChange(e){const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','tpaxTitle');
     ov.innerHTML='<div class="tp-sb" aria-hidden="true"></div><section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ<br>TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive.</span></p></section>';
     document.body.appendChild(ov);
-    ov.addEventListener('click',e=>{
-      if(e.target.closest('[data-tp-x]'))return close();
-      const pk=e.target.closest('[data-pick]');if(pk)return pick(pk.dataset.pick);
-      if(e.target.closest('[data-more]')){shown+=60;return paint();}
-      const tg=e.target.closest('[data-detail]');if(tg)return openDetail(tg.dataset.detail);
-      const dd=e.target.closest('.tp-detail');if(dd&&(e.target===dd||e.target.closest('[data-x]')))return closeDetail();
-      const op=e.target.closest('[data-open]');if(op)return openFile(op.dataset.open);
-      const dl=e.target.closest('[data-del]');if(dl){if(confirm('Xóa tệp này? Tệp cũng sẽ bị xóa trên Drive.'))removeFile(dl.dataset.del,dl);return;}
-      const cp=e.target.closest('[data-copy]');if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Đã sao chép';}catch(_){}}
-    });
-    ov.addEventListener('change',e=>{const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}});
+    ov.addEventListener('click',handle);
+    ov.addEventListener('change',onChange);
     ov.addEventListener('scroll',()=>ov.classList.toggle('is-scrolled',ov.scrollTop>180),{passive:true});
     $('[data-tp-q]').addEventListener('input',e=>{q=e.target.value;shown=60;paint();});
   }
