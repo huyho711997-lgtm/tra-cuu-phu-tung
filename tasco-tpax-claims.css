@@ -72,3 +72,18 @@ html.tp-lock{overflow:hidden}
 .tp-tt-thu{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#1f8aa0}
 .tp-tt-thu::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .tp-tt-note{margin:-4px 2px 0;font-size:11px;font-weight:600;color:var(--ws-muted)}
+
+/* Sửa thông tin tai nạn */
+.tp-ed{display:grid;gap:8px;margin-bottom:12px}
+.tp-ed-btns{display:flex;gap:8px}
+.tp-ed-b{flex:1;min-height:44px;padding:0 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--ws-muted) 14%,transparent);color:var(--ws-text);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.tp-ed-b.is-pri{flex:2;background:var(--app-navy,#183056);color:#fff}
+.tp-ed-b:disabled{opacity:.55;cursor:default}
+.tp-ed-msg{margin:0;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.4;background:color-mix(in srgb,var(--ws-muted) 12%,transparent);color:var(--ws-text)}
+.tp-ed-msg[hidden]{display:none}
+.tp-ed-msg.is-ok{background:color-mix(in srgb,#1f9d55 16%,transparent);color:#18884a}
+.tp-ed-msg.is-err{background:color-mix(in srgb,#d64545 14%,transparent);color:#c23a3a}
+.tp-ed-msg.is-wait{background:color-mix(in srgb,#d98a00 15%,transparent);color:#a86a00}
+.tp-in{width:100%;box-sizing:border-box;min-height:40px;padding:6px 10px;border:1.5px solid var(--ws-line,#c7dde3);border-radius:10px;background:var(--ws-surface,#fff);color:var(--ws-text);font:inherit;font-size:15px;font-weight:600}
+.tp-in:focus{outline:0;border-color:var(--ws-accent-text,#1f8aa0);box-shadow:0 0 0 3px color-mix(in srgb,var(--ws-accent-text,#1f8aa0) 22%,transparent)}
+.is-edit .rm-dv-info>[data-fk] dd{margin-top:4px}
