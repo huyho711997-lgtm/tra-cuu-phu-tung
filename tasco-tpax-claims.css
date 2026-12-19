@@ -20,3 +20,4 @@
 .tp-copy{margin-top:16px;width:100%;padding:12px;border:0;border-radius:12px;background:#183056;color:#fff;font:inherit;font-weight:600;cursor:pointer}
 html.tp-lock{overflow:hidden}
 @media (prefers-color-scheme:dark){html.dark .tp-ov{background:#0b1b30;color:#e6eef7}}
+.tp-f span{flex:0 0 auto;white-space:nowrap}.tp-f b{min-width:0;overflow-wrap:anywhere}

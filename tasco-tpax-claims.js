@@ -6,6 +6,7 @@
   const plain=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
   const money=n=>n==null||n===''?'—':Number(n).toLocaleString('vi-VN')+' đ';
   const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?m[3]+'/'+m[2]+'/'+m[1]:'—';};
+  const clean=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
   const gname=e=>String(e||'').split('@')[0]||'—';
   const ago=iso=>{if(!iso)return 'chưa có';const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.floor(m/60)+' giờ trước':new Date(iso).toLocaleString('vi-VN');};
   async function load(quiet){
@@ -16,7 +17,7 @@
         const r=await client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,so_tien,lh_nv,zone').eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
         if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;
       }
-      all.forEach(r=>{r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,r.trang_thai].join(' '));});
+      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,r.trang_thai].join(' '));});
       rows=all;
       const s=await client.from('tpax_sync_status').select('*').eq('key','claims').maybeSingle();
       status=s.data||null;
@@ -50,7 +51,7 @@
     const box=ov.querySelector('[data-tp-detail]');box.hidden=false;box.innerHTML='<p class="tp-empty">Đang tải…</p>';
     const r=await client.from('tpax_claims').select('*').eq('so_hs',so).maybeSingle();
     if(r.error||!r.data){box.innerHTML='<button type="button" class="tp-back" data-tp-close>‹ Quay lại</button><p class="tp-empty">Không đọc được hồ sơ.</p>';return;}
-    const d=r.data,f=(l,v)=>'<div class="tp-f"><span>'+esc(l)+'</span><b>'+esc(v||'—')+'</b></div>';
+    const d=r.data;d.trang_thai=clean(d.trang_thai);const f=(l,v)=>'<div class="tp-f"><span>'+esc(l)+'</span><b>'+esc(v||'—')+'</b></div>';
     box.innerHTML='<button type="button" class="tp-back" data-tp-close>‹ Quay lại</button><h3>'+esc(d.bien_xe||'—')+'</h3><p class="tp-code">'+esc(d.so_hs)+'</p>'+f('Trạng thái',d.trang_thai+(d.pt_hoan_thanh!=null?' ('+d.pt_hoan_thanh+'%)':''))+f('Khách hàng',d.ten_kh)+f('Gara',d.gara)+f('Giám định viên',d.gdv)+f('Ngày mở',dmy(d.ngay_mo))+f('Ngày tai nạn',dmy(d.ngay_tai_nan))+f('Ước tổn thất',money(d.so_tien))+f('Loại hình',d.lh_nv)+f('Số hợp đồng',d.so_hd)+f('Số GCN',d.gcn)+f('Đơn vị xử lý',d.don_vi_xu_ly)+'<button type="button" class="tp-copy" data-copy="'+esc(d.so_hs)+'">Sao chép số hồ sơ</button>';
   }
   function build(){
