@@ -5,10 +5,17 @@
 //  POST action=auth-url     (admin) tạo đường dẫn đăng nhập Google (state dùng 1 lần, 10 phút).
 //  POST action=session      (mọi tài khoản đang hoạt động) mở phiên upload resumable -> trình duyệt đẩy từng khúc thẳng lên Google.
 //  POST action=disconnect   (admin) xoá kết nối.
+//  POST action=session + claim/category   tải tệp vào thư mục của hồ sơ TPAX (TPAX - Hồ sơ/<số hồ sơ>/<loại>).
+//  POST action=download fileId            (mọi tài khoản đang hoạt động) đọc tệp đã đăng ký ở tpax_claim_files.
 // Client secret + refresh token chỉ nằm trong bảng tasco_drive_config (RLS khóa, chỉ service role đọc), không bao giờ gửi xuống app.
 // drive.file: video nặng; spreadsheets: lịch trực đồng bộ 2 chiều với Google Sheet (Edge Function tasco-duty).
 const SCOPE = 'openid email https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';
 const FOLDER_NAME = 'Tasco DLK - Video';
+const CLAIM_ROOT = 'TPAX - Hồ sơ';
+const CLAIM_CATS = { ho_so: 'Tài liệu hồ sơ', ton_that: 'Tài liệu tổn thất' };
+const CLAIM_RE = /^[A-Za-z0-9][A-Za-z0-9/_.-]{5,59}$/;
+const MAX_DOWNLOAD = 25 * 1024 * 1024;
+const FILE_ID_RE = /^[A-Za-z0-9_-]{10,100}$/;
 const STATE_TTL_MS = 10 * 60 * 1000;
 const MAX_SIZE = 4 * 1024 * 1024 * 1024;
 const ID_RE = /^[A-Za-z0-9._~-]{20,300}\.apps\.googleusercontent\.com$/;
@@ -88,6 +95,19 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
       const res = await google('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FOLDER_NAME, mimeType: 'application/vnd.google-apps.folder' }) }, 'tạo thư mục');
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id) throw new HttpError(502, 'GOOGLE_ERROR', 'Không tạo được thư mục trên Drive (Google trả mã ' + res.status + '). Kiểm tra đã bật Google Drive API chưa.', { googleStatus: res.status });
+      return String(data.id);
+    };
+
+    // Tìm thư mục con theo tên trong thư mục cha (chỉ thấy thư mục do app tạo vì scope drive.file); chưa có thì tạo.
+    const findOrCreateFolder = async (at, name, parent) => {
+      const q = "name = '" + name.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "' and '" + parent + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+      const found = await google('https://www.googleapis.com/drive/v3/files?pageSize=1&fields=files(id)&q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + at } }, 'tìm thư mục');
+      const fj = found.ok ? await found.json().catch(() => ({})) : {};
+      if (!found.ok) await found.arrayBuffer?.().catch(() => null);
+      if (fj.files?.[0]?.id) return String(fj.files[0].id);
+      const res = await google('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], mimeType: 'application/vnd.google-apps.folder' }) }, 'tạo thư mục hồ sơ');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.id) throw new HttpError(502, 'GOOGLE_ERROR', 'Không tạo được thư mục hồ sơ trên Drive (mã ' + res.status + ').', { googleStatus: res.status });
       return String(data.id);
     };
 
@@ -177,8 +197,22 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
         if (!cfg?.refresh_token || !cfg?.folder_id) throw new HttpError(409, 'DRIVE_NOT_CONNECTED', 'Quản trị viên chưa kết nối Google Drive.');
         const size = Number(body.size), mime = String(body.mime || '').split(';')[0].trim().toLowerCase();
         if (!Number.isInteger(size) || size < 1 || size > MAX_SIZE) throw new HttpError(400, 'INVALID_INPUT', 'Kích thước tệp không hợp lệ.');
-        if (!/^(video|image)\/[a-z0-9.+-]{1,40}$/.test(mime)) throw new HttpError(400, 'INVALID_INPUT', 'Chỉ nhận video hoặc ảnh.');
-        const name = cleanName(body.name, mime.startsWith('video/') ? 'video.mp4' : 'anh.jpg');
+        if (!/^((video|image)\/[a-z0-9.+-]{1,40}|application\/pdf)$/.test(mime)) throw new HttpError(400, 'INVALID_INPUT', 'Chỉ nhận video, ảnh hoặc PDF.');
+        const name = cleanName(body.name, mime.startsWith('video/') ? 'video.mp4' : mime === 'application/pdf' ? 'tai-lieu.pdf' : 'anh.jpg');
+        // Tải lên cho một hồ sơ TPAX: lưu vào <thư mục gốc>/TPAX - Hồ sơ/<số hồ sơ>/<loại tài liệu>.
+        let targetFolder = cfg.folder_id;
+        if (body.claim != null && body.claim !== '') {
+          const claim = String(body.claim).trim(), cat = String(body.category || '');
+          if (!CLAIM_RE.test(claim) || !CLAIM_CATS[cat]) throw new HttpError(400, 'INVALID_INPUT', 'Hồ sơ hoặc loại tài liệu không hợp lệ.');
+          if (/svg/.test(mime)) throw new HttpError(400, 'INVALID_INPUT', 'Không nhận ảnh SVG.');
+          const { data: exists, error: existsError } = await service.from('tpax_claims').select('so_hs').eq('so_hs', claim).maybeSingle();
+          if (existsError) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Không kiểm tra được hồ sơ. Hãy thử lại sau.');
+          if (!exists) throw new HttpError(404, 'CLAIM_NOT_FOUND', 'Không tìm thấy hồ sơ này.');
+          const at0 = await accessToken(cfg);
+          const rootId = await findOrCreateFolder(at0, CLAIM_ROOT, cfg.folder_id);
+          const claimId = await findOrCreateFolder(at0, claim.replace(/\//g, '_'), rootId);
+          targetFolder = await findOrCreateFolder(at0, CLAIM_CATS[cat], claimId);
+        }
         const start = async (folderId) => {
           const at = await accessToken(cfg);
           const headers = { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) };
@@ -187,8 +221,8 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
           return google('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,webViewLink,size', { method: 'POST', headers,
             body: JSON.stringify({ name, parents: [folderId], description: 'Tải lên từ app TASCO DLK bởi ' + String(auth.user.email || actor).slice(0, 120) }) }, 'mở phiên upload');
         };
-        let res = await start(cfg.folder_id);
-        if (res.status === 404) { // thư mục đích bị xoá -> tạo lại một lần
+        let res = await start(targetFolder);
+        if (res.status === 404 && targetFolder === cfg.folder_id) { // thư mục đích bị xoá -> tạo lại một lần
           await res.arrayBuffer().catch(() => null);
           const folder = await createFolder(await accessToken(cfg));
           await writeConfig({ folder_id: folder }); cfg.folder_id = folder;
@@ -202,7 +236,22 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
           throw new HttpError(quota ? 507 : 502, quota ? 'DRIVE_FULL' : 'GOOGLE_ERROR', quota ? 'Drive của quản trị viên đã đầy dung lượng.' : 'Google chưa mở được phiên tải lên (mã ' + res.status + ').', { googleStatus: res.status });
         }
         await res.arrayBuffer().catch(() => null);
-        return reply({ uploadUrl, name, folderUrl: 'https://drive.google.com/drive/folders/' + cfg.folder_id });
+        return reply({ uploadUrl, name, folderUrl: 'https://drive.google.com/drive/folders/' + targetFolder });
+      }
+
+      // Đọc lại một tệp đã đăng ký trong tpax_claim_files (người xem không phải chủ Drive nên không mở được liên kết Drive).
+      if (action === 'download') {
+        if (!cfg?.refresh_token) throw new HttpError(409, 'DRIVE_NOT_CONNECTED', 'Quản trị viên chưa kết nối Google Drive.');
+        const fileId = String(body.fileId || '');
+        if (!FILE_ID_RE.test(fileId)) throw new HttpError(400, 'INVALID_INPUT', 'Mã tệp không hợp lệ.');
+        const { data: row, error: rowError } = await service.from('tpax_claim_files').select('mime,size,name').eq('drive_file_id', fileId).maybeSingle();
+        if (rowError) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Không đọc được thông tin tệp.');
+        if (!row) throw new HttpError(404, 'FILE_NOT_FOUND', 'Không tìm thấy tệp.');
+        if (Number(row.size) > MAX_DOWNLOAD) throw new HttpError(413, 'FILE_TOO_LARGE', 'Tệp quá lớn để xem trong app, hãy mở trên Drive.');
+        const at = await accessToken(cfg);
+        const gr = await google('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media', { headers: { Authorization: 'Bearer ' + at }, signal: AbortSignal.timeout(60000) }, 'tải tệp');
+        if (!gr.ok) { await gr.arrayBuffer?.().catch(() => null); throw new HttpError(gr.status === 404 ? 404 : 502, 'GOOGLE_ERROR', 'Không đọc được tệp trên Drive (mã ' + gr.status + ').', { googleStatus: gr.status }); }
+        return new Response(gr.body, { status: 200, headers: { ...cors, 'Content-Type': row.mime, 'Content-Security-Policy': 'sandbox; default-src \'none\'', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
       }
 
       throw new HttpError(400, 'INVALID_INPUT', 'Yêu cầu không hợp lệ.');

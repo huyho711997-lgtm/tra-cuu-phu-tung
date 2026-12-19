@@ -5588,8 +5588,8 @@ window.TascoDrive=(()=>{
   }
   const rangeEnd=h=>{const m=/bytes=0-(\d+)/i.exec(h||'');return m?Number(m[1])+1:null;};
   function parseDone(r){let d={};try{d=JSON.parse(r.text||'{}');}catch(_){}if(!d.id)throw err('UPLOAD_BAD_RESPONSE','Google đã nhận tệp nhưng chưa xác nhận. Kiểm tra thư mục Drive rồi thử lại.');return d;}
-  async function openSession(blob,name,mime){
-    const r=await call({action:'session',name,size:blob.size,mime});if(!r.uploadUrl)throw err('NO_SESSION_URL','Chưa mở được phiên tải lên Drive.');return r;
+  async function openSession(blob,name,mime,extra){
+    const r=await call({...(extra||{}),action:'session',name,size:blob.size,mime});if(!r.uploadUrl)throw err('NO_SESSION_URL','Chưa mở được phiên tải lên Drive.');return r;
   }
   /* upload(blob,{key,name,mime,onProgress(bytes,total),signal}) -> {id,name,webViewLink,size} */
   async function upload(blob,opts={}){
@@ -5606,7 +5606,7 @@ window.TascoDrive=(()=>{
         if(at!==null&&at>0&&at<total){url=saved.url;offset=at;folderUrl=saved.folderUrl||'';}
       }catch(e){if(e.code==='ABORTED')throw e;}
     }
-    if(!url){const s=await openSession(blob,name,mime);url=s.uploadUrl;folderUrl=s.folderUrl||'';if(opts.key){sessions[opts.key]={url,size:total,name,at:Date.now(),folderUrl};saveSessions(sessions);}}
+    if(!url){const s=await openSession(blob,name,mime,opts.extra);url=s.uploadUrl;folderUrl=s.folderUrl||'';if(opts.key){sessions[opts.key]={url,size:total,name,at:Date.now(),folderUrl};saveSessions(sessions);}}
     let tries=0,restarts=0;
     const report=sent=>opts.onProgress?.(Math.min(total,sent),total);
     report(offset);
@@ -5623,7 +5623,7 @@ window.TascoDrive=(()=>{
       }
       if(r.status===200||r.status===201){if(opts.key){delete sessions[opts.key];saveSessions(sessions);}report(total);return parseDone(r);}
       if(r.status===308){const at=rangeEnd(r.range);offset=at!==null&&at>=offset?at:end;tries=0;report(offset);continue;}
-      if([404,410].includes(r.status)&&restarts<1){restarts++;const s=await openSession(blob,name,mime);url=s.uploadUrl;offset=0;if(opts.key){sessions[opts.key]={url,size:total,name,at:Date.now(),folderUrl:s.folderUrl||''};saveSessions(sessions);}report(0);continue;}
+      if([404,410].includes(r.status)&&restarts<1){restarts++;const s=await openSession(blob,name,mime,opts.extra);url=s.uploadUrl;offset=0;if(opts.key){sessions[opts.key]={url,size:total,name,at:Date.now(),folderUrl:s.folderUrl||''};saveSessions(sessions);}report(0);continue;}
       if(r.status===429||r.status>=500){if(++tries>7)throw err('UPLOAD_SERVER','Google đang bận (mã '+r.status+'). Hãy thử lại sau ít phút.');await sleep(Math.min(30000,1000*2**(tries-1)));continue;}
       let reason='';try{reason=JSON.parse(r.text)?.error?.message||'';}catch(_){}
       if(r.status===403&&/quota|storage/i.test(r.text))throw err('DRIVE_FULL','Drive của quản trị viên đã đầy dung lượng.');
@@ -5714,7 +5714,14 @@ window.TascoDrive=(()=>{
     const text={ok:'Đã kết nối Google Drive. Mở app TASCO DLK trên điện thoại để đẩy video.',denied:'Bạn đã từ chối cấp quyền Google Drive.',expired:'Liên kết kết nối đã hết hạn hoặc đã dùng. Tạo lại trong Tài khoản → Google Drive.',client:'Client ID/Secret không đúng. Kiểm tra lại trên Google Cloud.',norefresh:'Google không trả mã duy trì kết nối. Thu hồi quyền của app tại myaccount.google.com/permissions rồi kết nối lại.',network:'Không kết nối được Google. Thử lại.',error:'Kết nối Google Drive chưa thành công. Thử lại.'}[p]||'Kết nối Google Drive chưa thành công.';
     setTimeout(()=>toast(text),1500);
   })();
-  return {configure:v=>{options=v;},status,upload,openSetup,close,isConnected:async()=>{try{return Boolean((await status()).connected);}catch(_){return false;}},invalidate:()=>{cache=null;}};
+  async function download(fileId){
+    const token=await accessToken();let res;
+    try{res=await fetch(FN,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+token},body:JSON.stringify({action:'download',fileId})});}
+    catch(_){throw err('NETWORK','Không kết nối được máy chủ.');}
+    if(!res.ok){let d={};try{d=await res.json();}catch(_){}throw err(d.code||'HTTP_'+res.status,d.error||'Không mở được tệp (mã '+res.status+').');}
+    return res.blob();
+  }
+  return {configure:v=>{options=v;},status,upload,download,openSetup,close,isConnected:async()=>{try{return Boolean((await status()).connected);}catch(_){return false;}},invalidate:()=>{cache=null;}};
 })();
 </script>
 <style id="tascoDutyStyles">
@@ -31480,8 +31487,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=2">
-<script src="tasco-tpax-claims.js?v=2"></script>
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=3">
+<script src="tasco-tpax-claims.js?v=3"></script>
 </body>
 </html>
 
