@@ -89,3 +89,8 @@ html.tp-lock{overflow:hidden}
 textarea.tp-in{min-height:64px;padding:8px 10px;line-height:1.45;resize:vertical}
 .rb-sec.is-edit .tp-hint{margin:2px 0 0;line-height:1.5}
 .rb-sec.is-edit .rm-oc-a{margin-top:4px}
+.tp-pk{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none}
+.tp-pk svg{width:18px;height:18px;flex:none;color:var(--ws-muted)}
+.tp-pk:disabled{opacity:.6;cursor:default}
+
+.rm-oc-i .tp-pk{font:inherit;font-size:15px;font-weight:600;color:var(--ws-text);line-height:1.2}

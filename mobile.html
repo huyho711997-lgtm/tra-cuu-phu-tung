@@ -8306,6 +8306,8 @@ window.TascoWeekly=(()=>{
   document.addEventListener('submit',e=>{const f=e.target.closest('#wkreportSection [data-wk-form],#progressSection [data-wk-form],#sceneSection [data-wk-form],#reimbSection [data-wk-form],#remoteSection [data-wk-form],#askSection [data-wk-form]');if(f){e.preventDefault();doLogin(f);}});
 
   /* cầu nối cho trang Biên bản hiện trường (TascoScene): dùng chung phiên Firebase và danh sách hồ sơ đã lọc theo người dùng */
+  /* cầu nối chọn ngày dùng chung cho module khác (Hồ sơ TPAX): {title,value:'yyyy-mm-dd',min,onPick} */
+  window.TascoPickDate=ext=>openCal('scene',ext);
   const sceneApi={pages:PAGES,getText,claims:()=>visibleClaims(),pickDate:ext=>openCal('scene',ext),
     me:()=>({uid:auth?.uid||'',name:me?.name||'',email:me?.email||auth?.email||''}),
     async url(path){if(!auth)throw Object.assign(new Error('NOAUTH'),{fb:true});if(!auth.idToken||auth.exp-Date.now()<120000)await refresh();return dbUrl(path);}};
@@ -12388,6 +12390,9 @@ window.TascoScene=(()=>{
     if(window.TascoDT)window.TascoDT.bindTime(el,(h,m)=>{goto('h',h,true);goto('m',m,true);});
     requestAnimationFrame(()=>{if(!tp||tp.el!==el)return;goto('h',tp.h,false);goto('m',tp.m,false);});
   }
+
+  /* cầu nối chọn giờ dùng chung (bánh xe giờ:phút của Biên bản hiện trường): (nhãn, 'HH:MM', onPick) */
+  window.TascoPickTime=(label,value,onPick)=>pickTime({dataset:{scF:'',label}},{value:value||'',onPick});
 
   /* Ghi âm cho từng trường và dùng chung bộ chuyển giọng nói AI của ứng dụng. */
   // Bảng chờ giọng nói: sóng âm + đồng hồ khi đang nghe, thanh quét khi xử lý; chữ trạng thái chỉ để đọc màn hình (ẩn).
@@ -31488,8 +31493,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=23">
-<script src="tasco-tpax-claims.js?v=23"></script>
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=24">
+<script src="tasco-tpax-claims.js?v=24"></script>
 </body>
 </html>
 
