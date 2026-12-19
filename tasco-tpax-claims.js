@@ -236,7 +236,13 @@
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
-    ov.addEventListener('scroll',()=>ov.classList.toggle('is-scrolled',ov.scrollTop>150),{passive:true});
+    /* Thanh tiêu đề cố định chỉ hiện khi header lớn đã nằm hẳn sau thanh (không lộ mép navy hai bên). */
+    let safeH=0;
+    ov.addEventListener('scroll',()=>{
+      const sb=ov.querySelector('.tp-sb'),hero=ov.querySelector('.ws-journey-hero');if(!sb||!hero)return;
+      if(!ov.classList.contains('is-scrolled'))safeH=sb.offsetHeight;
+      ov.classList.toggle('is-scrolled',ov.scrollTop>=hero.offsetHeight-safeH-52-6);
+    },{passive:true});
     $('[data-tp-q]').addEventListener('input',e=>{q=e.target.value;shown=60;paint();});
   }
   function open(){client=getClient?getClient():null;if(!client)return;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();}
