@@ -47,7 +47,7 @@
     ov.querySelector('[data-tp-count]').textContent=list.length+' hồ sơ';
     body.innerHTML=list.length?list.slice(0,300).map(r=>'<button type="button" class="tp-card" data-so="'+esc(r.so_hs)+'"><div class="tp-r1"><b>'+esc(r.bien_xe||'—')+'</b><span class="tp-st">'+esc(r.trang_thai||'—')+'</span></div><div class="tp-r2">'+esc(r.ten_kh||'—')+' · '+esc(r.gara||'—')+'</div><div class="tp-r3"><span>'+esc(r.so_hs)+'</span><span>'+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</span></div></button>').join('')+(list.length>300?'<p class="tp-empty">Hiển thị 300 hồ sơ đầu — hãy lọc hoặc tìm để thu hẹp.</p>':''):'<p class="tp-empty">Không có hồ sơ phù hợp.</p>';
   }
-  const CATS=[['ho_so','Tài liệu hồ sơ','GPLX, đăng kiểm, CCCD, giấy tờ…'],['ton_that','Tài liệu tổn thất','Ảnh xe, hiện trường, báo giá…']];
+  const CATS=[['ho_so','Giấy tờ','GPLX, đăng kiểm, CCCD, giấy tờ…'],['ton_that','Ảnh tổn thất','Ảnh xe, hiện trường, báo giá…']];
   const TPST={pending:['Chờ đưa vào TPAX','#8a5a00','#fff1d6'],done:['Đã vào TPAX','#17653a','#dff5e8'],error:['Lỗi đưa vào TPAX','#9b3a1d','#fde4dc']};
   const size=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
   const blobs=new Map();

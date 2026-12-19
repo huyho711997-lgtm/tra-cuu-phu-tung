@@ -5,14 +5,14 @@
 //  POST action=auth-url     (admin) tạo đường dẫn đăng nhập Google (state dùng 1 lần, 10 phút).
 //  POST action=session      (mọi tài khoản đang hoạt động) mở phiên upload resumable -> trình duyệt đẩy từng khúc thẳng lên Google.
 //  POST action=disconnect   (admin) xoá kết nối.
-//  POST action=session + claim/category   tải tệp vào thư mục của hồ sơ TPAX (TPAX - Hồ sơ/<số hồ sơ>/<loại>).
+//  POST action=session + claim/category   tải tệp vào thư mục của hồ sơ TPAX (Dữ liệu TPAX/<số hồ sơ>/<Giấy tờ | Ảnh tổn thất>).
 //  POST action=download fileId            (mọi tài khoản đang hoạt động) đọc tệp đã đăng ký ở tpax_claim_files.
 // Client secret + refresh token chỉ nằm trong bảng tasco_drive_config (RLS khóa, chỉ service role đọc), không bao giờ gửi xuống app.
 // drive.file: video nặng; spreadsheets: lịch trực đồng bộ 2 chiều với Google Sheet (Edge Function tasco-duty).
 const SCOPE = 'openid email https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';
 const FOLDER_NAME = 'Tasco DLK - Video';
-const CLAIM_ROOT = 'TPAX - Hồ sơ';
-const CLAIM_CATS = { ho_so: 'Tài liệu hồ sơ', ton_that: 'Tài liệu tổn thất' };
+const CLAIM_ROOT = 'Dữ liệu TPAX'; // thư mục chính nằm ngay trong Drive của admin
+const CLAIM_CATS = { ho_so: 'Giấy tờ', ton_that: 'Ảnh tổn thất' };
 const CLAIM_RE = /^[A-Za-z0-9][A-Za-z0-9/_.-]{5,59}$/;
 const MAX_DOWNLOAD = 25 * 1024 * 1024;
 const FILE_ID_RE = /^[A-Za-z0-9_-]{10,100}$/;
@@ -199,7 +199,7 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
         if (!Number.isInteger(size) || size < 1 || size > MAX_SIZE) throw new HttpError(400, 'INVALID_INPUT', 'Kích thước tệp không hợp lệ.');
         if (!/^((video|image)\/[a-z0-9.+-]{1,40}|application\/pdf)$/.test(mime)) throw new HttpError(400, 'INVALID_INPUT', 'Chỉ nhận video, ảnh hoặc PDF.');
         const name = cleanName(body.name, mime.startsWith('video/') ? 'video.mp4' : mime === 'application/pdf' ? 'tai-lieu.pdf' : 'anh.jpg');
-        // Tải lên cho một hồ sơ TPAX: lưu vào <thư mục gốc>/TPAX - Hồ sơ/<số hồ sơ>/<loại tài liệu>.
+        // Tải lên cho một hồ sơ TPAX: lưu vào Dữ liệu TPAX/<số hồ sơ>/<Giấy tờ | Ảnh tổn thất>.
         let targetFolder = cfg.folder_id;
         if (body.claim != null && body.claim !== '') {
           const claim = String(body.claim).trim(), cat = String(body.category || '');
@@ -209,7 +209,7 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
           if (existsError) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Không kiểm tra được hồ sơ. Hãy thử lại sau.');
           if (!exists) throw new HttpError(404, 'CLAIM_NOT_FOUND', 'Không tìm thấy hồ sơ này.');
           const at0 = await accessToken(cfg);
-          const rootId = await findOrCreateFolder(at0, CLAIM_ROOT, cfg.folder_id);
+          const rootId = await findOrCreateFolder(at0, CLAIM_ROOT, 'root');
           const claimId = await findOrCreateFolder(at0, claim.replace(/\//g, '_'), rootId);
           targetFolder = await findOrCreateFolder(at0, CLAIM_CATS[cat], claimId);
         }
