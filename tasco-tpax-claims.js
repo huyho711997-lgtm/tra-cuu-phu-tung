@@ -174,6 +174,7 @@
         else if(l==='Tỉnh/thành'&&!v)v=place.tinh;
         else if(l==='Phường/xã'&&!v)v=place.phuong;
         else if(l==='Nhóm nguyên nhân'&&v)v=v.replace(/^[^-]*\/[^-]*\s-\s/,'');
+        {const e=EDIT[l],ov=edOver[openSo];if(e&&ov&&ov[e[0]]!==undefined)v=ov[e[0]];}
         return [l,v];
       });
       const ed=items.filter(([l])=>EDIT[l]&&!(l==='Địa điểm xảy ra'&&!place.dd));
@@ -186,7 +187,7 @@
   }
   /* ---------- Sửa thông tin tai nạn từ app -> hàng đợi tpax_jobs -> extension tự lưu lên TPAX ---------- */
   const EDIT={'Giờ xảy ra':['gio_xr','time',1],'Ngày xảy ra':['ngay_xr','date',1],'Địa điểm xảy ra':['dia_diem','text',1],'Nguyên nhân':['nguyen_nhan','text',1],'Hậu quả':['hau_qua','text',1],'Tên lái xe':['ten_lxe','text',0],'Điện thoại':['dthoai_lxe','tel',0],'Email':['email_lxe','email',0],'Số GPLX':['gplx_so','text',0],'Hạng GPLX':['gplx_hang','text',0],'Ngày cấp GPLX':['gplx_hieu_luc','date',0],'Ngày hết hạn GPLX':['gplx_het_han','date',0],'Số đăng kiểm':['dangkiem_so','text',0],'Đăng kiểm từ ngày':['dangkiem_hieu_luc','date',0],'Đến ngày':['dangkiem_het_han','date',0]};
-  let edState={so:'',txt:'',k:''},lastRec=null,edBusy=false,edSec=-1;const edWatching=new Set();
+  let edState={so:'',txt:'',k:''},lastRec=null,edBusy=false,edSec=-1;const edOver={},edDone={};const edWatching=new Set();
   function edBar(){
     const m=edState.so===openSo&&edState.txt?'<p class="tp-ed-msg is-'+esc(edState.k)+'" data-ed-msg>'+esc(edState.txt)+'</p>':'<p class="tp-ed-msg" data-ed-msg hidden></p>';
     return '<div class="tp-ed" data-ed>'+m+'</div>';
@@ -220,7 +221,7 @@
     try{
       const r=await client.from('tpax_jobs').insert({kind:'accident_edit',so_hs:so,changes,before}).select('id').single();
       if(r.error){const m=/row-level security|permission denied|42501/i.test(r.error.message||'')?'Chỉ tài khoản admin của app mới được sửa và đẩy lên TPAX.':(r.error.message||'Không gửi được yêu cầu.');edBusy=false;edUnlock();edMsg(m,'err');return;}
-      edMsg('Đã gửi yêu cầu, đang chờ extension…','wait');edWatch(r.data.id,so);
+      edOver[so]={...(edOver[so]||{}),...changes};delete edDone[so];edSec=-1;edBusy=false;edMsg('⏳ Chờ đẩy dữ liệu lên TPAX…','wait');edPaint();edWatch(r.data.id,so);
     }catch(e){edBusy=false;edUnlock();edMsg(String(e?.message||e),'err');}
   }
   async function edWatch(id,so){
@@ -230,11 +231,12 @@
         if(i)await new Promise(r=>setTimeout(r,4000));
         if(openSo!==so||!dEl())return;
         const r=await client.from('tpax_jobs').select('status,result').eq('id',id).maybeSingle();const j=r.data;if(!j)continue;
-        if(j.status==='pending'){edMsg('Đang chờ extension nhận lệnh (cần mở tab claim.tpax.vn trên máy có extension)…','wait');continue;}
-        if(j.status==='running'){edMsg('Extension đang lưu lên TPAX…','wait');continue;}
+        if(j.status==='pending'){edMsg('⏳ Chờ đẩy dữ liệu lên TPAX (cần mở tab claim.tpax.vn trên máy có extension)…','wait');continue;}
+        if(j.status==='running'){edMsg('⏳ Đang đẩy dữ liệu lên TPAX…','wait');continue;}
         edMsg((j.status==='done'?'✓ ':'')+(j.result||(j.status==='done'?'Đã lưu lên TPAX.':'Có lỗi.')),j.status==='done'?'ok':'err');
         edBusy=false;
-        if(j.status==='error')edUnlock();else{edSec=-1;edPaint();}
+        if(j.status==='done')edDone[so]=new Date();else{delete edOver[so];}
+        edPaint();
         setTimeout(()=>{if(openSo===so)loadExtra(so);},j.status==='done'?5000:300);
         if(j.status==='done')setTimeout(()=>{if(openSo===so)loadExtra(so);},20000);
         return;
@@ -282,7 +284,8 @@
       const el=dEl()?.querySelector('[data-dp="info"]');if(!el||openSo!==so||r.error||!r.data)return;
       el.querySelector('[data-extra]')?.remove();
       const box=document.createElement('div');box.dataset.extra='';box.className='rm-dp';box.innerHTML=extraHtml(r.data);el.appendChild(box);
-      lastRec=r.data;const tn=dEl()?.querySelector('[data-tn]');if(tn&&!edBusy&&edSec<0)tn.innerHTML=taiNanHtml(r.data);edLast(so);
+      lastRec=r.data;if(edDone[so]&&r.data.detail_at&&new Date(r.data.detail_at)>edDone[so]){delete edOver[so];delete edDone[so];}
+      const tn=dEl()?.querySelector('[data-tn]');if(tn&&!edBusy&&edSec<0)tn.innerHTML=taiNanHtml(r.data);edLast(so);
       const tt=dEl()?.querySelector('[data-tt]');if(tt){tt.innerHTML=tonThatHtml(r.data);const c=dEl()?.querySelector('[data-cnt="dg"]');if(c&&Array.isArray(r.data.ton_that)&&r.data.ton_that.length){c.textContent=r.data.ton_that.length;c.hidden=false;}}
     }catch(_){}
   }
@@ -411,7 +414,7 @@
   function onChange(e){const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<div class="tp-sb"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><b>Hồ sơ TPAX</b><span data-tp-sbc></span></div><section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ<br>TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b22</span></p></section>';
+    ov.innerHTML='<div class="tp-sb"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><b>Hồ sơ TPAX</b><span data-tp-sbc></span></div><section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ<br>TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b23</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
