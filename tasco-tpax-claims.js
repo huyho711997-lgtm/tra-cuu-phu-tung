@@ -74,6 +74,42 @@
     body.innerHTML=list.length?'<div class="dr-list">'+list.slice(0,shown).map(card).join('')+'</div>'+(list.length>shown?'<button type="button" class="dt-btn dr-more-btn" data-more>Xem thêm '+Math.min(60,list.length-shown)+' hồ sơ</button>':''):'<div class="dr-empty"><b>Không có hồ sơ phù hợp</b>Thử đổi từ khóa hoặc bộ lọc.</div>';
     if(openSo&&dEl())paintFiles(openSo);
   }
+  /* ---------- trường chi tiết lấy từ TPAX ---------- */
+  const LBL={ten_nsd:'Cán bộ xử lý',nsd:'Tài khoản xử lý',dthoai_nsd:'SĐT cán bộ xử lý',doi_tuong_hthi:'Đối tượng (biển số)',doi_tuong:'Đối tượng (biển số)',nguon:'Nguồn tiếp nhận',ngay_xr:'Ngày xảy ra',ngay_ht:'Ngày tạo hồ sơ',ten_gara:'Gara',ten_zone:'Khu vực',ten_chi_nhanh:'Chi nhánh bảo hiểm',ten_chi_nhanh_xly:'Đơn vị xử lý',ma_nha_dong:'Nhà đồng',ma_trang_thai:'Mã trạng thái',ten_trang_thai_goc:'Trạng thái',gcn:'Số GCN',so_hd:'Số hợp đồng',lh_nv:'Loại hình nghiệp vụ',ten_kh:'Khách hàng',so_tien:'Số tiền',ma_zone:'Mã khu vực',ma_chi_nhanh_ql:'Mã chi nhánh quản lý',dia_diem:'Địa điểm',dia_diem_xr:'Địa điểm xảy ra',nguyen_nhan:'Nguyên nhân',nguoi_lien_he:'Người liên hệ',dthoai_lh:'SĐT liên hệ',dthoai:'Điện thoại',ten_lai_xe:'Lái xe',gplx:'Số GPLX',so_khung:'Số khung',so_may:'Số máy',hieu_xe:'Hiệu xe',loai_xe:'Loại xe'};
+  const SKIP=new Set(['so_hs','nguon_tb','pt_hoan_thanh','sott','ngay_ht1','pt_hoan_thanh_goc','ten_trang_thai_goc','trang_thai','so_id','so_id_dt','so_id_hd','ma_doi_tac','ma_doi_tac_ql','ma_chi_nhanh']);
+  const pretty=k=>LBL[k]||(k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase()));
+  const fv=(k,v)=>{
+    if(v==null||v==='')return '';
+    if(typeof v==='object')return '';
+    let t=String(v).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+    if(/^\d{8}$/.test(t)&&/^ngay/.test(k))t=t.slice(6)+'/'+t.slice(4,6)+'/'+t.slice(0,4);
+    else if(/^\d{4}-\d{2}-\d{2}T/.test(t))t=new Date(t).toLocaleString('vi-VN');
+    if(typeof v==='number'&&/tien|phi|gia/.test(k))t=Number(v).toLocaleString('vi-VN')+' đ';
+    return t;
+  };
+  function extraHtml(rec){
+    const f={...(rec?.data||{}),...((rec?.detail||{}).ho_so||{})};
+    const known=[],rest=[];
+    Object.keys(f).sort().forEach(k=>{
+      if(SKIP.has(k))return;const v=fv(k,f[k]);if(!v)return;
+      (LBL[k]?known:rest).push([k,v]);
+    });
+    const row=([k,v])=>'<div><dt>'+esc(pretty(k))+'</dt><dd>'+esc(v)+'</dd></div>';
+    const other=Object.keys(rec?.detail||{}).filter(k=>k!=='ho_so'&&rec.detail[k]!=null&&(!Array.isArray(rec.detail[k])||rec.detail[k].length));
+    let h='';
+    if(known.length)h+='<section class="rb-sec rm-dv-sec"><h4><span>Thông tin từ TPAX</span></h4><dl class="rm-dv-info">'+known.map(row).join('')+'</dl></section>';
+    if(rest.length)h+='<section class="rb-sec rm-dv-sec"><details class="tp-more"><summary>Tất cả trường khác ('+rest.length+')</summary><dl class="rm-dv-info">'+rest.map(row).join('')+'</dl></details></section>';
+    if(!rec?.detail)h+='<p class="tp-hint">Chi tiết đầy đủ sẽ có sau khi extension đồng bộ xong (vài phút).</p>';
+    return h;
+  }
+  async function loadExtra(so){
+    try{
+      const r=await client.from('tpax_claims').select('data,detail,detail_at').eq('so_hs',so).maybeSingle();
+      const el=dEl()?.querySelector('[data-dp="info"]');if(!el||openSo!==so||r.error||!r.data)return;
+      el.querySelector('[data-extra]')?.remove();
+      const box=document.createElement('div');box.dataset.extra='';box.className='rm-dp';box.innerHTML=extraHtml(r.data);el.appendChild(box);
+    }catch(_){}
+  }
   let dvTab='info';
   const TI={info:svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),ho_so:svg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),ton_that:svg('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>')};
   const dEl=()=>document.querySelector('.tp-detail');
@@ -93,7 +129,7 @@
     el.addEventListener('click',e=>{if(e.target===el)closeDetail();else handle(e);});
     el.addEventListener('change',onChange);
     document.body.appendChild(el);document.documentElement.classList.add('rb-lock');
-    paintFiles(so);
+    paintFiles(so);loadExtra(so);
   }
   function closeDetail(){dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';}
   function pick(kind){

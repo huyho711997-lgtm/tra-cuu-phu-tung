@@ -33,3 +33,4 @@ html.tp-lock{overflow:hidden}
 .tp-detail .tp-add{min-height:34px;font-size:12px;letter-spacing:0;text-transform:none}
 .tp-detail .rm-dp[hidden]{display:none}
 .tp-detail .rm-dtabs em[hidden]{display:none}
+.tp-more summary{cursor:pointer;color:var(--ws-accent-text,#1f8aa0);font-size:12px;font-weight:700;list-style:none}.tp-more summary::-webkit-details-marker{display:none}.tp-more[open] summary{margin-bottom:8px}
