@@ -6,6 +6,7 @@
 //  POST action=session      (mọi tài khoản đang hoạt động) mở phiên upload resumable -> trình duyệt đẩy từng khúc thẳng lên Google.
 //  POST action=disconnect   (admin) xoá kết nối.
 //  POST action=session + claim/category   tải tệp vào thư mục của hồ sơ TPAX (Dữ liệu TPAX/<số hồ sơ>/<Giấy tờ | Ảnh tổn thất>).
+//  POST action=delete-file fileId         xóa tệp (thùng rác Drive + danh sách).
 //  POST action=download fileId            (mọi tài khoản đang hoạt động) đọc tệp đã đăng ký ở tpax_claim_files.
 // Client secret + refresh token chỉ nằm trong bảng tasco_drive_config (RLS khóa, chỉ service role đọc), không bao giờ gửi xuống app.
 // drive.file: video nặng; spreadsheets: lịch trực đồng bộ 2 chiều với Google Sheet (Edge Function tasco-duty).
@@ -252,6 +253,25 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
         const gr = await google('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media', { headers: { Authorization: 'Bearer ' + at }, signal: AbortSignal.timeout(60000) }, 'tải tệp');
         if (!gr.ok) { await gr.arrayBuffer?.().catch(() => null); throw new HttpError(gr.status === 404 ? 404 : 502, 'GOOGLE_ERROR', 'Không đọc được tệp trên Drive (mã ' + gr.status + ').', { googleStatus: gr.status }); }
         return new Response(gr.body, { status: 200, headers: { ...cors, 'Content-Type': row.mime, 'Content-Security-Policy': 'sandbox; default-src \'none\'', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
+      }
+
+      // Xóa tệp của hồ sơ: chuyển vào thùng rác Drive (khôi phục được 30 ngày) rồi xóa dòng danh sách. Admin xóa mọi tệp; người tải chỉ xóa tệp của mình khi chưa đưa vào TPAX.
+      if (action === 'delete-file') {
+        const fileId = String(body.fileId || '');
+        if (!FILE_ID_RE.test(fileId)) throw new HttpError(400, 'INVALID_INPUT', 'Mã tệp không hợp lệ.');
+        const { data: row, error: rowError } = await service.from('tpax_claim_files').select('id,uploaded_by,tpax_status').eq('drive_file_id', fileId).maybeSingle();
+        if (rowError) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Không đọc được thông tin tệp.');
+        if (!row) throw new HttpError(404, 'FILE_NOT_FOUND', 'Không tìm thấy tệp.');
+        if (!isAdmin && !(row.uploaded_by === actor && row.tpax_status === 'pending')) throw new HttpError(403, 'ACCESS_DENIED', 'Bạn chỉ xóa được tệp do mình tải lên và chưa đưa vào TPAX.');
+        if (cfg?.refresh_token) {
+          const at = await accessToken(cfg);
+          const gr = await google('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?fields=id', { method: 'PATCH', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) }, 'xóa tệp');
+          await gr.arrayBuffer?.().catch(() => null);
+          if (!gr.ok && gr.status !== 404) throw new HttpError(502, 'GOOGLE_ERROR', 'Không xóa được tệp trên Drive (mã ' + gr.status + '). Tệp vẫn được giữ.', { googleStatus: gr.status });
+        }
+        const del = await service.from('tpax_claim_files').delete().eq('id', row.id);
+        if (del.error) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Đã xóa trên Drive nhưng chưa xóa được khỏi danh sách. Hãy thử lại.');
+        return reply({ ok: true });
       }
 
       throw new HttpError(400, 'INVALID_INPUT', 'Yêu cầu không hợp lệ.');

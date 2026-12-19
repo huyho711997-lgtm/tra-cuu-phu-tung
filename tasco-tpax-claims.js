@@ -62,7 +62,7 @@
   }
   function fileRow(f,mine){
     const t=TPST[f.tpax_status]||TPST.pending,img=/^image\//.test(f.mime);
-    return '<div class="tp-file"><button type="button" class="tp-th" data-open="'+esc(f.drive_file_id)+'" aria-label="Mở '+esc(f.name)+'">'+(img?'<img alt="" data-thumb="'+esc(f.drive_file_id)+'">':'<span>'+(f.mime==='application/pdf'?'PDF':'VIDEO')+'</span>')+'</button><div class="tp-fi"><b>'+esc(f.name)+'</b><small>'+size(f.size)+' · '+esc(gname(f.uploaded_by_email))+' · '+new Date(f.created_at).toLocaleDateString('vi-VN')+'</small><i style="color:'+t[1]+';background:'+t[2]+'" title="'+esc(f.tpax_note||'')+'">'+t[0]+'</i></div>'+(mine?'<button type="button" class="tp-del" data-del="'+esc(f.id)+'" aria-label="Xóa">✕</button>':'')+'</div>';
+    return '<div class="tp-file"><button type="button" class="tp-th" data-open="'+esc(f.drive_file_id)+'" aria-label="Mở '+esc(f.name)+'">'+(img?'<img alt="" data-thumb="'+esc(f.drive_file_id)+'">':'<span>'+(f.mime==='application/pdf'?'PDF':'VIDEO')+'</span>')+'</button><div class="tp-fi"><b>'+esc(f.name)+'</b><small>'+size(f.size)+' · '+esc(gname(f.uploaded_by_email))+' · '+new Date(f.created_at).toLocaleDateString('vi-VN')+'</small><i style="color:'+t[1]+';background:'+t[2]+'" title="'+esc(f.tpax_note||'')+'">'+t[0]+'</i></div>'+(mine?'<button type="button" class="tp-del" data-del="'+esc(f.id)+'" data-fid="'+esc(f.drive_file_id)+'" aria-label="Xóa">✕</button>':'')+'</div>';
   }
   async function paintFiles(so){
     const box=ov.querySelector('[data-tp-files]');if(!box)return;
@@ -104,6 +104,11 @@
     box.innerHTML='<button type="button" class="tp-back" data-tp-close>‹ Quay lại</button><h3>'+esc(d.bien_xe||'—')+'</h3><p class="tp-code">'+esc(d.so_hs)+'</p>'+f('Trạng thái',d.trang_thai+(d.pt_hoan_thanh!=null?' ('+d.pt_hoan_thanh+'%)':''))+f('Khách hàng',d.ten_kh)+f('Gara',d.gara)+f('Giám định viên',d.gdv)+f('Ngày mở',dmy(d.ngay_mo))+f('Ngày tai nạn',dmy(d.ngay_tai_nan))+f('Ước tổn thất',money(d.so_tien))+f('Loại hình',d.lh_nv)+f('Số hợp đồng',d.so_hd)+f('Số GCN',d.gcn)+f('Đơn vị xử lý',d.don_vi_xu_ly)+'<button type="button" class="tp-copy" data-copy="'+esc(d.so_hs)+'">Sao chép số hồ sơ</button><h4 class="tp-h4">Tài liệu đính kèm</h4><div data-tp-files><p class="tp-empty">Đang tải…</p></div>';
     paintFiles(so);
   }
+  async function removeFile(fid,btn){
+    btn.disabled=true;
+    try{await root.TascoDrive.remove(fid);blobs.delete(fid);}catch(e){alert(e?.message||'Không xóa được tệp.');}
+    await paintFiles(sel);
+  }
   async function openFile(fid){
     const f=(await loadFiles(sel))?.find(x=>x.drive_file_id===fid);if(!f)return;
     const v=document.createElement('div');v.className='tp-view';v.innerHTML='<button type="button" class="tp-vx" aria-label="Đóng">✕</button><div class="tp-vb"><p class="tp-empty" style="color:#fff">Đang mở…</p></div>';
@@ -123,7 +128,7 @@
       if(e.target.closest('[data-tp-close]')){ov.querySelector('[data-tp-detail]').hidden=true;return;}
       const c=e.target.closest('.tp-card');if(c)return detail(c.dataset.so);
       const op=e.target.closest('[data-open]');if(op)return openFile(op.dataset.open);
-      const dl=e.target.closest('[data-del]');if(dl){if(confirm('Xóa tệp này khỏi hồ sơ? (tệp vẫn còn trên Drive)'))client.from('tpax_claim_files').delete().eq('id',dl.dataset.del).then(()=>paintFiles(sel));return;}
+      const dl=e.target.closest('[data-del]');if(dl){if(confirm('Xóa tệp này? Tệp cũng sẽ bị xóa trên Drive.'))removeFile(dl.dataset.fid,dl);return;}
       const cp=e.target.closest('[data-copy]');if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Đã sao chép';}catch(_){}}
     });
     ov.addEventListener('change',e=>{const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(sel,i.dataset.up,fs);}});
