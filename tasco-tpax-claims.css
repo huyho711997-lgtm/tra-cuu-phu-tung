@@ -1,0 +1,22 @@
+.tp-ov{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:#f4f7f9;color:#14263b;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.tp-ov[hidden]{display:none}
+.tp-ov header{display:flex;gap:10px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 10px;background:#183056;color:#fff}
+.tp-ov header h2{margin:0;font-size:18px}
+.tp-x,.tp-back{border:0;background:rgba(255,255,255,.14);color:inherit;width:38px;height:38px;border-radius:12px;font-size:24px;line-height:1;cursor:pointer}
+.tp-back{width:auto;padding:0 14px;height:36px;font-size:15px;background:#e7eef5;color:#183056;margin-bottom:10px}
+.tp-sync{font-size:12px;opacity:.85}.tp-sync.is-warn{color:#ffd2a8;opacity:1}
+.tp-tools{padding:10px 14px 4px;display:grid;gap:8px}
+.tp-tools input,.tp-tools select{font:inherit;padding:11px 12px;border:1px solid #cfdbe6;border-radius:12px;background:#fff;color:inherit;min-width:0;width:100%;box-sizing:border-box}
+.tp-sel{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tp-tools small{color:#5d7186}
+.tp-body{flex:1;overflow:auto;padding:6px 14px calc(env(safe-area-inset-bottom,0px) + 18px);display:grid;gap:8px;align-content:start}
+.tp-card{text-align:left;border:1px solid #dde6ee;background:#fff;border-radius:14px;padding:12px;font:inherit;color:inherit;cursor:pointer;display:grid;gap:4px}
+.tp-r1{display:flex;justify-content:space-between;gap:8px;align-items:center}.tp-r1 b{font-size:16px}
+.tp-st{font-size:12px;background:#e6f0fa;color:#1d4f86;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.tp-r2{color:#3d5368;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tp-r3{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#6a7d90}
+.tp-empty{text-align:center;color:#6a7d90;padding:24px 8px}
+.tp-detail{position:absolute;inset:0;background:#f4f7f9;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 30px}
+.tp-detail[hidden]{display:none}.tp-detail h3{margin:4px 0 0;font-size:22px}.tp-code{margin:2px 0 12px;color:#5d7186;font-size:13px}
+.tp-f{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e1e9f0}.tp-f span{color:#5d7186}.tp-f b{text-align:right;font-weight:600}
+.tp-copy{margin-top:16px;width:100%;padding:12px;border:0;border-radius:12px;background:#183056;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+html.tp-lock{overflow:hidden}
+@media (prefers-color-scheme:dark){html.dark .tp-ov{background:#0b1b30;color:#e6eef7}}
