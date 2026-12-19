@@ -3,9 +3,7 @@
 .tp-ov[hidden]{display:none}
 html.tp-lock{overflow:hidden}
 #tpaxPage,.tasco-workspace #tpaxPage{min-height:100%;margin-top:0;padding-top:0}
-.tp-sb{position:sticky;top:0;z-index:30;height:env(safe-area-inset-top,0px);margin-bottom:calc(-1*env(safe-area-inset-top,0px));background:var(--app-navy);pointer-events:none}
-.tp-ov.is-scrolled .tp-sb{background:var(--ws-bg)}
-#tpaxPage .ws-journey-hero{min-height:0;padding-bottom:54px}
+.tp-ov.is-scrolled #tpaxPage .ws-journey-hero{min-height:0;padding-bottom:54px}
 #tpaxPage .ws-journey-heading{max-width:82%}
 #tpaxPage .ws-journey-heading h2{font-size:32px;font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
 #tpaxPage .ws-journey-heading p{max-width:260px;font-size:12px;line-height:1.65}
@@ -34,3 +32,11 @@ html.tp-lock{overflow:hidden}
 .tp-detail .rm-dp[hidden]{display:none}
 .tp-detail .rm-dtabs em[hidden]{display:none}
 .tp-more summary{cursor:pointer;color:var(--ws-accent-text,#1f8aa0);font-size:12px;font-weight:700;list-style:none}.tp-more summary::-webkit-details-marker{display:none}.tp-more[open] summary{margin-bottom:8px}
+.tp-sb{--tp-bar:52px;--tp-safe:env(safe-area-inset-top,0px);position:sticky;top:0;z-index:30;box-sizing:border-box;display:flex;align-items:center;gap:12px;height:var(--tp-safe);margin-bottom:calc(-1*var(--tp-safe));padding:0 14px;background:var(--app-navy);color:#fff;overflow:hidden;transition:height .2s ease,margin-bottom .2s ease,box-shadow .2s ease}
+.tp-sb>*{opacity:0;transition:opacity .15s ease;pointer-events:none}
+.tp-sb button{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:11px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+.tp-sb button svg{width:18px;height:18px}
+.tp-sb b{font-size:14px;font-weight:800;letter-spacing:-.01em}
+.tp-sb span{margin-left:auto;font-size:11px;font-weight:700;color:rgba(255,255,255,.7)}
+.tp-ov.is-scrolled .tp-sb{height:calc(var(--tp-safe) + var(--tp-bar));margin-bottom:calc(-1*(var(--tp-safe) + var(--tp-bar)));padding-top:var(--tp-safe);box-shadow:0 8px 22px -14px rgba(5,15,31,.7)}
+.tp-ov.is-scrolled .tp-sb>*{opacity:1;pointer-events:auto}
