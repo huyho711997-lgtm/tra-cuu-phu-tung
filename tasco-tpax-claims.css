@@ -42,3 +42,8 @@ html.tp-lock{overflow:hidden}
 .tp-ov.is-scrolled .tp-sb>*{opacity:1;pointer-events:auto}
 .tp-ov.is-scrolled .ws-journey-hero{visibility:hidden}
 .tp-na{color:var(--ws-muted);font-weight:500}
+
+/* b17: các thẻ trong tab chi tiết tách nhau, không dính */
+.tp-detail .rm-dp,.tp-detail [data-tn]{display:grid;gap:14px;align-content:start}
+.tp-detail .rm-dp[hidden]{display:none}
+.tp-detail .rm-dp>.rb-sec,.tp-detail [data-tn]>.rb-sec{margin:0}
