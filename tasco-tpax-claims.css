@@ -5,7 +5,7 @@ html.tp-lock{overflow:hidden}
 #tpaxPage,.tasco-workspace #tpaxPage{min-height:100%;margin-top:0;padding-top:0}
 .tp-sb{position:sticky;top:0;z-index:30;height:env(safe-area-inset-top,0px);margin-bottom:calc(-1*env(safe-area-inset-top,0px));background:var(--app-navy);pointer-events:none}
 .tp-ov.is-scrolled .tp-sb{background:var(--ws-bg)}
-#tpaxPage .ws-journey-hero{min-height:246px;padding-bottom:54px}
+#tpaxPage .ws-journey-hero{min-height:0;padding-bottom:54px}
 #tpaxPage .ws-journey-heading{max-width:82%}
 #tpaxPage .ws-journey-heading h2{font-size:32px;font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
 #tpaxPage .ws-journey-heading p{max-width:260px;font-size:12px;line-height:1.65}
@@ -29,3 +29,6 @@ html.tp-lock{overflow:hidden}
 .tp-prog{margin:8px 0 0;color:var(--ws-accent-text);font-size:12px;font-weight:600}
 .tp-view{z-index:9100}.tp-view .dr-sheet{max-height:88vh}.tp-vb{overflow:auto;padding:0 16px 8px;text-align:center}.tp-vb img{max-width:100%;max-height:70vh;border-radius:14px}
 .dr-pick svg{width:16px;height:16px}
+.tp-detail,.tp-pick{z-index:9000}
+.tp-detail .dr-sheet{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh}
+.tp-db{overflow:auto;overscroll-behavior:contain;padding:0 18px calc(22px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
