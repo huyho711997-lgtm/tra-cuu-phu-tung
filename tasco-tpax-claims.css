@@ -41,3 +41,4 @@ html.tp-lock{overflow:hidden}
 .tp-ov.is-scrolled .tp-sb{height:calc(var(--tp-safe) + var(--tp-bar));margin-bottom:calc(-1*(var(--tp-safe) + var(--tp-bar)));padding-top:var(--tp-safe);box-shadow:0 8px 22px -14px rgba(5,15,31,.7)}
 .tp-ov.is-scrolled .tp-sb>*{opacity:1;pointer-events:auto}
 .tp-ov.is-scrolled .ws-journey-hero{visibility:hidden}
+.tp-na{color:var(--ws-muted);font-weight:500}
