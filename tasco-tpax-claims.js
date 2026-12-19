@@ -160,17 +160,24 @@
     if(openSo)await paintFiles(openSo);
   }
   async function openFile(fid){
-    const f=(await loadFiles(openSo))?.find(x=>x.drive_file_id===fid);if(!f)return;
+    const all=(await loadFiles(openSo))||[],f=all.find(x=>x.drive_file_id===fid);if(!f)return;
+    if(/^image\//.test(f.mime)&&root.TascoPhotoViewer){
+      /* Dùng trình xem ảnh chung của app (vuốt, zoom, xoay, dải ảnh thu nhỏ). */
+      const catName=Object.fromEntries(CATS.map(c=>[c[0],c[1]])),imgs=all.filter(x=>x.category===f.category&&/^image\//.test(x.mime)).slice(0,60);
+      const urls=await Promise.all(imgs.map(x=>blobUrl(x.drive_file_id).catch(()=>'')));
+      const items=imgs.map((x,i)=>({id:x.drive_file_id,url:urls[i],preview:urls[i],title:x.name,captured_at:x.created_at,category:catName[x.category],size:x.size})).filter(x=>x.url);
+      if(items.some(x=>x.id===fid)){root.TascoPhotoViewer.open({items,id:fid,total:items.length,theme:'mobile',email:'',restoreFocus(){}});return;}
+    }
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view';
     bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>'+esc(f.name)+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb"><div class="dr-skel"><i></i></div></div></div>';
     document.body.appendChild(bg);
     bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))bg.remove();});
-    const b=bg.querySelector('.tp-vb');
+    const bx=bg.querySelector('.tp-vb');
     try{
       const u=await blobUrl(fid);
-      if(/^image\//.test(f.mime))b.innerHTML='<img alt="" src="'+u+'">';
-      else b.innerHTML='<div class="dr-acts"><a class="dt-btn" href="'+u+'" download="'+esc(f.name)+'">Tải về '+esc(f.name)+'</a></div>';
-    }catch(e){b.innerHTML='<div class="dr-empty">'+esc(e.message||'Không mở được tệp.')+'</div>';}
+      if(/^image\//.test(f.mime))bx.innerHTML='<img alt="" src="'+u+'">';
+      else bx.innerHTML='<div class="dr-acts"><a class="dt-btn" href="'+u+'" download="'+esc(f.name)+'">Tải về '+esc(f.name)+'</a></div>';
+    }catch(e){bx.innerHTML='<div class="dr-empty">'+esc(e.message||'Không mở được tệp.')+'</div>';}
   }
 
   /* ---------- khung trang ---------- */
