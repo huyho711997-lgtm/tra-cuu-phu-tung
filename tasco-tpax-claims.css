@@ -2,7 +2,9 @@
 .tp-ov{position:fixed;inset:0;z-index:8000;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--ws-bg);color:var(--ws-text);font-family:'Plus Jakarta Sans',sans-serif}
 .tp-ov[hidden]{display:none}
 html.tp-lock{overflow:hidden}
-#tpaxPage{min-height:100%}
+#tpaxPage,.tasco-workspace #tpaxPage{min-height:100%;margin-top:0;padding-top:0}
+.tp-sb{position:sticky;top:0;z-index:30;height:env(safe-area-inset-top,0px);margin-bottom:calc(-1*env(safe-area-inset-top,0px));background:var(--app-navy);pointer-events:none}
+.tp-ov.is-scrolled .tp-sb{background:var(--ws-bg)}
 #tpaxPage .ws-journey-hero{min-height:246px;padding-bottom:54px}
 #tpaxPage .ws-journey-heading{max-width:82%}
 #tpaxPage .ws-journey-heading h2{font-size:32px;font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
