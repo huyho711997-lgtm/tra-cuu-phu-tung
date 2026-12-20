@@ -309,3 +309,27 @@ button.tp-hq:focus-visible{outline:2px solid #84e0d2;outline-offset:2px}
 .tp-hq.is-ok{border-color:rgba(132,224,210,.35)}
 .tp-hq.is-sk{min-height:78px}.tp-hq.is-sk .tp-hq-r{border-radius:50%}.tp-hq.is-sk u{display:block;height:11px;border-radius:6px;margin:6px 0;width:70%}.tp-hq.is-sk u+u{width:45%}
 .tp-hq-t em{line-height:1.35}.tp-hq-slot{margin:12px 0 0}
+
+/* ===== Hero gọn (b64): tên gara + trạng thái / mức đầy đủ / tiến độ xử lý trên một khối thấp ===== */
+.rb-hero.tp-hero{gap:0;padding:14px 16px 13px;border-radius:22px}
+.tp-hero .rm-dv-ht{align-items:center}
+.tp-hero .rb-hero-t small{font-size:9.5px;letter-spacing:.1em;color:rgba(255,255,255,.6)}
+.tp-hero .rm-gname{margin-top:2px;font-size:17px;line-height:1.2;font-weight:800;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.tp-hero .rb-chip{font-size:10.5px;padding:5px 10px}
+.tp-hero .tp-hq-slot{margin:12px 0 0;padding-top:12px;border-top:1px solid rgba(255,255,255,.13)}
+.tp-hero .tp-hq{padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;gap:12px;overflow:visible}
+.tp-hero .tp-hq::before{display:none}
+.tp-hero .tp-hq-r{width:46px;height:46px}
+.tp-hero .tp-hq-r circle{stroke-width:4}
+.tp-hero .tp-hq-r b{font-size:13px}.tp-hero .tp-hq-r b small{font-size:8px}
+.tp-hero .tp-hq-t{gap:1px}
+.tp-hero .tp-hq-t strong{font-size:15px}
+.tp-hero .tp-hq-t em{font-size:11px;color:#a9cfd8}
+.tp-hero .tp-hq-go{width:26px;height:26px;background:rgba(255,255,255,.1)}
+.tp-hero .tp-hq-go svg{width:14px;height:14px}
+.tp-hero .tp-hq.is-sk{min-height:46px}
+.tp-hero .rm-hbar{display:flex;align-items:center;gap:9px;margin-top:11px}
+.tp-hero .rm-hbar .rm-dv-hs{display:contents}
+.tp-hero .rm-hbar .rm-dv-hs b{order:0;flex:none;font-size:11px;font-weight:700;color:rgba(255,255,255,.82)}
+.tp-hero .rm-hbar .rm-bar{order:1;flex:1;min-width:0;height:4px;background:rgba(255,255,255,.16)}
+.tp-hero .rm-hbar .rm-dv-hs span{order:2;flex:none;font-size:10.5px;color:rgba(255,255,255,.6)}
