@@ -507,12 +507,32 @@
     b.innerHTML='<div class="tp-ph-top"><strong>Ảnh trên TPAX</strong><button type="button" class="dt-btn" data-ph-load'+(ph.busy?' disabled':'')+'>'+(ph.busy?'Đang lấy…':(ph.list.length?'Tải lại':'Tải ảnh từ TPAX'))+'</button></div>'+(work?'<div class="tp-ph-ld" data-ldbox></div>':'')+(ph.msg&&!work?'<p class="tp-ph-m">'+esc(ph.msg)+'</p>':'')+(secs||(ph.busy?skGrid():'<p class="tp-ph-m">Chưa tải ảnh. Bấm nút để lấy toàn bộ ảnh các hạng mục từ TPAX (cần mở tab claim.tpax.vn trên máy có extension).</p>'));
     const sl=b.querySelector('[data-ldbox]');if(sl){if(keep)sl.appendChild(keep);phLdPut(sl);}
   }
+  let phPurged=0;
+  // Tải thumb theo nhóm nhỏ (tối đa 2 nhóm song song) để không bắt máy chủ đọc hàng chục MB trong một câu truy vấn
+  async function phThumbs(so,bts){
+    const out=new Map(),parts=[];for(let k=0;k<bts.length;k+=8)parts.push(bts.slice(k,k+8));
+    let i=0;
+    await Promise.all([0,1].map(async()=>{for(;;){const p=parts[i++];if(!p)return;try{const r=await client.from('tpax_photos').select('bt,thumb').eq('so_hs',so).in('bt',p);(r.data||[]).forEach(x=>{if(x.thumb)out.set(Number(x.bt),x.thumb);});}catch(_){}}}));
+    return out;
+  }
   async function phLoad(so){
     {const same=ph.so===so;ph={so,list:same?ph.list:[],busy:same?ph.busy:'',msg:same?ph.msg:'',seq:ph.seq,sig:same?ph.sig:'',stage:same?ph.stage:0,up:same?ph.up:false};if(!same)phPaint();}
+    if(!phPurged){phPurged=1;try{client.rpc('tpax_photos_purge').then(()=>{},()=>{});}catch(_){}}
     try{
-      const r=await client.from('tpax_photos').select('loai,pos,bt,so_id_dt,hang_muc,muc_do,thay_the_sc,ma_file,nhom_anh,ten_file,ngay,thumb').eq('so_hs',so).gt('expires_at',new Date().toISOString()).order('hang_muc',{nullsFirst:false}).order('pos').limit(400);
+      // Bước 1 (rất nhẹ): chỉ lấy thông tin + độ dài thumb, không đọc dữ liệu ảnh
+      const m=await client.rpc('tpax_photos_meta',{p_so:so});
       if(openSo!==so)return;
-      if(r.data){const sig=r.data.map(x=>x.bt+':'+(x.thumb||'').length).join(',');if(sig===ph.sig&&ph.list.length)return;ph.sig=sig;ph.list=r.data;}
+      if(m.error)throw m.error;
+      const meta=Array.isArray(m.data)?m.data:[];
+      const sig=meta.map(x=>x.bt+':'+x.tl).join(',');
+      if(sig===ph.sig&&ph.list.length)return;
+      // Bước 2: chỉ tải thumb của ảnh mới hoặc vừa được làm nét
+      const old=new Map(ph.list.map(x=>[Number(x.bt),x]));
+      const need=meta.filter(x=>{const o=old.get(Number(x.bt));return !o||(o.thumb||'').length!==x.tl;}).map(x=>Number(x.bt));
+      const th=need.length?await phThumbs(so,need):new Map();
+      if(openSo!==so)return;
+      ph.sig=need.every(b=>th.has(b))?sig:'';     // còn thiếu thumb thì lần sau thử lại
+      ph.list=meta.map(x=>{const b=Number(x.bt),o=old.get(b),{tl,...r}=x;return {...r,thumb:th.get(b)||(o&&(o.thumb||'').length===tl?o.thumb:'')||(o&&o.thumb)||''};}).filter(x=>x.thumb);
     }catch(_){}
     phPaint();
     if(!ph.list.length&&!ph.busy&&phAuto!==so&&openSo===so){phAuto=so;phStart();}
@@ -601,18 +621,20 @@
         const order=[...items.slice(items.findIndex(i=>i.id==='tpax-'+bt)),...items.slice(0,items.findIndex(i=>i.id==='tpax-'+bt))];
         let left=order.slice();
         const grab=async()=>{
-          const parts=[];for(let k=0;k<left.length;k+=3)parts.push(left.slice(k,k+3));
-          await Promise.all(parts.map(async part=>{
-            const r=await client.from('tpax_photos').select('bt,full').eq('so_hs',so).in('bt',part.map(i=>Number(i.bt))).not('full','is',null);
-            (r.data||[]).forEach(row=>{const it=items.find(i=>Number(i.bt)===Number(row.bt));if(it&&!it.full&&row.full)apply(it,row.full);});
-          }));
+          if(!left.length)return;
+          // Hỏi trước (nhẹ) ảnh nào đã có ảnh gốc, rồi mới tải từng ảnh một (tối đa 2 song song)
+          const rr=await client.rpc('tpax_photos_ready',{p_so:so,p_bts:left.map(i=>Number(i.bt))});
+          if(rr.error)return;
+          const ready=new Set((Array.isArray(rr.data)?rr.data:[]).map(Number));
+          const todo=left.filter(i=>ready.has(Number(i.bt)));let k=0;
+          await Promise.all([0,1].map(async()=>{for(;;){const it=todo[k++];if(!it)return;try{const r=await client.from('tpax_photos').select('full').eq('so_hs',so).eq('bt',Number(it.bt)).maybeSingle();if(r.data&&r.data.full&&!it.full)apply(it,r.data.full);}catch(_){}}}));
           left=left.filter(i=>!i.full);
         };
         await grab();
         if(!left.length)return pillEnd();
         const r=await client.from('tpax_jobs').insert({kind:'photos_full',so_hs:so,changes:{items:left.map(i=>({bt:Number(i.bt),so_id_dt:i.so_id_dt||''}))}}).select('id').single();if(r.error)throw r.error;
         for(let n=0;n<200&&ov.isConnected&&left.length;n++){
-          await new Promise(res=>setTimeout(res,700));
+          await new Promise(res=>setTimeout(res,1200));
           await grab();
           if(n%6===5){const j=(await client.from('tpax_jobs').select('status').eq('id',r.data.id).maybeSingle()).data;if(j&&['error','conflict'].includes(j.status))break;if(j&&j.status==='done'){await grab();break;}}
         }
