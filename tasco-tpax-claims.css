@@ -555,3 +555,5 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-rl-a button{all:unset;box-sizing:border-box;padding:7px 11px;border-radius:10px;border:1px solid #d3e4e9;font-size:12px;font-weight:700;color:#27566a;cursor:pointer}
 .tp-rl-a button.is-main{background:#213468;border-color:#213468;color:#fff}
 .tp-rl-link{all:unset;cursor:pointer;color:#213468;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+.tp-ck-a.tp-ck-t{display:inline-grid;place-items:center;width:34px;min-width:34px;height:34px;padding:0}.tp-ck-a.tp-ck-t svg{width:17px;height:17px;stroke-width:2}
