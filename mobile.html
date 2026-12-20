@@ -17569,7 +17569,7 @@ window.TascoPhotoViewer=(()=>{
     async function saveMarked(){
       const row=current();if(!markCount(row)||downloading)return;downloading=true;render();
       try{
-        let blob=await TascoMarkup.flatten(row.url,row.annotations);if(rotation)blob=await rotatedBlob(blob,rotation);
+        let blob=await TascoMarkup.flatten(row.url,row.annotations);if(rotation||flipped)blob=await rotatedBlob(blob,rotation,flipped);
         const file=TascoPhotoExport.file(blob,'tasco_'+new Date(row.captured_at).getTime()+'_danh-dau.jpg');
         if(TascoPhotoExport.isIOS&&!TascoPhotoExport.hasNative())notice('Trong bảng của iPhone, chọn “Lưu hình ảnh” để thêm ảnh vào thư viện.');
         const result=await TascoPhotoExport.save(file,{gesture:false});if(!closed&&result==='saved')notice('Đã lưu vào thư viện Ảnh.');if(!closed&&result==='cancelled')notice('Đã hủy mở bảng lưu ảnh.');
@@ -17697,12 +17697,12 @@ window.TascoPhotoViewer=(()=>{
       if(next>=items.length&&options.hasMore?.()){const token=loadToken;notice('Đang tải thêm ảnh…');await additional();if(closed||token!==loadToken)return;next=index+delta;}
       if(next<0||next>=items.length){x=0;y=0;constrain();render();return;}show(next);
     }
-    async function rotatedBlob(blob,degrees){
+    async function rotatedBlob(blob,degrees,mirror=false){
       const url=URL.createObjectURL(blob);
       try{
         const source=await new Promise((resolve,reject)=>{const picture=new Image();picture.onload=()=>resolve(picture);picture.onerror=()=>reject(new Error('Không đọc được ảnh để xoay.'));picture.src=url;});
         const canvas=document.createElement('canvas'),turned=degrees%180!==0;canvas.width=turned?source.naturalHeight:source.naturalWidth;canvas.height=turned?source.naturalWidth:source.naturalHeight;
-        const ctx=canvas.getContext('2d');ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(degrees*Math.PI/180);ctx.drawImage(source,-source.naturalWidth/2,-source.naturalHeight/2);
+        const ctx=canvas.getContext('2d');ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(degrees*Math.PI/180);if(mirror)ctx.scale(-1,1);ctx.drawImage(source,-source.naturalWidth/2,-source.naturalHeight/2);
         return await new Promise((resolve,reject)=>canvas.toBlob(result=>result?resolve(result):reject(new Error('Không tạo được bản ảnh đã xoay.')),'image/jpeg',.95));
       }finally{URL.revokeObjectURL(url);}
     }
@@ -17712,16 +17712,16 @@ window.TascoPhotoViewer=(()=>{
     function prepareExport(){
       if(preparedExport)return Promise.resolve(preparedExport);
       if(exportTask)return exportTask;
-      const row=current(),degrees=rotation,revision=exportRevision,request=new AbortController();exportAbort=request;
+      const row=current(),degrees=rotation,mirror=flipped&&!window.tascoIsVideo(row),revision=exportRevision,request=new AbortController();exportAbort=request;
       const timer=setTimeout(()=>request.abort(),window.tascoIsVideo(row)?300000:20000);
       const task=(async()=>{
         try{
           const original=originalExport||row.blob||await fetch(row.url,{signal:request.signal}).then(response=>{if(!response.ok)throw new Error('Chưa tải được ảnh.');return response.blob();});
           if(closed||revision!==exportRevision||request.signal.aborted)return null;originalExport=original;
-          const blob=degrees?await rotatedBlob(original,degrees):original;
+          const blob=degrees||mirror?await rotatedBlob(original,degrees,mirror):original;
           if(closed||revision!==exportRevision||request.signal.aborted)return null;
           const name=row.file_name||'tasco_'+new Date(row.captured_at).getTime()+(window.tascoIsVideo(row)?'.'+((/\.([a-z0-9]+)(\?|$)/i.exec(row.url||'')||[])[1]||'mp4'):'.jpg');
-          preparedExport=TascoPhotoExport.file(blob,degrees?name.replace(/\.[^.]+$/,'')+'_xoay'+degrees+'.jpg':name);return preparedExport;
+          preparedExport=TascoPhotoExport.file(blob,degrees||mirror?name.replace(/\.[^.]+$/,'')+(degrees?'_xoay'+degrees:'')+(mirror?'_lat':'')+'.jpg':name);return preparedExport;
         }finally{clearTimeout(timer);if(revision===exportRevision){exportTask=null;exportAbort=null;}}
       })();exportTask=task;return task;
     }
@@ -25872,6 +25872,10 @@ window.TascoCameraRescue = (function () {
 <style>.cloud-photo-viewer[data-media="video"] :is([data-viewer-action="mark"],.viewer-markup,.viewer-markbar,[data-viewer-action="zoom-in"],[data-viewer-action="zoom-out"],[data-viewer-action="rotate"],.viewer-image,.viewer-gesture-hint,.viewer-fit){display:none!important}
 .cloud-photo-viewer[data-media="video"] .viewer-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cloud-photo-viewer[data-media="video"] .viewer-tools:has([data-viewer-action=delete]){grid-template-columns:repeat(3,minmax(0,1fr))}
+/* b99: thanh công cụ trình xem ảnh luôn một hàng, chia đều theo số nút đang hiện (5, 6 hay 7 nút), thay vì cố định số cột */
+.cloud-photo-viewer .viewer-tools,.cloud-photo-viewer[data-media] .viewer-tools,.cloud-photo-viewer[data-media] .viewer-tools:has([data-viewer-action]){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.cloud-photo-viewer .viewer-tools:has(>.viewer-tool:not([hidden]):nth-child(6)){gap:2px;padding-left:max(6px,env(safe-area-inset-left,0px));padding-right:max(6px,env(safe-area-inset-right,0px))}
+.cloud-photo-viewer .viewer-tools:has(>.viewer-tool:not([hidden]):nth-child(6)) .viewer-tool span{font-size:8.5px;letter-spacing:-.1px}
 /* Trình phát video riêng: nút phát kính mờ + thanh tua, cùng ngôn ngữ với bảng in dấu và ô video */
 .viewer-vc{position:absolute;inset:0;z-index:3;pointer-events:none;-webkit-tap-highlight-color:transparent}
 .viewer-vc>*{pointer-events:auto}
