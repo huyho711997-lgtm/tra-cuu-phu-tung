@@ -30344,7 +30344,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   const lsg=k=>{try{return localStorage.getItem(k)||'';}catch(_){return '';}},lss=(k,v)=>{try{localStorage.setItem(k,v);}catch(_){}};
   const toast=t=>{const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3400);};
   const WAIT='Chờ điền',DONE='Đã điền';
-  const TPL={full:['Cà vẹt xe (2 mặt)','Giấy phép lái xe (2 mặt)','Căn cước công dân (2 mặt)','Sổ đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm xe','Số khung xe (VIN)','Thông số lốp'],
+  /* b112: quy định mới cần GPLX tích hợp trên VNeID/VNeTraffic thể hiện điểm GPLX; hồ sơ cũ giữ nguyên hạng mục đã tạo */
+  const TPL={full:['Cà vẹt xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)','Căn cước công dân (2 mặt)','Sổ đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm xe','Số khung xe (VIN)','Thông số lốp'],
     dau:['Cản trước','Đèn pha trái','Đèn pha phải','Mặt ca lăng','Nắp ca pô','Kính chắn gió trước'],duoi:['Cản sau','Cốp sau','Đèn hậu trái','Đèn hậu phải','Kính sau','Lốp/Mâm xe'],than:['Gương trái','Gương phải','Cửa trước trái','Cửa trước phải','Cửa sau trái','Cửa sau phải']};
   const TPL_L={full:'Đầy đủ',dau:'Đầu xe',duoi:'Đuôi xe',than:'Thân bên'};
   /* phân loại hạng mục giống webapp (giấy tờ / tổng thể / tổn thất) */
@@ -32229,7 +32230,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 </script>
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
-<script src="tasco-remote-check.js?v=7"></script>
+<script src="tasco-remote-check.js?v=8"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
 <link rel="stylesheet" href="tasco-notice-open.css?v=2">

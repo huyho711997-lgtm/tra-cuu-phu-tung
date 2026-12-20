@@ -245,3 +245,35 @@ test('reminder wording keeps sentence case mid-sentence',()=>{
   const msg=C.reminder({garage:'G',plate:'48C08607'},ev);
   assert.ok(msg.includes('ảnh không đọc rõ số khung'),msg);
 });
+
+test('GPLX theo quy định mới: cần màn hình VNeID/VNeTraffic có điểm (b112)',()=>{
+  const N='Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)';
+  assert.deepEqual(C.specOf(N),{kind:'license',group:'documents',sides:[],points:true});
+  assert.equal(C.specOf('Giấy phép lái xe (2 mặt)').points,false,'hồ sơ cũ giữ yêu cầu 2 mặt');
+  const p=C.normPhoto({kind:'license',src:'app',fields:{no:'790123456789',pts:'10/12 điểm',st:'Còn hiệu lực'}});
+  assert.equal(p.app,1);assert.equal(p.f.pts,10);assert.equal(p.f.st,'Còn hiệu lực');
+  assert.equal(C.normPhoto({kind:'license',fields:{pts:'nhiều'}}).f,undefined,'điểm không phải số thì bỏ');
+  assert.equal(C.normPhoto({kind:'idcard',fields:{st:'x'}}).f,undefined,'tình trạng chỉ cho GPLX');
+  const ev=(res,urls)=>C.evaluate({items:[{name:N,urls}],res:u=>res[u],ref:{gplxSo:'790123456789'}});
+  /* chỉ có thẻ 2 mặt: thiếu màn hình điểm */
+  let e=ev({a:{k:'license',s:'front',q:'ok'},b:{k:'license',s:'back',q:'ok'}},['a','b']);
+  assert.equal(e.items[0].status,'missing');assert.match(e.items[0].ask,/VNeID hoặc VNeTraffic.*số điểm còn lại/);
+  /* màn hình app nhưng không thấy điểm */
+  e=ev({a:{k:'license',q:'ok',app:1,f:{no:'790123456789'}}},['a']);
+  assert.equal(e.items[0].status,'missing');assert.match(e.items[0].notes[0],/chưa thấy rõ số điểm/);
+  /* đủ: màn hình có điểm */
+  e=ev({a:{k:'license',q:'ok',app:1,f:{no:'790123456789',pts:9}}},['a']);
+  assert.equal(e.items[0].status,'ok');assert.ok(e.alerts.some(a=>a.level==='info'&&/9\/12 điểm/.test(a.text)));
+  /* hết điểm, bị thu hồi, lệch số GPLX */
+  e=ev({a:{k:'license',q:'ok',app:1,f:{no:'111111111111',pts:0,st:'Bị thu hồi'}}},['a']);
+  assert.ok(e.alerts.some(a=>a.level==='bad'&&/0\/12 điểm/.test(a.text)));
+  assert.ok(e.alerts.some(a=>a.level==='bad'&&/Bị thu hồi/.test(a.text)));
+  assert.ok(e.mismatches.some(m=>m.label==='Số GPLX'));
+  /* chưa có ảnh: tin nhắc garage nói rõ cần màn hình điểm */
+  const msg=C.reminder({garage:'G',plate:'48C08607'},C.evaluate({items:[{name:N,urls:[]}],res:()=>undefined}));
+  assert.match(msg,/chụp màn hình GPLX trên ứng dụng VNeID hoặc VNeTraffic/);
+  assert.match(C.PROMPT,/VNeID hoặc VNeTraffic/);assert.match(C.PROMPT,/pts \(/);
+  /* mẫu hạng mục mới trong app */
+  const html=fs.readFileSync('mobile.html','utf8');
+  assert.ok(html.includes("const TPL={full:['Cà vẹt xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)',"));
+});
