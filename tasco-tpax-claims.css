@@ -455,3 +455,18 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-ac-f{display:grid;place-items:center;height:100%;font-weight:800;color:#5d7f8c}
 .tp-ac.is-er .tp-ac-b::after,.tp-ac-b.is-er::after{content:"Lỗi ảnh";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:#6b8c98}
 .tp-ac-x{all:unset;position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#12394a;color:#fff;font:700 13px/1 sans-serif;cursor:pointer;box-shadow:0 0 0 2px #fff;z-index:2}
+
+/* tuỳ chọn tối ưu dung lượng (b72) */
+.tp-up-opt{display:flex;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:18px;border:1px solid transparent;background:linear-gradient(#fbfefe,#f1f9fa) padding-box,linear-gradient(135deg,#bfe0e5,#e3f3ef 55%,#bfe0e5) border-box;box-shadow:0 8px 20px -16px rgba(18,57,74,.5);cursor:pointer}
+.tp-up-oi{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;color:#a9f0e3;background:linear-gradient(135deg,#1b5873,#0e3249);box-shadow:0 6px 12px -6px rgba(14,50,73,.7)}
+.tp-up-oi svg{width:19px;height:19px}
+.tp-up-ot{flex:1;min-width:0;display:grid;gap:2px}
+.tp-up-ot b{font:800 13.5px/1.2 'Plus Jakarta Sans',sans-serif;color:#12394a;letter-spacing:-.01em}
+.tp-up-ot small{font-size:11px;line-height:1.4;color:#6b8c98}
+.tp-up-tg{position:relative;flex:none;width:44px;height:26px}
+.tp-up-tg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.tp-up-tg i{position:absolute;inset:0;border-radius:99px;background:#c5d8de;transition:background .2s}
+.tp-up-tg i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform .2s cubic-bezier(.3,.8,.3,1)}
+.tp-up-tg input:checked+i{background:linear-gradient(135deg,#2b8a96,#1d6a86)}
+.tp-up-tg input:checked+i::after{transform:translateX(18px)}
+.tp-up-tg input:focus-visible+i{outline:2px solid #2b8a96;outline-offset:2px}
