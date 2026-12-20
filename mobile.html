@@ -29844,9 +29844,11 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-form .rm-iprev .rm-dv-info{margin:0}
 .rm-form .rm-iprev{display:grid}
 .rm-form .rm-tbn{margin:0}
-.rm-form.rb-dov .rm-ft{flex-wrap:nowrap;gap:12px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
-.rm-form.rb-dov .rm-ft .rb-submit{min-height:50px;border-radius:15px;font-size:14px}
-.rm-form .rm-sum b{font-size:16px}
+.rm-form.rb-dov .rm-ft{flex-wrap:nowrap;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+/* b102: nút chính cân với khối tóm tắt bên trái, cùng cỡ nút chính các màn khác (≈46px) */
+.rm-form .rm-sum{flex:1 1 auto}
+.rm-form.rb-dov .rm-ft .rb-submit{flex:0 0 auto;width:clamp(150px,46%,210px);min-width:0;min-height:46px;padding:0 18px;border-radius:13px;font-size:14px;font-weight:750;box-shadow:0 8px 16px -12px rgba(20,48,79,.8),inset 0 1px 0 rgba(255,255,255,.18)}
+.rm-form .rm-sum small{font-size:10.5px}.rm-form .rm-sum b{font-size:15px;line-height:1.3}
 /* b100: nút Chia sẻ link garage trên header chi tiết, cạnh Sửa/Xoá */
 .rm-dvx .rb-sh .rm-ic-share{color:var(--ws-accent-text,#2f7f8a)}
 .rm-dvx .rb-sh-t{min-width:0}.rm-dvx .rb-sh-t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -30957,7 +30959,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const items=E?arr(E.hangMucYeuCauAnh).map(x=>newItem(x.tenHangMuc,x.phanLoai)):TPL.full.map(n=>newItem(n));
     const recent=(()=>{try{return JSON.parse(lsg('rmRecentGarages')||'[]');}catch(_){return [];}})();
     const fromCases=[...new Set((rows||[]).map(r=>String(r.tenGara||'').trim()).filter(Boolean))].slice(0,60);
-    form={editId:E?E.idCa:'',editRow:E,plate:E?E.bienSo||'':'',garage:E?E.tenGara||'':(recent[0]||''),items,intake:E?E.thongTinVuTonThat||null:null,busy:false,tab:'all',add:'',garages:[...new Set([...recent,...fromCases])].slice(0,40),raw:E&&E.thongTinVuTonThat&&E.thongTinVuTonThat.rawText||''};
+    form={editId:E?E.idCa:'',editRow:E,plate:E?E.bienSo||'':'',garage:E?E.tenGara||'':'',items,intake:E?E.thongTinVuTonThat||null:null,busy:false,tab:'all',add:'',garages:[...new Set([...recent,...fromCases])].slice(0,40),raw:E&&E.thongTinVuTonThat&&E.thongTinVuTonThat.rawText||''};
     form.snap=JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name),form.raw]);
     /* Điền sẵn từ hồ sơ TPAX (chỉ khi tạo mới): snap giữ trạng thái trống nên đóng form sẽ hỏi trước khi bỏ dữ liệu đã điền. */
     if(!E&&pre){
