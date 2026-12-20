@@ -475,3 +475,11 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-up-sheet .dr-sheet,.tp-an-sheet .dr-sheet,.tp-all-sheet .dr-sheet{touch-action:none;will-change:transform}
 .tp-up-sheet .tp-vb,.tp-an-sheet .tp-vb,.tp-all-sheet .tp-vb{touch-action:pan-y}
 .tp-up-sheet,.tp-an-sheet,.tp-all-sheet{background-color:rgba(8,24,38,calc(.45*var(--sw,1)))}
+
+/* thanh chọn tất cả gọn, nhẹ (b75) */
+.tp-an-sel{margin:12px 0 0;padding:7px 7px 7px 13px;border-radius:14px;color:#12394a;background:linear-gradient(#f9fdfd,#eef7f8);border:1px solid #d3e8ec;box-shadow:0 6px 14px -12px rgba(18,57,74,.6)}
+.tp-an-sel span{font-size:12px;font-weight:600;color:#5d7f8c}
+.tp-an-sel b{font:800 13px/1 'Plus Jakarta Sans',sans-serif;color:#1d6a86}
+.tp-an-sel button{padding:7px 12px;border-radius:10px;font:700 11.5px/1 inherit;font-family:inherit;color:#1d6a86;background:#fff;border:1px solid #bfe0e5;box-shadow:0 2px 6px -3px rgba(18,57,74,.35)}
+.tp-an-sel button:active{background:#e6f4f6}
+.tp-an-im>button.tp-an-x1{width:18px;height:18px;font-size:12px}.tp-an-sel{min-height:0}
