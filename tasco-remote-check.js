@@ -62,7 +62,7 @@
     '- issue: mô tả lỗi ngắn (tối đa 60 ký tự, viết thường chữ đầu) khi quality khác ok.\n'+
     '- src: chỉ cho license: card=thẻ GPLX, app=màn hình GPLX trên ứng dụng VNeID/VNeTraffic.\n'+
     '- conf: độ chắc chắn về kind, số từ 0 đến 1 (dưới 0.7 khi ảnh khó nhận ra là loại gì).\n'+
-    '- part: với ảnh damage, tên bộ phận thấy rõ nhất (tiếng Việt, ngắn).\n'+
+    '- part: với ảnh damage, tên bộ phận thấy rõ nhất, gọi theo tên hạng mục trên TPAX (ví dụ Cản trước, Capo, Ca lăng, Tai xe trái, Hông xe phải, Cửa trước phải, Cốp sau, Cụm gương chiếu hậu trái, Lazang trước phải).\n'+
     '- fields: chỉ ghi những gì ĐỌC RÕ trên ảnh, không đoán, bỏ trống nếu không thấy: plate (biển số), vin (số khung), owner (tên chủ xe trên cà vẹt/GCN bảo hiểm), name (họ tên trên GPLX/CCCD), no (số giấy tờ: số GPLX, số seri đăng kiểm, số GCN bảo hiểm), cls (hạng GPLX), from, to (hiệu lực từ/đến dạng dd/mm/yyyy; GPLX ghi không thời hạn thì to="KTH"), pts (chỉ với màn hình VNeID/VNeTraffic: số điểm GPLX còn lại, số nguyên, chỉ ghi khi màn hình hiện rõ điểm), st (tình trạng GPLX ghi trên màn hình nếu có, ngắn, ví dụ "Còn hiệu lực", "Bị thu hồi").\n'+
     'Không giải thích. Bỏ hẳn các khoá rỗng để kết quả ngắn gọn. Chỉ trả về đúng một khối JSON, mỗi ảnh một phần tử theo đúng thứ tự, ví dụ: {"photos":[{"i":1,"kind":"license","side":"front","quality":"ok","conf":0.95,"fields":{"no":"790123456789","cls":"B2"}},{"i":2,"kind":"damage","quality":"blur","issue":"rung tay","part":"cản trước"}]}';
   const intro=n=>'Có '+n+' ảnh garage gửi cho một hồ sơ, đánh số theo thứ tự. Kiểm tra từng ảnh theo hướng dẫn.';
