@@ -521,3 +521,10 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-tte-done{all:unset;box-sizing:border-box;position:sticky;bottom:0;display:block;width:100%;margin-top:4px;text-align:center;padding:11px;border-radius:11px;background:#213468;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer}
 .tp-tte-src{font-size:11px;color:#8aa0a9}
 .tp-tte-pn{max-height:208px!important}.tp-tte-pn>button[role=option]{padding:9px 12px!important;min-height:0!important;font-size:13.5px!important}
+/* b80: mức độ chọn 1, gõ để tìm */
+.tp-tte-dt{cursor:text}
+.tp-tte-in{all:unset;box-sizing:border-box;flex:1;min-width:0;font-size:14.5px;font-weight:700;color:#213468;padding:6px 0}
+.tp-tte-in::placeholder{color:#8aa0a9;font-weight:600}
+.tp-tte-dd.is-open .tp-tte-in::placeholder{color:#213468;opacity:.55}
+.tp-tte-no{margin:0;padding:14px 12px;font-size:13px;color:#6b8791}
+.tp-tte-pn{padding:5px}
