@@ -1,5 +1,5 @@
 /* Hồ sơ TPAX — dùng lại bố cục trang của app (hero + rc-panel + dr-*), chỉ bổ sung phần riêng. */
-.tp-ov{position:fixed;inset:0;z-index:8000;overflow:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;background:linear-gradient(var(--app-navy) 0,var(--app-navy) 120px,var(--ws-bg) 120px);color:var(--ws-text);font-family:'Plus Jakarta Sans',sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+.tp-ov{position:fixed;inset:0;z-index:8000;overflow:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;background:var(--ws-bg);color:var(--ws-text);font-family:'Plus Jakarta Sans',sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
 .tp-ov[hidden]{display:none}
 html.tp-lock{overflow:hidden}
 html.tp-lock #bottomNav.ws-bottom-nav{z-index:8001}
