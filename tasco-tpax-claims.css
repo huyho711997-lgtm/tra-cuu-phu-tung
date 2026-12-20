@@ -71,7 +71,15 @@ html.tp-lock #tascoStatusBackdrop{z-index:8001;background-color:var(--app-navy)}
 .tp-ed-msg[hidden]{display:none}
 .tp-ed-msg.is-ok{background:color-mix(in srgb,#1f9d55 16%,transparent);color:#18884a}
 .tp-ed-msg.is-err{background:color-mix(in srgb,#d64545 14%,transparent);color:#c23a3a}
-.tp-ed-msg.is-wait{background:color-mix(in srgb,#d98a00 15%,transparent);color:#a86a00}
+/* Thông báo hàng đợi: chuyển động chỉ biểu thị đang xử lý, không giả lập phần trăm. */
+.tp-ed-msg.is-wait{position:relative;isolation:isolate;overflow:hidden;min-height:46px;box-sizing:border-box;display:flex;align-items:center;padding:11px 14px 14px 48px;border:1px solid color-mix(in srgb,var(--app-teal,#63adb6) 40%,transparent);background:linear-gradient(115deg,color-mix(in srgb,var(--app-teal,#63adb6) 16%,var(--ws-surface,#fff)),var(--ws-surface,#fff));color:var(--ws-text,#183056);box-shadow:0 7px 18px -15px rgba(24,48,86,.55)}
+.tp-ed-msg.is-wait::before{content:'';position:absolute;left:15px;top:50%;width:20px;height:20px;margin-top:-11px;box-sizing:border-box;border:2px solid color-mix(in srgb,var(--app-teal,#63adb6) 28%,transparent);border-top-color:var(--app-teal-ink,#39747e);border-right-color:var(--app-teal-ink,#39747e);border-radius:50%;animation:tpEdSpin .85s linear infinite}
+.tp-ed-msg.is-wait::after{content:'';position:absolute;bottom:0;left:0;width:34%;height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,var(--app-teal,#63adb6),transparent);animation:tpEdTravel 1.6s ease-in-out infinite}
+.tp-ed-msg.is-notice{background:color-mix(in srgb,#d98a00 15%,transparent);color:#a86a00}
+@keyframes tpEdSpin{to{transform:rotate(360deg)}}
+@keyframes tpEdTravel{from{transform:translateX(-100%)}to{transform:translateX(395%)}}
+@media(prefers-reduced-motion:reduce){.tp-ed-msg.is-wait::before{animation:none}.tp-ed-msg.is-wait::after{animation:none;width:100%;opacity:.35}}
+
 .tp-in{width:100%;box-sizing:border-box;min-height:40px;padding:6px 10px;border:1.5px solid var(--ws-line,#c7dde3);border-radius:10px;background:var(--ws-surface,#fff);color:var(--ws-text);font:inherit;font-size:15px;font-weight:600}
 .tp-in:focus{outline:0;border-color:var(--ws-accent-text,#1f8aa0);box-shadow:0 0 0 3px color-mix(in srgb,var(--ws-accent-text,#1f8aa0) 22%,transparent)}
 /* Sửa từng khối (giống Giám định từ xa) */
