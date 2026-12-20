@@ -104,3 +104,11 @@ textarea.tp-in{min-height:64px;padding:8px 10px;line-height:1.45;resize:vertical
 .tp-tt-ph{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;padding:2px 0 0 32px;-webkit-overflow-scrolling:touch}.tp-tt-ph[hidden]{display:none}
 .tp-ph-s{flex:0 0 auto;width:64px;height:64px;padding:0;border:0;border-radius:10px;overflow:hidden;background:#dfe9ec;cursor:pointer}.tp-ph-s img{width:100%;height:100%;object-fit:cover;display:block}
 .tp-tt-pb{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:20px}.tp-tt-pb:empty{display:none}.tp-ph-rl{border:0;background:none;color:#1f8aa0;font-weight:700;font-size:13px;padding:0;cursor:pointer}
+.tp-ck{margin-bottom:12px}.tp-ck-n{margin-left:auto;font-style:normal;font-size:12px;font-weight:700;color:#5b6b73}
+.tp-ck-r{display:grid;grid-template-columns:26px 1fr auto;gap:4px 10px;align-items:center;padding:10px;margin-top:8px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px var(--ws-line,#c7dde3)}
+.tp-ck-r.is-no{background:#fffaf0;box-shadow:0 0 0 1px #f0dcb4}
+.tp-ck-i{grid-row:1/3;align-self:start;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:#dcf1e6;color:#1d7a4a}.is-no .tp-ck-i{background:#fbe7c4;color:#b4730a}
+.tp-ck-m{min-width:0}.tp-ck-m b{font-size:14px;display:block}.tp-ck-m small{display:block;font-size:11.5px;color:#6a7b83;line-height:1.3;margin-top:1px}
+.tp-ck-b{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#dcf1e6;color:#1d7a4a}.is-no .tp-ck-b{background:#fbe7c4;color:#b4730a}
+.tp-ck-x{grid-column:2/4;display:flex;justify-content:flex-end;gap:8px}.tp-ck-v,.tp-ck-a{display:inline-block;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:10px;border:1px solid #c7dde3;background:#f3f8fa;color:#1c3a4a;cursor:pointer}.tp-ck-a{border-color:#e6c27a;background:#fff;color:#a8731a}
+.tp-ck-f{margin:12px 2px 4px;font-size:13px;font-weight:800}.tp-ck-f.is-miss{color:#c0392b}.tp-ck-f.is-full{color:#1d7a4a}
