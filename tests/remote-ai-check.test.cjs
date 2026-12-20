@@ -189,3 +189,22 @@ test('photo mover writes only hinhAnhGarage of the changed items and can undo',(
     assert.deepEqual(db.hangMucYeuCauAnh[2].hinhAnhGarage,['old']);
   });
 });
+
+test('AI features are admin-only: hidden for normal accounts and blocked in the AI functions',()=>{
+  const html=fs.readFileSync('mobile.html','utf8');
+  assert.ok(html.includes("document.documentElement.classList.toggle('tasco-ai-on',Boolean(state?.all))"));
+  assert.ok(html.includes('window.tascoAiAllowed=()=>window.TascoFeatures?.isAdmin?.()===true;'));
+  assert.ok(/html:not\(\.tasco-ai-on\) :is\([^)]*#btnAiSearch[^)]*#navAskBtn[^)]*\)\{display:none!important\}/.test(html));
+  // TascoAsk: mọi hàm AI đi qua gate
+  const ret=html.slice(html.indexOf('  const gate=fn=>async(...a)=>{if(!aiOK())throw'),html.indexOf('plateKey:plKey,'));
+  for(const fn of ['relayIntent','relayTranscribe','readPlate','readInspection','readDocument','readVision','readIdCard','parseLossText','planFromText','suggestInspectionModels','analyzeScene','transcribeForScene','transcribeSegment','transcribeFull','transcribeForLookup'])
+    assert.ok(ret.includes(fn+':gate('+fn+')'),fn);
+  assert.ok(ret.includes('canTranscribe:async(...a)=>aiOK()?canTranscribe(...a):false'));
+  // Tìm bằng AI / hiểu câu bằng AI / chuyển giọng nói bằng AI
+  assert.ok(html.includes("async function callIntent(text, brands, signal, catalogMap) {\n                if (!window.tascoAiAllowed?.()) throw"));
+  assert.ok(html.includes('return !!(window.tascoAiAllowed?.() && cloudCfg'));
+  assert.ok(html.includes("if(view==='ask'&&!window.tascoAiAllowed?.())"));
+  // Giám định từ xa
+  const a=html.indexOf('<script id="tascoRemote">'),rm=html.slice(a,html.indexOf('</script>',a));
+  for(const s of ["async function ckRun(id,full){\n    if(!aiOK())","async function fmReadDocs(id,target=null){\n    if(!aiOK())","async function ckMove(id,auto){\n    if(!aiOK())","async function ckApply(id,b){\n    if(!aiOK())"])assert.ok(rm.includes(s),s);
+});

@@ -4271,7 +4271,8 @@ window.TascoFeatures=(()=>{
   const readCache=id=>{try{const v=JSON.parse(localStorage.getItem(CACHE)||'null');return v&&v.id===id&&Array.isArray(v.features)?v:null;}catch(_){return null;}};
   const has=key=>!KEYS.includes(key)||Boolean(state&&(state.all||state.features.includes(key)));
   function apply(){document.querySelectorAll('[data-feature]').forEach(n=>n.toggleAttribute('data-feat-off',!has(n.dataset.feature)));}
-  function emit(){apply();window.dispatchEvent(new CustomEvent('tasco:features',{detail:{all:Boolean(state?.all),features:state?[...state.features]:[]}}));}
+  /* b108: tính năng AI chỉ dành cho admin. Lớp tasco-ai-on trên <html> để ẩn hẳn nút AI với tài khoản thường; các hàm gọi AI tự chặn thêm lần nữa. */
+  function emit(){apply();document.documentElement.classList.toggle('tasco-ai-on',Boolean(state?.all));window.dispatchEvent(new CustomEvent('tasco:features',{detail:{all:Boolean(state?.all),features:state?[...state.features]:[]}}));}
   async function rpc(name,args){const r=await options.client().rpc(name,args||{});if(r.error)throw r.error;return r.data;}
   async function refresh(){
     if(!identity||!options.client)return;const token=rev,owner=identity;
@@ -4295,6 +4296,9 @@ window.TascoFeatures=(()=>{
     set:async(userId,features)=>{const r=await rpc('tasco_set_features',{p_user_id:userId,p_features:features});if(r?.user_id!==userId)throw new Error('Máy chủ chưa xác nhận thay đổi quyền.');return r;},
     errorText:e=>['PGRST202','42P01','42883'].includes(e?.code)?'Chưa cài phân quyền chức năng trên Supabase.':e?.code==='42501'?'Chỉ admin được phân quyền chức năng.':(e?.message||'Chưa kiểm tra được phân quyền.')};
 })();
+window.tascoAiAllowed=()=>window.TascoFeatures?.isAdmin?.()===true;
+window.TASCO_AI_DENY='Tính năng AI chỉ dành cho quản trị viên.';
+window.tascoAiDenyToast=()=>{const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=window.TASCO_AI_DENY;document.body.appendChild(e);setTimeout(()=>e.remove(),3400);};
 </script>
 <script id="tascoPersonalStorage">
 /* One server-owned storage connection per authenticated TASCO account. */
@@ -10581,7 +10585,17 @@ window.TascoAsk=(()=>{
     if(api?.me?.()?.uid!==owner)throw new Error('Tài khoản đã thay đổi. Hãy thử lại.');
     return text;
   }
-  return {relayIntent,relayTranscribe,paint,reset,readPlate,readInspection,readDocument,readVision,readIdCard,docModels,docModelInfo,setDocModel,parseLossText,planFromText,suggestInspectionModels,lookupModels,setLookupModel,analyzeScene,sceneModels,normPlate,transcribeForScene,transcribeSegment,transcribeFull,canTranscribe,relayHost,transcribeForLookup,plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
+  /* b108: mọi hàm gọi AI chỉ chạy với tài khoản admin (chặn ở đây, không chỉ ẩn nút) */
+  const aiOK=()=>window.tascoAiAllowed?.()===true;
+  const gate=fn=>async(...a)=>{if(!aiOK())throw new Error(window.TASCO_AI_DENY);return fn(...a);};
+  function paintGate(b,a){
+    if(aiOK())return paint(b,a);
+    if(b)b.innerHTML='<div class="ai-deny"><b>AI nghiệp vụ</b><p>'+window.TASCO_AI_DENY+'</p></div>';
+  }
+  return {relayIntent:gate(relayIntent),relayTranscribe:gate(relayTranscribe),paint:paintGate,reset,readPlate:gate(readPlate),readInspection:gate(readInspection),readDocument:gate(readDocument),readVision:gate(readVision),readIdCard:gate(readIdCard),
+    docModels:gate(docModels),docModelInfo:async()=>aiOK()?docModelInfo():null,setDocModel:gate(setDocModel),parseLossText:gate(parseLossText),planFromText:gate(planFromText),suggestInspectionModels:gate(suggestInspectionModels),
+    lookupModels:gate(lookupModels),setLookupModel:gate(setLookupModel),analyzeScene:gate(analyzeScene),sceneModels:gate(sceneModels),normPlate,transcribeForScene:gate(transcribeForScene),transcribeSegment:gate(transcribeSegment),
+    transcribeFull:gate(transcribeFull),canTranscribe:async(...a)=>aiOK()?canTranscribe(...a):false,relayHost,transcribeForLookup:gate(transcribeForLookup),plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
 })();
 </script>
 <style id="tascoAskStyles">
@@ -13068,7 +13082,7 @@ window.TascoScene=(()=>{
   function noticePane(){
     ntLim();const en=S.cur,n=en.notice,vu=n.vuCount;
     if(TV().isVcxOnly(n))TV().VCX_ONLY_KEYS.forEach(k=>{if(!n[k])n[k]='Không';});
-    return sect('OCR giấy tờ','GPLX, đăng kiểm, đăng ký xe và GCN bảo hiểm được đọc từ ảnh chụp. Bạn đối chiếu rồi mới điền vào biểu mẫu.','<div class="sc-ocr" id="ntOcr">'+ocrHtml()+'</div>')+
+    return (window.tascoAiAllowed?.()?sect('OCR giấy tờ','GPLX, đăng kiểm, đăng ký xe và GCN bảo hiểm được đọc từ ảnh chụp. Bạn đối chiếu rồi mới điền vào biểu mẫu.','<div class="sc-ocr" id="ntOcr">'+ocrHtml()+'</div>'):'')+
     sect('Thông tin chủ xe (người được bảo hiểm)','Tự lấy từ vụ tổn thất; sửa trực tiếp nếu cần.',
       nin('chuXe',{label:'Tên chủ xe'})+'<details class="sc-nt-contact"'+(n.sdtChuXe||n.email?' open':'')+'><summary><span>Thông tin liên hệ</span>'+I.chev+'</summary>'+pair(nin('sdtChuXe',{label:'SĐT chủ xe',mode:'tel'}),nin('email',{label:'Email',mode:'email'}))+'</details>'+nin('diaChi',{label:'Địa chỉ',area:1,mic:1})+
       nin('bienSo',{label:'Biển số xe'})+nin('soKhung',{label:'Số khung'})+pair(nin('hieuLoai',{label:'Hiệu/loại xe'}),nin('tenXe',{label:'Tên xe'}))+
@@ -15540,6 +15554,7 @@ window.searchData = async function(opts) {
                 return window.searchData({ names, label: picked.length === 1 ? picked[0].name : picked.length + ' tên phụ tùng đã chọn bằng AI' });
             }
             function open(opts) {
+                if (!window.tascoAiAllowed?.()) { window.tascoAiDenyToast(); return; }   // b108: AI chỉ cho admin
                 heard = opts && Array.isArray(opts.heard) ? opts.heard.slice(0, 6) : [];
                 heardByAi = !!(opts && opts.ai);
                 const ctx = readContext();
@@ -15570,6 +15585,7 @@ window.searchData = async function(opts) {
             function prefetch(opts) {
                 clearOffer();
                 const ctx = readContext();
+                if (!window.tascoAiAllowed?.()) return;   // b108: AI chỉ cho admin
                 if (ctx.query.length < 2 || !ctx.brand || !ctx.models.length || ctx.models.length > 30 || ctx.years.length > 30 || navigator.onLine === false) return;
                 const mine = pre = { ctx, sig: ctxSig(ctx), ctl: new AbortController(), heard: opts && Array.isArray(opts.heard) ? opts.heard.slice(0, 6) : [], byAi: !!(opts && opts.ai), items: null, data: null };
                 const timer = setTimeout(() => mine.ctl.abort(), 30000);
@@ -15596,6 +15612,7 @@ window.searchData = async function(opts) {
             }
             /* Dùng cho chat AI: lấy TÊN THỰC TẾ trong kho cho đúng hãng/dòng/đời rồi chỉ giữ tên cùng loại chi tiết với yêu cầu. */
             async function resolve(ctx, signal) {
+                if (!window.tascoAiAllowed?.()) throw new Error(window.TASCO_AI_DENY);
                 const { data, error } = await supabase.functions.invoke('kgpt-ai-part-search', { body: ctx, signal });
                 if (error) throw error;
                 if (!data || !Array.isArray(data.candidates)) throw new Error('bad-response');
@@ -15768,6 +15785,7 @@ window.searchData = async function(opts) {
             /* ---- Gemini hiểu câu (qua Edge Function tasco-intent). Lỗi/hết lượt thì tự dùng bộ tách trên máy. ---- */
             let aiOffUntil = 0, busy = false, intentSeq = 0;
             async function callIntent(text, brands, signal, catalogMap) {
+                if (!window.tascoAiAllowed?.()) throw new Error(window.TASCO_AI_DENY);   // b108: tài khoản thường dùng bộ hiểu câu không AI
                 // Ưu tiên máy trung gian (Antigravity); không dùng được thì tự gọi Edge Function như cũ.
                 try { const viaRelay = window.TascoAsk && window.TascoAsk.relayIntent ? await window.TascoAsk.relayIntent(text, brands, catalogMap, signal) : null; if (viaRelay) return viaRelay; } catch (_) { if (signal && signal.aborted) throw new DOMException('Đã huỷ', 'AbortError'); }
                 const { data, error } = await supabase.functions.invoke('tasco-intent', { body: { text, brands, catalog: catalogMap || {} }, signal });
@@ -16095,7 +16113,7 @@ window.searchData = async function(opts) {
                 hideAsk();
                 let r = local && local.found ? { ...local } : null, byAi = false;
                 if (local && local.ambiguousBrands) r = local;
-                if (useAi) {
+                if (useAi && window.tascoAiAllowed?.()) {
                     busy = true; const mySeq = ++intentSeq;
                     setNote('AI đang hiểu câu của bạn…');
                     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 6500);
@@ -16168,7 +16186,7 @@ window.searchData = async function(opts) {
                 const local = parse(text);
                 const cat = catalog();
                 if (!cat || local?.ambiguousBrands || local?.unresolvedModel || (local?.brand && local.models.length)
-                    || Date.now() < aiOffUntil || navigator.onLine === false || text.length > 300) return local;
+                    || Date.now() < aiOffUntil || navigator.onLine === false || text.length > 300 || !window.tascoAiAllowed?.()) return local;
                 const deadline = AbortSignal.timeout(6500);
                 try {
                     const ai = await callIntent(text, cat.map(b => b.name), signal ? AbortSignal.any([signal, deadline]) : deadline, intentCatalog(cat));
@@ -23632,7 +23650,7 @@ window.TascoCategories = (function () {
     var CLOUD_OFF_KEY = 'tasco_voice_cloud_off', cloudCfg = null, cloudBadUntil = 0;
     function cloudOff() { try { return window.localStorage.getItem(CLOUD_OFF_KEY) === '1'; } catch (_) { return false; } }
     function cloudCapable() {
-      return !!(cloudCfg && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && navigator.onLine !== false && Date.now() > cloudBadUntil && !cloudOff());
+      return !!(window.tascoAiAllowed?.() && cloudCfg && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && navigator.onLine !== false && Date.now() > cloudBadUntil && !cloudOff());
     }
     function pickMime() {
       var c = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
@@ -24631,6 +24649,7 @@ html.dark .cloud-albums-sheet .cas-sort button[aria-pressed=true]{border-color:#
 /* Chuyển trang có hiệu ứng trượt + mờ (View Transitions, iOS 18+). Chỉ dùng cho thao tác chạm của người dùng;
    các chỗ gọi updateView trong code vẫn chạy đồng bộ như cũ. Máy không hỗ trợ: chuyển trang bình thường. */
 window.tascoGo=function(view){
+  if(view==='ask'&&!window.tascoAiAllowed?.()){window.tascoAiDenyToast();return;}   // b108
   var go=function(){ if(typeof window.updateView==='function')window.updateView(view); else window.TascoAppShell.navigate(view); };
   var shell=window.TascoAppShell, cur=shell&&shell.page, root=document.documentElement;
   var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -29852,6 +29871,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-form .rm-iprev{display:grid}
 .rm-form .rm-tbn{margin:0}
 .rm-form.rb-dov .rm-ft{flex-wrap:nowrap;align-items:center;gap:12px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+/* b108: tài khoản không phải admin không thấy nút AI (hàm gọi AI cũng tự chặn) */
+html:not(.tasco-ai-on) :is(.sc-ai,[data-sc="vtt-ai"],.sc-party-scan,[data-plate-scan],[data-plate-gallery],.tcs-ai,.reg-ocr-launch,.lookup-ai-settings,#btnAiSearch,#navAskBtn,[data-feature="ask"],.rm-doc-ai,.rm-pv-scan,[data-ai-scan],.tpf-scan,[data-ai]){display:none!important}
+.ai-deny{display:grid;gap:6px;margin:16px;padding:18px;border:1px solid var(--ws-line);border-radius:18px;background:var(--ws-surface);color:var(--ws-text)}.ai-deny p{margin:0;color:var(--ws-muted);font-size:13px}
 /* b103: thẻ AI kiểm tra hồ sơ giám định từ xa */
 .rm-ck{gap:12px!important}
 .rm-ck-h{display:flex;align-items:center;gap:12px}
@@ -30442,7 +30464,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
         '<div class="rb-list">'+(group.items.length?group.items.map(({name,images,start,ref})=>{
           const hx=group.key==='damages'?hmHook(ref):null;if(hx&&hx.edit)return hx.edit;
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
-          const scan=group.key==='documents'&&images.length&&row&&canEditLoss(row)
+          const scan=group.key==='documents'&&images.length&&row&&canEditLoss(row)&&aiOK()
             ?'<button type="button" class="rm-doc-ai" data-rm="doc-scan" data-start="'+start+'" aria-label="'+esc('AI quét '+name)+'"'+(fmBusy.has(row.idCa)?' disabled':'')+'>'+I.spark+'<span>AI quét</span></button>':'';
           return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(hx?hx.btn:'')+scan+'</div>'+'<p class="rm-ckp" data-ck-n="'+esc(name)+'" hidden></p>'+
             (images.length?'<div class="rm-th">'+images.slice(0,4).map((url,i)=>thumb(i,'Xem ảnh '+(i+1)+' · '+name,'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async">')).join('')+
@@ -30880,8 +30902,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const r=(rows||[]).find(x=>x.idCa===id);if(!r)return;const keepCol=!!(detEl&&detEl.dataset.id===id);if(tab)dvTab=tab;else if(!keepCol)dvTab='info';closeDetail();
     const s=stOf(r),p=prog(r),items=arr(r.hangMucYeuCauAnh),L=links(r.idCa),done=r.trangThai===DONE;
     const groups=groupPhotos(items),gDoc=groups.filter(g=>g.key==='documents'),gPic=groups.filter(g=>g.key!=='documents'),cnt=l=>l.reduce((s,g)=>s+g.items.length,0),img=l=>l.reduce((s,g)=>s+g.images.length,0);
-    if((dvTab==='forms'||dvTab==='ai')&&!canManage(r))dvTab='info';if(dvTab==='items')dvTab='photos';
-    const tl=[['info','Thông tin',''],['photos','Hình ảnh',img(gPic)||''],['docs','Giấy tờ',img(gDoc)||''],...(canManage(r)?[['ai','AI kiểm tra',ckBadge(r)],['forms','Biểu mẫu','']]:[])];
+    if((dvTab==='forms'||dvTab==='ai')&&!canManage(r)||dvTab==='ai'&&!aiOK())dvTab='info';if(dvTab==='items')dvTab='photos';
+    const tl=[['info','Thông tin',''],['photos','Hình ảnh',img(gPic)||''],['docs','Giấy tờ',img(gDoc)||''],...(canManage(r)?[...(aiOK()?[['ai','AI kiểm tra',ckBadge(r)]]:[]),['forms','Biểu mẫu','']]:[])];
     const TI={info:ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),photos:ico('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>'),docs:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),forms:ico('<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6M9 12l2 2 4-4M9 17.5h6"/>'),ai:ico('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>')};
     const tabs='<div class="rm-dtabs" role="tablist" style="--n:'+tl.length+'">'+tl.map(([k,l,n])=>'<button type="button" role="tab" data-rm="dtab" data-tab="'+k+'" aria-selected="'+(dvTab===k)+'"'+(dvTab===k?' class="is-on"':'')+'><i class="rm-ti">'+(TI[k]||'')+'</i><span>'+l+'</span>'+(n!==''?'<em>'+n+'</em>':'')+'</button>').join('')+'</div>';
     const el=document.createElement('div');el.className='rb-ov rb-dov rm-ov rm-dvx';
@@ -30894,7 +30916,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       tabs+'<div class="rm-dp" data-dp="info"'+(dvTab==='info'?'':' hidden')+'>'+info+'<div id="rmOcr">'+dvOcr(r)+'</div></div>'+
       '<div class="rm-dp" data-dp="photos"'+(dvTab==='photos'?'':' hidden')+'><div id="rmPics">'+dvPics(r)+'</div></div>'+
       '<div class="rm-dp" data-dp="docs"'+(dvTab==='docs'?'':' hidden')+'>'+galleryHtml(gDoc,cnt(gDoc),'Ảnh giấy tờ',r)+'</div>'+
-      (can?'<div class="rm-dp" data-dp="ai"'+(dvTab==='ai'?'':' hidden')+'><div id="rmCk" class="rm-ckp-pane">'+ckHtml(r)+'</div></div>':'')+
+      (can&&aiOK()?'<div class="rm-dp" data-dp="ai"'+(dvTab==='ai'?'':' hidden')+'><div id="rmCk" class="rm-ckp-pane">'+ckHtml(r)+'</div></div>':'')+
       (can?'<div class="rm-dp" data-dp="forms"'+(dvTab==='forms'?'':' hidden')+'>'+fmSecHtml(r)+'</div>':'')+'</div>'+
       (done&&can?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft"><div class="rm-dv-sub"><button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại</button></div></footer>':'')+'</section>';
     el.addEventListener('click',e=>{
@@ -30902,7 +30924,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       const button=e.target.closest('[data-photo-group]');
       if(button)openPhoto(groups.find(g=>g.key===button.dataset.photoGroup),Number(button.dataset.photoIndex),button);
     });
-    dvEdit=null;hmEdit=null;if(!keepCol)dvCol.clear();el.dataset.id=id;document.body.appendChild(el);detEl=el;ckPills(id);if(canManage(r))ckModelLoad(true);if(r.thongTinGiayTo||r.thongTinTaiNan)fmMods().then(m=>{fmAN=m.AN;if(detEl===el){paintFm(id);ckPaint(id);}}).catch(()=>{});document.documentElement.classList.add('rb-lock');fmChip();
+    dvEdit=null;hmEdit=null;if(!keepCol)dvCol.clear();el.dataset.id=id;document.body.appendChild(el);detEl=el;ckPills(id);if(canManage(r)&&aiOK())ckModelLoad(true);if(r.thongTinGiayTo||r.thongTinTaiNan)fmMods().then(m=>{fmAN=m.AN;if(detEl===el){paintFm(id);ckPaint(id);}}).catch(()=>{});document.documentElement.classList.add('rb-lock');fmChip();
   }
   async function reopen(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r))return;
@@ -31294,7 +31316,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const row=(ttl,s2,btns,cls,tap)=>'<div class="rm-dv-link'+(cls?' '+cls:'')+'"><div class="rm-dv-lt"'+(tap?' role="button" tabindex="0" data-rm="fm-open" data-id="'+id+'" data-f="'+tap+'"':'')+'><b>'+ttl+'</b><small>'+s2+'</small></div><div class="rm-dv-la">'+btns+'</div></div>';
     const ib=(k,f,ic,lb,main)=>'<button type="button" class="rm-dv-ib'+(main?' is-main':'')+'" data-rm="'+k+'" data-id="'+id+'" data-f="'+f+'" aria-label="'+lb+'"'+(busy&&k==='fm-read'?' disabled':'')+'>'+ic+'</button>';
     return '<section class="rb-sec rm-dv-sec" id="rmFm"><h4>Biểu mẫu giám định</h4>'+
-      row('AI đọc giấy tờ',sub,ib('fm-model','',I.tune,'Chọn mô hình AI đọc giấy tờ')+(urls.length?ib('fm-read','',busy?'<i class="rm-spin"></i>':read?I.refresh:I.spark,read?'Đọc lại giấy tờ bằng AI':'Đọc giấy tờ bằng AI',true):''),busy?'is-busy':'')+
+      (aiOK()?row('AI đọc giấy tờ',sub,ib('fm-model','',I.tune,'Chọn mô hình AI đọc giấy tờ')+(urls.length?ib('fm-read','',busy?'<i class="rm-spin"></i>':read?I.refresh:I.spark,read?'Đọc lại giấy tờ bằng AI':'Đọc giấy tờ bằng AI',true):''),busy?'is-busy':''):'')+
       row('Thông báo tai nạn','Điền từ vụ tổn thất và giấy tờ',ib('fm-dl','tb',I.dl,'Tải thông báo tai nạn (.docx)',true),'is-tap','tb')+
       row('Biên bản giám định',fmDmg(r).length+' hạng mục tổn thất',ib('fm-dl','bb',I.dl,'Tải biên bản giám định (.docx)',true),'is-tap','bb')+'</section>';
   }
@@ -31339,6 +31361,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       count:seen.size};
   }
   async function fmReadDocs(id,target=null){
+    if(!aiOK()){toast(window.TASCO_AI_DENY);return window.TASCO_AI_DENY;}
     const r=fmRow(id);
     if(!r||!(target?canEditLoss(r):canManage(r)))return 'Bạn không có quyền cập nhật giấy tờ.';
     if(fmBusy.has(id))return 'Hồ sơ đang được AI quét.';
@@ -31409,6 +31432,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
      và đối chiếu với dữ liệu hồ sơ. Kết quả lưu riêng ở nút aiKiemTraHoSo (không đụng dữ liệu đã nhập), chỉ khi người dùng bấm
      Áp dụng mới điền các ô đang trống. Tin nhắc garage chỉ được soạn sẵn, người dùng tự gửi. */
   const CK=()=>window.TascoRemoteCheck;
+  const aiOK=()=>window.tascoAiAllowed?.()===true;   // b108: mọi tính năng AI của Giám định từ xa chỉ cho admin
   const ckBusy=new Map(),ckOkOpen=new Set(),ckErr=new Map();
   const ckLocalKey=id=>'tasco_rm_ck_'+id;
   function ckStore(r){
@@ -31542,6 +31566,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   }
   let ckMoveBusy=false;
   async function ckMove(id,auto){
+    if(!aiOK()){if(!auto)toast(window.TASCO_AI_DENY);return;}
     const r=fmRow(id);if(!r||!canEditLoss(r)||ckMoveBusy)return;
     const {moves}=ckMovePlan(r);if(!moves.length){if(!auto)toast('Không có ảnh nào cần chuyển.');return;}
     ckMoveBusy=true;
@@ -31576,6 +31601,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   }
   function ckPills(id){
     if(!detEl||detEl.dataset.id!==id)return;
+    if(!aiOK()){detEl.querySelectorAll('[data-ck-n]').forEach(el=>{el.hidden=true;});return;}
     const r=fmRow(id),ev=r&&ckStore(r)?ckEval(r):null,map=new Map((ev?ev.items:[]).map(x=>[x.name,x]));
     detEl.querySelectorAll('[data-ck-n]').forEach(el=>{
       const x=map.get(el.dataset.ckN);
@@ -31604,6 +31630,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   /* chạy tối đa n việc cùng lúc */
   const ckPool=(list,n,fn)=>{let i=0;const out=new Array(list.length);const go=async()=>{while(i<list.length){const k=i++;out[k]=await fn(list[k],k);}};return Promise.all(Array.from({length:Math.min(n,list.length)},go)).then(()=>out);};
   async function ckRun(id,full){
+    if(!aiOK()){toast(window.TASCO_AI_DENY);return;}
     const C=CK(),r=fmRow(id);
     if(!r||!canManage(r)){toast('Bạn không có quyền kiểm tra hồ sơ này.');return;}
     if(!C){toast('Chưa tải được phần kiểm tra hồ sơ. Hãy tải lại trang.');return;}
@@ -31667,6 +31694,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   }
   /* chỉ điền các ô đang trống bằng giá trị AI đọc được, qua đúng lớp "sửa tay" của biểu mẫu (giống nút Sửa ở tab Thông tin) */
   async function ckApply(id,b){
+    if(!aiOK()){toast(window.TASCO_AI_DENY);return;}
     const r=fmRow(id);
     if(!r||!canEditLoss(r)){toast('Bạn không có quyền sửa thông tin hồ sơ này.');return;}
     if(b)b.disabled=true;
@@ -31894,6 +31922,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(b&&w){b.disabled=w.busy();b.setAttribute('aria-pressed',String(w.enabled(uid)));b.setAttribute('aria-label',w.label(uid));}
   });
   window.addEventListener?.('tasco:resume-notice',resumeNotice);
+  window.addEventListener?.('tasco:features',()=>{if(detEl&&detEl.isConnected)ckRefreshDetail(detEl.dataset.id);});
   return {paint,reset,create};
 })();
 </script>
@@ -32131,7 +32160,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 </script>
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
-<script src="tasco-remote-check.js?v=5"></script>
+<script src="tasco-remote-check.js?v=6"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
 <link rel="stylesheet" href="tasco-notice-open.css?v=2">
