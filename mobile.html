@@ -173,6 +173,24 @@ html.tasco-lock-boot #tascoBootSplash > * { display: none !important; }
 @keyframes boot-aurora { from { transform: translate3d(-4%,-3%,0) scale(1); } to { transform: translate3d(5%,4%,0) scale(1.12); } }
 @media(max-height:620px) { .boot-mark { transform: scale(.82); margin: -14px 0; } #tascoBootSplash h1 { margin-top: 22px; } .boot-progress { margin-top: 22px; } .boot-foot { margin-top: 18px; } }
 @media(prefers-reduced-motion:reduce) { #tascoBootSplash *, #tascoBootSplash *::after { animation: none !important; } .boot-mark, .boot-content > .bx { opacity: 1 !important; transform: none !important; } .boot-halo { opacity: .6; } .boot-ring-arc { stroke-dasharray: 30 70; } .boot-progress span { transform: scaleX(1); } #tascoBootSplash { transition: opacity .12s ease; } }
+/* b81: màn chờ tối giản, cao cấp: bỏ vòng quay và lưới chấm, thanh chờ chạy liên tục, chân trang ghim đáy */
+#tascoBootSplash { background: radial-gradient(120% 72% at 50% 30%,#1b4d7d 0%,#10305a 36%,#09203c 68%,#050f1f 100%); }
+.boot-aurora i:nth-child(1) { opacity: .5; }
+.boot-aurora i:nth-child(2), .boot-aurora::after, .boot-ring { display: none; }
+.boot-mark { width: 104px; height: 104px; }
+.boot-halo { inset: -64px; background: radial-gradient(closest-side,rgba(120,196,222,.3),transparent 70%); }
+.boot-tile { width: 104px; height: 104px; border-radius: 30px; box-shadow: 0 32px 64px -20px rgba(0,0,0,.78), 0 0 0 1px rgba(255,255,255,.1), inset 0 1px 0 rgba(255,255,255,.3), inset 0 -12px 24px rgba(0,0,0,.2); }
+#tascoBootSplash h1 { margin-top: 38px; font-size: 19px; font-weight: 600; letter-spacing: .46em; text-indent: .46em; color: #f4f9fc; }
+.boot-tag { margin-top: 12px; font-size: 12.5px; font-weight: 500; letter-spacing: .02em; color: rgba(194,216,229,.7); }
+.boot-progress { height: 2px; width: 128px; margin: 42px auto 16px; background: rgba(160,205,225,.14); }
+#tascoBootSplash[data-playing] .boot-progress span, .boot-progress span { width: 42%; transform: translateX(-110%); background: linear-gradient(90deg,transparent,#a6dbe8 50%,transparent); animation: boot-ind 1.6s cubic-bezier(.65,0,.35,1) .2s infinite !important; }
+.boot-status { min-height: 30px; font-size: 11.5px; color: rgba(194,216,229,.58); }
+.boot-foot { position: absolute; left: 0; right: 0; bottom: max(30px,env(safe-area-inset-bottom)); margin: 0; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 9.5px; font-weight: 600; letter-spacing: .26em; text-indent: 0; color: rgba(167,195,212,.5); opacity: 0; }
+.boot-foot i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .7; }
+#tascoBootSplash[data-playing] .boot-foot { animation: boot-rise .8s cubic-bezier(.2,.8,.2,1) .7s both; }
+@keyframes boot-ind { from { transform: translateX(-110%); } to { transform: translateX(310%); } }
+@media(prefers-reduced-motion:reduce) { .boot-progress span { width: 100% !important; transform: none !important; background: rgba(166,219,232,.55) !important; } .boot-foot { opacity: 1 !important; transform: none !important; } }
+@media(max-height:620px) { .boot-foot { display: none; } }
 </style>
     <meta id="tascoThemeColor" name="theme-color" content="#edf5f7">
 <script id="tascoBootTheme">
@@ -3512,8 +3530,8 @@ html.dark .tasco-workspace #lookupResultsSection .rq-heading .part-kind-tag[data
     <div class="boot-progress bx" style="--d:.44s" aria-hidden="true"><span></span></div>
     <p id="bootStatus" class="boot-status bx" style="--d:.52s" role="status" aria-live="polite">Đang khôi phục đăng nhập…</p>
     <div id="bootRecovery" class="boot-recovery" hidden><p>Kết nối đang mất nhiều thời gian hơn.<br>Bạn có thể quay về màn hình đăng nhập.</p><button type="button" id="bootLoginButton">Về màn hình đăng nhập</button></div>
-    <p class="boot-foot bx" style="--d:.64s">TRA CỨU · HỒ SƠ · KẾT NỐI</p>
   </div>
+  <p class="boot-foot" aria-hidden="true">TRA CỨU <i></i> HỒ SƠ <i></i> KẾT NỐI</p>
 </section>
 
 <script id="tascoBootController">
