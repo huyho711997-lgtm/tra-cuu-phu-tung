@@ -29858,7 +29858,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-gin input{padding-left:42px}
 .rm-gwrap .rb-dd{top:calc(100% - 0px)}.rm-gwrap .rb-dd button{padding:12px 14px}.rm-gwrap .rb-dd b{font-size:14px}
 .rm-ihead button{margin-left:auto;border:0;background:none;color:#b24b48;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 2px}
-.rm-imore{justify-self:center;width:100%;margin-top:8px;min-height:36px;border:0;border-radius:11px;background:#e1f1f4;color:#14304f;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+
 .rm-paste textarea[hidden]{display:none}
 .rm-pbtn{min-height:42px}
 .rm-plate input{min-height:54px;font-size:22px;letter-spacing:.06em}
@@ -30789,14 +30789,13 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     if(assigned&&!legacy)return intake;
     return name&&name.toLowerCase()!==email.toLowerCase()?{...rest,canBoXuLy:name}:rest;
   }
-  function lossHtml(r,editing=false,expanded=false){
+  function lossHtml(r,editing=false){
     const details=lossDefaults(r.thongTinVuTonThat,r.nguoiTao),items=intakeRows(details).filter(([key])=>key!=='bienSo'),can=canEditLoss(r);
     if(!can&&!items.length)return '';
     editing=editing&&can;
     const actions=editing?'':'<div class="rm-loss-actions">'
-      +(can?'<button type="button" class="rm-loss-action is-edit" data-rm="loss-edit" aria-label="Sửa thông tin vụ tổn thất">'+I.edit+'<span>Sửa</span></button>':'')
-      +(items.length>4?'<button type="button" class="rm-loss-action is-view" data-rm="dmore" aria-expanded="'+expanded+'"><span data-loss-toggle-label>'+(expanded?'Thu gọn':'Xem tất cả')+'</span>'+I.chev+'</button>':'')+'</div>';
-    const head='<section class="rb-sec rm-dv-sec rm-loss" data-loss-expanded="'+expanded+'"><h4'+(editing?' tabindex="-1"':'')+'><span class="rm-loss-title">Thông tin vụ tổn thất</span>'+actions+'</h4>';
+      +(can?'<button type="button" class="rm-loss-action is-edit" data-rm="loss-edit" aria-label="Sửa thông tin vụ tổn thất">'+I.edit+'<span>Sửa</span></button>':'')+'</div>';
+    const head='<section class="rb-sec rm-dv-sec rm-loss"><h4'+(editing?' tabindex="-1"':'')+'><span class="rm-loss-title">Thông tin vụ tổn thất</span>'+actions+'</h4>';
     if(editing)return head+'<div class="rm-oc-f">'+LOSS_FIELDS.map(([key,label])=>{
       const value=esc(details[key]??''),attrs=' data-loss-field="'+key+'" placeholder="Chưa có" autocomplete="off"';
       const field=key==='moTaTonThat'||key==='nguyenNhan'
@@ -30804,7 +30803,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
         :'<input type="text"'+attrs+' value="'+value+'">';
       return '<label class="rm-oc-i"><span>'+esc(label)+'</span>'+field+'</label>';
     }).join('')+'</div><div class="rm-oc-a"><button type="button" class="dt-btn" data-rm="loss-cancel">Hủy</button><button type="button" class="dt-btn rb-editb" data-rm="loss-save">Lưu</button></div></section>';
-    return head+(items.length?'<dl class="rm-dv-info">'+items.map(([key,label],i)=>'<div'+(i>=4?' class="rm-dv-x"'+(expanded?'':' hidden'):'')+'><dt>'+esc(label)+'</dt><dd>'+esc(details[key])+'</dd></div>').join('')+'</dl>':'<p class="rm-oc-e">Chưa có thông tin. Bấm Sửa để nhập.</p>')+'</section>';
+    return head+(items.length?'<dl class="rm-dv-info">'+items.map(([key,label])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(details[key])+'</dd></div>').join('')+'</dl>':'<p class="rm-oc-e">Chưa có thông tin. Bấm Sửa để nhập.</p>')+'</section>';
   }
   function lossPatch(fields){
     const patch={};
@@ -30817,7 +30816,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   }
   function lossSwitch(sec,r,editing){
     if(!sec||!r||!canEditLoss(r)||sec.closest('.rm-ov')!==detEl)return;
-    sec.outerHTML=lossHtml(r,editing,sec.dataset.lossExpanded==='true');
+    sec.outerHTML=lossHtml(r,editing);
     const target=detEl.querySelector(editing?'.rm-loss h4':'[data-rm="loss-edit"]');
     if(target&&!target.closest('[hidden]'))target.focus({preventScroll:true});
   }
@@ -30843,15 +30842,17 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       if(sec.closest('.rm-ov')===detEl)toast(error?.message||'Không lưu được thông tin vụ tổn thất. Vui lòng thử lại.');
     }
   }
-  function intakeHtml(d,all){
-    const r=intakeRows(d);if(!r.length)return '';const show=all?r:r.slice(0,5);
-    return '<div class="rm-ihead"><span>'+I.ok+'</span><b>Đã nhận diện '+r.length+' thông tin</b><button type="button" data-rm="iclear">Xoá</button></div><dl class="rm-ilist">'+show.map(([k,l])=>'<div><dt>'+l+'</dt><dd>'+esc(d[k])+'</dd></div>').join('')+'</dl>'+(r.length>5?'<button type="button" class="rm-imore" data-rm="imore">'+(all?'Thu gọn':'Xem tất cả '+r.length+' thông tin')+'</button>':'');
+  /* Thông tin vụ tổn thất luôn mở đủ, không thu gọn. */
+  function intakeHtml(d){
+    const r=intakeRows(d);if(!r.length)return '';
+    return '<div class="rm-ihead"><span>'+I.ok+'</span><b>Đã nhận diện '+r.length+' thông tin</b><button type="button" data-rm="iclear">Xoá</button></div><dl class="rm-ilist">'+r.map(([k,l])=>'<div><dt>'+l+'</dt><dd>'+esc(d[k])+'</dd></div>').join('')+'</dl>';
   }
+
   function setIntake(raw){
     form.raw=raw;const t=raw.trim();
     if(!t){form.intake=null;}else{const d=parseIntake(t);form.intake=Object.keys(d).length?Object.assign(d,{rawText:t.slice(0,4000)}):null;
       if(form.intake&&form.intake.bienSo&&!form.plate.trim()){form.plate=form.intake.bienSo;const p=document.getElementById('rmPlate');if(p)p.value=form.plate;}}
-    const pv=document.getElementById('rmIPrev');if(pv)pv.innerHTML=intakeHtml(form.intake,form.iall);const l=document.getElementById('rmPbL');if(l)l.textContent=form.intake?'Dán lại':'Dán';
+    const pv=document.getElementById('rmIPrev');if(pv)pv.innerHTML=intakeHtml(form.intake);const l=document.getElementById('rmPbL');if(l)l.textContent=form.intake?'Dán lại':'Dán';
   }
   /* gợi ý garage khi gõ */
   function gSuggest(){
@@ -31328,7 +31329,6 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     else if(k==='oc-cancel'){const id=dvEdit&&dvEdit.id;dvEdit=null;if(id)paintFm(id,true);}
     else if(k==='oc-save')ocSave(b);
     else if(k==='dtab'){dvTab=b.dataset.tab;detEl.querySelectorAll('[data-rm=dtab]').forEach(x=>{const on=x===b;x.classList.toggle('is-on',on);x.setAttribute('aria-selected',on);});detEl.querySelectorAll('.rm-dp').forEach(x=>{x.hidden=x.dataset.dp!==dvTab;});const bd=detEl.querySelector('.rb-body');if(bd)bd.scrollTo({top:Math.min(bd.scrollTop,detEl.querySelector('.rm-dtabs').offsetTop-8),behavior:'auto'});}
-    else if(k==='dmore'){const sec=b.closest('.rm-loss'),open=sec.dataset.lossExpanded!=='true';sec.dataset.lossExpanded=String(open);b.setAttribute('aria-expanded',String(open));sec.querySelectorAll('.rm-dv-x').forEach(e=>{e.hidden=!open;});b.querySelector('[data-loss-toggle-label]').textContent=open?'Thu gọn':'Xem tất cả';}
     else if(k==='loss-edit'||k==='loss-cancel'||k==='loss-save'){
       const sec=b.closest('.rm-loss'),r=fmRow(detEl?.dataset.id);
       if(k==='loss-save')lossSave(sec,r);else lossSwitch(sec,r,k==='loss-edit');
@@ -31338,9 +31338,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     else if(k==='addit'&&form){const inp=document.getElementById('rmAdd'),a=addNames(inp.value);form.add='';if(!a&&inp.value.trim())toast('Hạng mục này đã có.');paintForm();const n=document.getElementById('rmAdd');if(n)n.focus({preventScroll:true});}
     else if(k==='gpick'&&form){form.garage=b.dataset.g;const g=document.getElementById('rmGarage');if(g)g.value=b.dataset.g;const dd=document.getElementById('rmGdd');if(dd)dd.hidden=true;}
     else if(k==='ipaste'&&form){const fb=()=>{const a=document.getElementById('rmIntake');if(a){a.hidden=false;a.focus({preventScroll:true});}toast('Không đọc được bộ nhớ tạm. Hãy chạm vào ô và dán thủ công.');};
-      if(!(navigator.clipboard&&navigator.clipboard.readText))fb();else navigator.clipboard.readText().then(t=>{if(!t||!t.trim())return toast('Bộ nhớ tạm đang trống. Hãy sao chép tin nhắn trước.');const a=document.getElementById('rmIntake');if(a)a.value=t;form.iall=false;setIntake(t);toast(form.intake?'Đã nhận diện '+intakeRows(form.intake).length+' thông tin.':'Không nhận diện được thông tin trong tin nhắn.');},fb);}
-    else if(k==='iclear'&&form){const a=document.getElementById('rmIntake');if(a){a.value='';a.hidden=true;}form.iall=false;setIntake('');}
-    else if(k==='imore'&&form){form.iall=!form.iall;const pv=document.getElementById('rmIPrev');if(pv)pv.innerHTML=intakeHtml(form.intake,form.iall);}
+      if(!(navigator.clipboard&&navigator.clipboard.readText))fb();else navigator.clipboard.readText().then(t=>{if(!t||!t.trim())return toast('Bộ nhớ tạm đang trống. Hãy sao chép tin nhắn trước.');const a=document.getElementById('rmIntake');if(a)a.value=t;setIntake(t);toast(form.intake?'Đã nhận diện '+intakeRows(form.intake).length+' thông tin.':'Không nhận diện được thông tin trong tin nhắn.');},fb);}
+    else if(k==='iclear'&&form){const a=document.getElementById('rmIntake');if(a){a.value='';a.hidden=true;}setIntake('');}
     else if(k==='plpick'&&form){form.plate=b.dataset.bs;const p=document.getElementById('rmPlate');if(p)p.value=b.dataset.bs;form.intake=Object.assign({},form.intake||{},{bienSo:b.dataset.bs},b.dataset.h?{maVuTonThat:b.dataset.h}:{},b.dataset.t?{ngayThongBao:b.dataset.t}:{});document.getElementById('rmDd').hidden=true;const pv=document.getElementById('rmIPrev');if(pv)pv.innerHTML=intakeHtml(form.intake);}
     else if(k==='submit')submit();
   });

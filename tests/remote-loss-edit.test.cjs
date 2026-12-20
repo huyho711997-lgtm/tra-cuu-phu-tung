@@ -22,10 +22,11 @@ function fixture({owner='creator', viewer='creator', permissions, role, status=2
 }
 const field = (key, defaultValue, value=defaultValue) => ({dataset:{lossField:key}, defaultValue, value, disabled:false});
 
-test('nút Sửa dành cho người có quyền sửa; giữ nút thu gọn và không cho sửa biển số trong mục này',()=>{
+test('nút Sửa dành cho người có quyền sửa; luôn mở đủ, không có nút thu gọn và không cho sửa biển số trong mục này',()=>{
     const f=fixture();
     assert.match(f.m.lossHtml(f.r,false,true),/data-rm="loss-edit"[^>]*>.*<span>Sửa<\/span>/);
-    assert.match(f.m.lossHtml(f.r,false,true),/aria-expanded="true"><span data-loss-toggle-label>Thu gọn<\/span>.*<svg/);
+    const view=f.m.lossHtml(f.r);
+    assert.doesNotMatch(view,/data-rm="dmore"|Thu gọn|Xem tất cả|\shidden/);
     const edit=f.m.lossHtml(f.r,true,true);
     assert.match(edit,/<textarea[^>]+data-loss-field="moTaTonThat"[^>]*>Vỡ kính/);
     assert.doesNotMatch(edit,/data-loss-field="(?:bienSo|rawText)"/);
