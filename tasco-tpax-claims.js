@@ -312,23 +312,51 @@
   async function anSettings(){
     if(document.querySelector('.tp-an-sheet'))return;
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-an-sheet';document.body.appendChild(bg);
-    let err='';
+    let err='',rl={loading:true,devs:[],relay:'',err:''};
+    const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':Math.round(m/1440)+' ngày trước';};
+    const rlLoad=async()=>{
+      try{
+        const [d,r]=await Promise.all([client.from('tpax_devices').select('id,name,info,version,tpax_open,last_seen').order('last_seen',{ascending:false}).limit(20),client.from('tpax_relay').select('device_id').eq('k','relay').maybeSingle()]);
+        if(d.error)throw d.error;rl={loading:false,devs:d.data||[],relay:r.data?.device_id||'',err:''};
+      }catch(e){rl={loading:false,devs:[],relay:'',err:String(e?.message||e)};}
+    };
+    const rlHtml=()=>{
+      let h='<h5 class="tp-rl-h">Máy trung gian</h5><p class="tp-an-mn">Máy này nhận và chạy mọi lệnh ghi lên TPAX (sửa tai nạn, đẩy giấy tờ, sửa hạng mục). Khi đã chọn, extension trên các máy khác không nhận lệnh nữa.</p>';
+      if(rl.loading)return h+'<p class="tp-an-mn">Đang tải danh sách máy…</p>';
+      if(rl.err)return h+'<p class="tp-an-w">⚠ '+esc(rl.err)+'</p>';
+      if(!rl.devs.length)return h+'<p class="tp-an-mn">Chưa máy nào báo lên. Hãy cập nhật extension bản 1.35.81 trở lên, mở tab claim.tpax.vn rồi quay lại đây.</p>';
+      const rel=rl.devs.find(x=>x.id===rl.relay);
+      if(rl.relay&&rel&&Date.now()-new Date(rel.last_seen)>10*60000)h+='<p class="tp-an-w">⚠ Máy trung gian đang không hoạt động (thấy lần cuối '+esc(ago(rel.last_seen))+'). Lệnh sẽ chờ đến khi máy này mở lại.</p>';
+      if(rl.relay&&!rel)h+='<p class="tp-an-w">⚠ Máy trung gian đã chọn chưa báo lên lần nào.</p>';
+      h+='<div class="tp-rl-ls">'+rl.devs.map(x=>{const on=x.id===rl.relay,fresh=Date.now()-new Date(x.last_seen)<10*60000;
+        return '<div class="tp-rl-d'+(on?' is-on':'')+'"><div class="tp-rl-m"><b>'+esc(x.name||x.id)+(on?' <em>Máy trung gian</em>':'')+'</b><small>'+esc([x.info,x.version?'extension '+x.version:'',fresh?'đang hoạt động':'thấy '+ago(x.last_seen),x.tpax_open?'TPAX đang mở':'chưa mở TPAX'].filter(Boolean).join(' · '))+'</small></div><div class="tp-rl-a"><button type="button" data-rl-name="'+esc(x.id)+'">Đổi tên</button>'+(on?'':'<button type="button" class="is-main" data-rl-set="'+esc(x.id)+'">Chọn</button>')+'</div></div>';}).join('')+'</div>'+(rl.relay?'<p class="tp-an-mn"><button type="button" class="tp-rl-link" data-rl-set="">Bỏ chỉ định (máy nào mở TPAX cũng nhận lệnh)</button></p>':'');
+      return h;
+    };
     const paint=()=>{
       const m=an.models;let body;
       if(!m||m.loading)body='<p class="tp-an-mn">Đang tải danh sách mô hình…</p>';
       else if(m.err)body='<p class="tp-an-mn">'+esc(m.err)+'</p>';
       else{const row=(id,t,sub)=>{const on=id===(m.selected||'');return '<button type="button" class="tp-an-mi" data-mp="'+esc(id)+'" aria-pressed="'+on+'"><span><b>'+esc(t)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(on?'<i>✓</i>':'')+'</button>';};
         body='<div class="tp-an-ml">'+row('','Tự động','Dùng mô hình đang chọn trong AI nghiệp vụ')+m.entries.map(e=>row(e.id,(e.provider?e.provider+' · ':'')+e.model,'')).join('')+'</div>';}
-      bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Mô hình AI đọc &amp; phân loại ảnh</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-an-sb">'+body+(err?'<p class="tp-an-w">⚠ '+esc(err)+'</p>':'')+'<p class="tp-an-mn">Chỉ liệt kê mô hình đọc được ảnh. Lựa chọn dùng chung với mục OCR giấy tờ ở Thông báo tai nạn và lưu trên thiết bị này.</p></div></div>';
+      bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Cài đặt AI &amp; máy trung gian</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-an-sb">'+body+(err?'<p class="tp-an-w">⚠ '+esc(err)+'</p>':'')+'<p class="tp-an-mn">Chỉ liệt kê mô hình đọc được ảnh. Lựa chọn dùng chung với mục OCR giấy tờ ở Thông báo tai nạn và lưu trên thiết bị này.</p><div class="tp-rl">'+rlHtml()+'</div></div></div>';
     };
     bg.addEventListener('click',async e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return bg.remove();
+      const rs=e.target.closest('[data-rl-set]');
+      if(rs){const id=rs.dataset.rlSet;rs.disabled=true;
+        try{const r=await client.from('tpax_relay').upsert({k:'relay',device_id:id||null,updated_at:new Date().toISOString()},{onConflict:'k'});if(r.error)throw r.error;rl.relay=id;err='';}
+        catch(x){err=/row-level|42501|permission/i.test(x?.message||'')?'Chỉ tài khoản quản trị mới được chọn máy trung gian.':String(x?.message||x);}
+        return paint();}
+      const rn=e.target.closest('[data-rl-name]');
+      if(rn){const d=rl.devs.find(x=>x.id===rn.dataset.rlName);const nm=window.prompt('Tên máy (ví dụ: Máy bàn văn phòng)',d?.name||'');
+        if(nm&&nm.trim()){try{const r=await client.from('tpax_devices').update({name:nm.trim().slice(0,60)}).eq('id',rn.dataset.rlName);if(r.error)throw r.error;if(d)d.name=nm.trim().slice(0,60);err='';}catch(x){err=String(x?.message||x);}paint();}
+        return;}
       const b=e.target.closest('[data-mp]');if(!b)return;
       try{err='';await window.TascoAsk.setDocModel(b.dataset.mp);if(an.models)an.models.selected=b.dataset.mp;}catch(x){err=String(x?.message||x);}
       paint();
     });
     swipeClose(bg,()=>{bg.remove();});
-    paint();if(!an.models){await anModels();paint();}
+    paint();rlLoad().then(()=>{if(bg.isConnected)paint();});if(!an.models){await anModels();paint();}
   }
   function anCards(){
     const res=an.res||{},f=res.fields||{},docs=res.docs||{},gk=k=>/^gplx_/.test(k)?'gplx':'dk';
@@ -1344,7 +1372,7 @@
   function onChange(e){{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ<br>TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b82</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ<br>TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b83</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);

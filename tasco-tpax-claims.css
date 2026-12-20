@@ -543,3 +543,15 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 /* b82: ảnh đã xử lý */
 .tp-an-seen{margin:2px 2px 10px;font-size:12px;line-height:1.5;color:#6b8791}
 .tp-an-seen button{all:unset;cursor:pointer;color:#213468;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* b83: máy trung gian */
+.tp-rl{margin-top:14px;padding-top:14px;border-top:1px solid #e3eef2}
+.tp-rl-h{margin:0 0 4px;font-size:13px;font-weight:800;color:#12394a}
+.tp-rl-ls{display:grid;gap:8px;margin:10px 0 6px}
+.tp-rl-d{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:14px;border:1px solid #d8eaee;background:#fff}
+.tp-rl-d.is-on{border-color:#213468;background:linear-gradient(90deg,#eef2fb,#f6f8fd)}
+.tp-rl-m{min-width:0;display:grid;gap:3px}.tp-rl-m b{font-size:13.5px;color:#12394a}.tp-rl-m small{font-size:11px;line-height:1.4;color:#6b8791}
+.tp-rl-m em{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#213468;border-radius:6px;padding:2px 6px;margin-left:4px;vertical-align:1px}
+.tp-rl-a{display:flex;gap:6px;flex:none}
+.tp-rl-a button{all:unset;box-sizing:border-box;padding:7px 11px;border-radius:10px;border:1px solid #d3e4e9;font-size:12px;font-weight:700;color:#27566a;cursor:pointer}
+.tp-rl-a button.is-main{background:#213468;border-color:#213468;color:#fff}
+.tp-rl-link{all:unset;cursor:pointer;color:#213468;font-weight:700;text-decoration:underline;text-underline-offset:3px}
