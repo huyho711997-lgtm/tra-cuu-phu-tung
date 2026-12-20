@@ -29843,6 +29843,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-paste textarea:focus{border-color:var(--app-teal);box-shadow:0 0 0 3px rgba(31,138,160,.16)}
 .rm-iprev:empty{display:none}
 .rm-ihead{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rm-ihead span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#16774f;color:#fff}.rm-ihead span svg{width:13px;height:13px}.rm-ihead b{font-size:13px;color:#14304f}
+/* b95: ghi chú dữ liệu TPAX kèm theo cho Thông báo tai nạn */
+.rm-tbn{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;padding:9px 11px;border-radius:12px;font-size:11.5px;line-height:1.45;color:#16613f;background:#e8f6ef}.rm-tbn svg{flex:none;width:14px;height:14px;margin-top:1px}
 .rm-ilist{display:grid;gap:1px;margin:0;border-radius:13px;overflow:hidden;background:#d5e6ea}
 .rm-ilist>div{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:8px 11px;background:#fff}
 .rm-ilist dt{font-size:11.5px;font-weight:700;color:var(--ws-muted)}.rm-ilist dd{margin:0;font-size:13px;font-weight:700;color:#14304f;overflow-wrap:anywhere}
@@ -30851,6 +30853,11 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       if(pre.garage)form.garage=String(pre.garage).trim().slice(0,120);
       const it={};INT_F.forEach(([k])=>{const v=pre.intake&&pre.intake[k];if(v!=null&&String(v).trim())it[k]=String(v).trim().slice(0,400);});
       form.intake=Object.keys(it).length?it:null;form.pre=1;
+      /* Lớp Thông báo tai nạn (thongTinTaiNan): chỉ nhận đúng các ô của mẫu và các ô loại hình bảo hiểm được tích. */
+      const tb={},src=pre.tb||{},lh=src.loaiHinh||{};
+      TB_SEC.forEach(([,fs])=>fs.forEach(([k])=>{const v=src[k];if(v!=null&&String(v).trim())tb[k]=String(v).trim().slice(0,300);}));
+      const boxes=TB_BOXES.map(([k])=>k).filter(k=>lh[k]===true);if(boxes.length)tb.loaiHinh=Object.fromEntries(boxes.map(k=>[k,true]));
+      form.tb=Object.keys(tb).length?tb:null;
     }
     const ov=document.createElement('div');ov.className='rb-ov rm-ov rm-form';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="'+(E?'Sửa hồ sơ':'Tạo hồ sơ giám định từ xa')+'"></section>';
     document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
@@ -30874,7 +30881,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       '<div class="rm-fld rb-rel rm-gwrap"><label class="rm-lb" for="rmGarage">Garage phụ trách</label><div class="rm-in rm-gin"><span>'+I.search+'</span><input id="rmGarage" data-rm-f="garage" type="text" autocomplete="off" placeholder="Tìm hoặc nhập tên garage" value="'+esc(form.garage)+'"></div><div class="rb-dd" id="rmGdd" hidden></div></div>'+
       '<div class="rm-paste"><div class="rm-paste-h"><div><b>Tin nhắn thông báo tổn thất</b><small>Sao chép tin nhắn rồi bấm Dán, hệ thống tự lọc thông tin.</small></div><button type="button" class="rm-pbtn" data-rm="ipaste">'+I.link+'<span id="rmPbL">'+(form.intake?'Dán lại':'Dán')+'</span></button></div>'+
         '<textarea id="rmIntake" data-rm-int rows="3" hidden placeholder="Dán nội dung tin nhắn vào đây" spellcheck="false">'+esc(form.raw||'')+'</textarea>'+
-        '<div id="rmIPrev" class="rm-iprev" aria-live="polite">'+intakeHtml(form.intake)+'</div></div>'+
+        '<div id="rmIPrev" class="rm-iprev" aria-live="polite">'+intakeHtml(form.intake)+'</div>'+(form.tb&&!E?'<p class="rm-tbn">'+I.ok+'<span>Kèm '+tbCount(form.tb)+' thông tin từ TPAX cho Thông báo tai nạn: '+esc(tbWhat(form.tb))+'</span></p>':'')+'</div>'+
       '</section>'+
       '<section class="rb-sec rm-sec"><h4><b class="rm-n">2</b>Hạng mục cần chụp<em id="rmCnt">'+n+'</em></h4>'+
       '<div class="rm-tabs" role="tablist" id="rmTabs">'+tabsHtml()+'</div>'+
@@ -30883,6 +30890,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       (form.items.length?'<button type="button" class="rm-clear" data-rm="clear">'+(form.tab==='all'?'Xoá hết hạng mục':'Xoá các hạng mục nhóm này')+'</button>':'')+'</section></div>'+
       '<footer class="rb-ft rb-ft2 rm-ft"><div class="rm-sum"><small>Garage cần chụp</small><b id="rmSum">'+n+' hạng mục</b></div><button type="button" class="dt-btn is-main rb-submit" data-rm="submit"'+(form.busy?' disabled':'')+'>'+(form.busy?'Đang lưu…':E?'Lưu thay đổi':'Tạo hồ sơ')+'</button></footer>';
   }
+  const tbCount=tb=>Object.keys(tb).filter(k=>k!=='loaiHinh').length+(tb.loaiHinh?1:0);
+  const tbWhat=tb=>[[['ownerAddress','ownerPhone','email'],'chủ xe'],[['vin','taiTrong'],'số khung, số chỗ'],[['gplxSo','gplxHang','gplxFrom','gplxTo'],'GPLX'],[['dkSo','dkFrom','dkTo'],'đăng kiểm'],[['bhBbSo','bhBbFrom','bhBbTo','bhTnSo','bhTnFrom','bhTnTo','loaiHinh'],'bảo hiểm']].filter(([ks])=>ks.some(k=>tb[k])).map(([,l])=>l).join(', ');
   const setCnt=()=>{const k=form.items.filter(i=>i.name.trim()).length,c=document.getElementById('rmCnt'),m=document.getElementById('rmSum');if(c)c.textContent=k;if(m)m.textContent=k+' hạng mục';document.querySelectorAll('#rmTabs [data-tc]').forEach(e=>{e.textContent=cntOf(e.dataset.tc);});};
   function repaintItems(){const w=document.getElementById('rmItems');if(w)w.innerHTML=itemsRows();setCnt();}
   function addNames(text,auto){
@@ -30918,6 +30927,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
         const intake=lossDefaults(form.intake,nguoiTao);
         payload={idCa:id,bienSo:plate,tenGara:garage,trangThai:WAIT,soLuongAnh:0,soLuongHangMucYeuCauAnh:nodes.length,hinhAnh:[],hangMucYeuCauAnh:nodes,ocrExtractedItems:[],
           ...(Object.keys(intake).length?{thongTinVuTonThat:intake}:{}),
+          ...(form.tb?{thongTinTaiNan:form.tb}:{}),
           nguoiTao,createdAt:{'.sv':'timestamp'}};
         res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       }
@@ -31574,8 +31584,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=94">
-<script src="tasco-tpax-claims.js?v=94"></script>
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=95">
+<script src="tasco-tpax-claims.js?v=95"></script>
 </body>
 </html>
 

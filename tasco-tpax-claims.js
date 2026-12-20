@@ -195,7 +195,7 @@
   }
   /* ---------- Sửa thông tin tai nạn từ app -> hàng đợi tpax_jobs -> extension tự lưu lên TPAX ---------- */
   const EDIT={'Giờ xảy ra':['gio_xr','time',1],'Ngày xảy ra':['ngay_xr','date',1],'Địa điểm xảy ra':['dia_diem','text',1],'Nguyên nhân':['nguyen_nhan','text',1],'Hậu quả':['hau_qua','text',1],'Tên lái xe':['ten_lxe','text',0],'Điện thoại':['dthoai_lxe','tel',0],'Email':['email_lxe','email',0],'Số GPLX':['gplx_so','text',0],'Hạng GPLX':['gplx_hang','text',0],'Ngày cấp GPLX':['gplx_hieu_luc','date',0],'Ngày hết hạn GPLX':['gplx_het_han','date',0],'Số đăng kiểm':['dangkiem_so','text',0],'Đăng kiểm từ ngày':['dangkiem_hieu_luc','date',0],'Đến ngày':['dangkiem_het_han','date',0]};
-  let tnVals={},edState={so:'',txt:'',k:''},lastRec=null,edBusy=false,edSec=-1;const edOver={},edDone={};const edWatching=new Set();
+  let tnVals={},recBySo={},edState={so:'',txt:'',k:''},lastRec=null,edBusy=false,edSec=-1;const edOver={},edDone={};const edWatching=new Set();
   function edBar(){
     const m=edState.so===openSo&&edState.txt?'<p class="tp-ed-msg is-'+esc(edState.k)+'" data-ed-msg role="status" aria-live="polite">'+esc(edState.txt)+'</p>':'<p class="tp-ed-msg" data-ed-msg role="status" aria-live="polite" hidden></p>';
     return '<div class="tp-ed" data-ed>'+m+'</div>';
@@ -747,7 +747,7 @@
     try{
       const r=await client.from('tpax_claims').select('data,detail,detail_at,ton_that').eq('so_hs',so).maybeSingle();
       if(!dEl()||openSo!==so||r.error||!r.data)return;
-      lastRec=r.data;if(edDone[so]&&r.data.detail_at&&new Date(r.data.detail_at)>edDone[so]){delete edOver[so];delete edDone[so];}
+      lastRec=r.data;recBySo[so]=r.data;if(edDone[so]&&r.data.detail_at&&new Date(r.data.detail_at)>edDone[so]){delete edOver[so];delete edDone[so];}
       const tn=dEl()?.querySelector('[data-tn]');if(tn&&!edBusy&&edSec<0)tn.innerHTML=taiNanHtml(r.data);edLast(so);
       const tt=dEl()?.querySelector('[data-tt]');if(tt){tt.innerHTML=tonThatHtml(r.data);phAttach();const c=dEl()?.querySelector('[data-cnt="dg"]');if(c&&Array.isArray(r.data.ton_that)&&r.data.ton_that.length){c.textContent=r.data.ton_that.length;c.hidden=false;}}
     }catch(_){}
@@ -846,21 +846,68 @@
      Chỉ chuyển dữ liệu sang form tạo hồ sơ của trang Giám định từ xa để người dùng xem lại rồi tự bấm lưu;
      không lưu thay, không ghi gì lên TPAX. */
   const RMI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>';
-  function remotePrefill(r,t){
-    const ok=v=>{const x=String(v??'').trim();return x&&x!=='—'?x:'';};
-    const join=(a,sep)=>a.map(ok).filter(Boolean).join(sep);
-    const day=ok(t['Ngày xảy ra'])||ok(dmy(r.ngay_tai_nan));
-    return {plate:ok(r.bien_xe),garage:ok(r.gara),intake:{
-      maVuTonThat:ok(r.so_hs),bienSo:ok(r.bien_xe),chuXe:ok(r.ten_kh),
-      ngayThongBao:ok(dmy(r.ngay_mo)),ngayVTT:join([t['Giờ xảy ra'],day],' '),
-      diaDiemVTT:join([t['Địa điểm xảy ra'],t['Phường/xã'],t['Tỉnh/thành']],', '),
-      nguyenNhan:ok(t['Nguyên nhân'])||ok(t['Nhóm nguyên nhân']),moTaTonThat:ok(t['Hậu quả']),
-      laiXe:join([t['Tên lái xe'],t['Điện thoại']],' - ')}};
+  /* Ánh xạ hồ sơ TPAX -> hồ sơ Giám định từ xa.
+     intake = thongTinVuTonThat (cùng khoá với tin nhắn báo tổn thất, webapp tự suy ra chủ xe, lái xe, ngày giờ, địa điểm, diễn biến, hãng/tên xe, VCX + GCN tự nguyện);
+     tb = lớp thongTinTaiNan của Thông báo tai nạn cho các ô mà thongTinVuTonThat không chứa (địa chỉ, SĐT, email chủ xe, số khung, GPLX, đăng kiểm,
+     GCN bắt buộc, số chỗ, loại hình BH). Giá trị đang sửa trong app (t = bảng Vụ tai nạn, đã gồm phần sửa chưa đẩy) được ưu tiên hơn dữ liệu đồng bộ. */
+  function remotePrefill(r,t,rec,ov){
+    t=t||{};ov=ov||{};
+    const ok=v=>{const x=String(v??'').replace(/\s+/g,' ').trim();return x&&x!=='—'&&x!=='-'&&x!=='null'?x:'';};
+    const join=(a,sep)=>[...new Set(a.map(ok).filter(Boolean))].join(sep);
+    const two=n=>String(Number(n)).padStart(2,'0');
+    const day=x=>{const s=String(x??''),m=s.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);if(m)return two(m[1])+'/'+two(m[2])+'/'+m[3];const k=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);return k?two(k[3])+'/'+two(k[2])+'/'+k[1]:'';};
+    const hm=x=>{const m=String(x??'').match(/(?:^|\s)(\d{1,2}):(\d{2})(?::\d{2})?(?:\s|$)/);return m?two(m[1])+':'+m[2]:'';};
+    const range=x=>{const p=String(x??'').split(/\s+-\s+/);return [day(p[0]),day(p[1])];};
+    const phone=x=>{const m=String(x??'').replace(/[.\s]/g,'').match(/(?<!\d)(?:\+?84|0)\d{9,10}(?!\d)/);return m?m[0].replace(/^\+?84/,'0'):'';};
+    const mail=x=>{const s=ok(x);return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)?s:'';};
+    const name=x=>{const s=ok(x);return /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(s)?'':s;};
+    const d=rec&&rec.detail||{},h=d.ho_so||{},v=(Array.isArray(d.ds_vu_tt)&&d.ds_vu_tt[0])||{},T=l=>ok(t[l]);
+    const owner=ok(h.chu_xe)||ok(r.ten_kh),isOwner=k=>String(h[k]||'').toUpperCase()==='OWNER';
+    const driver=T('Tên lái xe')||ok(v.ten_lxe)||ok(h.ten_lxe),driverPhone=phone(T('Điện thoại'))||phone(v.dthoai_lxe);
+    /* Ngày giờ xảy ra: "dd/mm/yyyy hh:mm" để webapp tự đổi thành "hh:mm ngày dd/mm/yyyy" như mẫu. */
+    const when=String(v.ngay_xr||h.ngay_xr||''),xDay=day(T('Ngày xảy ra'))||day(when)||day(r.ngay_tai_nan),xTime=hm(T('Giờ xảy ra'))||hm(when);
+    const place=ok(ov.dia_diem)||ok(v.dia_diem)||join([T('Địa điểm xảy ra'),T('Phường/xã'),T('Tỉnh/thành')],', ');
+    /* Loại hình bảo hiểm: danh sách nghiệp vụ của hồ sơ + nghiệp vụ chính. */
+    const lines=(Array.isArray(d.lh_nv)?d.lh_nv:[]).concat([{ma:h.lh_nv||h.ma_nv_ct||r.lh_nv,loai:h.ma_nv}]),lh={};
+    lines.forEach(x=>{const m=String(x&&x.ma||'').toUpperCase(),g=String(x&&x.nhom||'').toUpperCase(),l=String(x&&x.loai||'').toUpperCase();
+      if(!m&&!g)return;
+      if(g==='VCX'||/^VCX/.test(m))lh.vcx=true;
+      else if(/(^|_)HH(_|$)|HANG_?HOA/.test(m))lh.tndsHh=true;
+      else if(g==='TNDS'||/^TNDS/.test(m)){if(l==='BB'||/_BB(_|$)/.test(m))lh.tndsbb=true;else lh.tndsTn=true;}});
+    const main=String(h.lh_nv||h.ma_nv_ct||r.lh_nv||'').toUpperCase(),gcn=ok(h.gcn)||ok(r.gcn),[gFrom,gTo]=range(h.hieu_luc);
+    const tnMain=/^VCX/.test(main)||String(h.ma_nv||'').toUpperCase()==='TN';
+    const [gxF,gxT]=range(h.thoi_han_gplx),[dkF,dkT]=range(h.thoi_han_dangkiem);
+    const brand=name(h.hang_xe_ten)||name(h.ten_hang_xe)||name(h.hang_xe),model=name(h.hieu_xe_ten)||name(h.ten_hieu_xe);
+    const intake={
+      maVuTonThat:ok(r.so_hs),bienSo:ok(r.bien_xe)||ok(h.doi_tuong),chuXe:owner,
+      ngayThongBao:join([day(h.ngay_tb)||day(r.ngay_mo),hm(h.ngay_tb)],' '),ngayVTT:join([xDay,xTime],' '),
+      diaDiemVTT:place,nguyenNhan:T('Nguyên nhân')||ok(v.nguyen_nhan)||T('Nhóm nguyên nhân'),moTaTonThat:T('Hậu quả')||ok(v.hau_qua),
+      hienTruong:ok(h.hien_truong_hthi),laiXe:join([driver,driverPhone],' - '),
+      nguoiLienHe:join([h.nguoi_lhe,phone(h.dthoai_lhe)],' - '),
+      hangXe:brand?brand+(model&&!brand.toLowerCase().includes(model.toLowerCase())?' / Hiệu xe: '+model:''):model,
+      vcx:lh.vcx?'Có':'',hieuLuc:lh.vcx&&tnMain&&(gFrom||gcn)?join([join([gFrom,gTo],' - '),gcn?'(GCNBH: '+gcn+')':''],' '):'',
+      donViCapDon:ok(h.ten_cnhanh_cap),canBoXuLy:ok(h.ten_gdv)||ok(h.ten_btv)};
+    const tb={
+      ownerAddress:ok(h.chu_xe_dchi)||ok(h.dchi_chu_xe),
+      ownerPhone:phone(h.dthoai_chu_xe)||(isOwner('moi_qh_tb')?phone(h.dthoai_tb):'')||(isOwner('moi_qh_lhe')?phone(h.dthoai_lhe):''),
+      email:mail(h.email)||(isOwner('moi_qh_tb')?mail(h.email_tb):'')||(isOwner('moi_qh_lhe')?mail(h.email_lhe):''),
+      vin:ok(h.so_khung),
+      gplxSo:T('Số GPLX')||ok(v.gplx_so)||ok(h.gplx_so),gplxHang:T('Hạng GPLX')||ok(v.gplx_hang),
+      gplxFrom:day(T('Ngày cấp GPLX'))||day(v.gplx_hieu_luc)||gxF,gplxTo:day(T('Ngày hết hạn GPLX'))||day(v.gplx_het_han)||gxT,
+      dkSo:T('Số đăng kiểm')||ok(v.dangkiem_so)||ok(h.dangkiem_so),dkFrom:day(T('Đăng kiểm từ ngày'))||day(v.dangkiem_hieu_luc)||dkF,dkTo:day(T('Đến ngày'))||day(v.dangkiem_het_han)||dkT,
+      taiTrong:Number(h.so_cho)>0?Number(h.so_cho)+' chỗ':''};
+    /* GCN: nghiệp vụ tự nguyện ngoài VCX ghi vào ô tự nguyện; bắt buộc ghi vào ô bắt buộc (GCN tự nguyện VCX đã đi qua "hieuLuc"). */
+    if(gcn||gFrom){if(!tnMain){tb.bhBbSo=gcn;tb.bhBbFrom=gFrom;tb.bhBbTo=gTo;}else if(!lh.vcx){tb.bhTnSo=gcn;tb.bhTnFrom=gFrom;tb.bhTnTo=gTo;}}
+    Object.keys(intake).forEach(k=>{if(!intake[k])delete intake[k];});Object.keys(tb).forEach(k=>{if(!tb[k])delete tb[k];});
+    const boxes=Object.keys(lh).filter(k=>lh[k]);if(boxes.length)tb.loaiHinh=Object.fromEntries(boxes.map(k=>[k,true]));
+    return {plate:ok(r.bien_xe),garage:ok(r.gara)||ok(h.ten_gara)||ok(h.gara),intake,tb};
   }
-  function remoteNew(){
-    const R=root.TascoRemote,r=rows.find(x=>x.so_hs===openSo);
+  async function remoteNew(){
+    const so=openSo,R=root.TascoRemote,r=rows.find(x=>x.so_hs===so);
     if(!r||!R?.create)return tpToast('Chưa mở được trang Giám định từ xa.');
-    R.create(remotePrefill(r,tnVals[openSo]||{}));
+    /* Bấm sớm khi chi tiết TPAX chưa tải xong: đọc luôn bản chi tiết (chỉ đọc) để không thiếu trường. */
+    if(!recBySo[so]){try{const x=await client.from('tpax_claims').select('data,detail').eq('so_hs',so).maybeSingle();if(!x.error&&x.data)recBySo[so]=x.data;}catch(_){}if(openSo!==so)return;}
+    R.create(remotePrefill(r,tnVals[openSo]||{},recBySo[openSo],edOver[openSo]));
     close();
     if(typeof root.tascoGo==='function')root.tascoGo('remote');else root.updateView?.('remote');
   }
