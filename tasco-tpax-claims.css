@@ -483,3 +483,4 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-an-sel button{padding:7px 12px;border-radius:10px;font:700 11.5px/1 inherit;font-family:inherit;color:#1d6a86;background:#fff;border:1px solid #bfe0e5;box-shadow:0 2px 6px -3px rgba(18,57,74,.35)}
 .tp-an-sel button:active{background:#e6f4f6}
 .tp-an-im>button.tp-an-x1{width:18px;height:18px;font-size:12px}.tp-an-sel{min-height:0}
+.tp-ck-f{margin:2px 2px 2px!important}.tp-ck>.tp-hint{margin:0 2px 10px}
