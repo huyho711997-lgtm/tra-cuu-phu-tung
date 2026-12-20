@@ -425,7 +425,10 @@
   const PH_LO=20000;                                   // thumb TPAX gốc ~4 KB (base64 <20k ký tự); sau khi làm nét ≈ 75k
   const phLow=x=>(x.thumb||'').length<PH_LO;
   let phFx={so:'',seen:new Set(),lo:new Set()};
-  const phWorking=()=>!!ph.busy||(!!ph.up&&ph.list.some(phLow));
+  // Extension chỉ tự làm nét 12 ảnh đầu (TT trước, theo pos); ảnh khác làm nét khi mở xem
+  const PH_AUTO=12,byPos=(a,b)=>(a.pos||0)-(b.pos||0);
+  const phAutoList=()=>[...ph.list.filter(x=>x.loai==='TT').sort(byPos),...ph.list.filter(x=>x.loai!=='TT').sort(byPos)].slice(0,PH_AUTO);
+  const phWorking=()=>!!ph.busy||(!!ph.up&&phAutoList().some(phLow));
   function phBtn(x,i,k){
     if(phFx.so!==ph.so)phFx={so:ph.so,seen:new Set(),lo:new Set()};
     const b=String(x.bt),lo=phLow(x);
@@ -441,7 +444,7 @@
   const LD_HTML='<div class="tp-ld" aria-busy="true"><span class="tp-ld-ic" aria-hidden="true"><i></i></span><div class="tp-ld-t"><b data-ld-t></b><small data-ld-s></small></div><ol class="tp-ld-st">'+LD_STEPS.map(t=>'<li>'+t+'</li>').join('')+'</ol><span class="tp-ld-b" aria-hidden="true"></span></div>';
   function phLdPut(el){
     let r=el.firstElementChild;if(!r||!r.classList.contains('tp-ld')){el.innerHTML=LD_HTML;r=el.firstElementChild;}
-    const n=ph.list.length,lo=ph.list.filter(phLow).length,st=ph.busy?(ph.stage>=1?1:0):2;
+    const al=ph.busy?ph.list:phAutoList(),n=al.length,lo=al.filter(phLow).length,st=ph.busy?(ph.stage>=1?1:0):2;
     let t,sub;
     if(ph.busy){t=st?'Đang lấy ảnh từ TPAX':'Đang gửi yêu cầu';sub=st?(n?'Đã nhận '+n+' ảnh…':'Máy trung gian đang tải ảnh…'):'Kết nối máy trung gian…';}
     else{t='Đang làm nét ảnh';sub=(n-lo)+'/'+n+' ảnh đã nét';}
@@ -592,7 +595,7 @@
       ph.msg=w.ok?w.msg:'⚠ '+w.msg;
     }catch(e){ph.msg='⚠ '+(e.message||'Không tạo được yêu cầu.');}
     ph.busy='';ph.up=true;ph.sig='';await phLoad(so);
-    for(let i=0;i<24&&openSo===so&&ph.list.some(phLow);i++){await new Promise(r=>setTimeout(r,4000));if(openSo===so&&!ph.busy)await phLoad(so);}
+    for(let i=0;i<24&&openSo===so&&phAutoList().some(phLow);i++){await new Promise(r=>setTimeout(r,4000));if(openSo===so&&!ph.busy)await phLoad(so);}
     await new Promise(r=>setTimeout(r,1000));   // chờ hiệu ứng mờ → nét chạy xong rồi mới gỡ thẻ tiến trình
     if(openSo===so&&!ph.busy){ph.up=false;phPaint();}
   }
@@ -647,45 +650,51 @@
     const items=src.map(phItem);if(!items.some(i=>i.id==='tpax-'+bt))return;
     window.TascoPhotoViewer.open({items,id:'tpax-'+bt,theme:'mobile',email:'',total:items.length});
     const ov=document.getElementById('cloudLightbox');if(!ov)return;
-    // Tải ảnh gốc của CẢ nhóm ngay khi mở: 1 lệnh gửi extension (ảnh đang xem làm trước), ảnh nào về là thay vào ngay
-    // Thẻ tiến trình nổi trong trình xem: chỉ báo, không chặn thao tác
-    const pill=document.createElement('div');pill.className='tp-vp';pill.setAttribute('role','status');
+    // Xem bằng ảnh 720px (đủ đọc giấy tờ). Ảnh còn mờ: xin làm nét ảnh đang xem + ảnh kế bên. Ảnh gốc chỉ tải khi bấm nút "Xem ảnh gốc".
+    const pill=document.createElement('button');pill.type='button';pill.className='tp-vp';pill.setAttribute('aria-live','polite');
     pill.innerHTML='<span class="tp-vp-r" aria-hidden="true"></span><span class="tp-vp-t"></span><i class="tp-vp-b" aria-hidden="true"></i>';
     ov.appendChild(pill);const pt=pill.querySelector('.tp-vp-t');
-    const pillSet=()=>{const d=items.filter(i=>i.full).length,n=items.length;pt.textContent=d>=n?'Đã tải đủ ảnh nét':'Đang tải ảnh nét '+d+'/'+n;pill.style.setProperty('--p',Math.round(d*100/Math.max(n,1))+'%');pill.classList.toggle('is-done',d>=n);};
-    const pillEnd=()=>{if(!pill.isConnected)return;pillSet();if(!pill.classList.contains('is-done'))pt.textContent='Một số ảnh chưa tải được';pill.classList.add('is-out');setTimeout(()=>pill.remove(),pill.classList.contains('is-done')?1400:2600);};
-    pillSet();
-    const apply=(it,u)=>{it.url=u;it.full=1;pillSet();if(ov.isConnected&&ov.dataset.photoId===it.id){const im=ov.querySelector('.viewer-image');if(im)im.src=it.url;}};
-    (async()=>{
+    const cur=()=>items.find(i=>i.id===ov.dataset.photoId)||items.find(i=>i.id==='tpax-'+bt);
+    const busyFull=new Set(),wantMed=new Set();let errMsg='';
+    const pillSet=()=>{const it=cur();if(!it)return;const b=busyFull.has(it.id);pt.textContent=errMsg||(it.full?'Đang xem ảnh gốc':(b?'Đang tải ảnh gốc…':'Xem ảnh gốc'));pill.classList.toggle('is-done',!!it.full);pill.disabled=b||!!it.full;pill.style.setProperty('--p',it.full?'100%':'0%');};
+    const showUrl=(it,u)=>{it.url=u;if(ov.isConnected&&ov.dataset.photoId===it.id){const im=ov.querySelector('.viewer-image');if(im)im.src=u;}};
+    const apply=(it,u)=>{it.full=1;showUrl(it,u);pillSet();};
+    const rowOf=it=>ph.list.find(r=>String(r.bt)===String(it.bt));
+    const askMedium=async()=>{
+      const k=items.findIndex(i=>i.id===(ov.dataset.photoId||'tpax-'+bt));if(k<0)return;
+      const need=[items[k],items[k+1],items[k-1],items[k+2]].filter(Boolean).filter(i=>!i.full&&!wantMed.has(i.id)&&rowOf(i)&&phLow(rowOf(i)));
+      if(!need.length)return;need.forEach(i=>wantMed.add(i.id));
       try{
-        const order=[...items.slice(items.findIndex(i=>i.id==='tpax-'+bt)),...items.slice(0,items.findIndex(i=>i.id==='tpax-'+bt))];
-        let left=order.slice();
-        const grab=async()=>{
-          if(!left.length)return;
-          // Hỏi trước (nhẹ) ảnh nào đã có ảnh gốc, rồi mới tải từng ảnh một (tối đa 2 song song)
-          const rr=await client.rpc('tpax_photos_ready',{p_so:so,p_bts:left.map(i=>Number(i.bt))});
-          if(rr.error)return;
-          const ready=new Map((Array.isArray(rr.data)?rr.data:[]).map(x=>typeof x==='object'&&x?[Number(x.bt),x.p||null]:[Number(x),null]));
-          const todo=left.filter(i=>ready.has(Number(i.bt)));let k=0;
-          await Promise.all([0,1,2].map(async()=>{for(;;){const it=todo[k++];if(!it)return;try{
-            if(it.full)continue;
-            const p=ready.get(Number(it.bt));
-            const row=p?{full_path:p}:(await client.from('tpax_photos').select('full').eq('so_hs',so).eq('bt',Number(it.bt)).maybeSingle()).data;
-            const u=await phSrc(row);if(u)apply(it,u);
-          }catch(_){}}}));
-          left=left.filter(i=>!i.full);
-        };
-        await grab();
-        if(!left.length)return pillEnd();
-        const r=await client.from('tpax_jobs').insert({kind:'photos_full',so_hs:so,changes:{items:left.map(i=>({bt:Number(i.bt),so_id_dt:i.so_id_dt||''}))}}).select('id').single();if(r.error)throw r.error;
-        for(let n=0;n<200&&ov.isConnected&&left.length;n++){
-          await new Promise(res=>setTimeout(res,1200));
-          await grab();
-          if(n%6===5){const j=(await client.from('tpax_jobs').select('status').eq('id',r.data.id).maybeSingle()).data;if(j&&['error','conflict'].includes(j.status))break;if(j&&j.status==='done'){await grab();break;}}
+        const r=await client.from('tpax_jobs').insert({kind:'photos_full',so_hs:so,changes:{mode:'medium',items:need.map(i=>({bt:Number(i.bt),so_id_dt:i.so_id_dt||''}))}}).select('id').single();if(r.error)throw r.error;
+        let left=need.slice();
+        for(let n=0;n<40&&ov.isConnected&&left.length;n++){
+          await new Promise(res=>setTimeout(res,1500));
+          const th=await phThumbs(so,left.map(i=>Number(i.bt)));
+          left=left.filter(i=>{const t=th.get(Number(i.bt));if(!t||t.length<PH_LO)return true;const row=rowOf(i);if(row)row.thumb=t;const u='data:image/jpeg;base64,'+t;i.preview=u;if(!i.full)showUrl(i,u);return false;});
         }
-        pillEnd();
-      }catch(_){pillEnd();}
-    })();
+        phPaint();
+      }catch(_){need.forEach(i=>wantMed.delete(i.id));}
+    };
+    pill.addEventListener('click',async()=>{
+      const it=cur();if(!it||it.full||busyFull.has(it.id))return;busyFull.add(it.id);errMsg='';pillSet();
+      try{
+        let u='';
+        const rr=await client.rpc('tpax_photos_ready',{p_so:so,p_bts:[Number(it.bt)]});
+        const hit=(Array.isArray(rr.data)?rr.data:[]).find(x=>Number(typeof x==='object'?x.bt:x)===Number(it.bt));
+        if(hit)u=await phSrc(hit.p?{full_path:hit.p}:(await client.from('tpax_photos').select('full').eq('so_hs',so).eq('bt',Number(it.bt)).maybeSingle()).data);
+        if(!u){
+          const j=await client.from('tpax_jobs').insert({kind:'photos_full',so_hs:so,changes:{bt:Number(it.bt),so_id_dt:it.so_id_dt||''}}).select('id').single();if(j.error)throw j.error;
+          const w=await phWait(j.data.id,100,800);if(!w.ok)throw Error(w.msg);
+          u=await phSrc((await client.from('tpax_photos').select('full,full_path').eq('so_hs',so).eq('bt',Number(it.bt)).maybeSingle()).data);
+        }
+        if(!u)throw Error('Chưa nhận được ảnh gốc.');
+        apply(it,u);
+      }catch(e){errMsg='⚠ '+(e.message||'Không tải được ảnh gốc');setTimeout(()=>{errMsg='';pillSet();},3500);}
+      finally{busyFull.delete(it.id);pillSet();}
+    });
+    let lastId='';
+    const iv=setInterval(()=>{if(!ov.isConnected){clearInterval(iv);return;}if(ov.dataset.photoId!==lastId){lastId=ov.dataset.photoId;errMsg='';pillSet();askMedium();}},400);
+    pillSet();askMedium();
   }
 
   /* ---------- khung trang ---------- */
