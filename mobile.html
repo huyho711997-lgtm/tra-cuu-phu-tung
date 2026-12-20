@@ -29843,6 +29843,12 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-paste textarea:focus{border-color:var(--app-teal);box-shadow:0 0 0 3px rgba(31,138,160,.16)}
 .rm-iprev:empty{display:none}
 .rm-ihead{display:flex;align-items:center;gap:8px;margin-bottom:8px}.rm-ihead span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#16774f;color:#fff}.rm-ihead span svg{width:13px;height:13px}.rm-ihead b{font-size:13px;color:#14304f}
+/* b96: màn chi tiết Giám định từ xa đồng bộ với màn Hồ sơ TPAX */
+.rm-dvx .rm-dp{display:grid;gap:14px;align-content:start}.rm-dvx .rm-dp[hidden]{display:none}.rm-dvx .rm-dp>.rb-sec,.rm-dvx #rmOcr>.rb-sec{margin:0}
+.rm-dvx #rmOcr{display:grid;gap:14px}.rm-dvx #rmOcr:empty{display:none}
+.rm-dvx .rb-sh .rm-ic-del{color:#c62828}
+.rm-cf-l{width:100%;max-width:360px;margin:-8px 0 18px;padding:10px 12px 10px 28px;box-sizing:border-box;border-radius:14px;background:#fdf3f2;text-align:left;font-size:12.5px;line-height:1.55;color:#7a2a24}
+.rm-cf-l li+li{margin-top:2px}
 /* b95: ghi chú dữ liệu TPAX kèm theo cho Thông báo tai nạn */
 .rm-tbn{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;padding:9px 11px;border-radius:12px;font-size:11.5px;line-height:1.45;color:#16613f;background:#e8f6ef}.rm-tbn svg{flex:none;width:14px;height:14px;margin-top:1px}
 .rm-ilist{display:grid;gap:1px;margin:0;border-radius:13px;overflow:hidden;background:#d5e6ea}
@@ -30685,11 +30691,13 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     const tl=[['info','Thông tin',''],['photos','Hình ảnh',img(gPic)||''],['docs','Giấy tờ',img(gDoc)||''],...(canManage(r)?[['forms','Biểu mẫu','']]:[])];
     const TI={info:ico('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),photos:ico('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>'),docs:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),forms:ico('<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4.5h6M9 12l2 2 4-4M9 17.5h6"/>')};
     const tabs='<div class="rm-dtabs" role="tablist" style="--n:'+tl.length+'">'+tl.map(([k,l,n])=>'<button type="button" role="tab" data-rm="dtab" data-tab="'+k+'" aria-selected="'+(dvTab===k)+'"'+(dvTab===k?' class="is-on"':'')+'><i class="rm-ti">'+(TI[k]||'')+'</i><span>'+l+'</span>'+(n!==''?'<em>'+n+'</em>':'')+'</button>').join('')+'</div>';
-    const el=document.createElement('div');el.className='rb-ov rb-dov rm-ov';
-    const can=canManage(r),info=lossHtml(r);
+    const el=document.createElement('div');el.className='rb-ov rb-dov rm-ov rm-dvx';
+    const can=canManage(r),info=lossHtml(r),canEd=can&&perm('edit'),canDel=can&&perm('delete');
     const linkRow=(ttl,sub,k,ic2,ak,al)=>'<div class="rm-dv-link"><div class="rm-dv-lt"><b>'+ttl+'</b><small>'+sub+'</small></div><div class="rm-dv-la"><button type="button" class="rm-dv-ib" data-rm="copy" data-k="'+k+'" data-id="'+esc(r.idCa)+'" aria-label="Chép '+ttl+'">'+I.link+'</button><button type="button" class="rm-dv-ib is-main" data-rm="'+ak+'" data-k="'+k+'" data-id="'+esc(r.idCa)+'" aria-label="'+al+' '+ttl+'">'+ic2+'</button></div></div>';
-    el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bienSo||'')+'"><div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>Hồ sơ giám định từ xa</small><h3>'+esc(r.bienSo||'Chưa có biển số')+'</h3></div><button type="button" class="rb-ic" data-rm="dclose" aria-label="Đóng">'+I.x+'</button></header>'+
-      '<div class="rb-body"><div class="rb-hero rm-dv-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div><em class="rb-chip is-'+s[1]+'">'+s[0]+'</em></div>'+
+    el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bienSo||'')+'"><div class="rb-grab"></div><header class="rb-sh"><button type="button" class="rb-ic" data-rm="dclose" aria-label="Quay lại danh sách hồ sơ">'+I.back+'</button><div class="rb-sh-t"><small>Hồ sơ giám định từ xa</small><h3>'+esc(r.bienSo||'Chưa có biển số')+'</h3></div>'+
+      /* Nút hành động ở góc phải giống màn Hồ sơ TPAX; chỉ hiện khi có quyền. */
+      ((canEd||canDel)?'<div class="rb-sh-r">'+(canEd?'<button type="button" class="rb-ic" data-rm="edit" data-id="'+esc(r.idCa)+'" aria-label="Sửa hồ sơ">'+I.edit+'</button>':'')+(canDel?'<button type="button" class="rb-ic rm-ic-del" data-rm="del" data-id="'+esc(r.idCa)+'" aria-label="Xoá hồ sơ">'+I.trash+'</button>':'')+'</div>':'')+'</header>'+
+      '<div class="rb-body"><div class="rb-hero rm-dv-hero tp-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div><em class="rb-chip is-'+s[1]+'">'+s[0]+'</em></div>'+
       '<div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+p.pct+'%"></i></span><div class="rm-dv-hs"><b>'+p.d+'<i>/</i>'+p.n+' hạng mục có ảnh</b><span>'+p.imgs+' ảnh · '+esc(fmtDate(r.createdAt))+'</span></div></div></div>'+
       tabs+'<div class="rm-dp" data-dp="info"'+(dvTab==='info'?'':' hidden')+'>'+info+'<div id="rmOcr">'+dvOcr(r)+'</div>'+
       '<section class="rb-sec rm-dv-sec"><h4>Liên kết</h4>'+
@@ -30715,15 +30723,33 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       r.trangThai=WAIT;r.garageSubmittedAt=null;toast('Đã trả hồ sơ về Chờ garage. Gửi lại link cho garage.');openDetail(id);render();
     }catch(_){toast('Không trả lại được hồ sơ. Kiểm tra kết nối rồi thử lại.');}
   }
+  /* Hộp xác nhận kiểu bảng trượt (cùng kiểu với màn Hồ sơ TPAX), thay hộp thoại giữa màn hình. */
+  function askSheet({title,text,list,ok}){
+    return new Promise(res=>{
+      const bg=document.createElement('div');bg.className='dr-sheet-bg tp-cf-sheet';
+      bg.innerHTML='<div class="dr-sheet tp-cf" role="alertdialog" aria-modal="true" aria-labelledby="rmCfT" aria-describedby="rmCfD"><span class="tp-cf-i">'+I.trash+'</span><h4 id="rmCfT">'+esc(title)+'</h4><p id="rmCfD">'+esc(text)+'</p>'+(list&&list.length?'<ul class="rm-cf-l">'+list.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'<div class="tp-cf-a"><button type="button" data-cf="0">Giữ lại</button><button type="button" class="is-danger" data-cf="1">'+esc(ok)+'</button></div></div>';
+      let done=false;
+      const end=v=>{if(done)return;done=true;document.removeEventListener('keydown',key,true);bg.remove();res(v);};
+      const key=e=>{if(e.key==='Escape'){e.stopPropagation();end(false);}};
+      bg.addEventListener('click',e=>{const b=e.target.closest('[data-cf]');if(b)return end(b.dataset.cf==='1');if(e.target===bg)end(false);});
+      document.addEventListener('keydown',key,true);document.body.appendChild(bg);bg.querySelector('[data-cf="0"]').focus({preventScroll:true});
+    });
+  }
+  let delBusy=false;
   async function del(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r)||!perm('delete'))return toast('Bạn không có quyền xoá hồ sơ này.');
-    const p=prog(r);
-    if(!await ask({title:'Xoá hồ sơ '+(r.bienSo||'')+'?',text:'Hồ sơ'+(p.imgs?' đang có '+p.imgs+' ảnh garage đã gửi':'')+' sẽ bị xoá khỏi cả app và webapp, link garage ngừng hoạt động. Không thể hoàn tác.',ok:'Xoá hồ sơ',cancel:'Giữ lại',danger:true}))return;
+    if(delBusy)return;
+    const p=prog(r),forms=[r.thongTinGiayTo&&'giấy tờ AI đã đọc',r.thongTinTaiNan&&'Thông báo tai nạn',r.thongTinBienBan&&'Biên bản giám định'].filter(Boolean);
+    const list=[p.n+' hạng mục cần chụp'+(p.imgs?' và '+p.imgs+' ảnh garage đã gửi':''),r.thongTinVuTonThat&&'Thông tin vụ tổn thất',forms.length&&'Dữ liệu biểu mẫu: '+forms.join(', '),'Link garage ngừng hoạt động'].filter(Boolean);
+    if(!await askSheet({title:'Xoá hồ sơ '+(r.bienSo||'')+'?',text:'Hồ sơ bị xoá khỏi cả app và webapp, không thể hoàn tác. Những phần bị xoá theo:',list,ok:'Xoá hồ sơ'}))return;
+    delBusy=true;
     try{
       const res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'DELETE'});
+      if(res.status===401||res.status===403)throw Object.assign(new Error('DENIED'),{denied:true});
       if(!res.ok)throw new Error('HTTP '+res.status);
       rows=(rows||[]).filter(x=>x.idCa!==id);closeDetail();render();toast('Đã xoá hồ sơ '+(r.bienSo||'')+'.');
-    }catch(_){toast('Không xoá được hồ sơ. Kiểm tra kết nối rồi thử lại.');}
+    }catch(e){toast(e&&e.denied?'Firebase không cho xoá hồ sơ này (thiếu quyền). Hãy đăng nhập lại hoặc liên hệ quản trị viên.':e&&e.fb?'Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.':'Không xoá được hồ sơ. Kiểm tra kết nối rồi thử lại.');}
+    finally{delBusy=false;}
   }
 
   /* ---------- tách tin nhắn thông báo tổn thất (giống webapp: case-intake.js + parseDamageReportText) ---------- */
