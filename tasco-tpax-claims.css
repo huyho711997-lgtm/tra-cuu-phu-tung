@@ -557,3 +557,12 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-rl-link{all:unset;cursor:pointer;color:#213468;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 
 .tp-ck-a.tp-ck-t{display:inline-grid;place-items:center;width:34px;min-width:34px;height:34px;padding:0}.tp-ck-a.tp-ck-t svg{width:17px;height:17px;stroke-width:2}
+
+/* Chọn/Bỏ chọn tất cả: nút mềm, có icon */
+.tp-an-sel button[data-an-all]{display:inline-flex;align-items:center;gap:6px;padding:0 13px 0 11px;height:34px;border-radius:999px;border:0;font:700 12px/1 inherit;font-family:inherit;letter-spacing:.01em;color:#1d6a86;background:rgba(29,106,134,.09);box-shadow:none;transition:background .15s,transform .15s}
+.tp-an-sel button[data-an-all] svg{width:13px;height:13px;flex:none}
+.tp-an-sel button[data-an-all].is-clear{color:#5d7f8c;background:rgba(93,127,140,.12)}
+.tp-an-sel button[data-an-all]:active{transform:scale(.96);background:rgba(29,106,134,.16)}
+/* Thẻ giấy tờ: tên bên trái, ảnh bên phải */
+.tp-an-c>header{flex-direction:row-reverse;justify-content:space-between;gap:14px}
+.tp-an-c>header .tp-an-ct{flex:1;min-width:0;text-align:left}
