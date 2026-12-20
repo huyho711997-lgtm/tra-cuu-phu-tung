@@ -113,7 +113,7 @@ test('mobile.html wires the check card without touching user data on its own',()
   assert.match(sw,/tasco-remote-check\.js/);
 });
 
-test('speed: thumbnails come from Cloudinary, calls run in parallel on a fast model',()=>{
+test('speed: thumbnails come from Cloudinary, calls run in parallel on the chosen model',()=>{
   const html=fs.readFileSync('mobile.html','utf8');
   const a=html.indexOf('/* ---------- AI kiểm tra hồ sơ'),b=html.indexOf('/* ---------- hết AI kiểm tra hồ sơ',a),block=html.slice(a,b);
   const m=block.match(/const ckSrc=[^\n]+/);assert.ok(m,'ckSrc');
@@ -121,6 +121,10 @@ test('speed: thumbnails come from Cloudinary, calls run in parallel on a fast mo
   assert.equal(f('https://res.cloudinary.com/demo/image/upload/v1/a.jpg',640),'https://res.cloudinary.com/demo/image/upload/c_limit,w_640,h_640,q_75,f_jpg/v1/a.jpg');
   assert.equal(f('https://res.cloudinary.com/demo/image/upload/s--abc--/v1/a.jpg',640),'');
   assert.equal(f('https://firebasestorage.googleapis.com/x.jpg',640),'');
-  assert.ok(block.includes('fast:true')&&block.includes('ckPool(groups,3'));
-  assert.ok(html.includes("const order=opt.fast?[...voiceCandidates(true),selected]"));
+  assert.ok(block.includes('ckPool(groups,3'));
+  // b105: luôn dùng đúng mô hình người dùng chọn, không ép Flash, không tự đổi mô hình khi lỗi
+  assert.ok(!block.includes('fast:true'));
+  const rv=html.slice(html.indexOf('  async function readVision('),html.indexOf('  async function readIdCard('));
+  assert.ok(rv.includes('for(const entry of [selected])')&&!rv.includes('voiceCandidates'));
+  for(const fn of ['readInspection','readDocument','readIdCard']){const i=html.indexOf('  async function '+fn+'(');const body=html.slice(i,i+3000);assert.ok(body.includes('for(const entry of [selected])'),fn);}
 });
