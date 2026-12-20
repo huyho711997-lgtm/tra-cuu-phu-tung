@@ -29815,27 +29815,6 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-intake{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:15px;background:linear-gradient(135deg,#e6f6f1,#e8f4f8);border:1px solid rgba(31,138,160,.18)}
 .rm-intake>span{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:#16774f;color:#fff}.rm-intake>span svg{width:16px;height:16px}
 .rm-intake small{display:block;font-size:11px;font-weight:700;color:var(--ws-muted)}.rm-intake b{display:block;font-size:14px;color:#14304f}.rm-intake em{font-style:normal;font-size:11.5px;color:var(--ws-muted)}
-.rm-tpl{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.rm-tpl button{position:relative;display:grid;gap:2px;text-align:left;min-height:62px;padding:11px 40px 11px 14px;border:1.5px solid #d5e6ea;border-radius:16px;background:linear-gradient(180deg,#fff,#f3fafb);color:#14304f;font:inherit;cursor:pointer;transition:transform .12s,border-color .15s}
-.rm-tpl button:active{transform:scale(.97);border-color:#1f8aa0}
-.rm-tpl button span{font-size:13.5px;font-weight:800;letter-spacing:-.01em}.rm-tpl button small{font-size:11.5px;font-weight:600;color:var(--ws-muted)}
-.rm-tpl button i{position:absolute;right:11px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#e1f1f4;color:#1f8aa0}.rm-tpl button i svg{width:14px;height:14px}
-.rm-items{display:grid;gap:9px}
-.rm-row{display:grid;grid-template-columns:26px 1fr 38px;align-items:center;gap:9px}
-.rm-row>i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e9f0f5;color:#14304f;font-style:normal;font-size:11.5px;font-weight:800}
-.rm-rw{position:relative;min-width:0}
-.rm-rw input{width:100%;min-width:0;min-height:52px;padding:14px 12px 0;border:1.5px solid transparent;border-radius:15px;background:#f4f8fa;color:var(--ws-text);font:inherit;font-size:15.5px;font-weight:700;outline:none;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
-.rm-rw input:focus{background:#fff;border-color:var(--app-teal)}
-.rm-tag{position:absolute;left:13px;top:7px;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#7b8d9b;pointer-events:none}
-.rm-tag[data-c="documents"]{color:#8a6a1f}.rm-tag[data-c="overall"]{color:#1f6f86}.rm-tag[data-c="damages"]{color:#a1514b}
-.rm-tag:empty{display:none}
-.rm-x{display:grid;place-items:center;width:38px;height:38px;padding:0;border:0;border-radius:12px;background:transparent;color:#9aa9b5;cursor:pointer}.rm-x svg{width:17px;height:17px}.rm-x:active{background:#fbeaea;color:#b24b48}
-.rm-empty{padding:22px 12px;border:1.5px dashed #d5e0e8;border-radius:16px;text-align:center;font-size:13px;font-weight:700;color:var(--ws-muted)}.rm-empty small{font-weight:600}
-.rm-add{display:flex;gap:8px;padding-top:4px;border-top:1px dashed #e1e9ef;margin-top:2px}
-.rm-add input{flex:1;min-width:0;min-height:50px;padding:0 14px;border:1.5px solid #e1e9ef;border-radius:15px;background:#fff;color:var(--ws-text);font:inherit;font-size:16px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none;margin-top:10px}
-.rm-add input:focus{border-color:var(--app-teal)}
-.rm-add button{flex:none;width:50px;height:50px;margin-top:10px;display:grid;place-items:center;border:0;border-radius:15px;background:#14304f;color:#fff;cursor:pointer}.rm-add button svg{width:20px;height:20px}
-.rm-clear{justify-self:center;border:0;background:none;color:#b24b48;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 10px}
 .rm-ft{flex-wrap:nowrap!important;gap:14px!important;padding-top:12px}
 .rm-sum{flex:none;min-width:0}.rm-sum small{display:block;font-size:11px;font-weight:700;color:var(--ws-muted)}.rm-sum b{display:block;font-size:17px;font-weight:800;letter-spacing:-.02em;color:#14304f;font-variant-numeric:tabular-nums}
 .rm-ft .rb-submit{flex:1;min-width:0;width:auto;justify-content:center}
@@ -29853,11 +29832,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-form .rm-sub{margin:6px 2px 0;font-size:11px}
 .rm-form .rm-plate{padding:0;border-radius:14px;background:none;box-shadow:none}
 .rm-form .rm-plate input{min-height:52px;border:1.5px solid var(--ws-line);border-radius:14px;background:var(--ws-bg);color:var(--ws-text);font-size:21px;letter-spacing:.08em}
-.rm-form .rm-plate input:focus,.rm-form .rm-in input:focus,.rm-form .rm-add input:focus{border-color:var(--app-teal,#1f8aa0);background:var(--ws-surface,#fff);box-shadow:0 0 0 3px rgba(31,138,160,.16)}
+.rm-form .rm-plate input:focus,.rm-form .rm-in input:focus{border-color:var(--app-teal,#1f8aa0);background:var(--ws-surface,#fff);box-shadow:0 0 0 3px rgba(31,138,160,.16)}
 .rm-form .rm-plate:focus-within{box-shadow:none}
-.rm-form .rm-in input,.rm-form .rm-add input{min-height:48px;border:1.5px solid var(--ws-line);border-radius:14px;background:var(--ws-bg);font-size:15px}
-.rm-form .rm-add{padding-top:0;border-top:0;margin-top:0}.rm-form .rm-add input,.rm-form .rm-add button{margin-top:0}
-.rm-form .rm-add button{width:48px;height:48px;border-radius:14px;background:var(--app-navy,#14304f)}
+.rm-form .rm-in input{min-height:48px;border:1.5px solid var(--ws-line);border-radius:14px;background:var(--ws-bg);font-size:15px}
 .rm-form .rm-paste{display:grid;gap:10px;margin:0;padding:14px;border:1px solid var(--ws-line);border-radius:18px;background:var(--ws-surface)}
 .rm-form .rm-paste .rm-sub{margin:0}
 .rm-form .rm-paste textarea{border-color:var(--ws-line);background:var(--ws-bg)}
@@ -29875,6 +29852,49 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-dvx .rb-sh-t{min-width:0}.rm-dvx .rb-sh-t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rm-ov .rm-dv .rb-sh-t h3{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
 @media (max-width:400px){.rm-dvx .rb-sh{gap:8px;padding-left:12px;padding-right:12px}.rm-dvx .rb-sh-r{gap:6px}.rm-dvx .rb-sh .rb-ic{width:38px;height:38px}.rm-ov .rm-dv .rb-sh-t h3{font-size:16px;padding:3px 8px}}
+.rm-form .rm-fsec h4 span em{display:inline-grid;margin-left:2px}
+/* b101: thẻ Hạng mục cần chụp — tab gọn, danh sách dạng dòng như thẻ thông tin, ô thêm full ngang, gợi ý nhanh */
+.rm-form .rm-hsec h4 span{gap:8px}
+.rm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;border:1px solid var(--ws-line);border-radius:13px;background:var(--ws-soft,#eef5f7)}
+.rm-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:36px;padding:0 4px;border:0;border-radius:10px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rm-tabs button em{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:rgba(20,48,79,.08);font-style:normal;font-size:10.5px;font-weight:800}
+.rm-tabs button.is-on{background:var(--ws-surface,#fff);color:var(--ws-text);box-shadow:0 1px 2px rgba(20,48,79,.08),0 3px 10px -5px rgba(20,48,79,.3)}.rm-tabs button.is-on em{background:var(--app-navy,#14304f);color:#fff}
+.rm-items{display:grid;gap:12px}
+.rm-grp{display:grid;gap:6px}
+.rm-grp-h{display:flex;align-items:center;gap:6px;margin:0 2px;font-size:10.5px;font-weight:750;color:var(--ws-muted);letter-spacing:.03em}
+.rm-grp-h em{font-style:normal;font-size:10px;font-weight:800;color:var(--ws-muted);opacity:.8}
+.rm-ilst{border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-surface,#fff);overflow:hidden}
+.rm-row{display:grid;grid-template-columns:28px minmax(0,1fr) 32px;align-items:center;gap:10px;min-height:48px;padding:0 6px 0 10px;border-top:1px solid var(--ws-line)}
+.rm-row:first-child{border-top:0}
+.rm-row:focus-within{background:var(--ws-soft,#f2f8fa)}
+.rm-row.is-new{animation:rmNew 1.4s ease-out}
+@keyframes rmNew{0%{background:#e3f3ef}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.rm-row.is-new{animation:none}}
+@media (max-width:400px){.rm-tabs button{gap:4px;padding:0 2px;font-size:11.5px}.rm-tabs button em{min-width:16px;height:16px;padding:0 4px;font-size:10px}}
+.rm-ri{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;font-style:normal}
+.rm-ri svg{width:15px;height:15px}
+.rm-row[data-c="documents"] .rm-ri{background:#fbf3df;color:#8a6a1f}
+.rm-row[data-c="overall"] .rm-ri{background:#e2f2f5;color:#1f6f86}
+.rm-row[data-c="damages"] .rm-ri{background:#fae8e6;color:#a1514b}
+.rm-row input{width:100%;min-width:0;height:44px;padding:0;border:0;border-radius:0;background:transparent;color:var(--ws-text);font:inherit;font-size:14px;font-weight:650;outline:none;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+.rm-row input::placeholder{color:#a9b8c2;font-weight:600}
+.rm-x{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:10px;background:transparent;color:#a3b2bd;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rm-x svg{width:15px;height:15px}.rm-x:active{background:#fbeaea;color:#b24b48}
+.rm-empty{padding:18px 12px;border:1.5px dashed var(--ws-line);border-radius:14px;text-align:center;font-size:12.5px;font-weight:700;color:var(--ws-muted)}.rm-empty small{display:block;margin-top:3px;font-size:11.5px;font-weight:600}
+.rm-add{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;gap:6px;padding:4px 4px 4px 14px;border:1.5px dashed var(--ws-line);border-radius:14px;background:var(--ws-bg)}
+.rm-add:focus-within{border-style:solid;border-color:var(--app-teal,#1f8aa0);background:var(--ws-surface,#fff);box-shadow:0 0 0 3px rgba(31,138,160,.14)}
+.rm-add input{width:100%;min-width:0;height:40px;padding:0;border:0;background:transparent;color:var(--ws-text);font:inherit;font-size:15px;font-weight:600;outline:none;-webkit-appearance:none;appearance:none}
+.rm-add button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:11px;background:var(--app-navy,#14304f);color:#fff;cursor:pointer}.rm-add button svg{width:18px;height:18px}
+.rm-sug:empty{display:none}
+.rm-sug{display:grid;gap:7px}
+.rm-sug-h{margin:0 2px;font-size:10.5px;font-weight:750;color:var(--ws-muted);letter-spacing:.03em}
+.rm-sug-l{display:flex;flex-wrap:wrap;gap:6px}
+.rm-sug-l button{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-height:34px;padding:0 11px 0 9px;border:1px solid var(--ws-line);border-radius:99px;background:var(--ws-surface,#fff);color:var(--ws-text);font:inherit;font-size:12px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rm-sug-l button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm-sug-l button svg{flex:none;width:13px;height:13px;color:var(--ws-accent-text,#2f7f8a)}
+.rm-sug-l button.is-set{background:var(--ws-accent,#e1f1f3);border-color:transparent;color:var(--ws-accent-text,#2f7f8a)}
+.rm-sug-l button small{font-size:10.5px;font-weight:800;opacity:.75}
+.rm-sug-l button:active{transform:scale(.97)}
 /* b98: phần riêng của Giám định từ xa trong trình xem ảnh dùng chung */
 .rm-pv-scan{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border:1px solid #345b67;border-radius:99px;background:#183844;color:#b5f0ef;font:800 11px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer}.rm-pv-scan[hidden]{display:none}.rm-pv-scan:disabled{opacity:.6;cursor:wait}.rm-pv-scan svg{width:15px;height:15px}
 .rm-pv-cmp{position:absolute;z-index:5;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));max-width:520px;margin:0 auto;padding:0 12px 6px;border:1px solid rgba(150,214,232,.22);border-radius:16px;background:rgba(12,30,54,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 12px 26px -14px rgba(0,0,0,.8)}.rm-pv-cmp[hidden]{display:none}
@@ -29896,38 +29916,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-plate input{min-height:54px;font-size:22px;letter-spacing:.06em}
 .rm-in input{min-height:48px;font-size:15px}.rm-lb{font-size:11.5px;margin-bottom:6px}
 
-.rm-rw input{font-size:15px}.rm-tpl button span{font-size:13px}
 
 /* hạng mục: mẫu gọn + tab */
-.rm-tpl{display:flex!important;flex-wrap:wrap;align-items:center;gap:7px!important}
-.rm-tpl>span{font-size:11.5px;font-weight:700;color:var(--ws-muted);margin-right:2px}
-.rm-tpl button{display:inline-flex!important;align-items:center;gap:5px;min-height:34px!important;padding:0 11px!important;border:1.5px dashed #9fc9d1!important;border-radius:99px!important;background:#f3fafb!important;color:#14304f;font:inherit;font-size:12.5px;font-weight:800}
-.rm-tpl button svg{width:13px;height:13px;color:#1f8aa0}.rm-tpl button small{font-size:11px;font-weight:700;color:#6b8594}
-.rm-tabs{display:grid;grid-template-columns:repeat(4,auto);gap:4px;padding:4px;border-radius:14px;background:#eaf0f4;overflow-x:auto;scrollbar-width:none}.rm-tabs::-webkit-scrollbar{display:none}
-.rm-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:0 8px;border:0;border-radius:11px;background:transparent;color:#5a7183;font:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer}
-.rm-tabs button em{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:rgba(20,48,79,.1);font-style:normal;font-size:11px;font-weight:800}
-.rm-tabs button.is-on{background:#fff;color:#14304f;box-shadow:0 2px 8px -3px rgba(20,48,79,.35)}.rm-tabs button.is-on em{background:#14304f;color:#fff}
-.rm-items{gap:7px!important}
-.rm-row{grid-template-columns:22px 1fr 34px!important;gap:8px!important}
-.rm-row>i{width:22px!important;height:22px!important;font-size:11px!important}
-.rm-rw input{min-height:44px!important;padding:0 12px!important;font-size:14.5px!important;border-radius:13px!important}
-.rm-rw:has(.rm-tag) input{padding-right:78px!important}
-.rm-tag{left:auto!important;right:10px;top:50%!important;transform:translateY(-50%);padding:3px 8px;border-radius:99px;background:rgba(20,48,79,.07);font-size:10px!important;letter-spacing:.03em!important;text-transform:none!important}
-.rm-tag[data-c="documents"]{background:#fbf1d8}.rm-tag[data-c="overall"]{background:#dff1f5}.rm-tag[data-c="damages"]{background:#f8e3e1}
-.rm-x{width:34px!important;height:34px!important}
-.rm-empty{padding:16px 10px!important}.rm-empty small{display:inline}
 
-.rm-tpl{display:grid!important;grid-template-columns:repeat(4,1fr);gap:6px!important}
-.rm-tpl button{justify-content:center;min-height:36px!important;padding:0 4px!important;gap:3px!important;font-size:12px!important;white-space:nowrap;border-radius:12px!important}
-.rm-tpl button svg{width:12px;height:12px}
-.rm-tabs{grid-template-columns:repeat(4,1fr)!important;overflow:visible}
-.rm-tabs button{padding:0 2px!important;gap:4px!important;font-size:12px!important;min-width:0}
-.rm-tabs button em{min-width:18px!important;height:18px!important;padding:0 4px!important;font-size:10.5px!important}
-.rm-rw:has(.rm-tag) input{padding-right:12px!important}
-.rm-row>i[data-c="documents"]{background:#fbf1d8!important;color:#8a6a1f!important}
-.rm-row>i[data-c="overall"]{background:#dff1f5!important;color:#1f6f86!important}
-.rm-row>i[data-c="damages"]{background:#f8e3e1!important;color:#a1514b!important}
-.rm-tabs-lg{display:flex;gap:10px;font-size:11px;color:var(--ws-muted)}
 
 /* tinh chỉnh danh sách hồ sơ: cỡ chữ cân đối với các trang khác */
 #remoteSection .rb-top b{font-size:17px;font-weight:800}
@@ -30043,7 +30034,6 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 .rm-bi-x svg{width:16px;height:16px}
 .rm-bi-o{display:grid;grid-template-columns:1fr 1fr 74px;gap:8px}
 .rm-bi select{padding:0 8px;font-size:13px}
-.rm-add{justify-self:start}
 .rm-fm-ft{display:grid!important;grid-template-columns:1fr 1.4fr;gap:10px}
 .rm-fm-ft .dt-btn{min-height:50px;border-radius:15px;font-weight:800}
 .rm-fm-ft .dt-btn.is-main{border:0;background:var(--app-navy,#183056)!important;color:#fff!important}
@@ -30960,7 +30950,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   /* ---------- tạo / sửa hồ sơ ---------- */
   const sheet=()=>document.querySelector('.rm-form .rb-sheet');
   const newItem=(n,c)=>({k:++seq,name:n||'',cat:c||(n?category(n):'damages')});
-  const TABS=[['all','Tất cả'],['documents','Giấy tờ xe'],['overall','Tổng thể'],['damages','Tổn thất']];
+  const TABS=[['all','Tất cả'],['documents','Giấy tờ'],['overall','Tổng thể'],['damages','Tổn thất']];
   const cntOf=v=>form.items.filter(i=>i.name.trim()&&(v==='all'||i.cat===v)).length;
   function openForm(edit,pre){
     const E=edit&&edit.idCa?edit:null;closeAll();
@@ -30989,9 +30979,28 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   async function askClose(){if(!form)return;if(dirty()&&!await ask({title:'Bỏ thay đổi?',text:'Những gì bạn vừa nhập chưa được lưu.',ok:'Bỏ thay đổi',cancel:'Tiếp tục nhập',danger:true}))return;closeForm();}
   const fld=(label,id,input)=>'<label class="rb-f" for="'+id+'"><span>'+label+'</span>'+input+'</label>';
   const CAT={documents:'Giấy tờ',overall:'Tổng thể',damages:'Tổn thất'};
+  /* Danh sách hạng mục dạng dòng gọn như thẻ thông tin (b101): icon nhóm, tên sửa tại chỗ, nút xoá nhỏ trong dòng.
+     Tab "Tất cả" chia nhóm Giấy tờ / Tổng thể / Tổn thất có tiêu đề nhỏ. */
+  const CAT_I={documents:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
+    overall:ico('<path d="M5 13 6.6 8.6A2 2 0 0 1 8.5 7.3h7a2 2 0 0 1 1.9 1.3L19 13"/><rect x="3.5" y="13" width="17" height="5" rx="1.6"/><path d="M7 18v1.5M17 18v1.5M7.5 15.5h.01M16.5 15.5h.01"/>'),
+    damages:ico('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>')};
+  const CAT_ORD=['documents','overall','damages'],CAT_H={documents:'Giấy tờ xe',overall:'Hình ảnh tổng thể',damages:'Tổn thất'};
+  const itemRow=it=>'<div class="rm-row'+(form.fresh&&form.fresh.has(it.k)?' is-new':'')+'" data-c="'+it.cat+'"><i class="rm-ri">'+CAT_I[it.cat]+'</i><input type="text" data-rm-it="'+it.k+'" value="'+esc(it.name)+'" placeholder="Tên hạng mục" aria-label="Tên hạng mục, chạm để sửa" autocomplete="off" enterkeyhint="done"><button type="button" class="rm-x" data-rm="itdel" data-k="'+it.k+'" aria-label="Xoá hạng mục '+esc(it.name)+'">'+I.x+'</button></div>';
   function itemsRows(){
-    const v=form.tab,list=form.items.filter(i=>v==='all'||i.cat===v);
-    return list.map((it,i)=>'<div class="rm-row"><i data-c="'+it.cat+'">'+(i+1)+'</i><div class="rm-rw"><input type="text" data-rm-it="'+it.k+'" value="'+esc(it.name)+'" placeholder="Tên hạng mục" aria-label="Hạng mục '+(i+1)+'" autocomplete="off">'+'</div><button type="button" class="rm-x" data-rm="itdel" data-k="'+it.k+'" aria-label="Xoá hạng mục">'+I.x+'</button></div>').join('')||'<div class="rm-empty">Chưa có hạng mục'+(v==='all'?'':' trong nhóm này')+'.<small> Chọn mẫu hoặc thêm bên dưới.</small></div>';
+    const v=form.tab,list=form.items.filter(i=>v==='all'||i.cat===v);let h;
+    if(!list.length)h='<div class="rm-empty">Chưa có hạng mục'+(v==='all'?'':' trong nhóm này')+'.<small> Thêm bên dưới hoặc chọn gợi ý nhanh.</small></div>';
+    else if(v==='all')h=CAT_ORD.map(c=>{const g=list.filter(i=>i.cat===c);return g.length?'<div class="rm-grp" data-c="'+c+'"><p class="rm-grp-h">'+CAT_H[c]+'<em>'+g.length+'</em></p><div class="rm-ilst">'+g.map(itemRow).join('')+'</div></div>':'';}).join('');
+    else h='<div class="rm-ilst">'+list.map(itemRow).join('')+'</div>';
+    form.fresh=null;return h;
+  }
+  /* Gợi ý nhanh: hạng mục mẫu còn thiếu theo nhóm đang xem + bộ mẫu Đầu/Đuôi/Thân xe. */
+  function sugHtml(){
+    const v=form.tab,have=new Set(form.items.map(i=>plain(i.name).trim())),miss=l=>l.filter(n=>!have.has(plain(n).trim()));
+    const one=miss(TPL.full).filter(n=>v==='all'||category(n)===v).slice(0,v==='all'?3:6);
+    const sets=(v==='all'||v==='damages')?['dau','duoi','than'].filter(k=>miss(TPL[k]).length):[];
+    if(!one.length&&!sets.length)return '';
+    return '<p class="rm-sug-h">Gợi ý nhanh</p><div class="rm-sug-l">'+sets.map(k=>'<button type="button" class="is-set" data-rm="tpl" data-k="'+k+'">'+I.plus+'<span>'+TPL_L[k]+'</span><small>'+miss(TPL[k]).length+'</small></button>').join('')+
+      one.map(n=>'<button type="button" data-rm="sugg" data-n="'+esc(n)+'">'+I.plus+'<span>'+esc(n)+'</span></button>').join('')+'</div>';
   }
   const tabsHtml=()=>TABS.map(([k,l])=>'<button type="button" role="tab" data-rm="tab" data-v="'+k+'" aria-selected="'+(form.tab===k)+'" class="'+(form.tab===k?'is-on':'')+'">'+l+'<em data-tc="'+k+'">'+cntOf(k)+'</em></button>').join('');
   /* Form tạo/sửa: toàn màn hình, chia thẻ như màn chi tiết Hồ sơ TPAX / Giám định từ xa (b100). */
@@ -31008,21 +31017,31 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
         '<textarea id="rmIntake" data-rm-int rows="3" hidden placeholder="Dán nội dung tin nhắn vào đây" spellcheck="false">'+esc(form.raw||'')+'</textarea>'+
         '<div id="rmIPrev" class="rm-iprev" aria-live="polite">'+intakeHtml(form.intake)+'</div>'+(form.tb&&!E?'<p class="rm-tbn">'+I.ok+'<span>Kèm '+tbCount(form.tb)+' thông tin từ TPAX cho Thông báo tai nạn: '+esc(tbWhat(form.tb))+'</span></p>':'')+
       '</section>'+
-      '<section class="rb-sec rm-dv-sec rm-fsec"><h4><span>Hạng mục cần chụp</span><em id="rmCnt">'+n+'</em></h4>'+
+      '<section class="rb-sec rm-dv-sec rm-fsec rm-hsec"><h4><span>Hạng mục cần chụp<em id="rmCnt">'+n+'</em></span><div class="rm-loss-actions"><button type="button" class="rm-loss-action rm-iclr" data-rm="clear" id="rmClr"'+(viewCnt()?'':' hidden')+'>'+(form.tab==='all'?'Xoá hết':'Xoá nhóm')+'</button></div></h4>'+
       '<div class="rm-tabs" role="tablist" id="rmTabs">'+tabsHtml()+'</div>'+
       '<div id="rmItems" class="rm-items">'+itemsRows()+'</div>'+
       '<div class="rm-add"><input id="rmAdd" type="text" data-rm-add placeholder="Thêm hạng mục khác…" enterkeyhint="done" autocomplete="off" value="'+esc(form.add)+'"><button type="button" data-rm="addit" aria-label="Thêm hạng mục">'+I.plus+'</button></div>'+
-      (form.items.length?'<button type="button" class="rm-clear" data-rm="clear">'+(form.tab==='all'?'Xoá hết hạng mục':'Xoá các hạng mục nhóm này')+'</button>':'')+'</section></div>'+
+      '<div class="rm-sug" id="rmSug">'+sugHtml()+'</div></section></div>'+
       '<footer class="rb-ft rb-ft2 rm-ft"><div class="rm-sum"><small>Garage cần chụp</small><b id="rmSum">'+n+' hạng mục</b></div><button type="button" class="dt-btn is-main rb-submit" data-rm="submit"'+(form.busy?' disabled':'')+'>'+(form.busy?'Đang lưu…':E?'Lưu thay đổi':'Tạo hồ sơ')+'</button></footer>';
   }
   const tbCount=tb=>Object.keys(tb).filter(k=>k!=='loaiHinh').length+(tb.loaiHinh?1:0);
   const tbWhat=tb=>[[['ownerAddress','ownerPhone','email'],'chủ xe'],[['vin','taiTrong'],'số khung, số chỗ'],[['gplxSo','gplxHang','gplxFrom','gplxTo'],'GPLX'],[['dkSo','dkFrom','dkTo'],'đăng kiểm'],[['bhBbSo','bhBbFrom','bhBbTo','bhTnSo','bhTnFrom','bhTnTo','loaiHinh'],'bảo hiểm']].filter(([ks])=>ks.some(k=>tb[k])).map(([,l])=>l).join(', ');
   const setCnt=()=>{const k=form.items.filter(i=>i.name.trim()).length,c=document.getElementById('rmCnt'),m=document.getElementById('rmSum');if(c)c.textContent=k;if(m)m.textContent=k+' hạng mục';document.querySelectorAll('#rmTabs [data-tc]').forEach(e=>{e.textContent=cntOf(e.dataset.tc);});};
-  function repaintItems(){const w=document.getElementById('rmItems');if(w)w.innerHTML=itemsRows();setCnt();}
+  const viewCnt=()=>form.items.filter(i=>form.tab==='all'||i.cat===form.tab).length;
+  /* Vẽ lại riêng phần hạng mục (không vẽ lại cả form) để giữ vị trí cuộn và bàn phím khi thêm/xoá. */
+  function repaintItems(){
+    const g=id=>document.getElementById(id),w=g('rmItems'),t=g('rmTabs'),sg=g('rmSug'),c=g('rmClr');
+    if(t)t.innerHTML=tabsHtml();if(w)w.innerHTML=itemsRows();if(sg)sg.innerHTML=sugHtml();
+    if(c){c.hidden=!viewCnt();c.textContent=form.tab==='all'?'Xoá hết':'Xoá nhóm';}setCnt();
+  }
+  function addAndShow(text,auto,inp){
+    const a=addNames(text,auto);if(inp){inp.value='';form.add='';}repaintItems();
+    const nw=document.querySelector('#rmItems .rm-row.is-new');if(nw&&nw.scrollIntoView)nw.scrollIntoView({block:'nearest',behavior:'smooth'});return a;
+  }
   function addNames(text,auto){
     const names=String(text||'').split(/\r?\n|;/).map(x=>x.replace(/^\s*[\-•*\d.)]+\s+/,'').trim()).filter(Boolean);
     const have=new Set(form.items.map(i=>plain(i.name).trim()));let added=0;
-    names.forEach(nm=>{const k=plain(nm).trim();if(!k||have.has(k))return;have.add(k);const nn=nm.charAt(0).toLocaleUpperCase('vi')+nm.slice(1);form.items.push(newItem(nn,!auto&&form.tab!=='all'?form.tab:category(nn)));added++;});return added;
+    form.fresh=new Set();names.forEach(nm=>{const k=plain(nm).trim();if(!k||have.has(k))return;have.add(k);const nn=nm.charAt(0).toLocaleUpperCase('vi')+nm.slice(1),it=newItem(nn,!auto&&form.tab!=='all'?form.tab:category(nn));form.items.push(it);form.fresh.add(it.k);added++;});return added;
   }
   function plateLookup(v){
     const dd=document.getElementById('rmDd');if(!dd)return;if(!v||v.trim().length<4){dd.hidden=true;return;}
@@ -31418,7 +31437,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     else if(fm&&(k==='fm-itadd'||k==='fm-itdel'||k==='fm-insadd'||k==='fm-insdel')){const d=fmRead(),i=Number(b.dataset.i);fm.data=Object.assign(fm.data,d);fm.dirty=true;
       if(k==='fm-itadd')fm.data.items.push({ten:'',moTa:'',xuLy:'sua',thuHoi:'khong',vu:'Vụ 1'});else if(k==='fm-itdel')fm.data.items.splice(i,1);else if(k==='fm-insadd')fm.data.extraInspectors.push({name:'',phone:''});else fm.data.extraInspectors.splice(i,1);fmPaint(true);}
     else if(k==='okclose'){if(okEl){okEl.remove();okEl=null;unlock();}}
-    else if(k==='tpl'&&form){const a=addNames(TPL[b.dataset.k].join('\n'),true);paintForm();toast(a?'Đã thêm '+a+' hạng mục.':'Các hạng mục của mẫu này đã có.');}
+    else if(k==='tpl'&&form){const a=addAndShow(TPL[b.dataset.k].join('\n'),true);toast(a?'Đã thêm '+a+' hạng mục '+TPL_L[b.dataset.k]+'.':'Các hạng mục của mẫu này đã có.');}
+    else if(k==='sugg'&&form){addAndShow(b.dataset.n,true);}
     else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
     else if(k==='gtoggle'){const g=b.closest('.rm-photo-group'),c=g.classList.toggle('is-collapsed');b.setAttribute('aria-expanded',String(!c));if(b.dataset.gk){if(c)dvCol.add(b.dataset.gk);else dvCol.delete(b.dataset.gk);}}
     else if(k==='hm-edit'){hmEdit={id:b.dataset.id,k:b.dataset.k};paintPics(b.dataset.id);const i=detEl&&detEl.querySelector('[data-hm-k="'+b.dataset.k+'"] input');if(i)i.focus();}
@@ -31432,9 +31452,10 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       const sec=b.closest('.rm-loss'),r=fmRow(detEl?.dataset.id);
       if(k==='loss-save')lossSave(sec,r);else lossSwitch(sec,r,k==='loss-edit');
     }
-    else if(k==='tab'&&form){form.tab=b.dataset.v;paintForm();}
-    else if(k==='clear'&&form){form.items=form.tab==='all'?[]:form.items.filter(i=>i.cat!==form.tab);paintForm();}
-    else if(k==='addit'&&form){const inp=document.getElementById('rmAdd'),a=addNames(inp.value);form.add='';if(!a&&inp.value.trim())toast('Hạng mục này đã có.');paintForm();const n=document.getElementById('rmAdd');if(n)n.focus({preventScroll:true});}
+    else if(k==='tab'&&form){form.tab=b.dataset.v;repaintItems();}
+    else if(k==='clear'&&form){const all=form.tab==='all',cnt=viewCnt();if(!cnt)return;
+      askSheet({title:all?'Xoá hết hạng mục?':'Xoá hạng mục nhóm '+CAT_H[form.tab]+'?',text:cnt+' hạng mục '+(all?'trong form':'của nhóm này')+' sẽ bị xoá. Hồ sơ chưa lưu nên bạn vẫn thêm lại được bằng gợi ý nhanh.',ok:all?'Xoá hết':'Xoá nhóm'}).then(y=>{if(!y||!form)return;form.items=all?[]:form.items.filter(i=>i.cat!==form.tab);repaintItems();});}
+    else if(k==='addit'&&form){const inp=document.getElementById('rmAdd'),v=inp?inp.value:'';if(!v.trim()){if(inp)inp.focus({preventScroll:true});return;}const a=addAndShow(v,false,inp);if(!a)toast('Hạng mục này đã có.');}
     else if(k==='gpick'&&form){form.garage=b.dataset.g;const g=document.getElementById('rmGarage');if(g)g.value=b.dataset.g;const dd=document.getElementById('rmGdd');if(dd)dd.hidden=true;}
     else if(k==='ipaste'&&form){const fb=()=>{const a=document.getElementById('rmIntake');if(a){a.hidden=false;a.focus({preventScroll:true});}toast('Không đọc được bộ nhớ tạm. Hãy chạm vào ô và dán thủ công.');};
       if(!(navigator.clipboard&&navigator.clipboard.readText))fb();else navigator.clipboard.readText().then(t=>{if(!t||!t.trim())return toast('Bộ nhớ tạm đang trống. Hãy sao chép tin nhắn trước.');const a=document.getElementById('rmIntake');if(a)a.value=t;setIntake(t);toast(form.intake?'Đã nhận diện '+intakeRows(form.intake).length+' thông tin.':'Không nhận diện được thông tin trong tin nhắn.');},fb);}
@@ -31452,8 +31473,9 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     if(t.dataset.rmIt){const it=form.items.find(i=>String(i.k)===t.dataset.rmIt);if(it){it.name=t.value;setCnt();}return;}
     if(t.matches('[data-rm-add]'))form.add=t.value;
   });
-  document.addEventListener('paste',e=>{const t=e.target;if(!form||!t.matches||!t.matches('[data-rm-add]'))return;const text=(e.clipboardData&&e.clipboardData.getData('text'))||'';if(!/\r?\n/.test(text))return;e.preventDefault();const a=addNames(text);form.add='';paintForm();toast(a?'Đã thêm '+a+' hạng mục.':'Các hạng mục này đã có.');});
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&form&&e.target.matches&&e.target.matches('[data-rm-add]')){e.preventDefault();const a=addNames(e.target.value);form.add='';paintForm();const n=document.getElementById('rmAdd');if(n)n.focus({preventScroll:true});}});
+  document.addEventListener('paste',e=>{const t=e.target;if(!form||!t.matches||!t.matches('[data-rm-add]'))return;const text=(e.clipboardData&&e.clipboardData.getData('text'))||'';if(!/\r?\n/.test(text))return;e.preventDefault();const a=addAndShow(text,false,t);toast(a?'Đã thêm '+a+' hạng mục.':'Các hạng mục này đã có.');});
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&form&&e.target.matches&&e.target.matches('[data-rm-add]')){e.preventDefault();const t=e.target;if(!t.value.trim())return;if(!addAndShow(t.value,false,t))toast('Hạng mục này đã có.');}
+    else if(e.key==='Enter'&&form&&e.target.matches&&e.target.matches('[data-rm-it]')){e.preventDefault();e.target.blur();}});
   window.addEventListener?.('tasco:case-web-push',()=>{
     const b=host?.querySelector('[data-rm="case-web-push"]'), w=window.TascoCaseWebPush;
     if(b&&w){b.disabled=w.busy();b.setAttribute('aria-pressed',String(w.enabled(uid)));b.setAttribute('aria-label',w.label(uid));}
