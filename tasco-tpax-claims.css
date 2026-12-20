@@ -204,3 +204,14 @@ button.tp-vp:not(.is-busy):not(.is-done) .tp-vp-r{animation:none;width:14px;heig
 .tp-an-bar i{display:block;height:100%;width:40%;border-radius:4px;background:linear-gradient(90deg,#63adb6,#bff2ea);animation:tpAn 1.3s ease-in-out infinite}
 @keyframes tpAn{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
 @media (prefers-reduced-motion:reduce){.tp-an-bar i{animation:none;width:100%}}
+.tp-an-p{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px}
+.tp-an-p li{display:flex;align-items:baseline;gap:8px;padding:7px 10px;border-radius:11px;background:#fff;border:1px solid #d8eaee;font-size:12px}
+.tp-an-p b{flex:none;width:16px;text-align:center;color:#6b8c98}
+.tp-an-p .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.tp-an-p em{flex:none;font-style:normal;color:#6b8c98;max-width:55%;text-align:right}
+.tp-an-p li.is-read b,.tp-an-p li.is-load b{color:#2b8a96}
+.tp-an-p li.is-read{border-color:#9ed0d8}
+.tp-an-p li.is-ok b{color:#1f8a5b}
+.tp-an-p li.is-ok em{color:#1f8a5b}
+.tp-an-p li.is-err b,.tp-an-p li.is-err em{color:#b3402a}
+.tp-an-p li.is-skip{opacity:.6}
