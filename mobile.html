@@ -5636,7 +5636,7 @@ window.TascoDrive=(()=>{
     return new Promise((resolve,reject)=>{
       const xhr=new XMLHttpRequest();xhr.open('PUT',url);xhr.timeout=timeout;xhr.setRequestHeader('Content-Range',range);
       if(onProgress&&xhr.upload)xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded);};
-      xhr.onload=()=>resolve({status:xhr.status,text:xhr.responseText||'',range:xhr.getResponseHeader('Range')});
+      xhr.onload=()=>resolve({status:xhr.status,text:xhr.responseText||'',range:/^range:/mi.test(xhr.getAllResponseHeaders()||'')?xhr.getResponseHeader('Range'):null});   /* Range không được CORS cho phép đọc: hỏi trước để trình duyệt khỏi báo lỗi đỏ */
       xhr.onerror=()=>reject(err('UPLOAD_NETWORK','Mạng bị ngắt khi đẩy lên Drive.'));
       xhr.ontimeout=()=>reject(err('UPLOAD_NETWORK','Đẩy lên Drive quá chậm, đã ngắt khúc này.'));
       xhr.onabort=()=>reject(err('ABORTED','Đã huỷ.'));
