@@ -275,3 +275,11 @@ button.tp-vp:not(.is-busy):not(.is-done) .tp-vp-r{animation:none;width:14px;heig
 .tp-bs-hint>span:nth-child(2){flex:1;min-width:0}
 .tp-bs-hint i{font-style:normal;font-size:22px;line-height:1;color:#2b8a96}
 .tp-bs-hint:active{transform:scale(.99)}
+
+/* ===== Phân loại ảnh Drive + cài đặt mô hình ===== */
+.tp-an-ok{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:#e3f6ee;color:#1b6b49;font-size:12.5px;font-weight:600;line-height:1.4}
+.tp-an-sub{margin:14px 0 6px;font:700 11px/1 'Plus Jakarta Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6b8c98}
+.tp-an-d em.is-ok{color:#1b6b49}.tp-an-d em.is-err{color:#b3261e}.tp-an-d em.is-run{color:#1d6a86}
+.tp-an-sheet .tp-an-sb{text-align:left;padding-bottom:18px}
+.tp-an-sheet .tp-an-ml{display:grid;gap:8px;margin:2px 0 12px}
+.tp-an-x .dt-btn[disabled]{opacity:.55}
