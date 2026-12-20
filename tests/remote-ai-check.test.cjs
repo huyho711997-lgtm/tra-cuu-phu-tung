@@ -208,3 +208,19 @@ test('AI features are admin-only: hidden for normal accounts and blocked in the 
   const a=html.indexOf('<script id="tascoRemote">'),rm=html.slice(a,html.indexOf('</script>',a));
   for(const s of ["async function ckRun(id,full){\n    if(!aiOK())","async function fmReadDocs(id,target=null){\n    if(!aiOK())","async function ckMove(id,auto){\n    if(!aiOK())","async function ckApply(id,b){\n    if(!aiOK())"])assert.ok(rm.includes(s),s);
 });
+
+test('sheets opened from the remote detail sit above it and follow the visible viewport (b109)',()=>{
+  const html=fs.readFileSync('mobile.html','utf8');
+  const zi=re=>+(html.match(re)||[])[1];
+  const detail=zi(/\n\.rb-ov\{position:fixed;inset:0;z-index:(\d+)/),base=zi(/\n\.dr-sheet-bg\{position:fixed;inset:0;z-index:(\d+)/);
+  assert.ok(base<detail,'lỗi gốc: bảng trượt thấp hơn màn chi tiết');
+  assert.ok(zi(/\n\.rb-ov~\.dr-sheet-bg\{z-index:(\d+)\}/)>detail);
+  assert.ok(zi(/\n\.rm-cks-bg\{z-index:(\d+)\}/)>99999,'trên mọi lớp phủ của Giám định từ xa');
+  assert.ok(zi(/\n\.rm-ov~\.tp-cf-sheet\{z-index:(\d+)\}/)>detail);
+  assert.ok(html.includes(".rm-cks-bg.is-vv,.rm-vv.is-vv{bottom:auto;height:var(--rm-vvh,100%);top:var(--rm-vvt,0px)}"));
+  assert.ok(/\.rm-cks-b textarea\{[^}]*font:500 16px/.test(html),'chữ 16px để iPhone không tự phóng to');
+  const a=html.indexOf('<script id="tascoRemote">'),rm=html.slice(a,html.indexOf('</script>',a));
+  assert.ok(rm.includes("unfit=vvFit(bg,bg.querySelector('.rm-cks'))"));
+  assert.ok(rm.includes("document.body.appendChild(el);mdEl=el;vvFit(el);"));
+  assert.ok(rm.includes('if(ckSheetEnd)ckSheetEnd();'),'chỉ một bảng soạn tin cùng lúc');
+});

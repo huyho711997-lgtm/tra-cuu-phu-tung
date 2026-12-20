@@ -28566,6 +28566,8 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-addmore svg,.rb-addb svg,.rb-ft2 svg,.rb-ft svg,.rb-it svg{flex:none;width:18px;height:18px}
 
 .rb-ov~.wk-cal-bg{z-index:9800}
+/* b109: bảng trượt mở từ màn toàn màn hình (rb-ov 9500) phải nằm trên nó; trước đây .dr-sheet-bg chỉ 9000 nên bị đè */
+.rb-ov~.dr-sheet-bg{z-index:9800}
 button.rb-dt{font:inherit;text-align:left;width:100%;color:inherit;-webkit-appearance:none;appearance:none}
 .rb-dt input[type=hidden]{display:none}
 /* danh sách: thẻ tách rời, chạm để mở bảng chi tiết */
@@ -29953,11 +29955,18 @@ html.dark .rm-ck-er{background:#4a1f1c;color:#f3aaa2}
 .rm-ck-n{margin:0;font-size:10.5px;line-height:1.45;color:var(--ws-muted);text-align:center}
 .rm-ckp{margin:6px 0 0;padding:4px 9px;width:fit-content;max-width:100%;border-radius:9px;font-size:10.5px;font-weight:700;line-height:1.35}
 .rm-ckp[hidden]{display:none}
-.rm-cks{max-height:88vh}
-.rm-cks-b{display:grid;gap:10px;padding:6px 18px 12px;overflow:auto}
+/* b109: bảng nằm trên màn chi tiết, co theo vùng nhìn thấy khi bàn phím mở */
+.rm-cks-bg{z-index:100000}
+.rm-ov~.tp-cf-sheet{z-index:9850}
+.rm-cks-bg.is-vv,.rm-vv.is-vv{bottom:auto;height:var(--rm-vvh,100%);top:var(--rm-vvt,0px)}
+.rm-cks{max-height:min(88dvh,calc(100% - 10px));min-height:0}
+.rm-cks-b{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:10px;padding:6px 18px 12px;overflow:auto;overscroll-behavior:contain}
+.rm-cks-b>*{flex:none}
+.rm-cks-a{flex:none}
+.rm-cks.is-kb .rm-cks-b>p{display:none}
 .rm-cks-b h4{margin:0;font-size:17px;font-weight:800;color:var(--ws-text)}
 .rm-cks-b p{margin:0;font-size:12px;line-height:1.5;color:var(--ws-muted)}
-.rm-cks-b textarea{width:100%;box-sizing:border-box;min-height:200px;padding:12px 13px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft);color:var(--ws-text);font:500 15px/1.5 'Plus Jakarta Sans',sans-serif;resize:vertical}
+.rm-cks-b textarea{flex:0 1 220px!important;width:100%;box-sizing:border-box;min-height:96px;padding:12px 13px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft);color:var(--ws-text);font:500 16px/1.5 'Plus Jakarta Sans',sans-serif;resize:none}
 .rm-cks-lk{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 12px;border-radius:12px;background:#fdf0d5;color:#7a4c06;font-size:11.5px;line-height:1.4;font-weight:600}
 .rm-cks-lk svg{flex:none;width:15px;height:15px}.rm-cks-lk span{flex:1}
 .rm-cks-lk button{flex:none;min-height:34px;padding:0 12px;border:0;border-radius:10px;background:#9a6208;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
@@ -31708,7 +31717,16 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       cur.thongTinTaiNan=layer;paintFm(id,true);ckPaint(id);toast('Đã điền '+n+' ô còn trống từ ảnh garage gửi.');
     }catch(e){if(b&&b.isConnected)b.disabled=false;toast((e&&e.message)||'Không lưu được.');}
   }
+  /* b109: bảng trượt bám theo vùng nhìn thấy (visualViewport) để bàn phím iPhone không che ô soạn và nút; trả về hàm gỡ */
+  function vvFit(bg,sheet){
+    const vv=window.visualViewport;if(!vv)return()=>{};
+    let off=()=>{};const sync=()=>{if(!bg.isConnected){off();return;}const kb=innerHeight-vv.height>120;bg.classList.add('is-vv');bg.style.setProperty('--rm-vvh',vv.height+'px');bg.style.setProperty('--rm-vvt',vv.offsetTop+'px');if(sheet)sheet.classList.toggle('is-kb',kb);};
+    off=()=>{vv.removeEventListener('resize',sync);vv.removeEventListener('scroll',sync);};
+    vv.addEventListener('resize',sync);vv.addEventListener('scroll',sync);sync();
+    return off;
+  }
   /* bảng soạn tin nhắc garage: sửa được trước khi gửi; người dùng tự gửi qua Zalo/tin nhắn, app không tự gửi cho ai */
+  let ckSheetEnd=null;
   function ckMsg(id){
     const C=CK(),r=fmRow(id);if(!C||!r)return;
     const ev=ckEval(r),text=ev?C.reminder({garage:r.tenGara,plate:r.bienSo,link:links(id).garage},ev):'';
@@ -31718,8 +31736,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     bg.innerHTML='<div class="dr-sheet rm-cks" role="dialog" aria-modal="true" aria-labelledby="rmCksT"><div class="rb-grab"></div><div class="rm-cks-b"><h4 id="rmCksT">Tin nhắc garage bổ sung</h4><p>Chỉ gồm các hạng mục còn thiếu hoặc cần chụp lại. Bạn sửa được nội dung trước khi gửi.</p>'+
       (locked?'<div class="rm-cks-lk">'+I.warn+'<span>Garage đã bấm Gửi nên link đang khoá. Trả lại hồ sơ để garage bổ sung được ảnh.</span><button type="button" data-ck="reopen">Trả lại</button></div>':'')+
       '<textarea rows="9" aria-label="Nội dung tin nhắn">'+esc(text)+'</textarea></div><div class="rm-cks-a"><button type="button" class="dt-btn" data-ck="copy">'+I.link+'Sao chép</button><button type="button" class="dt-btn is-main" data-ck="share">'+I.share+'Gửi qua Zalo…</button></div></div>';
-    const ta=bg.querySelector('textarea');
-    const end=()=>{document.removeEventListener('keydown',key,true);bg.remove();};
+    const ta=bg.querySelector('textarea');let unfit=()=>{};
+    if(ckSheetEnd)ckSheetEnd();
+    const end=()=>{if(ckSheetEnd===end)ckSheetEnd=null;document.removeEventListener('keydown',key,true);unfit();bg.remove();};ckSheetEnd=end;
     const key=e=>{if(e.key==='Escape'){e.stopPropagation();end();}};
     bg.addEventListener('click',async e=>{
       if(e.target===bg)return end();
@@ -31730,7 +31749,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       if(navigator.share){try{await navigator.share({text:v});return;}catch(err){if(err&&err.name==='AbortError')return;}}
       toast(await copy(v)?'Đã sao chép tin nhắn, dán vào Zalo để gửi.':'Không sao chép được tin nhắn.');
     });
-    document.addEventListener('keydown',key,true);document.body.appendChild(bg);
+    document.addEventListener('keydown',key,true);document.body.appendChild(bg);unfit=vvFit(bg,bg.querySelector('.rm-cks'));
+    ta.addEventListener('focus',()=>setTimeout(()=>ta.scrollIntoView({block:'nearest'}),300));
   }
   /* ---------- hết AI kiểm tra hồ sơ ---------- */
   /* ---------- trình sửa biểu mẫu ---------- */
@@ -31797,10 +31817,10 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   async function openModel(){
     if(mdEl){mdEl.remove();mdEl=null;}
     if(!window.TascoAsk||!window.TascoAsk.docModels){toast('Chưa dùng được AI đọc ảnh. Hãy tải lại trang.');return;}
-    const el=document.createElement('div');el.className='rb-ov rm-ov rm-fm';
+    const el=document.createElement('div');el.className='rb-ov rm-ov rm-fm rm-vv';
     el.innerHTML='<section class="rb-sheet rm-fms" role="dialog" aria-modal="true" aria-label="Mô hình đọc giấy tờ"><div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>AI đọc giấy tờ</small><h3>Mô hình đọc giấy tờ</h3></div><button type="button" class="rb-ic" data-rm="fm-mclose" aria-label="Đóng">'+I.x+'</button></header><div class="rb-body"><p class="rm-md-note">Mô hình phải hỗ trợ đọc ảnh. Lựa chọn dùng chung cho AI kiểm tra hồ sơ, AI đọc giấy tờ và OCR ở Thông báo tai nạn, lưu trên thiết bị này.</p><div class="rm-md-load">Đang tải danh sách mô hình…</div></div></section>';
     el.addEventListener('click',e=>{if(e.target===el){el.remove();mdEl=null;}});
-    document.body.appendChild(el);mdEl=el;
+    document.body.appendChild(el);mdEl=el;vvFit(el);
     const body=el.querySelector('.rb-body');
     try{
       const m=await window.TascoAsk.docModels();if(mdEl!==el)return;
