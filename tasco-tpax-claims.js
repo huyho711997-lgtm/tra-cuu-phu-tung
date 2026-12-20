@@ -1,7 +1,7 @@
 /* Hồ sơ TPAX: danh sách hồ sơ do extension đồng bộ lên Supabase (tpax_claims) + tài liệu đính kèm lưu trên Drive (tpax_claim_files). */
 (function(root){
   'use strict';
-  let getClient=null,client=null,ov=null,rows=[],status=null,loading=false,err='',q='',gdv='',st='',chan=null,timer=0,openSo='',shown=60,gdvInit=false;const DEFAULT_GDV='huy.hq';
+  let getClient=null,client=null,ov=null,rows=[],status=null,loading=false,err='',q='',gdv='',sts=new Set()/* trạng thái đang lọc: rỗng = mọi trạng thái, nhiều = hợp các trạng thái */,chan=null,timer=0,openSo='',shown=60,gdvInit=false;const DEFAULT_GDV='huy.hq';
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const plain=t=>String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
   const clean=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
@@ -47,7 +47,7 @@
 
   /* ---------- hiển thị ---------- */
   const $=s=>ov.querySelector(s);
-  function filtered(){const k=plain(q).trim();return rows.filter(r=>(!gdv||r.gdv===gdv)&&(!st||r.trang_thai===st)&&(!k||r._s.includes(k)));}
+  function filtered(){const k=plain(q).trim();return rows.filter(r=>(!gdv||r.gdv===gdv)&&(!sts.size||sts.has(r.trang_thai))&&(!k||r._s.includes(k)));}
   function card(r){
     const h=hue(r.trang_thai);
     return '<div class="dr-card"><button type="button" class="dr-main" data-detail="'+esc(r.so_hs)+'" aria-haspopup="dialog"><div class="dr-who"><b class="dr-plate">'+esc(r.bien_xe||'—')+'</b><small>'+esc(r.ten_kh||'—')+'</small><small>'+esc(r.gara||'—')+' · '+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</small></div><i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i>'+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</button></div>';
@@ -70,9 +70,9 @@
     if(!gdvInit&&rows.length){gdvInit=true;const m=rows.find(r=>gname(r.gdv)===DEFAULT_GDV);if(m)gdv=m.gdv;}
     const gs=[...new Set(rows.map(r=>r.gdv).filter(Boolean))];
     $('[data-pick=gdv] span').textContent=gdv?gname(gdv):'Tất cả GĐV';$('[data-pick=gdv]').classList.toggle('is-on',!!gdv);
-    $('[data-pick=st] span').textContent=st||'Mọi trạng thái';$('[data-pick=st]').classList.toggle('is-on',!!st);
+    $('[data-pick=st] span').textContent=!sts.size?'Mọi trạng thái':sts.size===1?[...sts][0]:sts.size+' trạng thái';$('[data-pick=st]').classList.toggle('is-on',sts.size>0);
     const list=filtered();
-    $('[data-tp-count]').textContent=list.length+' hồ sơ'+(q||gdv||st?' phù hợp':'');
+    $('[data-tp-count]').textContent=list.length+' hồ sơ'+(q||gdv||sts.size?' phù hợp':'');
     body.innerHTML=list.length?'<div class="dr-list">'+list.slice(0,shown).map(card).join('')+'</div>'+(list.length>shown?'<button type="button" class="dt-btn dr-more-btn" data-more>Xem thêm '+Math.min(60,list.length-shown)+' hồ sơ</button>':''):'<div class="dr-empty"><b>Không có hồ sơ phù hợp</b>Thử đổi từ khóa hoặc bộ lọc.</div>';
     if(openSo&&dEl())paintFiles(openSo);
   }
@@ -775,16 +775,25 @@
   }
   function closeDetail(){dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';}
   function pick(kind){
-    const title=kind==='gdv'?'Giám định viên':'Trạng thái';
+    const multi=kind!=='gdv',title=multi?'Trạng thái':'Giám định viên';
     const opts=kind==='gdv'?[...new Set(rows.map(r=>r.gdv).filter(Boolean))].sort().map(v=>[v,gname(v),rows.filter(r=>r.gdv===v).length]):[...new Set(rows.map(r=>r.trang_thai).filter(Boolean))].sort().map(v=>[v,v,rows.filter(r=>r.trang_thai===v).length]);
-    const cur=kind==='gdv'?gdv:st;
-    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-pick';
-    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-label="'+title+'"><div class="dr-sheet-h"><h4>'+title+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="dr-opts">'+[['','Tất cả',rows.length]].concat(opts).map(([v,l,n])=>'<button type="button" class="dr-opt" role="option" aria-selected="'+(v===cur)+'" data-v="'+esc(v)+'"><i style="--h:'+hue(v)+'"></i><span>'+esc(l)+'</span><small>'+n+'</small>'+(v===cur?I.check:'')+'</button>').join('')+'</div></div>';
+    const on=v=>multi?(v===''?!sts.size:sts.has(v)):v===gdv;
+    const mark=v=>multi?'<em class="tp-mck" aria-hidden="true"></em>':(on(v)?I.check:'');
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-pick'+(multi?' is-multi':'');
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-label="'+title+'"><div class="dr-sheet-h"><h4>'+title+(multi?'<small>Chọn được nhiều trạng thái</small>':'')+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="dr-opts" role="listbox"'+(multi?' aria-multiselectable="true"':'')+'>'+[['','Tất cả',rows.length]].concat(opts).map(([v,l,n])=>'<button type="button" class="dr-opt" role="option" aria-selected="'+on(v)+'" data-v="'+esc(v)+'"><i style="--h:'+hue(v)+'"></i><span>'+esc(l)+'</span><small>'+n+'</small>'+mark(v)+'</button>').join('')+'</div>'
+      +(multi?'<div class="tp-pick-f"><button type="button" class="tp-pick-done" data-pdone></button></div>':'')+'</div>';
+    /* Trạng thái: chạm để bật/tắt từng mục, danh sách phía sau cập nhật ngay; "Tất cả" bỏ hết lựa chọn. */
+    const sync=()=>{bg.querySelectorAll('[data-v]').forEach(o=>o.setAttribute('aria-selected',String(on(o.dataset.v))));
+      const d=bg.querySelector('[data-pdone]');if(d)d.textContent='Xem '+filtered().length+' hồ sơ'+(sts.size>1?' · '+sts.size+' trạng thái':'');};
+    sync();
     document.body.appendChild(bg);
     bg.addEventListener('click',e=>{
       const o=e.target.closest('[data-v]');
-      if(o){if(kind==='gdv')gdv=o.dataset.v;else st=o.dataset.v;shown=60;bg.remove();paint();}
-      else if(e.target===bg||e.target.closest('[data-x]'))bg.remove();
+      if(o){const v=o.dataset.v;shown=60;
+        if(!multi){gdv=v;bg.remove();return paint();}
+        if(v==='')sts.clear();else if(sts.has(v))sts.delete(v);else sts.add(v);
+        sync();return paint();}
+      if(e.target===bg||e.target.closest('[data-x]')||e.target.closest('[data-pdone]'))bg.remove();
     });
   }
 

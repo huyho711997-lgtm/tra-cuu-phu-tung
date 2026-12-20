@@ -669,3 +669,14 @@ button.tp-vp:not(:disabled):active{transform:scale(.96)}
 .tp-cf-a button:active{transform:scale(.97)}
 .tp-cf-a .is-danger{color:#fff;background:linear-gradient(135deg,#e5484d,#c62828);box-shadow:0 10px 18px -10px rgba(198,40,40,.85)}
 @media(prefers-reduced-motion:reduce){.tp-sb,.tp-ac-b{animation:none;transition:none}}
+
+/* ===== b93: lọc nhiều trạng thái cùng lúc ===== */
+.tp-pick.is-multi .dr-sheet{max-height:86vh}
+.tp-pick.is-multi .dr-sheet-h h4 small{display:block;margin-top:3px;font-size:11.5px;font-weight:600;letter-spacing:0;color:#6b8c98}
+.tp-mck{flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:1.8px solid #b6cdd4;background:#fff;display:grid;place-items:center;transition:background .15s,border-color .15s,box-shadow .15s}
+.tp-mck::after{content:"";width:10px;height:6px;margin-top:-2px;border-left:2.4px solid #fff;border-bottom:2.4px solid #fff;transform:rotate(-45deg) scale(0);transition:transform .15s}
+.tp-pick.is-multi .dr-opt[aria-selected=true] .tp-mck{background:linear-gradient(135deg,#2b8a96,#1d6a86);border-color:transparent;box-shadow:0 4px 10px -4px rgba(29,106,134,.8)}
+.tp-pick.is-multi .dr-opt[aria-selected=true] .tp-mck::after{transform:rotate(-45deg) scale(1)}
+.tp-pick-f{flex:none;padding:10px 16px 2px;border-top:1px solid #e3eef1}
+.tp-pick-done{width:100%;height:48px;border:0;border-radius:15px;font:800 14px/1 'Plus Jakarta Sans',sans-serif;color:#fff;background:linear-gradient(135deg,#1b5873,#0e3249);box-shadow:0 10px 18px -10px rgba(14,50,73,.85);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.tp-pick-done:active{transform:scale(.97)}
