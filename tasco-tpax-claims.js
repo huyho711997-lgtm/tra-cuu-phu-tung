@@ -453,6 +453,47 @@
   const skStrip=()=>[0,1,2].map(k=>'<span class="tp-ph-s tp-sk" style="--i:'+k+'"></span>').join('');
   const skGrid=()=>'<div class="tp-sk-g" aria-hidden="true">'+[0,1,2,3,4,5].map(k=>'<i class="tp-sk" style="--i:'+k+'"></i>').join('')+'</div>';
   const skRows=()=>[0,1,2].map(k=>'<div class="tp-ck-r tp-ck-sk" aria-hidden="true"><i class="tp-sk" style="--i:'+k+'"></i><div><u class="tp-sk" style="--i:'+k+'"></u><u class="tp-sk" style="--i:'+(k+1)+'"></u></div><span class="tp-sk" style="--i:'+k+'"></span></div>').join('');
+  /* ---------- Đẩy ảnh giấy tờ từ app lên TPAX (nút "TPAX"): ảnh -> Storage tạm -> lệnh doc_upload -> extension đặt vào đúng mục rồi bấm Tải lên ---------- */
+  const DOCMA={gplx:'03',dk:'05',dkx:'04',sk:'15',tem:'17',bg:'19',gcn:'06',tb:'01',bb:'14'};
+  async function tpShrink(f){
+    try{
+      const bm=await createImageBitmap(f),sc=Math.min(1,2200/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+      c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+      const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));return b||f;
+    }catch(_){return f;}
+  }
+  async function tpUpload(k,files){
+    const so=openSo,q=REQ.find(r=>r.k===k),ma=DOCMA[k];if(!so||!q||!ma)return;
+    const imgs=files.filter(f=>/^image\//.test(f.type)).slice(0,6);
+    if(!imgs.length){alert('Chỉ đẩy được ảnh (JPG/PNG). PDF hãy dùng nút + (lưu vào app).');return;}
+    const blobs=[];for(const f of imgs)blobs.push(await tpShrink(f));
+    const urls=blobs.map(b=>URL.createObjectURL(b));
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view';
+    bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Đẩy lên TPAX</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb"><div class="tp-ph-g">'+urls.map(u=>'<span class="tp-ph-i"><img alt="" src="'+u+'"></span>').join('')+'</div><p class="tp-hint">Đẩy <b>'+blobs.length+' ảnh</b> vào mục <b>'+esc(q.l)+'</b> của hồ sơ <b>'+esc(so)+'</b> trên TPAX. Máy trung gian sẽ tự bấm “Tải lên” trên TPAX, không hoàn tác được từ app.</p><p class="tp-ph-m" data-tm></p><div class="tp-ck-x"><button type="button" class="tp-ck-v" data-tc>Hủy</button><button type="button" class="dt-btn" data-tg>Đẩy lên TPAX</button></div></div></div>';
+    document.body.appendChild(bg);
+    const tm=bg.querySelector('[data-tm]'),go=bg.querySelector('[data-tg]'),cn=bg.querySelector('[data-tc]');let busy=false;
+    const shut=()=>{urls.forEach(u=>URL.revokeObjectURL(u));bg.remove();};
+    bg.addEventListener('click',e=>{if(busy)return;if(e.target===bg||e.target.closest('[data-x]')||e.target.closest('[data-tc]'))shut();});
+    go.addEventListener('click',async()=>{
+      if(busy)return;busy=true;go.disabled=true;cn.disabled=true;
+      try{
+        tm.textContent='⏳ Đang gửi ảnh lên kho tạm…';
+        const dir='up/'+so.replace(/[^A-Za-z0-9_-]/g,'_')+'/',stamp=Date.now(),paths=[];
+        for(let i=0;i<blobs.length;i++){
+          const p=dir+stamp+'_'+i+'.jpg',r=await client.storage.from('tpax-cache').upload(p,blobs[i],{contentType:'image/jpeg',upsert:false});
+          if(r.error)throw Error(/row-level|policy|permission|not allowed/i.test(r.error.message||'')?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':(r.error.message||'Không gửi được ảnh.'));
+          paths.push(p);
+        }
+        tm.textContent='⏳ Chờ máy trung gian tải lên TPAX…';
+        const j=await client.from('tpax_jobs').insert({kind:'doc_upload',so_hs:so,changes:{k,ma:'TPAX/GTTL/'+ma,label:q.l,paths}}).select('id').single();
+        if(j.error)throw Error(/row-level|policy/i.test(j.error.message||'')?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':j.error.message);
+        const w=await phWait(j.data.id,160,1500);
+        if(!w.ok)throw Error(w.msg);
+        tm.textContent='✓ '+(w.msg||'Đã tải lên')+' Đang đọc lại danh sách để xác nhận…';
+        setTimeout(()=>{if(bg.isConnected)shut();if(openSo===so){ph.busy=false;phStart();}},1400);
+      }catch(e){busy=false;cn.disabled=false;go.disabled=false;go.textContent='Thử lại';tm.textContent='⚠ '+(e.message||'Không đẩy được.')+' (Trước khi thử lại, hãy xem TPAX đã có ảnh chưa để tránh tải trùng.)';}
+    });
+  }
   function ckPaint(){
     const b=dEl()?.querySelector('[data-tp-ck]');if(!b)return;
     const docs=ph.list.filter(x=>x.loai==='TL'||x.loai==='CPL');
@@ -465,8 +506,8 @@
     const have=REQ.filter(q=>by[q.k]).length,miss=REQ.length-have;
     b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span><em class="tp-ck-n">'+have+'/'+REQ.length+' đã có</em></h4>'+REQ.map(q=>{
       const a=by[q.k]||[],ok=a.length>0,names=[...new Set(a.map(x=>String(x.nhom_anh||x.ten_file||'').replace(/\s+/g,' ').trim()))].filter(n=>nrm(n)!==nrm(q.l));
-      return '<div class="tp-ck-r '+(ok?'is-ok':'is-no')+'"><i class="tp-ck-i">'+(ok?'✓':'!')+'</i><div class="tp-ck-m"><b>'+esc(q.l)+'</b>'+(names.length?'<small>'+esc(names.join(' · '))+'</small>':'')+'</div><div class="tp-ck-actions"><span class="tp-ck-b">'+(ok?'Có · '+a.length+' ảnh':'Chưa có')+'</span><button type="button" class="tp-ck-a" data-ck-add aria-label="Bổ sung '+esc(q.l)+'" title="Bổ sung '+esc(q.l)+'">'+I.plus+'</button><input type="file" multiple accept="image/*,application/pdf" data-up="ho_so" hidden></div>'+(ok?'<div class="tp-ck-ph">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>':'')+'</div>';
-    }).join('')+'<p class="tp-ck-f '+(miss?'is-miss':'is-full')+'">Bắt buộc: '+have+'/'+REQ.length+(miss?' · THIẾU '+miss:' · ĐỦ')+'</p><p class="tp-hint">Đối chiếu theo tên tài liệu ảnh trên TPAX. “Bổ sung” lưu ảnh vào mục Giấy tờ của app (chưa đẩy lên TPAX).</p></section>';
+      return '<div class="tp-ck-r '+(ok?'is-ok':'is-no')+'"><i class="tp-ck-i">'+(ok?'✓':'!')+'</i><div class="tp-ck-m"><b>'+esc(q.l)+'</b>'+(names.length?'<small>'+esc(names.join(' · '))+'</small>':'')+'</div><div class="tp-ck-actions"><span class="tp-ck-b">'+(ok?'Có · '+a.length+' ảnh':'Chưa có')+'</span><button type="button" class="tp-ck-a" data-ck-add aria-label="Bổ sung '+esc(q.l)+'" title="Bổ sung '+esc(q.l)+'">'+I.plus+'</button><input type="file" multiple accept="image/*,application/pdf" data-up="ho_so" hidden><button type="button" class="tp-ck-a tp-ck-t" data-ck-tp aria-label="Đẩy ảnh '+esc(q.l)+' lên TPAX" title="Đẩy ảnh '+esc(q.l)+' lên TPAX">TPAX</button><input type="file" multiple accept="image/*" data-tpup="'+q.k+'" hidden></div>'+(ok?'<div class="tp-ck-ph">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>':'')+'</div>';
+    }).join('')+'<p class="tp-ck-f '+(miss?'is-miss':'is-full')+'">Bắt buộc: '+have+'/'+REQ.length+(miss?' · THIẾU '+miss:' · ĐỦ')+'</p><p class="tp-hint">Đối chiếu theo tên tài liệu ảnh trên TPAX. “+” lưu ảnh vào mục Giấy tờ của app (chưa đẩy lên TPAX). “TPAX” đẩy ảnh thẳng vào mục này trên TPAX (chỉ quản trị, có hộp xác nhận).</p></section>';
   }
   function phAttach(){
     const d=dEl();if(!d)return;ckPaint();
@@ -651,6 +692,7 @@
     if(e.target.closest('[data-tp-x]'))return close();
     if(e.target.closest('[data-dclose]'))return closeDetail();
     if(e.target.closest('[data-ph-load]'))return phStart();
+    {const tp=e.target.closest('[data-ck-tp]');if(tp){tp.parentElement.querySelector('input[data-tpup]').click();return;}}
     {const add=e.target.closest('[data-ck-add]');if(add){add.parentElement.querySelector('input[data-up]').click();return;}}
     {const po=e.target.closest('[data-ph-open]');if(po)return phOpen(po.dataset.phOpen,phCtx(po));}
     {const sb=e.target.closest('[data-ed-start]');if(sb)return edStart(sb.dataset.edStart);}
@@ -666,10 +708,10 @@
     const dl=e.target.closest('[data-del]');if(dl){if(confirm('Xóa tệp này? Tệp cũng sẽ bị xóa trên Drive.'))removeFile(dl.dataset.del,dl);return;}
     const cp=e.target.closest('[data-copy]');if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Đã sao chép';}catch(_){}}
   }
-  function onChange(e){const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
+  function onChange(e){{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ<br>TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b48</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ<br>TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b49</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);

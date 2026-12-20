@@ -174,3 +174,5 @@ html.dark .tp-ld::after{background:linear-gradient(100deg,transparent,rgba(132,1
   .tp-ld-b::before{width:38%;transform:none}
   .tp-ld-st li,.tp-ld.is-up .tp-ld-b::before,.tp-vp-b{transition:none}
 }
+.tp-ck-a.tp-ck-t{width:auto;min-width:44px;padding:0 10px;font-size:12px;font-weight:800;letter-spacing:.2px;color:#1c3a4a;background:#fff;border-color:#e6c27a}
+.tp-ck-x{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
