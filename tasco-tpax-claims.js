@@ -498,6 +498,28 @@
     };
     go.addEventListener('click',run);run();
   }
+  // Giấy tờ: tự làm nét ảnh giấy tờ (tối đa 16 ảnh/hồ sơ), mỗi lệnh 8 ảnh, mỗi ảnh chỉ yêu cầu 1 lần
+  const docWant=new Set();
+  async function docsSharpen(){
+    const so=openSo;if(!so||ph.busy)return;
+    const need=ph.list.filter(x=>(x.loai==='TL'||x.loai==='CPL')&&phLow(x)&&!docWant.has(so+':'+x.bt)).slice(0,16);
+    if(!need.length)return;need.forEach(x=>docWant.add(so+':'+x.bt));
+    for(let k=0;k<need.length;k+=8){
+      const part=need.slice(k,k+8);
+      try{
+        const r=await client.from('tpax_jobs').insert({kind:'photos_full',so_hs:so,changes:{mode:'medium',items:part.map(i=>({bt:Number(i.bt),so_id_dt:i.so_id_dt||''}))}}).select('id').single();
+        if(r.error)throw r.error;
+        let left=part.slice();
+        for(let n=0;n<60&&openSo===so&&left.length;n++){
+          await new Promise(res=>setTimeout(res,1500));
+          const th=await phThumbs(so,left.map(i=>Number(i.bt)));
+          let ch=false;
+          left=left.filter(i=>{const t=th.get(Number(i.bt));if(!t||t.length<PH_LO)return true;const row=ph.list.find(y=>String(y.bt)===String(i.bt));if(row){row.thumb=t;ch=true;}return false;});
+          if(ch)ckPaint();
+        }
+      }catch(_){part.forEach(i=>docWant.delete(so+':'+i.bt));}
+    }
+  }
   function ckPaint(){
     const b=dEl()?.querySelector('[data-tp-ck]');if(!b)return;
     const docs=ph.list.filter(x=>x.loai==='TL'||x.loai==='CPL');
@@ -506,6 +528,7 @@
       delete b.dataset.sk;b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span></h4><p class="tp-hint">Chưa có dữ liệu giấy tờ từ TPAX.</p><button type="button" class="dt-btn" data-ph-load>Tải từ TPAX</button></section>';return;
     }
     delete b.dataset.sk;
+    setTimeout(docsSharpen,0);
     const by={};docs.forEach(x=>{const q=reqOf(x);if(q)(by[q.k]=by[q.k]||[]).push(x);});
     const have=REQ.filter(q=>by[q.k]).length,miss=REQ.length-have;
     b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span><em class="tp-ck-n">'+have+'/'+REQ.length+' đã có</em></h4>'+REQ.map(q=>{
