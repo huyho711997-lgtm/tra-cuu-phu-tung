@@ -593,3 +593,19 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-ld-b{height:2px;border-radius:2px;background:rgba(150,214,232,.14)}
 .tp-ld-b::before{width:34%;background:linear-gradient(90deg,transparent,#a6dbe8 50%,transparent);animation:tpLdRun 1.5s cubic-bezier(.65,0,.35,1) infinite}
 @media(prefers-reduced-motion:reduce){.tp-ld-ic i,.tp-ld-b::before{animation:none!important}.tp-ld-b::before{width:100%;opacity:.5}}
+
+/* b90: nút 'Xem ảnh gốc' nằm dưới, phía trên số % phóng to; hiệu ứng 'đang làm nét' */
+.tp-vp,button.tp-vp{left:auto;top:auto;right:12px;bottom:56px;transform:none;gap:9px;padding:0 15px 0 12px;height:38px;border-radius:99px;background:linear-gradient(180deg,rgba(26,56,92,.86),rgba(12,30,54,.9));box-shadow:0 0 0 1px rgba(150,214,232,.22),0 10px 22px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12);font-size:12.5px;font-weight:600;letter-spacing:.01em}
+button.tp-vp:not(:disabled):active{transform:scale(.96)}
+.tp-vp::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent 30%,rgba(176,229,242,.28) 50%,transparent 70%);transform:translateX(-100%)}
+.tp-vp.is-busy::after{opacity:1;animation:tpVpSweep 1.4s cubic-bezier(.5,0,.3,1) infinite}
+.tp-vp.is-busy{box-shadow:0 0 0 1px rgba(176,229,242,.45),0 10px 22px -10px rgba(0,0,0,.7),0 0 18px -4px rgba(120,210,232,.5)}
+.tp-vp.is-busy .tp-vp-r{width:15px;height:15px}
+.tp-vp-b{height:2px;left:14px;right:14px;bottom:5px;border-radius:2px;width:auto;background:transparent}
+.tp-vp.is-busy .tp-vp-b{background:linear-gradient(90deg,transparent,#a6dbe8,transparent);width:40%;right:auto;animation:tpLdRun 1.3s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes tpVpSweep{to{transform:translateX(100%)}}
+@media(prefers-reduced-motion:reduce){.tp-vp.is-busy::after,.tp-vp.is-busy .tp-vp-b{animation:none!important}}
+.tp-vp{animation:tpVpIn .35s cubic-bezier(.2,.8,.2,1) both}
+.tp-vp.is-out{animation:tpVpOut .4s ease both}
+@keyframes tpVpIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes tpVpOut{to{opacity:0;transform:translateY(6px) scale(.97)}}
