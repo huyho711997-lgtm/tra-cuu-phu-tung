@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const page = fs.readFileSync('mobile.html', 'utf8');
 const script = page.split('<script id="tascoRemote">')[1].split('</script>')[0];
 const env = vm.createContext({window:{},document:{addEventListener(){}}});
-vm.runInContext(script.replace('return {paint,reset};','return {photoGeometry,photoZoom,photoKey,photoDirection,paperType,category,paperComparison,mergeScannedItem};'),env);
+vm.runInContext(script.replace('return {paint,reset,create};','return {photoGeometry,photoZoom,photoKey,photoDirection,paperType,category,paperComparison,mergeScannedItem};'),env);
 const fit = (...args) => Object.fromEntries(Object.entries(env.window.TascoRemote.photoGeometry(...args)).map(([key,value]) => [key, Math.round(value)]));
 
 test('ảnh giấy tờ xoay 90 độ vừa khung dọc hoặc ngang, không cắt góc',()=>{

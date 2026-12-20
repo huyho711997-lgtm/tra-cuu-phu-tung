@@ -11,7 +11,7 @@ test('return confirmation uses the existing red warning icon without changing th
   return dialog={querySelector(){return {addEventListener(){},focus(){}};},addEventListener(name,fn){listeners[name]=fn;},showModal(){},remove(){},close(){listeners.close();}};
  }};
  const context={window:{},document,fetch(){assert.fail('cancel must not send a request');}};
- vm.runInNewContext(remote.replace('return {paint,reset};',`return {ask,reopen,bind(){uid='pilot';rows=[{idCa:'CASE_DEMO',bienSo:'51K12345',nguoiTao:{uid:'pilot'}}];}};`),context);
+ vm.runInNewContext(remote.replace('return {paint,reset,create};',`return {ask,reopen,bind(){uid='pilot';rows=[{idCa:'CASE_DEMO',bienSo:'51K12345',nguoiTao:{uid:'pilot'}}];}};`),context);
  const m=context.window.TascoRemote;m.bind();
  const p=m.reopen('CASE_DEMO');
  assert.match(dialog.innerHTML,/rb-dlg-ic is-danger/);

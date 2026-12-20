@@ -680,3 +680,13 @@ button.tp-vp:not(:disabled):active{transform:scale(.96)}
 .tp-pick-f{flex:none;padding:10px 16px 2px;border-top:1px solid #e3eef1}
 .tp-pick-done{width:100%;height:48px;border:0;border-radius:15px;font:800 14px/1 'Plus Jakarta Sans',sans-serif;color:#fff;background:linear-gradient(135deg,#1b5873,#0e3249);box-shadow:0 10px 18px -10px rgba(14,50,73,.85);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .tp-pick-done:active{transform:scale(.97)}
+
+/* ===== b94: tạo nhanh hồ sơ Giám định từ xa từ hồ sơ TPAX ===== */
+.tp-rmnew{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 2px;padding:11px 12px 11px 11px;box-sizing:border-box;border:1px solid transparent;border-radius:18px;text-align:left;cursor:pointer;font-family:inherit;color:#12394a;background:linear-gradient(#fbfefe,#f1f9fa) padding-box,linear-gradient(135deg,#bfe0e5,#e3f3ef 55%,#bfe0e5) border-box;box-shadow:0 8px 20px -16px rgba(18,57,74,.55);-webkit-tap-highlight-color:transparent;transition:transform .12s}
+.tp-rmnew:active{transform:scale(.98)}
+.tp-rmnew-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:#a9f0e3;background:linear-gradient(135deg,#1b5873,#0e3249);box-shadow:0 6px 12px -6px rgba(14,50,73,.7)}
+.tp-rmnew-i svg{width:20px;height:20px}
+.tp-rmnew-t{flex:1;min-width:0;display:grid;gap:2px}
+.tp-rmnew-t b{font:800 13.5px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.01em}
+.tp-rmnew-t small{font-size:11px;line-height:1.4;color:#6b8c98}
+.tp-rmnew .tp-rmnew-c{flex:none;width:18px;height:18px;color:#5d7f8c}

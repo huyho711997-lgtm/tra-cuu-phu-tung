@@ -12,7 +12,7 @@ function fixture({owner='creator', viewer='creator', permissions, role, status=2
     const c=vm.createContext({window:{},document:doc,setTimeout(){},fetch:async(url,req)=>{
         requests.push([url,req.method,JSON.parse(req.body)]);return {ok:status===200,status};
     }});
-    vm.runInContext(script.replace('return {paint,reset};','return {lossHtml,lossPatch,lossSave,lossDefaults,parseIntake,bind(state){({uid,prof,rows,detEl,api}=state);}};'),c);
+    vm.runInContext(script.replace('return {paint,reset,create};','return {lossHtml,lossPatch,lossSave,lossDefaults,parseIntake,bind(state){({uid,prof,rows,detEl,api}=state);}};'),c);
     const m=c.window.TascoRemote,overlay={querySelector(){return null;},dataset:{id:'CASE_SAMPLE'}};
     const r={idCa:'CASE_SAMPLE',bienSo:'XX0000',nguoiTao:{uid:owner,tenHienThi:'Người tạo mẫu'},thongTinVuTonThat:{bienSo:'XX0000',moTaTonThat:'Vỡ kính',nguyenNhan:'Đang đỗ',rawText:'Tin nhắn mẫu',maVuTonThat:'HS mẫu',diaDiemVTT:'Vị trí mẫu',ngayVTT:'08/12/2026 13:00'}};
     m.bind({uid:viewer,prof:{role,permissions},rows:[r],detEl:overlay,api:{url:async path=>path}});

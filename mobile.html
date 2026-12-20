@@ -30198,7 +30198,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       d.addEventListener('close',()=>{d.remove();res(yes);});d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();d.querySelector('[data-cancel]').focus({preventScroll:true});});
   }
   function closeAll(){closeDetail();if(okEl){okEl.remove();okEl=null;}closeForm();}
-  function reset(){api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;form=null;fmBusy.clear();fmProg.clear();pendingPhotoDirections.clear();closeAll();document.documentElement.classList.remove('rb-lock');}
+  function reset(){pend=null;api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;form=null;fmBusy.clear();fmProg.clear();pendingPhotoDirections.clear();closeAll();document.documentElement.classList.remove('rb-lock');}
 
   /* ---------- tải dữ liệu ---------- */
   async function load(){
@@ -30210,7 +30210,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
       if(!r.ok)throw new Error('HTTP '+r.status);
       const d=(await r.json())||{};rows=Object.entries(d).filter(([k,x])=>x&&typeof x==='object').map(([k,x])=>Object.assign({idCa:k},x));loadedAt=Date.now();
     }catch(e){err=e&&e.fb?'Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.':'Không tải được danh sách hồ sơ. Kiểm tra mạng rồi thử lại.';}
-    finally{loading=false;render();void resumeNotice();}
+    finally{loading=false;render();void resumeNotice();tryPend();}
   }
   const mine=()=>{let a=rows||[];if(!isAdm())a=a.filter(own);return a.slice().sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));};
   function prog(r){const it=arr(r.hangMucYeuCauAnh),n=it.length,d=it.filter(x=>photos(x).length).length;return {n,d,pct:n?Math.round(d*100/n):0,imgs:it.reduce((s,x)=>s+photos(x).length,0)};}
@@ -30220,7 +30220,17 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     api=a;const me=a.me();if(me.uid!==uid){uid=me.uid;prof=null;rows=null;}
     if(host!==b||!b.querySelector('.rb-root')){host=b;render();}
     if((rows===null&&!loading)||(rows&&Date.now()-loadedAt>120000&&!loading&&!form))load();
-    else void resumeNotice();
+    else{void resumeNotice();tryPend();}
+  }
+  /* Tạo nhanh từ hồ sơ TPAX: giữ yêu cầu tối đa 10 phút, chỉ mở form khi đang ở trang Giám định từ xa và đã tải xong; không tự lưu. */
+  let pend=null;
+  function create(p){pend={p:p||{},at:Date.now()};tryPend();}
+  function tryPend(){
+    if(!pend)return;if(Date.now()-pend.at>600000){pend=null;return;}
+    if(!api||!host||!prof||rows===null||loading||window.TascoAppShell?.page!=='remote')return;
+    const p=pend.p;pend=null;
+    if(!perm('add'))return toast('Bạn chưa có quyền tạo hồ sơ.');
+    openForm(null,p);toast('Đã điền sẵn từ hồ sơ TPAX. Xem lại rồi bấm Tạo hồ sơ.');
   }
   let noticeWork=null;
   async function resumeNotice(){
@@ -30828,18 +30838,25 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
   const newItem=(n,c)=>({k:++seq,name:n||'',cat:c||(n?category(n):'damages')});
   const TABS=[['all','Tất cả'],['documents','Giấy tờ xe'],['overall','Tổng thể'],['damages','Tổn thất']];
   const cntOf=v=>form.items.filter(i=>i.name.trim()&&(v==='all'||i.cat===v)).length;
-  function openForm(edit){
+  function openForm(edit,pre){
     const E=edit&&edit.idCa?edit:null;closeAll();
     const items=E?arr(E.hangMucYeuCauAnh).map(x=>newItem(x.tenHangMuc,x.phanLoai)):TPL.full.map(n=>newItem(n));
     const recent=(()=>{try{return JSON.parse(lsg('rmRecentGarages')||'[]');}catch(_){return [];}})();
     const fromCases=[...new Set((rows||[]).map(r=>String(r.tenGara||'').trim()).filter(Boolean))].slice(0,60);
     form={editId:E?E.idCa:'',editRow:E,plate:E?E.bienSo||'':'',garage:E?E.tenGara||'':(recent[0]||''),items,intake:E?E.thongTinVuTonThat||null:null,busy:false,tab:'all',add:'',garages:[...new Set([...recent,...fromCases])].slice(0,40),raw:E&&E.thongTinVuTonThat&&E.thongTinVuTonThat.rawText||''};
     form.snap=JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name),form.raw]);
+    /* Điền sẵn từ hồ sơ TPAX (chỉ khi tạo mới): snap giữ trạng thái trống nên đóng form sẽ hỏi trước khi bỏ dữ liệu đã điền. */
+    if(!E&&pre){
+      if(pre.plate)form.plate=String(pre.plate).trim().slice(0,20);
+      if(pre.garage)form.garage=String(pre.garage).trim().slice(0,120);
+      const it={};INT_F.forEach(([k])=>{const v=pre.intake&&pre.intake[k];if(v!=null&&String(v).trim())it[k]=String(v).trim().slice(0,400);});
+      form.intake=Object.keys(it).length?it:null;form.pre=1;
+    }
     const ov=document.createElement('div');ov.className='rb-ov rm-ov rm-form';ov.innerHTML='<section class="rb-sheet" role="dialog" aria-modal="true" aria-label="'+(E?'Sửa hồ sơ':'Tạo hồ sơ giám định từ xa')+'"></section>';
     document.body.appendChild(ov);document.documentElement.classList.add('rb-lock');paintForm();
   }
   function closeForm(){const o=document.querySelector('.rm-form');if(o)o.remove();form=null;unlock();}
-  const dirty=()=>form&&JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name),form.raw])!==form.snap;
+  const dirty=()=>form&&(form.pre||JSON.stringify([form.plate,form.garage,form.items.map(i=>i.name),form.raw])!==form.snap);
   async function askClose(){if(!form)return;if(dirty()&&!await ask({title:'Bỏ thay đổi?',text:'Những gì bạn vừa nhập chưa được lưu.',ok:'Bỏ thay đổi',cancel:'Tiếp tục nhập',danger:true}))return;closeForm();}
   const fld=(label,id,input)=>'<label class="rb-f" for="'+id+'"><span>'+label+'</span>'+input+'</label>';
   const CAT={documents:'Giấy tờ',overall:'Tổng thể',damages:'Tổn thất'};
@@ -31308,7 +31325,7 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
     if(b&&w){b.disabled=w.busy();b.setAttribute('aria-pressed',String(w.enabled(uid)));b.setAttribute('aria-label',w.label(uid));}
   });
   window.addEventListener?.('tasco:resume-notice',resumeNotice);
-  return {paint,reset};
+  return {paint,reset,create};
 })();
 </script>
 <style id="signReminderCss">
@@ -31557,8 +31574,8 @@ html.dark #remoteSection .rm-status.is-ok{background:#183f36;border-color:#2f625
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=93">
-<script src="tasco-tpax-claims.js?v=93"></script>
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=94">
+<script src="tasco-tpax-claims.js?v=94"></script>
 </body>
 </html>
 
