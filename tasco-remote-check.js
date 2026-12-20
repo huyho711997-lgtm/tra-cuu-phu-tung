@@ -59,7 +59,7 @@
     '- issue: mô tả lỗi ngắn (tối đa 60 ký tự) khi quality khác ok.\n'+
     '- part: với ảnh damage, tên bộ phận thấy rõ nhất (tiếng Việt, ngắn).\n'+
     '- fields: chỉ ghi những gì ĐỌC RÕ trên ảnh, không đoán, bỏ trống nếu không thấy: plate (biển số), vin (số khung), owner (tên chủ xe trên cà vẹt/GCN bảo hiểm), name (họ tên trên GPLX/CCCD), no (số giấy tờ: số GPLX, số seri đăng kiểm, số GCN bảo hiểm), cls (hạng GPLX), from, to (hiệu lực từ/đến dạng dd/mm/yyyy; GPLX ghi không thời hạn thì to="KTH").\n'+
-    'Chỉ trả về đúng một khối JSON, mỗi ảnh một phần tử theo đúng thứ tự: {"photos":[{"i":1,"kind":"","side":"","angle":"","quality":"ok","issue":"","part":"","fields":{}}]}';
+    'Trả lời nhanh, không giải thích. Bỏ hẳn các khoá rỗng để kết quả ngắn gọn. Chỉ trả về đúng một khối JSON, mỗi ảnh một phần tử theo đúng thứ tự, ví dụ: {"photos":[{"i":1,"kind":"license","side":"front","quality":"ok","fields":{"no":"790123456789","cls":"B2"}},{"i":2,"kind":"damage","quality":"blur","issue":"rung tay","part":"cản trước"}]}';
   const intro=n=>'Có '+n+' ảnh garage gửi cho một hồ sơ, đánh số theo thứ tự. Kiểm tra từng ảnh theo hướng dẫn.';
 
   /* ---------- đọc kết quả AI ---------- */
@@ -102,7 +102,7 @@
     const ord={documents:0,overall:1,damages:2};
     return out.sort((x,y)=>ord[x.group]-ord[y.group]).slice(0,cap);
   }
-  function batches(list,size=6){const out=[];for(let i=0;i<list.length;i+=size)out.push(list.slice(i,i+size));return out;}
+  function batches(list,size=5){const out=[];for(let i=0;i<list.length;i+=size)out.push(list.slice(i,i+size));return out;}
 
   /* ---------- so sánh ---------- */
   const alnum=v=>plain(v).toUpperCase().replace(/[^A-Z0-9]/g,'');

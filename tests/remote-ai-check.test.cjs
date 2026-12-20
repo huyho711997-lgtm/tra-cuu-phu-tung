@@ -94,6 +94,7 @@ test('plan sends documents first, skips checked photos and caps per item',()=>{
   const p=C.plan([{name:'Cản trước',urls:['d1','d2','d3']},{name:'Cà vẹt xe (2 mặt)',urls:['a','b','c','d','e']}],{done:u=>u==='b'});
   assert.deepEqual(p.map(x=>x.url),['a','c','d','d1','d2']);
   assert.equal(C.batches([1,2,3,4,5,6,7],6).length,2);
+  assert.equal(C.batches([1,2,3,4,5,6,7]).length,2);
 });
 
 test('mobile.html wires the check card without touching user data on its own',()=>{
@@ -110,4 +111,16 @@ test('mobile.html wires the check card without touching user data on its own',()
   for(const k of ['ck-run','ck-apply','ck-msg'])assert.ok(html.includes("k==='"+k+"'"),k);
   const sw=fs.readFileSync('sw.js','utf8');
   assert.match(sw,/tasco-remote-check\.js/);
+});
+
+test('speed: thumbnails come from Cloudinary, calls run in parallel on a fast model',()=>{
+  const html=fs.readFileSync('mobile.html','utf8');
+  const a=html.indexOf('/* ---------- AI kiểm tra hồ sơ'),b=html.indexOf('/* ---------- hết AI kiểm tra hồ sơ',a),block=html.slice(a,b);
+  const m=block.match(/const ckSrc=[^\n]+/);assert.ok(m,'ckSrc');
+  const f=new Function('return '+m[0].replace(/^const ckSrc=/,'').replace(/;$/,''))();
+  assert.equal(f('https://res.cloudinary.com/demo/image/upload/v1/a.jpg',640),'https://res.cloudinary.com/demo/image/upload/c_limit,w_640,h_640,q_75,f_jpg/v1/a.jpg');
+  assert.equal(f('https://res.cloudinary.com/demo/image/upload/s--abc--/v1/a.jpg',640),'');
+  assert.equal(f('https://firebasestorage.googleapis.com/x.jpg',640),'');
+  assert.ok(block.includes('fast:true')&&block.includes('ckPool(groups,3'));
+  assert.ok(html.includes("const order=opt.fast?[...voiceCandidates(true),selected]"));
 });

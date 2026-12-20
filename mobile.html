@@ -9951,8 +9951,10 @@ window.TascoAsk=(()=>{
     const picked=pickId?M.entries(c).find(e=>e.id===pickId&&ORDER_OK(e)):null;
     if(pickId&&!picked)throw new Error('Mô hình đọc giấy tờ đã chọn không còn khả dụng. Hãy chọn lại trong cài đặt đọc giấy tờ.');
     const chosen=picked||lookupSelectedModel(),selected=chosen?M.resolve(c,chosen.id):active();
-    if(chosen&&!selected.profile?.vision&&selected.provider!=='antigravity')throw new Error('Mô hình đã chọn không hỗ trợ đọc ảnh. Hãy chọn mô hình khác trong cài đặt.');
-    for(const entry of chosen?[selected]:[selected,...voiceCandidates()]){
+    if(chosen&&!opt.fast&&!selected.profile?.vision&&selected.provider!=='antigravity')throw new Error('Mô hình đã chọn không hỗ trợ đọc ảnh. Hãy chọn mô hình khác trong cài đặt.');
+    /* opt.fast (AI kiểm tra hồ sơ, b104): ưu tiên Gemini Flash qua Antigravity vì chỉ cần nhận loại ảnh/độ rõ, mô hình đọc giấy tờ đã chọn để dự phòng cuối */
+    const order=opt.fast?[...voiceCandidates(true),selected]:chosen?[selected]:[selected,...voiceCandidates()];
+    for(const entry of order){
       if(!entry||!ORDER_OK(entry)||seen.has(entry.id))continue;
       if(entry===selected&&!entry.profile?.vision&&entry.provider!=='antigravity')continue;
       seen.add(entry.id);cands.push(entry);
@@ -9964,7 +9966,7 @@ window.TascoAsk=(()=>{
       if(signal.aborted)throw new DOMException('Đã huỷ','AbortError');
       let key='';try{key=await M.getKey(entry.provider);}catch(_){}
       if(!key){notes.push('chưa có khoá '+entry.provider);continue;}
-      const resolved=M.resolve(c,entry.id),ctl=new AbortController(),abort=()=>ctl.abort(),timer=setTimeout(abort,150000);
+      const resolved=M.resolve(c,entry.id),ctl=new AbortController(),abort=()=>ctl.abort(),timer=setTimeout(abort,opt.timeout||150000);
       signal.addEventListener('abort',abort,{once:true});
       try{
         const res=await fetch(resolved.endpoint,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:entry.model,stream:false,temperature:0,max_tokens:opt.maxTokens||4000,messages:[{role:'system',content:String(opt.prompt||'')},{role:'user',content:parts}]})});
@@ -31325,7 +31327,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     fmBusy.set(id,job);fmChip();paintFm(id);
     try{
       const {AN}=await fmMods();guard();fmAN=AN;
-      const got=await Promise.all(urls.map(u=>fmImg(u,r.huongAnhGiamDinh?.[photoKey(u)]).catch(()=>null))),okUrls=urls.filter((u,i)=>got[i]),imgs=got.filter(Boolean);
+      const got=await Promise.all(urls.map(u=>{const d=r.huongAnhGiamDinh?.[photoKey(u)],sm=ckSrc(u,1600);return (sm?fmImg(sm,d).catch(()=>fmImg(u,d)):fmImg(u,d)).catch(()=>null);}))   /* b104: ảnh 1600px lấy sẵn từ Cloudinary thay vì tải ảnh gốc */,okUrls=urls.filter((u,i)=>got[i]),imgs=got.filter(Boolean);
       guard();if(!imgs.length)throw new Error('Không mở được ảnh giấy tờ để đọc.');
       /* đọc song song từng ảnh (tối đa 3 luồng): nhanh hơn nhiều so với một lượt nhiều ảnh, ảnh nào lỗi thì thử lại 1 lần */
       fmProg.set(id,{done:0,total:imgs.length});fmChip();paintFm(id);
@@ -31390,7 +31392,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const cloud=r&&r.aiKiemTraHoSo&&typeof r.aiKiemTraHoSo==='object'&&r.aiKiemTraHoSo.photos?r.aiKiemTraHoSo:null;
     let local=null;try{local=JSON.parse(lsg(ckLocalKey(r.idCa))||'null');}catch(_){local=null;}
     if(!(local&&local.photos&&typeof local.photos==='object'))local=null;
-    return cloud&&local?((local.at||0)>(cloud.at||0)?local:cloud):cloud||local;
+    const base=cloud&&local?((local.at||0)>(cloud.at||0)?local:cloud):cloud||local;
+    const job=r&&ckBusy.get(r.idCa);
+    return job&&Object.keys(job.photos).length?{...(base||{}),photos:job.full?job.photos:{...((base&&base.photos)||{}),...job.photos}}:base;
   }
   const ckItems=r=>arr(r&&r.hangMucYeuCauAnh).map(it=>({name:it.tenHangMuc||'Hạng mục',urls:photos(it).filter(u=>typeof u==='string'&&u.trim())}));
   /* dữ liệu hồ sơ để đối chiếu: biển số, phần TPAX/sửa tay (thongTinTaiNan) và tin báo tổn thất; không lấy kết quả OCR cũ (cũng do AI đọc) */
@@ -31417,7 +31421,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     /* hạng mục chưa kiểm tra chỉ hiện ở ô đếm, danh sách chỉ giữ những gì cần làm */
     const issues=ev.items.filter(x=>x.status!=='ok'&&x.status!=='pending'),okL=ev.items.filter(x=>x.status==='ok'),msg=C.reminder({garage:r.tenGara,plate:r.bienSo,link:links(r.idCa).garage},ev);
     const sub=job?'Đang đọc '+job.done+'/'+job.total+' ảnh · có thể rời màn này'
-      :st?'Kiểm tra lúc '+esc(fmtDate(st.at))+(st.model?' · '+esc(String(st.model).split(' · ').pop()):'')+(fresh?' · '+fresh+' ảnh mới':'')
+      :st?'Kiểm tra lúc '+esc(fmtDate(st.at))+(st.t&&st.t.ms?' · '+st.t.n+' ảnh trong '+Math.max(1,Math.round(st.t.ms/1000))+' giây':'')+(st.model?' · '+esc(String(st.model).split(' · ').pop()):'')+(fresh?' · '+fresh+' ảnh mới':'')
       :hasPics?'Chưa kiểm tra · AI đọc từng ảnh garage gửi':'Garage chưa gửi ảnh';
     const chip=(k,n,l)=>n?'<span class="rm-ck-c is-'+k+'"><b>'+n+'</b>'+l+'</span>':'';
     const row=x=>'<li class="rm-ck-r is-'+CK_TONE[x.status]+'"><i aria-hidden="true"></i><div><b>'+esc(x.name)+'</b><small>'+esc(x.notes.join(' · ')||C.STATUS_L[x.status])+'</small></div><em>'+esc(C.STATUS_L[x.status])+'</em></li>';
@@ -31427,7 +31431,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const send=msg?'<button type="button" class="dt-btn is-main rm-ck-send" data-rm="ck-msg" data-id="'+id+'">'+I.share+'Soạn tin nhắc garage</button>':'';
     return '<section class="rb-sec rm-dv-sec rm-ck'+(job?' is-busy':'')+'" aria-live="polite">'+
       '<div class="rm-ck-h">'+ckRing(s.ok,s.total)+'<div class="rm-ck-t"><b>'+I.spark+'AI kiểm tra hồ sơ</b><small>'+sub+'</small></div>'+
-      '<button type="button" class="rm-dv-ib" data-rm="fm-model" aria-label="Chọn mô hình AI đọc ảnh">'+I.tune+'</button></div>'+
+      '</div>'+
       (job?'<span class="rm-ck-bar"><i style="width:'+(job.total?Math.round(job.done*100/job.total):4)+'%"></i></span>':'')+
       '<div class="rm-ck-cs">'+chip('ok',s.ok,'Đủ')+chip('miss',s.missing,'Thiếu')+chip('poor',s.poor,'Chụp lại')+chip('bad',s.wrong,'Sai ảnh')+chip('wait',s.pending,'Chưa kiểm tra')+'</div>'+
       (ev.alerts.length?'<ul class="rm-ck-al">'+ev.alerts.map(a=>'<li class="is-'+(a.level==='bad'?'bad':'info')+'">'+I.warn+'<span>'+esc(a.text)+'</span></li>').join('')+'</ul>':'')+
@@ -31456,8 +31460,17 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(el&&r)el.innerHTML=ckHtml(r);
     ckPills(id);
   }
-  /* ảnh gửi AI: thu nhỏ theo loại (giấy tờ cần nét hơn) để mỗi lần gọi gom được nhiều ảnh */
-  const ckImg=(url,dir,group)=>group==='documents'?fmImg(url,dir,1400,.8):fmImg(url,dir,960,.72);
+  /* ảnh gửi AI (b104): lấy bản đã thu nhỏ ngay trên Cloudinary (vài trăm KB thay vì ảnh gốc 3-5 MB từ điện thoại garage),
+     giấy tờ giữ 1280px để đọc số, ảnh xe/tổn thất 640px vì chỉ cần nhận loại ảnh, góc và độ rõ. Không phải ảnh Cloudinary thì dùng ảnh gốc. */
+  const CK_SZ={documents:[1280,.75],overall:[640,.65],damages:[640,.65]};
+  const ckSrc=(url,w)=>/\/image\/upload\/(?!s--)/.test(url)?url.replace(/\/image\/upload\/(?!s--)/,'/image/upload/c_limit,w_'+w+',h_'+w+',q_75,f_jpg/'):'';
+  async function ckImg(url,dir,group){
+    const [w,q]=CK_SZ[group]||CK_SZ.damages,small=ckSrc(url,w);
+    if(small){try{return await fmImg(small,dir,w,q);}catch(_){}}
+    return fmImg(url,dir,w,q);
+  }
+  /* chạy tối đa n việc cùng lúc */
+  const ckPool=(list,n,fn)=>{let i=0;const out=new Array(list.length);const go=async()=>{while(i<list.length){const k=i++;out[k]=await fn(list[k],k);}};return Promise.all(Array.from({length:Math.min(n,list.length)},go)).then(()=>out);};
   async function ckRun(id,full){
     const C=CK(),r=fmRow(id);
     if(!r||!canManage(r)){toast('Bạn không có quyền kiểm tra hồ sơ này.');return;}
@@ -31466,43 +31479,57 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(!window.TascoAsk?.readVision){toast('Chưa dùng được AI đọc ảnh. Hãy tải lại trang.');return;}
     const old=ckStore(r),prev=full?{}:{...((old&&old.photos)||{})},todo=C.plan(ckItems(r),{done:u=>!!prev[photoKey(u)]});
     if(!todo.length){toast(ckItems(r).some(i=>i.urls.length)?'Không có ảnh mới cần kiểm tra.':'Garage chưa gửi ảnh nào.');ckPaint(id);return;}
-    const sessionApi=api,sessionUid=uid,job={done:0,total:todo.length};
+    const sessionApi=api,sessionUid=uid,t0=performance.now();
+    /* job.photos: kết quả từng lô hiện lên thẻ ngay (ckStore ghép vào), không chờ đọc xong cả hồ sơ */
+    const job={done:0,total:todo.length,photos:full?{}:{...prev},full:!!full,t:{img:0,ai:[],calls:0}};
     const active=()=>api===sessionApi&&uid===sessionUid&&ckBusy.get(id)===job&&!!fmRow(id);
     const guard=()=>{if(!active())throw new Error('Phiên làm việc đã thay đổi.');};
     ckBusy.set(id,job);ckPaint(id);
     const fresh={};let engine='',fails=0,lastErr=null;
     try{
-      const groups=C.batches(todo,6);let next=0;
+      /* tải + thu nhỏ toàn bộ ảnh song song ngay từ đầu (6 luồng), lô nào đủ ảnh thì gửi AI luôn */
+      const ready=new Map();
+      const prep=ckPool(todo,6,async p=>{const s0=performance.now();let d=null;try{d=await ckImg(p.url,r.huongAnhGiamDinh?.[photoKey(p.url)],p.group);}catch(_){d=null;}job.t.img+=performance.now()-s0;ready.set(p.url,d);return d;});
+      const imgOf=p=>ready.has(p.url)?Promise.resolve(ready.get(p.url)):prep.then(()=>ready.get(p.url));
+      const groups=C.batches(todo,5);
       const runOne=async g=>{
-        const got=await Promise.all(g.map(p=>ckImg(p.url,r.huongAnhGiamDinh?.[photoKey(p.url)],p.group).catch(()=>null)));guard();
+        const got=await Promise.all(g.map(imgOf));guard();
         const ok=g.filter((p,i)=>got[i]),imgs=got.filter(Boolean);
         fails+=g.length-ok.length;if(!imgs.length)return;
         for(let t=0;t<2;t++){
+          const a0=performance.now();
           try{
-            const res=await window.TascoAsk.readVision({prompt:C.PROMPT,intro:C.intro(imgs.length),images:imgs,label:'Ảnh ',maxTokens:Math.min(4000,500+imgs.length*300)});guard();
-            const out=C.parse(res.text,imgs.length);engine=res.engine||engine;
-            ok.forEach((p,i)=>{if(out[i])fresh[photoKey(p.url)]=out[i];else fails++;});
+            job.t.calls++;
+            const res=await window.TascoAsk.readVision({prompt:C.PROMPT,intro:C.intro(imgs.length),images:imgs,label:'Ảnh ',fast:true,timeout:60000,maxTokens:Math.min(3000,300+imgs.length*220)});guard();
+            job.t.ai.push(performance.now()-a0);
+            let out;try{out=C.parse(res.text,imgs.length);}catch(pe){lastErr=pe;continue;}   // chỉ thử lại khi AI trả sai định dạng
+            engine=res.engine||engine;
+            ok.forEach((p,i)=>{const k=photoKey(p.url);if(out[i]){fresh[k]=out[i];job.photos[k]=out[i];}else fails++;});
             return;
-          }catch(e){lastErr=e;if(!active())throw e;if(/đăng nhập|Mô hình|khoá|cấu hình|không hỗ trợ/.test(e&&e.message||''))throw e;}
+          }catch(e){lastErr=e;if(!active())throw e;if(/đăng nhập|Mô hình|khoá|cấu hình|không hỗ trợ/.test(e&&e.message||''))throw e;break;}   // lỗi mạng/quá giờ: readVision đã thử mô hình dự phòng, không lặp lại
         }
         fails+=ok.length;
       };
-      const worker=async()=>{while(next<groups.length){const g=groups[next++];await runOne(g);job.done=Math.min(job.total,job.done+g.length);ckPaint(id);}};
-      await Promise.all(Array.from({length:Math.min(2,groups.length)},worker));
+      /* 3 lô gửi cùng lúc: cầu nối Antigravity xử lý song song được thì nhanh gần gấp 3 */
+      await ckPool(groups,3,async g=>{await runOne(g);job.done=Math.min(job.total,job.done+g.length);ckPaint(id);});
       guard();
       if(!Object.keys(fresh).length)throw lastErr||new Error('AI chưa kiểm tra được ảnh nào. Kiểm tra kết nối AI rồi thử lại.');
       /* chỉ giữ kết quả của ảnh còn trong hồ sơ (garage có thể đã xoá/đổi ảnh) */
       const live=new Set(ckItems(fmRow(id)).flatMap(i=>i.urls).map(photoKey)),kept={};
       for(const [k,v] of Object.entries({...prev,...fresh}))if(live.has(k))kept[k]=v;
-      const rec={at:Date.now(),model:engine,by:(sessionApi.me()||{}).email||'',photos:kept};
+      const ms=Math.round(performance.now()-t0),ai=job.t.ai;
+      const rec={at:Date.now(),model:engine,by:(sessionApi.me()||{}).email||'',photos:kept,
+        t:{ms,n:Object.keys(fresh).length,calls:job.t.calls,img:Math.round(job.t.img/Math.max(1,todo.length)),ai:ai.length?Math.round(ai.reduce((a,b)=>a+b,0)/ai.length):0}};
+      try{console.info('[AI kiểm tra hồ sơ]',id,rec.t);}catch(_){}
       let cloud=true;
       try{await fmWrite(id,'PUT','/aiKiemTraHoSo',rec,guard);}catch(e){if(!active())throw e;cloud=false;}
       lss(ckLocalKey(id),JSON.stringify(rec));
       const row=fmRow(id);if(row&&cloud)row.aiKiemTraHoSo=rec;
+      ckBusy.delete(id);
       const ev=ckEval(row),bad=ev?ev.stats.missing+ev.stats.poor+ev.stats.wrong:0;
-      toast('Đã kiểm tra '+Object.keys(fresh).length+' ảnh'+(fails?', '+fails+' ảnh chưa đọc được':'')+'. '+(bad?bad+' hạng mục cần garage bổ sung.':'Không thấy hạng mục thiếu.')+(cloud?'':' Kết quả chỉ lưu trên máy này.'));
+      toast('Đã kiểm tra '+rec.t.n+' ảnh trong '+Math.max(1,Math.round(ms/1000))+' giây'+(fails?', '+fails+' ảnh chưa đọc được':'')+'. '+(bad?bad+' hạng mục cần garage bổ sung.':'Không thấy hạng mục thiếu.')+(cloud?'':' Kết quả chỉ lưu trên máy này.'));
     }catch(e){if(active())toast((e&&e.message)||'Chưa kiểm tra được hồ sơ.');}
-    finally{if(ckBusy.get(id)===job){ckBusy.delete(id);ckPaint(id);}}
+    finally{if(ckBusy.get(id)===job)ckBusy.delete(id);ckPaint(id);}
   }
   /* chỉ điền các ô đang trống bằng giá trị AI đọc được, qua đúng lớp "sửa tay" của biểu mẫu (giống nút Sửa ở tab Thông tin) */
   async function ckApply(id,b){
@@ -31969,7 +31996,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 </script>
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
-<script src="tasco-remote-check.js?v=1"></script>
+<script src="tasco-remote-check.js?v=2"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
 <link rel="stylesheet" href="tasco-notice-open.css?v=2">
