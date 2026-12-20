@@ -3,6 +3,7 @@
 .tp-ov[hidden]{display:none}
 html.tp-lock{overflow:hidden}
 html.tp-lock #bottomNav.ws-bottom-nav{z-index:8001}
+html.tp-lock #tascoStatusBackdrop{z-index:8001;background-color:var(--app-navy)}
 #tpaxPage,.tasco-workspace #tpaxPage{min-height:100%;margin-top:0;padding-top:0}
 #tpaxPage .ws-journey-heading{max-width:82%}
 #tpaxPage .ws-journey-heading h2{font-size:32px;font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
