@@ -1,0 +1,113 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const C=require('../tasco-remote-check.js');
+
+test('item names map to the photo they require',()=>{
+  assert.deepEqual(C.specOf('Cà vẹt xe (2 mặt)'),{kind:'registration',group:'documents',sides:['front','back']});
+  assert.equal(C.specOf('Giấy phép lái xe (2 mặt)').kind,'license');
+  assert.equal(C.specOf('Căn cước công dân (2 mặt)').kind,'idcard');
+  assert.equal(C.specOf('Sổ đăng kiểm xe').kind,'inspection');
+  assert.deepEqual(C.specOf('Sổ đăng kiểm xe').sides,[]);
+  assert.equal(C.specOf('Tem đăng kiểm xe').kind,'sticker');
+  assert.equal(C.specOf('Số khung xe (VIN)').kind,'vin');
+  assert.equal(C.specOf('Thông số lốp').kind,'tire');
+  assert.equal(C.specOf('Hình ảnh tổng thể xe (4 góc chéo)').corners,true);
+  assert.equal(C.specOf('Lốp/Mâm xe').kind,'damage');
+  assert.equal(C.specOf('Cản trước').kind,'damage');
+  assert.equal(C.specOf('Giấy chứng nhận bảo hiểm').kind,'insurance');
+});
+
+test('AI output is parsed per photo, unknown values are dropped and order follows i',()=>{
+  const raw='```json\n{"photos":[{"i":2,"kind":"License","side":"BACK","quality":"blur","issue":"chữ nhoè","fields":{"no":"7901 2345 6789","cls":"B2","to":"null"}},{"i":1,"kind":"overall","angle":"front-left","quality":"great","fields":{"plate":"47A-123.45"}}]}\n```';
+  const out=C.parse(raw,3);
+  assert.equal(out.length,3);
+  assert.deepEqual(out[0],{k:'overall',s:'',a:'front_left',q:'ok',f:{plate:'47A-123.45'}});
+  assert.deepEqual(out[1],{k:'license',s:'back',a:'',q:'blur',is:'chữ nhoè',f:{no:'7901 2345 6789',cls:'B2'}});
+  assert.equal(out[2],null);
+  assert.throws(()=>C.parse('Xin lỗi, tôi không đọc được',2));
+  assert.equal(C.parse('[{"kind":"vin"}]',1)[0].k,'vin');
+});
+
+const items=[
+  {name:'Cà vẹt xe (2 mặt)',urls:['cv1','cv2']},
+  {name:'Giấy phép lái xe (2 mặt)',urls:['gp1']},
+  {name:'Căn cước công dân (2 mặt)',urls:[]},
+  {name:'Hình ảnh tổng thể xe (4 góc chéo)',urls:['o1','o2','o3']},
+  {name:'Số khung xe (VIN)',urls:['cc1']},
+  {name:'Cản trước',urls:['d1']},
+  {name:'Sổ đăng kiểm xe',urls:['x1']}
+];
+const R={
+  cv1:{k:'registration',s:'front',a:'',q:'ok',f:{plate:'47A12345',vin:'RLUABC123456789',owner:'NGUYỄN VĂN A'}},
+  cv2:{k:'registration',s:'back',a:'',q:'ok'},
+  gp1:{k:'license',s:'front',a:'',q:'ok',f:{name:'Trần Văn B',no:'790123456789',cls:'B2',to:'01/01/2026'}},
+  o1:{k:'overall',s:'',a:'front_left',q:'ok'},o2:{k:'overall',s:'',a:'front_right',q:'ok'},o3:{k:'overall',s:'',a:'rear_left',q:'ok'},
+  cc1:{k:'idcard',s:'front',a:'',q:'ok'},
+  d1:{k:'damage',s:'',a:'',q:'blur',is:'rung tay'},
+  x1:{k:'inspection',s:'',a:'',q:'ok',f:{no:'KD-998877',to:'10/12/2027'}}
+};
+test('each item gets Đủ / Thiếu / Cần chụp lại / Sai ảnh with a garage-ready request',()=>{
+  const ev=C.evaluate({items,res:u=>R[u],ref:{plate:'47A-123.45',vin:'RLUABC123456789',owner:'Nguyễn Văn A',driver:'Trần Văn B',gplxHang:'B2',accident:'15:30 20/12/2026'},shown:{}});
+  const st=Object.fromEntries(ev.items.map(x=>[x.name,x]));
+  assert.equal(st['Cà vẹt xe (2 mặt)'].status,'ok');
+  assert.equal(st['Giấy phép lái xe (2 mặt)'].status,'missing');
+  assert.match(st['Giấy phép lái xe (2 mặt)'].ask,/mặt sau/);
+  // CCCD tải nhầm vào mục Số khung: mục CCCD vẫn tính đủ nhưng chỉ còn thiếu mặt sau, mục Số khung bị báo sai ảnh
+  assert.equal(st['Căn cước công dân (2 mặt)'].status,'missing');
+  assert.match(st['Căn cước công dân (2 mặt)'].notes[0],/mặt sau/);
+  assert.equal(st['Số khung xe (VIN)'].status,'wrong');
+  assert.match(st['Số khung xe (VIN)'].ask,/CCCD/);
+  assert.equal(st['Hình ảnh tổng thể xe (4 góc chéo)'].status,'missing');
+  assert.match(st['Hình ảnh tổng thể xe (4 góc chéo)'].notes[0],/sau phải/);
+  assert.equal(st['Cản trước'].status,'poor');
+  assert.match(st['Cản trước'].ask,/rung tay/);
+  assert.equal(st['Sổ đăng kiểm xe'].status,'ok');
+  assert.equal(ev.stats.ok,2);assert.equal(ev.stats.total,7);
+  assert.deepEqual(ev.mismatches,[]);
+  assert.ok(ev.alerts.some(a=>/GPLX hết hạn ngày 01\/01\/2026/.test(a.text)));
+  assert.ok(!ev.alerts.some(a=>/Đăng kiểm/.test(a.text)));
+  assert.deepEqual(ev.fills.map(f=>f.key).sort(),['dkSo','dkTo','driver','gplxHang','gplxSo','gplxTo','owner','vin']);
+  const msg=C.reminder({garage:'Gara Minh Phát',plate:'47A-123.45',link:'https://x.test/?idCa=1'},ev);
+  assert.match(msg,/^Chào Gara Minh Phát,/);
+  assert.equal((msg.match(/^\d\. /gm)||[]).length,5);
+  assert.ok(!/Cà vẹt/.test(msg)&&!/đăng kiểm xe/.test(msg));
+  assert.match(msg,/https:\/\/x\.test\/\?idCa=1/);
+});
+
+test('mismatches are reported against case data, matching values stay quiet',()=>{
+  const ev=C.evaluate({items,res:u=>R[u],ref:{plate:'47A-999.99',vin:'XXX000000111',owner:'Lê Thị C',gplxSo:'790123456789',bh:[{no:'BH1',from:'01/01/2027',to:'31/12/2027'}],accident:'20/12/2026'},shown:{vin:'RLU',owner:'x',driver:'x',gplxSo:'1',gplxHang:'1',gplxTo:'1',dkSo:'1',dkTo:'1'}});
+  const labels=ev.mismatches.map(m=>m.label);
+  assert.deepEqual(labels,['Biển số','Số khung','Chủ xe']);
+  assert.ok(ev.alerts.some(a=>/ngoài hiệu lực bảo hiểm/.test(a.text)));
+  assert.deepEqual(ev.fills,[]);
+});
+
+test('photos not yet checked keep items pending instead of guessing',()=>{
+  const ev=C.evaluate({items:[{name:'Cà vẹt xe (2 mặt)',urls:['a','b']},{name:'Cản sau',urls:['c']}],res:u=>u==='a'?{k:'registration',s:'front',a:'',q:'ok'}:undefined});
+  assert.equal(ev.items[0].status,'pending');
+  assert.equal(ev.items[1].status,'pending');
+  assert.equal(C.reminder({garage:'G',plate:'P'},ev),'');
+});
+
+test('plan sends documents first, skips checked photos and caps per item',()=>{
+  const p=C.plan([{name:'Cản trước',urls:['d1','d2','d3']},{name:'Cà vẹt xe (2 mặt)',urls:['a','b','c','d','e']}],{done:u=>u==='b'});
+  assert.deepEqual(p.map(x=>x.url),['a','c','d','d1','d2']);
+  assert.equal(C.batches([1,2,3,4,5,6,7],6).length,2);
+});
+
+test('mobile.html wires the check card without touching user data on its own',()=>{
+  const html=fs.readFileSync('mobile.html','utf8');
+  assert.ok(/<script src="tasco-remote-check\.js\?v=\d+"><\/script>/.test(html),'script tag');
+  const a=html.indexOf('/* ---------- AI kiểm tra hồ sơ'),b=html.indexOf('/* ---------- hết AI kiểm tra hồ sơ',a);
+  assert.ok(a>0&&b>a,'check block present');
+  const block=html.slice(a,b);
+  assert.ok(block.includes("'/aiKiemTraHoSo'"));
+  assert.ok(!/thongTinGiayTo/.test(block),'never overwrites OCR results');
+  // chỉ ghi thongTinTaiNan trong hàm áp dụng do người dùng bấm
+  const writes=block.match(/fmWrite\([^)]*\)/g)||[];
+  assert.ok(writes.every(w=>/aiKiemTraHoSo|thongTinTaiNan/.test(w)));
+  for(const k of ['ck-run','ck-apply','ck-msg'])assert.ok(html.includes("k==='"+k+"'"),k);
+  const sw=fs.readFileSync('sw.js','utf8');
+  assert.match(sw,/tasco-remote-check\.js/);
+});
