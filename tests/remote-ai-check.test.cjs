@@ -128,3 +128,29 @@ test('speed: thumbnails come from Cloudinary, calls run in parallel on the chose
   assert.ok(rv.includes('for(const entry of [selected])')&&!rv.includes('voiceCandidates'));
   for(const fn of ['readInspection','readDocument','readIdCard']){const i=html.indexOf('  async function '+fn+'(');const body=html.slice(i,i+3000);assert.ok(body.includes('for(const entry of [selected])'),fn);}
 });
+
+test('photos dumped into one item are searched and credited to the right items',()=>{
+  const docs=['cv1','cv2','gp1','gp2','cc1','cc2','dk1','tem1','vin1','lop1','x11'];
+  const items=[{name:'Cà vẹt xe (2 mặt)',urls:docs},{name:'Giấy phép lái xe (2 mặt)',urls:[]},{name:'Căn cước công dân (2 mặt)',urls:[]},{name:'Sổ đăng kiểm xe',urls:[]},
+    {name:'Tem đăng kiểm xe',urls:[]},{name:'Số khung xe (VIN)',urls:[]},{name:'Thông số lốp',urls:[]},{name:'Cản trước',urls:['d1','d2','d3']}];
+  const p=C.plan(items,{done:()=>false});
+  assert.equal(p.filter(x=>docs.includes(x.url)).length,11,'all 11 dumped photos are checked');
+  assert.equal(p.filter(x=>/^d\d$/.test(x.url)).length,2,'damage items keep their small limit');
+  const before=C.evaluate({items,res:()=>undefined});
+  assert.ok(before.items.slice(1,7).every(x=>x.status==='pending'),'no premature Thiếu while dumped photos are unchecked');
+  const K={cv1:['registration','front'],cv2:['registration','back'],gp1:['license','front'],gp2:['license','back'],cc1:['idcard','front'],cc2:['idcard','back'],dk1:['inspection',''],tem1:['sticker',''],vin1:['vin',''],lop1:['tire',''],x11:['other',''],d1:['damage',''],d2:['damage','']};
+  const ev=C.evaluate({items,res:u=>K[u]&&{k:K[u][0],s:K[u][1],a:'',q:'ok'}});
+  const st=Object.fromEntries(ev.items.map(x=>[x.name,x]));
+  for(const n of ['Cà vẹt xe (2 mặt)','Giấy phép lái xe (2 mặt)','Căn cước công dân (2 mặt)','Sổ đăng kiểm xe','Tem đăng kiểm xe','Số khung xe (VIN)','Thông số lốp','Cản trước'])assert.equal(st[n].status,'ok',n);
+  assert.match(st['Giấy phép lái xe (2 mặt)'].notes.join(' '),/Cà vẹt/);
+  assert.equal(C.reminder({garage:'G',plate:'P'},ev),'');
+  // ảnh không gắn hạng mục cũng được gán
+  const ev2=C.evaluate({items:[{name:'Sổ đăng kiểm xe',urls:[]},{name:'Ảnh chưa gắn hạng mục',urls:['dk1'],extra:true}],res:u=>K[u]&&{k:K[u][0],s:'',a:'',q:'ok'}});
+  assert.equal(ev2.items.length,1);assert.equal(ev2.items[0].status,'ok');
+});
+
+test('card shows the reading model with a button to change it',()=>{
+  const html=fs.readFileSync('mobile.html','utf8');
+  assert.ok(html.includes('docModelInfo')&&html.includes('function ckModelRow()'));
+  assert.ok(html.includes('data-rm="fm-model" aria-label="Chọn mô hình AI đọc ảnh"'));
+});

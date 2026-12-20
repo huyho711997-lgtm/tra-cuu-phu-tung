@@ -92,10 +92,19 @@
 
   /* ---------- chọn ảnh cần gửi AI ---------- */
   const PER_ITEM={documents:4,overall:6,damages:2};
-  function plan(items,{done=()=>false,cap=40}={}){
-    const out=[];
+  /* b106: mục ảnh gom (ảnh chưa gắn hạng mục) không phải yêu cầu, chỉ để AI phân loại rồi gán vào đúng hạng mục */
+  const specFor=it=>it&&it.extra?{kind:'extra',group:'overall',sides:[]}:specOf(it&&it.name);
+  /* Khi một giấy tờ/ảnh bắt buộc chưa có ảnh ở mục của nó, garage thường dồn ảnh vào mục khác (vd 11 ảnh giấy tờ trong mục Cà vẹt):
+     lúc đó AI xem tới 12 ảnh mỗi mục để tìm, thay vì chỉ vài ảnh đầu. Hàm này dùng chung cho plan() và evaluate() để hai bên khớp nhau. */
+  const WIDE=12;
+  function limits(items){
+    const wide=items.some(it=>!it.extra&&!(it.urls||[]).length&&specOf(it.name).kind!=='damage')||items.some(it=>it.extra&&(it.urls||[]).length);
+    return it=>it.extra||wide&&specFor(it).group!=='damages'?WIDE:(PER_ITEM[specFor(it).group]||2);
+  }
+  function plan(items,{done=()=>false,cap=80}={}){
+    const out=[],limOf=limits(items);
     for(const it of items){
-      const spec=specOf(it.name),lim=PER_ITEM[spec.group]||2;
+      const spec=specFor(it),lim=limOf(it);
       for(const url of (it.urls||[]).slice(0,lim)){if(!done(url)&&!out.some(x=>x.url===url))out.push({url,name:it.name,group:spec.group});}
     }
     /* giấy tờ và ảnh tổng thể trước, vì đó là phần hay thiếu và cần đối chiếu */
@@ -142,14 +151,16 @@
      ref: dữ liệu hồ sơ để đối chiếu; shown: giá trị đang hiện trong biểu mẫu (để gợi ý điền ô trống). */
   function evaluate({items=[],res=()=>undefined,ref={},shown={}}={}){
     const pool=[];
+    const limOf=limits(items);
     const rows=items.map(it=>{
       /* chỉ chấm trên số ảnh đầu mỗi hạng mục giống như plan() gửi cho AI, ảnh thừa không làm hạng mục treo ở "chưa kiểm tra" */
-      const spec=specOf(it.name),all=[...new Set((it.urls||[]).filter(Boolean))],urls=all.slice(0,PER_ITEM[spec.group]||2);
+      const spec=specFor(it),all=[...new Set((it.urls||[]).filter(Boolean))],urls=all.slice(0,limOf(it));
       const got=urls.map(url=>({url,r:res(url)||null}));
       got.forEach(g=>{if(g.r)pool.push({url:g.url,item:it.name,spec,r:g.r});});
       return {it,spec,all,urls,got};
     });
-    const out=rows.map(({it,spec,all,urls,got})=>{
+    const waiting=rows.reduce((n,x)=>n+x.got.filter(g=>!g.r).length,0);
+    const out=rows.filter(x=>!x.it.extra).map(({it,spec,all,urls,got})=>{
       const checked=got.filter(g=>g.r),unchecked=urls.length-checked.length;
       const item={name:it.name,group:spec.group,kind:spec.kind,photos:all.length,checked:checked.length,status:'ok',notes:[],ask:'',via:''};
       const own=checked.filter(g=>accepts(spec.kind,g.r.k)).map(g=>g.r);
@@ -158,7 +169,11 @@
       const match=own.concat(moved.map(p=>p.r)),good=match.filter(r=>r.q==='ok');
       if(moved.length&&!own.some(r=>r.q==='ok'))item.via='Ảnh đúng loại đang nằm ở mục "'+moved[0].item+'"';
       const fail=(status,note,ask)=>{item.status=status;item.notes.push(note);item.ask=ask||'';};
-      if(!urls.length&&!good.length){fail('missing','Chưa có ảnh',it.name);}
+      if(!urls.length&&!good.length){
+        /* ảnh có thể đang nằm ở mục khác chưa được AI xem: chưa kết luận Thiếu */
+        if(waiting>0&&spec.kind!=='damage'){item.status='pending';item.notes.push('Chưa có ảnh ở mục này, chờ AI xem ảnh garage tải vào mục khác');}
+        else fail('missing','Chưa có ảnh',it.name);
+      }
       else if(!checked.length&&!good.length){item.status='pending';item.notes.push('Chưa kiểm tra bằng AI');}
       else if(!match.length){
         const kinds=[...new Set(checked.map(g=>KIND_L[g.r.k]||'ảnh khác'))].join(', ');
@@ -246,5 +261,5 @@
       'Cảm ơn!'].join('\n');
   }
   const STATUS_L={ok:'Đủ',missing:'Thiếu',poor:'Cần chụp lại',wrong:'Sai ảnh',pending:'Chưa kiểm tra'};
-  return {PROMPT,intro,specOf,accepts,parse,normPhoto,plan,batches,evaluate,reminder,parseDate,samePlate,sameCode,sameName,KIND_L,STATUS_L};
+  return {PROMPT,intro,specOf,limits,accepts,parse,normPhoto,plan,batches,evaluate,reminder,parseDate,samePlate,sameCode,sameName,KIND_L,STATUS_L};
 });
