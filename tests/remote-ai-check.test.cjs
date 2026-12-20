@@ -107,7 +107,9 @@ test('mobile.html wires the check card without touching user data on its own',()
   assert.ok(!/thongTinGiayTo/.test(block),'never overwrites OCR results');
   // chỉ ghi thongTinTaiNan trong hàm áp dụng do người dùng bấm
   const writes=block.match(/fmWrite\([^)]*\)/g)||[];
-  assert.ok(writes.every(w=>/aiKiemTraHoSo|thongTinTaiNan/.test(w)));
+  assert.ok(writes.every(w=>/aiKiemTraHoSo|thongTinTaiNan/.test(w)||w==="fmWrite(id,'PATCH','',patch)"),writes.join(' | '));
+  // lệnh PATCH duy nhất là chuyển ảnh, chỉ đụng hinhAnhGarage/linkAnhGarage của hạng mục
+  assert.equal(writes.filter(w=>w==="fmWrite(id,'PATCH','',patch)").length,1);
   for(const k of ['ck-run','ck-apply','ck-msg'])assert.ok(html.includes("k==='"+k+"'"),k);
   const sw=fs.readFileSync('sw.js','utf8');
   assert.match(sw,/tasco-remote-check\.js/);
@@ -153,4 +155,37 @@ test('card shows the reading model with a button to change it',()=>{
   const html=fs.readFileSync('mobile.html','utf8');
   assert.ok(html.includes('docModelInfo')&&html.includes('function ckModelRow()'));
   assert.ok(html.includes('data-rm="fm-model" aria-label="Chọn mô hình AI đọc ảnh"'));
+});
+
+test('AI confidence is kept so unsure photos are only suggested',()=>{
+  const out=C.parse('{"photos":[{"i":1,"kind":"license","conf":0.42},{"i":2,"kind":"idcard","conf":"0.9"},{"i":3,"kind":"vin"}]}',3);
+  assert.equal(out[0].c,0.42);assert.equal(out[1].c,0.9);assert.equal(out[2].c,undefined);
+});
+
+test('photo mover writes only hinhAnhGarage of the changed items and can undo',()=>{
+  const html=fs.readFileSync('mobile.html','utf8');
+  const a=html.indexOf('  async function ckApplyMoves('),b=html.indexOf('  let ckMoveBusy',a),src=html.slice(a,b);
+  assert.ok(a>0&&b>a);
+  const photos=it=>{const r=it&&(it.hinhAnhGarage??it.linkAnhGarage);return Array.isArray(r)?r.filter(Boolean):r?[r]:[];};
+  let db={hangMucYeuCauAnh:[{tenHangMuc:'Cà vẹt',hinhAnhGarage:['u1','u2','u3']},{tenHangMuc:'GPLX'},{tenHangMuc:'CCCD',linkAnhGarage:'old'}]};
+  const writes=[];
+  const env={api:{url:async p=>p},fetch:async()=>({ok:true,json:async()=>JSON.parse(JSON.stringify(db.hangMucYeuCauAnh))}),photos,
+    fmWrite:async(id,m,p,patch)=>{writes.push(patch);for(const [k,v] of Object.entries(patch)){const [,i,f]=k.split('/');if(v===null)delete db.hangMucYeuCauAnh[i][f];else db.hangMucYeuCauAnh[i][f]=v;}},
+    fmRow:()=>null,encodeURIComponent};
+  const fn=new Function(...Object.keys(env),src+'\nreturn ckApplyMoves;')(...Object.values(env));
+  const moves=[{url:'u2',idx:1,fromKey:'0',toKey:'1'},{url:'u3',idx:2,fromKey:'0',toKey:'2'},{url:'gone',idx:0,fromKey:'0',toKey:'1'}];
+  return fn('C',moves,false).then(done=>{
+    assert.equal(done.length,2);
+    assert.deepEqual(db.hangMucYeuCauAnh[0].hinhAnhGarage,['u1']);
+    assert.deepEqual(db.hangMucYeuCauAnh[1].hinhAnhGarage,['u2']);
+    assert.deepEqual(db.hangMucYeuCauAnh[2].hinhAnhGarage,['old','u3']);
+    assert.equal(db.hangMucYeuCauAnh[2].linkAnhGarage,undefined);
+    assert.ok(Object.keys(writes[0]).every(k=>/^hangMucYeuCauAnh\/\d+\/(hinhAnhGarage|linkAnhGarage)$/.test(k)));
+    return fn('C',done,true);
+  }).then(back=>{
+    assert.equal(back.length,2);
+    assert.deepEqual(db.hangMucYeuCauAnh[0].hinhAnhGarage,['u1','u2','u3']);
+    assert.equal(db.hangMucYeuCauAnh[1].hinhAnhGarage,undefined);
+    assert.deepEqual(db.hangMucYeuCauAnh[2].hinhAnhGarage,['old']);
+  });
 });

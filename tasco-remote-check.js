@@ -57,9 +57,10 @@
     '- angle: chỉ cho ảnh overall: front_left|front_right|rear_left|rear_right|front|rear|left|right|interior (trái/phải theo hướng người lái nhìn về phía trước); để rỗng nếu không áp dụng.\n'+
     '- quality: ok|blur|dark|glare|cut|far. Chỉ chọn khác ok khi lỗi làm KHÔNG đọc được thông tin chính của giấy tờ hoặc không thấy rõ bộ phận/hư hỏng.\n'+
     '- issue: mô tả lỗi ngắn (tối đa 60 ký tự) khi quality khác ok.\n'+
+    '- conf: độ chắc chắn về kind, số từ 0 đến 1 (dưới 0.7 khi ảnh khó nhận ra là loại gì).\n'+
     '- part: với ảnh damage, tên bộ phận thấy rõ nhất (tiếng Việt, ngắn).\n'+
     '- fields: chỉ ghi những gì ĐỌC RÕ trên ảnh, không đoán, bỏ trống nếu không thấy: plate (biển số), vin (số khung), owner (tên chủ xe trên cà vẹt/GCN bảo hiểm), name (họ tên trên GPLX/CCCD), no (số giấy tờ: số GPLX, số seri đăng kiểm, số GCN bảo hiểm), cls (hạng GPLX), from, to (hiệu lực từ/đến dạng dd/mm/yyyy; GPLX ghi không thời hạn thì to="KTH").\n'+
-    'Không giải thích. Bỏ hẳn các khoá rỗng để kết quả ngắn gọn. Chỉ trả về đúng một khối JSON, mỗi ảnh một phần tử theo đúng thứ tự, ví dụ: {"photos":[{"i":1,"kind":"license","side":"front","quality":"ok","fields":{"no":"790123456789","cls":"B2"}},{"i":2,"kind":"damage","quality":"blur","issue":"rung tay","part":"cản trước"}]}';
+    'Không giải thích. Bỏ hẳn các khoá rỗng để kết quả ngắn gọn. Chỉ trả về đúng một khối JSON, mỗi ảnh một phần tử theo đúng thứ tự, ví dụ: {"photos":[{"i":1,"kind":"license","side":"front","quality":"ok","conf":0.95,"fields":{"no":"790123456789","cls":"B2"}},{"i":2,"kind":"damage","quality":"blur","issue":"rung tay","part":"cản trước"}]}';
   const intro=n=>'Có '+n+' ảnh garage gửi cho một hồ sơ, đánh số theo thứ tự. Kiểm tra từng ảnh theo hướng dẫn.';
 
   /* ---------- đọc kết quả AI ---------- */
@@ -70,6 +71,7 @@
     for(const key of FIELD_KEYS){const v=clip(fin[key],key==='owner'||key==='name'?80:40);if(v&&!/^(null|none|khong|không|n\/a|-|\?)$/i.test(v))f[key]=v;}
     const out={k,s:pick(o.side,['front','back']),a:pick(o.angle,ANGLES),q:pick(o.quality,QUAL)||'ok'};
     const is=clip(o.issue,60),p=clip(o.part,40);
+    const cf=Number(o.conf);if(o.conf!=null&&o.conf!==''&&Number.isFinite(cf))out.c=Math.round(Math.max(0,Math.min(1,cf))*100)/100;
     if(is&&out.q!=='ok')out.is=is;if(p)out.p=p;if(Object.keys(f).length)out.f=f;
     if(!DOC_KINDS.has(k)&&k!=='sticker')out.s='';
     if(k!=='overall')out.a='';
@@ -165,7 +167,7 @@
       const item={name:it.name,group:spec.group,kind:spec.kind,photos:all.length,checked:checked.length,status:'ok',notes:[],ask:'',via:''};
       const own=checked.filter(g=>accepts(spec.kind,g.r.k)).map(g=>g.r);
       /* ảnh đúng loại nhưng garage tải nhầm vào mục khác (không kéo ảnh vào hạng mục tổn thất vì khó chắc chắn) */
-      const moved=spec.kind==='damage'?[]:pool.filter(p=>p.item!==it.name&&accepts(spec.kind,p.r.k)&&!accepts(p.spec.kind,p.r.k)&&p.r.q==='ok');
+      const moved=spec.kind==='damage'?[]:pool.filter(p=>p.item!==it.name&&accepts(spec.kind,p.r.k)&&!accepts(p.spec.kind,p.r.k)&&p.r.q==='ok'&&!(p.r.c!=null&&p.r.c<0.7));
       const match=own.concat(moved.map(p=>p.r)),good=match.filter(r=>r.q==='ok');
       if(moved.length&&!own.some(r=>r.q==='ok'))item.via='Ảnh đúng loại đang nằm ở mục "'+moved[0].item+'"';
       const fail=(status,note,ask)=>{item.status=status;item.notes.push(note);item.ask=ask||'';};
