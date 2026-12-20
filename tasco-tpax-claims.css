@@ -437,3 +437,4 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-an-im.is-s>button.tp-an-x1{width:16px;height:16px;font-size:11px;right:-4px;top:-4px}
 .tp-an-im{overflow:visible}
 .tp-an-im>button[data-an-open]{overflow:hidden}
+.tp-an-c::before{display:none!important}.tp-an-c>header{padding-left:14px}.tp-an-fs{padding-left:14px}
