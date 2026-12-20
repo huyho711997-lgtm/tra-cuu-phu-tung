@@ -10,6 +10,8 @@
   'use strict';
   const plain=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
   const clip=(v,n)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,n);
+  /* b110: viết thường chữ đầu khi ghép giữa câu ("ảnh Không đọc rõ" → "ảnh không đọc rõ"), giữ chữ viết tắt như VIN, CCCD */
+  const lc1=t=>{t=String(t||'').trim();return /^\p{Lu}\p{Ll}/u.test(t)?t.charAt(0).toLocaleLowerCase('vi')+t.slice(1):t;};
 
   const KIND_L={registration:'cà vẹt xe',license:'GPLX',idcard:'CCCD',inspection:'giấy đăng kiểm',sticker:'tem đăng kiểm',insurance:'GCN bảo hiểm',
     vin:'số khung trên xe',tire:'thông số lốp',odometer:'đồng hồ km',overall:'ảnh tổng thể xe',damage:'ảnh hư hỏng',quote:'báo giá',other:'ảnh khác'};
@@ -56,7 +58,7 @@
     '- side: front hoặc back cho giấy tờ hai mặt (back là mặt sau, thường chủ yếu là bảng hạng xe, mã vạch, ghi chú); để rỗng nếu không áp dụng.\n'+
     '- angle: chỉ cho ảnh overall: front_left|front_right|rear_left|rear_right|front|rear|left|right|interior (trái/phải theo hướng người lái nhìn về phía trước); để rỗng nếu không áp dụng.\n'+
     '- quality: ok|blur|dark|glare|cut|far. Chỉ chọn khác ok khi lỗi làm KHÔNG đọc được thông tin chính của giấy tờ hoặc không thấy rõ bộ phận/hư hỏng.\n'+
-    '- issue: mô tả lỗi ngắn (tối đa 60 ký tự) khi quality khác ok.\n'+
+    '- issue: mô tả lỗi ngắn (tối đa 60 ký tự, viết thường chữ đầu) khi quality khác ok.\n'+
     '- conf: độ chắc chắn về kind, số từ 0 đến 1 (dưới 0.7 khi ảnh khó nhận ra là loại gì).\n'+
     '- part: với ảnh damage, tên bộ phận thấy rõ nhất (tiếng Việt, ngắn).\n'+
     '- fields: chỉ ghi những gì ĐỌC RÕ trên ảnh, không đoán, bỏ trống nếu không thấy: plate (biển số), vin (số khung), owner (tên chủ xe trên cà vẹt/GCN bảo hiểm), name (họ tên trên GPLX/CCCD), no (số giấy tờ: số GPLX, số seri đăng kiểm, số GCN bảo hiểm), cls (hạng GPLX), from, to (hiệu lực từ/đến dạng dd/mm/yyyy; GPLX ghi không thời hạn thì to="KTH").\n'+
@@ -182,7 +184,7 @@
         if(spec.kind==='damage')fail('wrong','Ảnh là '+kinds+', không thấy bộ phận xe',it.name+': ảnh đang gửi là '+kinds+', nhờ chụp đúng bộ phận hư hỏng');
         else fail('wrong','Ảnh là '+kinds+', chưa thấy '+KIND_L[spec.kind],it.name+': ảnh đang gửi là '+kinds+', nhờ gửi đúng '+KIND_L[spec.kind]);
       }else if(!good.length){
-        const why=[...new Set(match.map(r=>r.is||QUAL_L[r.q]).filter(Boolean))].slice(0,2).join('; ')||'chưa rõ';
+        const why=[...new Set(match.map(r=>lc1(r.is||QUAL_L[r.q])).filter(Boolean))].slice(0,2).join('; ')||'chưa rõ';
         fail('poor','Ảnh '+why,it.name+': ảnh '+why+', nhờ chụp lại rõ nét, đủ khung');
       }else if(spec.sides&&spec.sides.length){
         const seen=new Set(good.map(r=>r.s).filter(Boolean)),blank=good.filter(r=>!r.s).length;
@@ -263,5 +265,5 @@
       'Cảm ơn!'].join('\n');
   }
   const STATUS_L={ok:'Đủ',missing:'Thiếu',poor:'Cần chụp lại',wrong:'Sai ảnh',pending:'Chưa kiểm tra'};
-  return {PROMPT,intro,specOf,limits,accepts,parse,normPhoto,plan,batches,evaluate,reminder,parseDate,samePlate,sameCode,sameName,KIND_L,STATUS_L};
+  return {lc1,PROMPT,intro,specOf,limits,accepts,parse,normPhoto,plan,batches,evaluate,reminder,parseDate,samePlate,sameCode,sameName,KIND_L,STATUS_L};
 });

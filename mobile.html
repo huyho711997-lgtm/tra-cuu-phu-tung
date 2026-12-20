@@ -29959,20 +29959,23 @@ html.dark .rm-ck-er{background:#4a1f1c;color:#f3aaa2}
 .rm-cks-bg{z-index:100000}
 .rm-ov~.tp-cf-sheet{z-index:9850}
 .rm-cks-bg.is-vv,.rm-vv.is-vv{bottom:auto;height:var(--rm-vvh,100%);top:var(--rm-vvt,0px)}
-.rm-cks{max-height:min(88dvh,calc(100% - 10px));min-height:0}
-.rm-cks-b{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:10px;padding:6px 18px 12px;overflow:auto;overscroll-behavior:contain}
+.rm-cks{max-height:min(88dvh,calc(100% - 10px));min-height:0;touch-action:pan-y}
+.rm-cks-b{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:10px;padding:0 20px 12px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .rm-cks-b>*{flex:none}
-.rm-cks-a{flex:none}
 .rm-cks.is-kb .rm-cks-b>p{display:none}
-.rm-cks-b h4{margin:0;font-size:17px;font-weight:800;color:var(--ws-text)}
-.rm-cks-b p{margin:0;font-size:12px;line-height:1.5;color:var(--ws-muted)}
-.rm-cks-b textarea{flex:0 1 220px!important;width:100%;box-sizing:border-box;min-height:96px;padding:12px 13px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft);color:var(--ws-text);font:500 16px/1.5 'Plus Jakarta Sans',sans-serif;resize:none}
+.rm-cks-b p{margin:0;font-size:12.5px;line-height:1.5;color:var(--ws-muted)}
+.rm-cks-b textarea{display:block;width:100%;box-sizing:border-box;min-height:120px;max-height:none;padding:12px 14px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft);color:var(--ws-text);font:500 15px/1.5 'Plus Jakarta Sans',sans-serif;resize:none;overflow:auto;overflow-wrap:anywhere;word-break:break-word;-webkit-appearance:none;appearance:none;outline:none}
+.rm-cks-b textarea:focus{border-color:var(--app-teal,#63adb6);box-shadow:0 0 0 3px rgba(99,173,182,.22)}
 .rm-cks-lk{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 12px;border-radius:12px;background:#fdf0d5;color:#7a4c06;font-size:11.5px;line-height:1.4;font-weight:600}
 .rm-cks-lk svg{flex:none;width:15px;height:15px}.rm-cks-lk span{flex:1}
 .rm-cks-lk button{flex:none;min-height:34px;padding:0 12px;border:0;border-radius:10px;background:#9a6208;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-.rm-cks-a{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;padding:4px 18px 0}
+.rm-cks-a{flex:none;display:grid;grid-template-columns:1fr 1.3fr;gap:10px;padding:4px 20px 0}
 .rm-cks-a .dt-btn{justify-content:center;gap:6px;min-height:48px;border-radius:14px;font-size:13px}
 .rm-cks-a svg{width:16px;height:16px}
+/* b110: vuốt xuống để đóng */
+.rm-swipe.is-drag{animation:none!important;transition:none!important}
+.rm-swipe.is-snap{transition:transform .22s cubic-bezier(.2,.8,.2,1)!important}
+.rm-swipe-bg{transition:background-color .2s}
 html.dark .rm-ck-c.is-ok,html.dark .rm-ckp.is-ok,html.dark .rm-ck-all{background:#123f33;color:#8fe0bd}
 html.dark .rm-ck-c.is-miss,html.dark .rm-ckp.is-miss,html.dark .rm-cks-lk{background:#45340f;color:#f3cd7c}
 html.dark .rm-ck-c.is-poor,html.dark .rm-ckp.is-poor{background:#4a2a14;color:#f6b182}
@@ -30953,7 +30956,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       const end=v=>{if(done)return;done=true;document.removeEventListener('keydown',key,true);bg.remove();res(v);};
       const key=e=>{if(e.key==='Escape'){e.stopPropagation();end(false);}};
       bg.addEventListener('click',e=>{const b=e.target.closest('[data-cf]');if(b)return end(b.dataset.cf==='1');if(e.target===bg)end(false);});
-      document.addEventListener('keydown',key,true);document.body.appendChild(bg);bg.querySelector('[data-cf="0"]').focus({preventScroll:true});
+      document.addEventListener('keydown',key,true);document.body.appendChild(bg);sheetSwipe(bg.querySelector('.tp-cf'),()=>end(false),{bg});bg.querySelector('[data-cf="0"]').focus({preventScroll:true});
     });
   }
   let delBusy=false;
@@ -31717,6 +31720,39 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       cur.thongTinTaiNan=layer;paintFm(id,true);ckPaint(id);toast('Đã điền '+n+' ô còn trống từ ảnh garage gửi.');
     }catch(e){if(b&&b.isConnected)b.disabled=false;toast((e&&e.message)||'Không lưu được.');}
   }
+  /* b110: vuốt xuống để đóng bảng trượt. Bắt đầu kéo ở thanh kéo/tiêu đề, hoặc ở phần nội dung khi nó đang ở đầu;
+     không bắt khi chạm vào ô nhập (đang kéo chọn/cuộn chữ trong ô soạn) hay khi nội dung còn cuộn lên được. */
+  function sheetSwipe(sheet,close,{bg=null,headOnly=false}={}){
+    if(!sheet)return;
+    sheet.classList.add('rm-swipe');if(bg)bg.classList.add('rm-swipe-bg');
+    const head=t=>!!t.closest('.dr-sheet-h,.rb-sh,.rb-grab,.rm-swipe-h')||(t===sheet);
+    let y0=0,x0=0,t0=0,dy=0,st=0;/* st: 0 chưa, 1 đang chờ hướng, 2 đang kéo, -1 bỏ */
+    const scrolled=t=>{for(let e=t;e&&e!==sheet;e=e.parentElement){if(e.scrollTop>0&&e.scrollHeight>e.clientHeight+1)return true;}return false;};
+    const put=v=>{sheet.style.transform=v?'translateY('+v+'px)':'';if(bg)bg.style.backgroundColor=v?'rgba(9,22,40,'+Math.max(.08,.5*(1-v/Math.max(1,sheet.offsetHeight))).toFixed(3)+')':'';};
+    sheet.addEventListener('touchstart',e=>{
+      st=0;if(e.touches.length!==1)return;const t=e.target;
+      if(t.closest('textarea,input,select,[contenteditable="true"]'))return;
+      if(headOnly&&!head(t))return;
+      if(!head(t)&&scrolled(t))return;
+      y0=e.touches[0].clientY;x0=e.touches[0].clientX;t0=Date.now();dy=0;st=1;
+    },{passive:true});
+    sheet.addEventListener('touchmove',e=>{
+      if(st<1)return;const y=e.touches[0].clientY,x=e.touches[0].clientX;dy=y-y0;
+      if(st===1){if(Math.abs(x-x0)>Math.abs(dy)||dy<-4){st=-1;return;}if(dy<8)return;st=2;sheet.classList.remove('is-snap');sheet.classList.add('is-drag');}
+      if(e.cancelable)e.preventDefault();put(Math.max(0,dy));
+    },{passive:false});
+    const done=()=>{
+      if(st!==2){st=0;return;}st=0;sheet.classList.remove('is-drag');
+      const h=sheet.offsetHeight||400,v=dy/Math.max(1,Date.now()-t0);
+      sheet.classList.add('is-snap');
+      if(dy>Math.min(140,h*.28)||(dy>40&&v>.55)){
+        sheet.style.transform='translateY('+(h+40)+'px)';if(bg)bg.style.backgroundColor='rgba(9,22,40,0)';
+        setTimeout(()=>{close();setTimeout(()=>{if(sheet.isConnected){put(0);}},60);},200);
+      }else put(0);
+      setTimeout(()=>sheet.classList.remove('is-snap'),260);
+    };
+    sheet.addEventListener('touchend',done);sheet.addEventListener('touchcancel',done);
+  }
   /* b109: bảng trượt bám theo vùng nhìn thấy (visualViewport) để bàn phím iPhone không che ô soạn và nút; trả về hàm gỡ */
   function vvFit(bg,sheet){
     const vv=window.visualViewport;if(!vv)return()=>{};
@@ -31733,9 +31769,10 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(!text){toast('Không có hạng mục nào cần garage bổ sung.');return;}
     const locked=r.trangThai===DONE&&canManage(r);
     const bg=document.createElement('div');bg.className='dr-sheet-bg rm-cks-bg';
-    bg.innerHTML='<div class="dr-sheet rm-cks" role="dialog" aria-modal="true" aria-labelledby="rmCksT"><div class="rb-grab"></div><div class="rm-cks-b"><h4 id="rmCksT">Tin nhắc garage bổ sung</h4><p>Chỉ gồm các hạng mục còn thiếu hoặc cần chụp lại. Bạn sửa được nội dung trước khi gửi.</p>'+
+    /* b110: đúng kiểu bảng trượt chuẩn của app: một thanh kéo (của .dr-sheet), tiêu đề + nút đóng, vuốt xuống để đóng */
+    bg.innerHTML='<div class="dr-sheet rm-cks" role="dialog" aria-modal="true" aria-labelledby="rmCksT"><div class="dr-sheet-h"><h4 id="rmCksT">Tin nhắc garage bổ sung</h4><button type="button" data-ck="close" aria-label="Đóng">'+I.x+'</button></div><div class="rm-cks-b"><p>Chỉ gồm các hạng mục còn thiếu hoặc cần chụp lại. Bạn sửa được nội dung trước khi gửi.</p>'+
       (locked?'<div class="rm-cks-lk">'+I.warn+'<span>Garage đã bấm Gửi nên link đang khoá. Trả lại hồ sơ để garage bổ sung được ảnh.</span><button type="button" data-ck="reopen">Trả lại</button></div>':'')+
-      '<textarea rows="9" aria-label="Nội dung tin nhắn">'+esc(text)+'</textarea></div><div class="rm-cks-a"><button type="button" class="dt-btn" data-ck="copy">'+I.link+'Sao chép</button><button type="button" class="dt-btn is-main" data-ck="share">'+I.share+'Gửi qua Zalo…</button></div></div>';
+      '<textarea rows="6" aria-label="Nội dung tin nhắn" spellcheck="false">'+esc(text)+'</textarea></div><div class="rm-cks-a"><button type="button" class="dt-btn" data-ck="copy">'+I.link+'Sao chép</button><button type="button" class="dt-btn is-main" data-ck="share">'+I.share+'Gửi qua Zalo…</button></div></div>';
     const ta=bg.querySelector('textarea');let unfit=()=>{};
     if(ckSheetEnd)ckSheetEnd();
     const end=()=>{if(ckSheetEnd===end)ckSheetEnd=null;document.removeEventListener('keydown',key,true);unfit();bg.remove();};ckSheetEnd=end;
@@ -31743,14 +31780,20 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     bg.addEventListener('click',async e=>{
       if(e.target===bg)return end();
       const b=e.target.closest('[data-ck]');if(!b)return;const v=ta.value.trim();
+      if(b.dataset.ck==='close')return end();
       if(b.dataset.ck==='reopen'){end();reopen(id);return;}
       if(!v){toast('Nội dung tin nhắn đang trống.');return;}
       if(b.dataset.ck==='copy'){toast(await copy(v)?'Đã sao chép tin nhắn.':'Không sao chép được tin nhắn.');return;}
       if(navigator.share){try{await navigator.share({text:v});return;}catch(err){if(err&&err.name==='AbortError')return;}}
       toast(await copy(v)?'Đã sao chép tin nhắn, dán vào Zalo để gửi.':'Không sao chép được tin nhắn.');
     });
-    document.addEventListener('keydown',key,true);document.body.appendChild(bg);unfit=vvFit(bg,bg.querySelector('.rm-cks'));
-    ta.addEventListener('focus',()=>setTimeout(()=>ta.scrollIntoView({block:'nearest'}),300));
+    document.addEventListener('keydown',key,true);document.body.appendChild(bg);
+    const sh=bg.querySelector('.rm-cks');unfit=vvFit(bg,sh);sheetSwipe(sh,end,{bg});
+    /* ô soạn tự cao theo nội dung, quá thì cuộn bên trong (giới hạn theo chiều cao bảng) */
+    const fit=()=>{ta.style.height='auto';const room=Math.max(120,(bg.clientHeight||innerHeight)*.88-210);ta.style.height=Math.max(120,Math.min(ta.scrollHeight+2,room))+'px';};
+    ta.addEventListener('input',fit);fit();(window.requestAnimationFrame||setTimeout)(fit);
+    if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>{if(bg.isConnected)fit();});
+    ta.addEventListener('focus',()=>setTimeout(()=>{fit();ta.scrollIntoView({block:'nearest'});},300));
   }
   /* ---------- hết AI kiểm tra hồ sơ ---------- */
   /* ---------- trình sửa biểu mẫu ---------- */
@@ -31806,7 +31849,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       '<div class="rb-body"></div><footer class="rb-ft rb-ft2 rm-fm-ft"><button type="button" class="dt-btn" data-rm="fm-save">Lưu</button><button type="button" class="dt-btn is-main" data-rm="fm-dl2">'+I.dl+'Tải .docx</button></footer></section>';
     el.addEventListener('input',()=>{if(fm)fm.dirty=true;});
     el.addEventListener('click',e=>{if(e.target===el)fmClose();});
-    document.body.appendChild(el);fmEl=el;fmPaint();
+    document.body.appendChild(el);fmEl=el;fmPaint();sheetSwipe(el.querySelector('.rm-fms'),()=>fmClose(),{headOnly:true});
   }
   /* ---------- chọn mô hình AI đọc giấy tờ (dùng chung lựa chọn với mục OCR giấy tờ của Thông báo tai nạn) ---------- */
   let mdEl=null;
@@ -31820,7 +31863,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const el=document.createElement('div');el.className='rb-ov rm-ov rm-fm rm-vv';
     el.innerHTML='<section class="rb-sheet rm-fms" role="dialog" aria-modal="true" aria-label="Mô hình đọc giấy tờ"><div class="rb-grab"></div><header class="rb-sh"><div class="rb-sh-t"><small>AI đọc giấy tờ</small><h3>Mô hình đọc giấy tờ</h3></div><button type="button" class="rb-ic" data-rm="fm-mclose" aria-label="Đóng">'+I.x+'</button></header><div class="rb-body"><p class="rm-md-note">Mô hình phải hỗ trợ đọc ảnh. Lựa chọn dùng chung cho AI kiểm tra hồ sơ, AI đọc giấy tờ và OCR ở Thông báo tai nạn, lưu trên thiết bị này.</p><div class="rm-md-load">Đang tải danh sách mô hình…</div></div></section>';
     el.addEventListener('click',e=>{if(e.target===el){el.remove();mdEl=null;}});
-    document.body.appendChild(el);mdEl=el;vvFit(el);
+    document.body.appendChild(el);mdEl=el;vvFit(el);sheetSwipe(el.querySelector('.rm-fms'),()=>{el.remove();if(mdEl===el)mdEl=null;});
     const body=el.querySelector('.rb-body');
     try{
       const m=await window.TascoAsk.docModels();if(mdEl!==el)return;
@@ -32180,7 +32223,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 </script>
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
-<script src="tasco-remote-check.js?v=6"></script>
+<script src="tasco-remote-check.js?v=7"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
 <link rel="stylesheet" href="tasco-notice-open.css?v=2">

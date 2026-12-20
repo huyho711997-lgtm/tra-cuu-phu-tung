@@ -218,9 +218,30 @@ test('sheets opened from the remote detail sit above it and follow the visible v
   assert.ok(zi(/\n\.rm-cks-bg\{z-index:(\d+)\}/)>99999,'trên mọi lớp phủ của Giám định từ xa');
   assert.ok(zi(/\n\.rm-ov~\.tp-cf-sheet\{z-index:(\d+)\}/)>detail);
   assert.ok(html.includes(".rm-cks-bg.is-vv,.rm-vv.is-vv{bottom:auto;height:var(--rm-vvh,100%);top:var(--rm-vvt,0px)}"));
-  assert.ok(/\.rm-cks-b textarea\{[^}]*font:500 16px/.test(html),'chữ 16px để iPhone không tự phóng to');
+  assert.ok(/\.rm-cks-b textarea\{[^}]*font:500 15px/.test(html));
+  assert.ok(/name="viewport" content="[^"]*maximum-scale=1/.test(html),'viewport khoá phóng to nên ô 15px không làm iPhone tự phóng to');
   const a=html.indexOf('<script id="tascoRemote">'),rm=html.slice(a,html.indexOf('</script>',a));
-  assert.ok(rm.includes("unfit=vvFit(bg,bg.querySelector('.rm-cks'))"));
+  assert.ok(rm.includes('unfit=vvFit(bg,sh);sheetSwipe(sh,end,{bg});'));
   assert.ok(rm.includes("document.body.appendChild(el);mdEl=el;vvFit(el);"));
   assert.ok(rm.includes('if(ckSheetEnd)ckSheetEnd();'),'chỉ một bảng soạn tin cùng lúc');
+});
+
+test('reminder sheet uses the standard sheet: one grab, title with close, swipe down to close (b110)',()=>{
+  const html=fs.readFileSync('mobile.html','utf8');
+  const a=html.indexOf('<script id="tascoRemote">'),rm=html.slice(a,html.indexOf('</script>',a));
+  const ck=rm.slice(rm.indexOf('function ckMsg('),rm.indexOf('/* ---------- hết AI kiểm tra hồ sơ'));
+  assert.ok(!ck.includes('rb-grab'),'chỉ một thanh kéo (của .dr-sheet)');
+  assert.ok(ck.includes('<div class="dr-sheet-h"><h4 id="rmCksT">Tin nhắc garage bổ sung</h4><button type="button" data-ck="close" aria-label="Đóng">'));
+  assert.ok(ck.includes("if(b.dataset.ck==='close')return end();"));
+  for(const s of ["sheetSwipe(bg.querySelector('.tp-cf'),()=>end(false),{bg})","sheetSwipe(el.querySelector('.rm-fms'),()=>{el.remove();","sheetSwipe(el.querySelector('.rm-fms'),()=>fmClose(),{headOnly:true})"])assert.ok(rm.includes(s),s);
+  const sw=rm.slice(rm.indexOf('function sheetSwipe('),rm.indexOf('/* b109: bảng trượt bám'));
+  assert.ok(sw.includes("if(t.closest('textarea,input,select,[contenteditable=\"true\"]'))return;"),'không đóng khi kéo trong ô soạn');
+  assert.ok(sw.includes("if(!head(t)&&scrolled(t))return;"),'nội dung còn cuộn lên được thì không đóng');
+});
+test('reminder wording keeps sentence case mid-sentence',()=>{
+  assert.equal(C.lc1('Không đọc rõ số khung'),'không đọc rõ số khung');
+  assert.equal(C.lc1('VIN mờ'),'VIN mờ');
+  const ev=C.evaluate({items:[{name:'Số khung xe (VIN)',urls:['u1']}],res:u=>u==='u1'?{k:'vin',s:'',a:'',q:'blur',is:'Không đọc rõ số khung'}:undefined});
+  const msg=C.reminder({garage:'G',plate:'48C08607'},ev);
+  assert.ok(msg.includes('ảnh không đọc rõ số khung'),msg);
 });
