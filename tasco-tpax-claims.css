@@ -438,3 +438,20 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 .tp-an-im{overflow:visible}
 .tp-an-im>button[data-an-open]{overflow:hidden}
 .tp-an-c::before{display:none!important}.tp-an-c>header{padding-left:14px}.tp-an-fs{padding-left:14px}
+
+/* ===== Xem tất cả ảnh trên Drive ===== */
+.tp-all.dr-sheet{max-height:92vh;display:flex;flex-direction:column}
+.tp-all-b{overflow:auto;padding-bottom:20px;text-align:left}
+.tp-all-seg{grid-template-columns:repeat(3,1fr);position:sticky;top:0;z-index:2}
+.tp-all-seg button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px!important}
+.tp-all-seg em{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:99px;display:inline-grid;place-items:center;font-size:10.5px;background:#cfe0e6;color:#12394a}
+.tp-all-seg [aria-selected=true] em{background:#12394a;color:#fff}
+.tp-ag{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tp-ac{position:relative}
+.tp-ac-b{all:unset;box-sizing:border-box;position:relative;display:block;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(110deg,#e3eef1 30%,#f3f9fa 50%,#e3eef1 70%);background-size:200% 100%;animation:tpAnSk 1.2s linear infinite;box-shadow:0 0 0 1px rgba(18,57,74,.08),0 6px 12px -8px rgba(18,57,74,.5)}
+.tp-ac-b:has(img[src]){animation:none}
+.tp-ac-b img{width:100%;height:100%;object-fit:cover;display:block}
+.tp-ac-b small{position:absolute;left:5px;bottom:5px;padding:2px 7px;border-radius:99px;font-size:9px;font-weight:700;color:#fff;background:rgba(14,50,73,.78);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.tp-ac-f{display:grid;place-items:center;height:100%;font-weight:800;color:#5d7f8c}
+.tp-ac.is-er .tp-ac-b::after,.tp-ac-b.is-er::after{content:"Lỗi ảnh";position:absolute;inset:0;display:grid;place-items:center;font-size:10px;color:#6b8c98}
+.tp-ac-x{all:unset;position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#12394a;color:#fff;font:700 13px/1 sans-serif;cursor:pointer;box-shadow:0 0 0 2px #fff;z-index:2}
