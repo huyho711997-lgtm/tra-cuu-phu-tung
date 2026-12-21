@@ -120,3 +120,6 @@ html.dark .ci-confirm-icon{background:#e5484d24;color:#ff8a8f}
 .ci-haptic{position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 @media(max-width:365px){.ci-header{padding-inline:12px}.ci-time{font-size:10px}.ci-item{gap:6px}.ci-nav,.ci-bar,.ci-settings,.ci-toast{margin-inline:12px}.ci-list{padding-inline:12px}}
 @media(prefers-reduced-motion:reduce){#mainHeader .ws-inbox-bell,.ci-act-btn,.ci-quick,.ci-toast,.ci-confirm-actions button{transition:none}.ci-row.is-armed .ci-act-btn .ws-icon{animation:none}.ci-toast-bar{animation-duration:5s}}
+
+.ci-pref-note{margin:8px 2px 0;font-size:12px;line-height:1.5;color:var(--ws-muted,#64748b)}
+.ci-pref-status.is-error{color:#b42318;font-weight:600}

@@ -4,6 +4,9 @@
   const titles={received:'Hoàn thành giám định từ xa',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh giám định',ocr:'AI đã đọc giấy tờ',
     tpax_error:'Đồng bộ TPAX bị lỗi',tpax_stale:'Đồng bộ TPAX đã dừng',tpax_ok:'Đồng bộ TPAX đã chạy lại'};
   const isTpax=k=>/^tpax_/.test(k);
+  /* Công tắc trong Cài đặt chỉ gồm các loại có trong Firebase Rules (caseWebPushWindows/$uid/preferences).
+   * Loại đồng bộ TPAX không có công tắc: luôn bật, nếu gửi thêm khoá lạ Rules sẽ từ chối cả lần lưu. */
+  const PREF_KEYS=['received','returned','photos','ocr'];
   function parse(raw){
     return Object.entries(raw&&typeof raw==='object'?raw:{}).filter(([id,x])=>ID.test(id)&&x&&Object.hasOwn(titles,x.kind)&&
       typeof x.ref==='string'&&REF.test(x.ref)&&Number.isSafeInteger(x.at)&&x.at>0&&x.at<=Date.now()+60000)
@@ -366,7 +369,7 @@
     const inputs=Array.from(fields.querySelectorAll('[data-inbox-pref-key]'));
     let auth=null, preferences=null, pending=false, serial=0, previous=null;
     const raw=()=>Object.fromEntries(inputs.map(input=>[input.dataset.inboxPrefKey,input.checked]));
-    const equal=(a,b)=>a&&b&&Object.keys(titles).every(key=>a[key]===b[key]);
+    const equal=(a,b)=>a&&b&&PREF_KEYS.every(key=>a[key]===b[key]);
     const alive=()=>sheet===d&&d.open&&!panel.hidden&&home();
     const same=(context,request)=>alive()&&serial===request&&context.seq===epoch&&context.api.me()?.uid===context.uid;
     function paintPrefs(){
@@ -381,7 +384,7 @@
       const url=await context.api.url('/caseWebPushWindows/'+encodeURIComponent(context.uid)+path);
       if(!same(context,request))throw Error('context');
       const response=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(12000),...init});
-      if(!response.ok)throw Error('request');
+      if(!response.ok){await response.body?.cancel?.().catch(()=>{});const e=Error('request');e.status=response.status;throw e;}
       const result=await response.json();
       if(!same(context,request))throw Error('context');
       return result;
@@ -419,29 +422,34 @@
     master.addEventListener('change',()=>{
       const selected=raw();
       if(master.checked)values(previous||window.TascoNoticePreferences.defaults);
-      else {previous=selected;values(Object.fromEntries(Object.keys(titles).map(key=>[key,false])));}
+      else {previous=selected;values(Object.fromEntries(PREF_KEYS.map(key=>[key,false])));}
     });
     for(const input of inputs)input.addEventListener('change',paintPrefs);
     save.addEventListener('click',async()=>{
       if(save.disabled||!auth)return;
       const context=auth,request=++serial,next=raw();
       if(!same(context,request)){void refresh();return;}
-      pending=true;status.textContent='Đang lưu…';paintPrefs();
+      pending=true;status.textContent='Đang lưu…';status.classList.remove('is-error');paintPrefs();
       try{
         const stored=await ask(context,'/preferences',request,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
         if(!equal(next,stored))throw Error('not confirmed');
         preferences=next;
         status.textContent=Object.values(next).some(Boolean)?'Đã lưu cài đặt.':'Đã tắt thông báo mới. Lịch sử vẫn giữ nguyên.';
-      }catch(_){
-        if(alive()&&request===serial)status.textContent='Chưa xác nhận được thay đổi. Bạn thử lưu lại.';
+      }catch(e){
+        // Báo rõ Firebase từ chối hay chỉ mất mạng, không im lặng.
+        const why=[400,401,403].includes(e?.status)?'Firebase từ chối lưu cài đặt này (mã '+e.status+'). Cài đặt cũ vẫn giữ nguyên.'
+          :e?.name==='TimeoutError'||e instanceof TypeError?'Mất kết nối nên chưa lưu được. Bạn thử lưu lại.'
+          :e?.message==='not confirmed'?'Firebase chưa xác nhận đúng cài đặt vừa lưu. Bạn thử lưu lại.'
+          :'Chưa lưu được cài đặt. Bạn thử lưu lại.';
+        if(alive()&&request===serial){status.textContent=why;status.classList.add('is-error');}
       }finally{if(alive()&&request===serial){pending=false;paintPrefs();}}
     });
   }
   const prefsPanel='<section id="ciSettings" class="ci-settings" data-inbox-settings aria-label="Cài đặt thông báo" hidden>'+
     '<header class="ci-settings-intro"><h3>Nhận thông báo</h3><p>Áp dụng cho tài khoản này trên mọi thiết bị. Lịch sử cũ vẫn được giữ.</p></header>'+
     '<fieldset data-inbox-pref-fields hidden disabled><label class="ci-pref-row ci-pref-main"><span>Nhận thông báo hồ sơ<small>Khi bật lại, mặc định nhận hoàn thành và trả hồ sơ.</small></span><input type="checkbox" role="switch" aria-label="Nhận thông báo hồ sơ" data-inbox-pref-master></label><div class="ci-pref-categories" role="group" aria-label="Loại thông báo">'+
-    Object.entries(titles).map(([key,title])=>'<label class="ci-pref-row"><span>'+title+'</span><input type="checkbox" role="switch" data-inbox-pref-key="'+key+'"></label>').join('')+
-    '</div><button type="button" class="ci-pref-save" data-inbox-pref-save disabled>Lưu cài đặt</button></fieldset>'+
+    PREF_KEYS.map(key=>'<label class="ci-pref-row"><span>'+titles[key]+'</span><input type="checkbox" role="switch" data-inbox-pref-key="'+key+'"></label>').join('')+
+    '</div><p class="ci-pref-note">Thông báo đồng bộ TPAX (lỗi, dừng, chạy lại) luôn bật, không cần chỉnh ở đây.</p><button type="button" class="ci-pref-save" data-inbox-pref-save disabled>Lưu cài đặt</button></fieldset>'+
     '<p class="ci-pref-status" data-inbox-pref-status role="status"></p><button type="button" class="ci-retry" data-inbox-pref-retry hidden>Thử tải lại</button></section>';
   function open(){
     if(!home()||sheet?.open)return;

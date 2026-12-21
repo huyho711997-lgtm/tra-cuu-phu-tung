@@ -75,3 +75,13 @@ test('lịch sử chuông nhận loại TPAX; rules cho phép đúng 3 loại m�
   const v=r.rules.caseNoticeInbox.$uid.items.$id.kind['.validate'];
   for(const k of ['received','ocr','tpax_error','tpax_stale','tpax_ok'])assert.ok(v.includes("'"+k+"'"));
 });
+test('Cài đặt thông báo chỉ gửi đúng 4 khoá mà Firebase Rules chấp nhận',()=>{
+  const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','tasco-case-inbox.js'),'utf8');
+  const rules=require('../server/case-web-push/windows/rules.fragment.json').caseWebPushWindows.$uid.preferences;
+  const allowed=Object.keys(rules).filter(k=>!k.startsWith('.')&&k!=='$other').sort();
+  const keys=JSON.parse(src.match(/const PREF_KEYS=(\[[^\]]+\])/)[1].replace(/'/g,'"')).sort();
+  assert.deepEqual(keys,allowed);
+  assert.match(src,/PREF_KEYS\.map\(key=>'<label class="ci-pref-row">/);
+  assert.doesNotMatch(src,/Object\.entries\(titles\)\.map/);
+  assert.deepEqual(Object.keys(require('../tasco-notice-preferences.js').defaults).sort(),allowed);
+});
