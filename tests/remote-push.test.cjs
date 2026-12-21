@@ -284,3 +284,11 @@ test('sửa hạng mục giữ tên, ảnh đúng nhóm và vị trí mở trìn
   assert.match(selected,/data-rm="hm-save" data-id="case-demo" data-k="1"/);
   assert.doesNotMatch(selected,/\/can\.jpg|data-rm="hm-edit"/);
 });
+
+test('b123: chống giật màn chi tiết — chỉ thay thẻ hạng mục, hoãn vẽ danh sách khi chi tiết mở, tpxLoad bỏ qua khi không đổi',()=>{
+  const fs=require('fs'),path=require('path');
+  const html=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
+  assert.ok(html.includes('function paintHm(id,key)')&&html.includes("hmEdit=null;paintHm(id,k);"),'lưu hạng mục chỉ thay một thẻ');
+  assert.ok(html.includes('if(detEl&&detEl.isConnected&&rows!==null&&host.querySelector(\'.rb-root\')){listDirty=true;return;}'),'hoãn vẽ danh sách khi chi tiết đang mở');
+  assert.ok(html.includes('if(sig(m)===sig(tpxDone))return;'),'không vẽ lại khi mốc TPAX không đổi');
+});

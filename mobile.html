@@ -30595,8 +30595,12 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(!f.length)return '<div class="dr-empty"><b>'+(all.length?'Không có hồ sơ phù hợp':'Chưa có hồ sơ giám định từ xa')+'</b>'+(all.length?'Thử đổi bộ lọc hoặc từ khoá.':(perm('add')?'Bấm "Tạo hồ sơ" để gửi yêu cầu chụp ảnh cho garage.':''))+'</div>';
     return f.map(cardHtml).join('');
   }
+  let listDirty=false;
   function render(){
     if(!host)return;
+    /* b123: đang mở màn chi tiết thì danh sách phía sau bị che: hoãn vẽ lại 120 thẻ (tốn CPU, gây khựng khi đang cuộn chi tiết), vẽ khi đóng */
+    if(detEl&&detEl.isConnected&&rows!==null&&host.querySelector('.rb-root')){listDirty=true;return;}
+    listDirty=false;
     if(rows===null){host.innerHTML='<div class="rb-root">'+(err?'<div class="dr-empty"><b>Chưa tải được</b>'+esc(err)+'<div class="dr-acts"><button type="button" class="dt-btn is-main" data-rm="reload">Thử lại</button></div></div>':'<div class="wk-load">Đang tải hồ sơ…</div><div class="dr-skel"><i></i><i></i><i></i></div>')+'</div>';return;}
     if(!perm('view')&&!isAdm()&&prof&&prof.permissions&&prof.permissions.list&&prof.permissions.list.view===false){host.innerHTML='<div class="rb-root"><div class="dr-empty"><b>Chưa được cấp quyền</b>Tài khoản này chưa có quyền xem hồ sơ giám định.</div></div>';return;}
     const all=mine(),cnt={all:all.length,wait:0,done:0};all.forEach(r=>{cnt[r.trangThai===DONE?'done':'wait']++;});
@@ -30633,7 +30637,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
           const scan=group.key==='documents'&&images.length&&row&&canEditLoss(row)&&aiOK()
             ?'<button type="button" class="rm-doc-ai" data-rm="doc-scan" data-start="'+start+'" aria-label="'+esc('AI quét '+name)+'"'+(fmBusy.has(row.idCa)?' disabled':'')+'>'+I.spark+'<span>AI quét</span></button>':'';
-          return '<div class="rb-it'+(editing?' rm-hm is-edit':'')+'"'+(editing?' data-hm-k="'+esc(hx.key)+'"':'')+'><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(!editing&&hx?.btn?hx.btn:'')+scan+'</div>'+'<p class="rm-ckp" data-ck-n="'+esc(name)+'" hidden></p>'+
+          return '<div class="rb-it'+(editing?' rm-hm is-edit':'')+'"'+(editing?' data-hm-k="'+esc(hx.key)+'"':(hx&&hx.key?' data-hm-v="'+esc(hx.key)+'"':''))+'><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(!editing&&hx?.btn?hx.btn:'')+scan+'</div>'+'<p class="rm-ckp" data-ck-n="'+esc(name)+'" hidden></p>'+
             (images.length?'<div class="rm-th">'+images.slice(0,4).map((url,i)=>thumb(i,'Xem ảnh '+(i+1)+' · '+name,'<img src="'+esc(gThumb(url))+'" data-original="'+esc(url)+'" onerror="this.onerror=null;this.src=this.dataset.original" alt="" loading="lazy" decoding="async">')).join('')+
             (images.length>4?thumb(4,'Xem '+(images.length-4)+' ảnh còn lại · '+name,'+'+(images.length-4)):'')+'</div>':'')+(editing?hx.edit:(hx?.body||''))+'</div>';
         }).join(''):'<div class="rb-it rm-cnt">Chưa có hạng mục</div>')+'</div></section>').join('')+'</div></section>';
@@ -30982,6 +30986,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       if(viewer)viewer.close();
       detEl.remove();detEl=null;
     }
+    if(listDirty)render();
     unlock();fmChip();
   }
     /* thông tin AI đọc từ giấy tờ (cà vẹt, GPLX, đăng kiểm, bảo hiểm) + phần đã sửa tay → hiện cùng kiểu với thông tin vụ tổn thất */
@@ -31008,7 +31013,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const e=hmEntries(r).find(x=>x.it===ref);if(!e)return null;
     const key=e.key,it=e.it,id=esc(r.idCa),plan=it.phuongAnDeXuat,pl=(HM_PLAN.find(x=>x[0]===plan)||[])[1]||'';
     if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {key,edit:'<div class="rm-hm-f"><label class="rm-oc-i"><span class="rm-hm-lb">Tên hạng mục</span><input type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off" enterkeyhint="next"></label>'+mdPick(it)+'<div class="rm-hm-r"><span class="rm-hm-lb">Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+(plan===v?' checked':'')+'><b>'+l+'</b></label>').join('')+'</div></div></div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div>'};
-    return {btn:'<button type="button" class="rm-dv-more rm-hm-e" data-rm="hm-edit" data-id="'+id+'" data-k="'+esc(key)+'">Sửa</button>',
+    return {key,btn:'<button type="button" class="rm-dv-more rm-hm-e" data-rm="hm-edit" data-id="'+id+'" data-k="'+esc(key)+'">Sửa</button>',
       body:'<dl class="rm-dv-info rm-hm-i"><div><dt>Mô tả hư hỏng</dt><dd>'+(it.mucDoHuHong?esc(it.mucDoHuHong):'<span class="rm-hm-n">Chưa có</span>')+'</dd></div><div><dt>Đề xuất</dt><dd>'+(pl?'<i class="rm-hm-p is-'+(plan==='thay_the'?'t':'s')+'">'+pl+'</i>':'<span class="rm-hm-n">Chưa có</span>')+'</dd></div></dl>'};
   }
   function dvPics(r){
@@ -31028,10 +31033,22 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       await fmWrite(id,'PATCH','',{[base+'tenHangMuc']:ten,[base+'mucDoHuHong']:moTa||null,[base+'mucDoMa']:ma||null,[base+'phuongAnDeXuat']:plan});
       const e=hmEntries(r).find(x=>x.key===k);
       if(e){e.it.tenHangMuc=ten;if(moTa)e.it.mucDoHuHong=moTa;else delete e.it.mucDoHuHong;if(ma)e.it.mucDoMa=ma;else delete e.it.mucDoMa;if(plan)e.it.phuongAnDeXuat=plan;else delete e.it.phuongAnDeXuat;}
-      hmEdit=null;paintPics(id);paintFm(id);toast('Đã lưu hạng mục.');
+      hmEdit=null;paintHm(id,k);paintFm(id);toast('Đã lưu hạng mục.');
     }catch(err){b.disabled=false;toast((err&&err.message)||'Không lưu được.');}
   }
   function paintPics(id){const r=fmRow(id),el=detEl&&detEl.querySelector('#rmPics');if(r&&el){el.innerHTML=dvPics(r);ckPills(id);}}
+  /* b123: mở/đóng/lưu khung sửa chỉ thay ĐÚNG thẻ hạng mục đó (không vẽ lại cả lưới ảnh → ảnh khác không tải lại),
+     và giữ thẻ đó đứng yên trên màn hình (bù độ cao thay đổi vào vị trí cuộn) → hết "giật" sau khi lưu. */
+  function paintHm(id,key){
+    const r=fmRow(id),pics=detEl&&detEl.querySelector('#rmPics');if(!r||!pics)return;
+    const q=String(key).replace(/["\\]/g,'\\$&'),sel='[data-hm-k="'+q+'"],[data-hm-v="'+q+'"]';
+    const old=pics.querySelector(sel);if(!old)return paintPics(id);
+    const t=document.createElement('template');t.innerHTML=dvPics(r);const nu=t.content.querySelector(sel);if(!nu)return paintPics(id);
+    const bd=detEl.querySelector('.rb-body'),top=old.getBoundingClientRect().top;
+    old.replaceWith(nu);
+    if(bd){const d=nu.getBoundingClientRect().top-top;if(d)bd.scrollTop+=d;}
+    ckPills(id);
+  }
   let fmAN=null,dvEdit=null;
   function dvOcrVals(r){
     const g=r.thongTinGiayTo||{},man=r.thongTinTaiNan||{};
@@ -31105,7 +31122,14 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const T=window.TascoTpaxClaims;if(!isAdm()||!T?.remotePushed||tpxDoneBusy)return;
     if(!force&&Date.now()-tpxDoneAt<60000)return;
     tpxDoneBusy=true;tpxDoneAt=Date.now();
-    try{const m=await T.remotePushed();if(m&&typeof m.get==='function'){tpxDone=m;render();const el=detEl&&detEl.querySelector('[data-tpx-done]');if(el)el.outerHTML=tpxDoneHtml(detEl.dataset.id);}}catch(_){}
+    try{const m=await T.remotePushed();if(m&&typeof m.get==='function'){
+      /* b123: chỉ vẽ lại khi mốc "Đã đẩy lên TPAX" thật sự đổi; dải trên thẻ đầu đổi chiều cao thì bù vào vị trí cuộn */
+      const sig=x=>[...x.entries()].map(([k,v])=>k+':'+v.at+':'+v.n).sort().join('|');
+      if(sig(m)===sig(tpxDone))return;
+      tpxDone=m;render();
+      const el=detEl&&detEl.querySelector('[data-tpx-done]');
+      if(el){const html=tpxDoneHtml(detEl.dataset.id);if(el.outerHTML!==html){const bd=detEl.querySelector('.rb-body'),h0=el.offsetHeight,st=bd?bd.scrollTop:0;el.outerHTML=html;const nu=detEl.querySelector('[data-tpx-done]');if(bd&&st>0&&nu)bd.scrollTop=st+(nu.offsetHeight-h0);}}
+    }}catch(_){}
     finally{tpxDoneBusy=false;}
   }
   function statusSheet(id){
@@ -32231,8 +32255,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     else if(k==='hm-md'){const T=TPX(),box=b.closest('.rm-hm'),ta=box&&box.querySelector('[data-hm=mucDoHuHong]');if(T&&ta){ta.value=T.toggleMucDo(ta.value,b.dataset.v);box.querySelectorAll('[data-rm="hm-md"]').forEach(x=>x.setAttribute('aria-pressed',String(T.hasMucDo(ta.value,x.dataset.v))));}}
     else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
     else if(k==='gtoggle'){const g=b.closest('.rm-photo-group'),c=g.classList.toggle('is-collapsed');b.setAttribute('aria-expanded',String(!c));if(b.dataset.gk){if(c)dvCol.add(b.dataset.gk);else dvCol.delete(b.dataset.gk);}}
-    else if(k==='hm-edit'){hmEdit={id:b.dataset.id,k:b.dataset.k};paintPics(b.dataset.id);detEl?.querySelector('#rmPics .rm-hm.is-edit .rb-it-h')?.scrollIntoView({block:'nearest',inline:'nearest'});}
-    else if(k==='hm-cancel'){const id=hmEdit&&hmEdit.id;hmEdit=null;if(id)paintPics(id);}
+    else if(k==='hm-edit'){const prev=hmEdit;hmEdit={id:b.dataset.id,k:b.dataset.k};if(prev&&prev.id===b.dataset.id&&prev.k!==b.dataset.k)paintHm(prev.id,prev.k);paintHm(b.dataset.id,b.dataset.k);detEl?.querySelector('#rmPics .rm-hm.is-edit .rb-it-h')?.scrollIntoView({block:'nearest',inline:'nearest'});}
+    else if(k==='hm-cancel'){const id=hmEdit&&hmEdit.id,kk=hmEdit&&hmEdit.k;hmEdit=null;if(id)paintHm(id,kk);}
     else if(k==='hm-save')hmSave(b);
     else if(k==='oc-edit'){dvEdit={id:b.dataset.id,g:b.dataset.g};paintFm(b.dataset.id,true);const i=detEl&&detEl.querySelector('[data-oc-g="'+b.dataset.g+'"] input');if(i)i.focus({preventScroll:false});}
     else if(k==='oc-cancel'){const id=dvEdit&&dvEdit.id;dvEdit=null;if(id)paintFm(id,true);}
