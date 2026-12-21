@@ -120,3 +120,18 @@ test('giấy kiểm định thiếu ngày thì AI đọc riêng 2 ngày một l�
   asks.length=0;await T.anRun();
   assert.deepEqual(asks,[],'đã hỏi riêng ngày rồi thì lần sau dùng kết quả đã lưu, không hỏi lại');
 });
+
+/* b101: nút "Đọc lại" phải gọi AI đọc lại thật, không chỉ hiện lại kết quả cũ */
+test('Đọc lại (fresh) gọi AI cho mọi ảnh; đọc thường dùng lại kết quả đã lưu',async()=>{
+  const win=load(),T=win.__t,log=[];let reads=0;
+  const docs=['Bằng lái xe','Đăng kiểm xe','Đăng ký xe','Số khung','Tem đăng kiểm','Báo giá','Giấy chứng nhận bảo hiểm','Thông báo tai nạn','Biên bản giám định'];
+  const files=['A','B','C'].map(n=>({drive_file_id:n,name:n+'.jpeg',mime:'image/jpeg',size:1}));
+  T.set({so:'SO5',rows:[{so_hs:'SO5',bien_xe:'47A41545'}],client:fakeClient({files,jobAt:Date.now()-60000,tpax:docs.map(docPhoto),log})});
+  T.an.miss=['gplx_so'];
+  win.TascoDrive={download:async()=>new Blob(['x'],{type:'image/jpeg'})};
+  win.TascoAsk={readDocument:async(file,opt)=>{reads++;return opt.classify?{type:'cls',kind:'other',side:'',fields:{}}:{type:'other',fields:{}};}};
+  await T.anRun();const first=reads;assert.ok(first>=3);
+  reads=0;await T.anRun();assert.equal(reads,0,'đọc thường: dùng lại kết quả đã lưu');
+  reads=0;await T.anRun({fresh:true});assert.equal(reads,first,'Đọc lại: AI đọc lại cả 3 ảnh');
+  assert.ok(T.an.items.every(x=>!/đã đọc trước đó/.test(x.txt)));
+});
