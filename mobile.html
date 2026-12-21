@@ -30469,7 +30469,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   const I={plus:ico('<path d="M12 5v14M5 12h14"/>'),x:ico('<path d="M18 6 6 18M6 6l12 12"/>'),search:ico('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),refresh:ico('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'),
     chev:ico('<path d="m9 6 6 6-6 6"/>'),back:ico('<path d="m15 6-6 6 6 6"/>'),edit:ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),trash:ico('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
     link:ico('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),share:ico('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
-    ok:ico('<path d="m5 12 5 5L20 7"/>'),warn:ico('<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>'),undo:ico('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),open:ico('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>')};
+    ok:ico('<path d="m5 12 5 5L20 7"/>'),warn:ico('<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2v.1"/>'),undo:ico('<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/>'),open:ico('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),up:ico('<path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>')};
   const plain=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
   const pad=n=>String(n).padStart(2,'0');
   const fmtDate=t=>{if(!t)return '';const d=new Date(t);return isNaN(d)?'':pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes());};
@@ -31070,13 +31070,32 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       '<div class="rm-dp" data-dp="docs"'+(dvTab==='docs'?'':' hidden')+'>'+galleryHtml(gDoc,cnt(gDoc),'Ảnh giấy tờ',r)+'</div>'+
       (can&&aiOK()?'<div class="rm-dp" data-dp="ai"'+(dvTab==='ai'?'':' hidden')+'><div id="rmCk" class="rm-ckp-pane">'+ckHtml(r)+'</div></div>':'')+
       (can?'<div class="rm-dp" data-dp="forms"'+(dvTab==='forms'?'':' hidden')+'>'+fmSecHtml(r)+'</div>':'')+'</div>'+
-      (done&&can?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft"><div class="rm-dv-sub"><button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại</button></div></footer>':'')+'</section>';
+      /* b108: hồ sơ garage đã gửi xong -> admin đẩy giấy tờ và thông tin lên hồ sơ TPAX liên kết (có màn duyệt, không đẩy trùng) */
+      (done&&can?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft"><div class="rm-dv-sub"><button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại</button>'+(isAdm()&&window.TascoTpaxClaims?.pushRemote?'<button type="button" class="dt-btn rb-editb rm-tpx" data-rm="tpax" data-id="'+esc(r.idCa)+'">'+I.up+'Đẩy lên TPAX</button>':'')+'</div></footer>':'')+'</section>';
     el.addEventListener('click',e=>{
       if(e.target===el){closeDetail();return;}
       const button=e.target.closest('[data-photo-group]');
       if(button)openPhoto(groups.find(g=>g.key===button.dataset.photoGroup),Number(button.dataset.photoIndex),button);
     });
     dvEdit=null;hmEdit=null;if(!keepCol)dvCol.clear();el.dataset.id=id;document.body.appendChild(el);detEl=el;ckPills(id);if(canManage(r)&&aiOK())ckModelLoad(true);if(r.thongTinGiayTo||r.thongTinTaiNan)fmMods().then(m=>{fmAN=m.AN;if(detEl===el){paintFm(id);ckPaint(id);}}).catch(()=>{});document.documentElement.classList.add('rb-lock');fmChip();
+  }
+  /* b108: đẩy hồ sơ đã xong lên hồ sơ TPAX liên kết. Màn duyệt và lệnh gửi máy trung gian nằm ở tasco-tpax-claims.js (pushRemote);
+     ở đây chỉ đưa sang dữ liệu hồ sơ, thông tin giấy tờ đã gộp (sửa tay đè AI) và cách lấy ảnh đã xoay đúng chiều. */
+  async function tpaxPush(id,b){
+    const r=fmRow(id)||(rows||[]).find(x=>x.idCa===id);if(!r)return;
+    if(!isAdm())return toast('Chỉ quản trị viên được đẩy hồ sơ lên TPAX.');
+    if(r.trangThai!==DONE)return toast('Garage chưa gửi xong hồ sơ này.');
+    const T=window.TascoTpaxClaims;if(!T||!T.pushRemote)return toast('Chưa tải xong phần Hồ sơ TPAX. Hãy tải lại app.');
+    if(b)b.disabled=true;
+    /* bộ biểu mẫu gộp thông tin sửa tay + AI; chậm quá 4 giây thì dùng cách gộp đơn giản */
+    try{if(!fmAN&&(r.thongTinGiayTo||r.thongTinTaiNan))fmAN=(await Promise.race([fmMods(),new Promise((_,no)=>setTimeout(()=>no(Error('slow')),4000))])).AN;}catch(_){}
+    if(b)b.disabled=false;
+    const photo=async url=>{
+      const d=r.huongAnhGiamDinh?.[photoKey(url)],sm=ckSrc(url,2200);
+      const du=await (sm?fmImg(sm,d,2200,.88).catch(()=>fmImg(url,d,2200,.88)):fmImg(url,d,2200,.88));
+      return (await fetch(du)).blob();
+    };
+    T.pushRemote({id,kase:r,vals:dvOcrVals(r),photo});
   }
   async function reopen(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r))return;
@@ -32115,6 +32134,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       if(section){section.focus({preventScroll:true});section.scrollIntoView({block:'start'});}
     }
     else if(k==='reopen')reopen(b.dataset.id);else if(k==='del')del(b.dataset.id);
+    else if(k==='tpax')tpaxPush(b.dataset.id,b);
     else if(k==='doc-scan')scanDocItem(detEl?.dataset.id,Number(b.dataset.start));
     else if(k==='fm-read')fmReadDocs(b.dataset.id);else if(k==='fm-model')openModel();else if(k==='fm-mclose'){if(mdEl){mdEl.remove();mdEl=null;}}else if(k==='fm-mpick')pickModel(b);else if(k==='fm-open')openFm(b.dataset.id,b.dataset.f);else if(k==='fm-dl')fmDlQuick(b.dataset.id,b.dataset.f);
     else if(k==='ck-move')ckMove(b.dataset.id,false);else if(k==='ck-undo')ckUndo(b.dataset.id);
@@ -32428,8 +32448,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=98">
-<script src="tasco-tpax-claims.js?v=107"></script>
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=99">
+<script src="tasco-remote-push.js?v=1"></script>
+<script src="tasco-tpax-claims.js?v=108"></script>
 </body>
 </html>
 
