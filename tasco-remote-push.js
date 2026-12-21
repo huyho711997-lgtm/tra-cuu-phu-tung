@@ -113,7 +113,9 @@
   /* b109: mức độ tổn thất theo danh mục TPAX (cùng bảng với màn sửa hạng mục), lấy từ mô tả tổn thất của hồ sơ từ xa */
   const MD=[['TPAX/MĐTT/04','Xước',/xuoc|tray/],['TPAX/MĐTT/05','Móp',/mop|lom/],['TPAX/MĐTT/06','Cong vênh',/cong|venh/],['TPAX/MĐTT/07','Rách/thủng',/rach|thung/],
     ['TPAX/MĐTT/08','Gãy',/gay/],['TPAX/MĐTT/19','Vỡ mất do tai nạn',/vo mat/],['TPAX/MĐTT/09','Vỡ',/\bvo\b|nut/],['TPAX/MĐTT/10','Cháy',/chay/],['TPAX/MĐTT/11','Bó/kẹt',/\bbo\b|ket/]];
-  function mdOf(text){const n=plain(text);if(!n)return null;const m=MD.find(x=>x[2].test(n));return m?{code:m[0],l:m[1]}:null;}
+  /* b122: mã mức độ TPAX đã chọn trong app (mucDoMa) được ưu tiên; không có thì đoán theo chữ */
+  const MD_NAME={'TPAX/MĐTT/04':'Xước','TPAX/MĐTT/05':'Móp','TPAX/MĐTT/06':'Cong vênh','TPAX/MĐTT/07':'Rách/thủng','TPAX/MĐTT/08':'Gãy','TPAX/MĐTT/09':'Vỡ','TPAX/MĐTT/10':'Cháy','TPAX/MĐTT/11':'Bó/kẹt','TPAX/MĐTT/12':'Ô xy hóa','TPAX/MĐTT/13':'Ngấm nước','TPAX/MĐTT/14':'Vật tư dùng 1 lần','TPAX/MĐTT/15':'Hư hỏng khác','TPAX/MĐTT/16':'Chưa xác định','TPAX/MĐTT/17':'Tổn thất đơn cứu hộ','TPAX/MĐTT/18':'Tổn thất toàn bộ','TPAX/MĐTT/19':'Vỡ mất do tai nạn','TPAX/MĐTT/20':'Mất cắp/mất cướp Bộ phận','TPAX/MĐTT/21':'Mất cắp/mất cướp Toàn bộ'};
+  function mdOf(text,code){if(code&&MD_NAME[code])return {code,l:MD_NAME[code]};const n=plain(text);if(!n)return null;const m=MD.find(x=>x[2].test(n));return m?{code:m[0],l:m[1]}:null;}
   const planOf=v=>v==='thay_the'?{code:'T',l:'Thay thế'}:v==='sua_chua'?{code:'S',l:'Sửa chữa'}:null;
   /* Mã hạng mục trong danh mục TPAX theo tên, học từ các hồ sơ TPAX đã đồng bộ (mã dùng chung giữa các hồ sơ) */
   function codeBook(rows){
@@ -172,7 +174,7 @@
     const row=rows.find(r=>plain(r&&r.ten)===n&&(!r.loai||r.loai==='CHINH'))||null;
     const hit=!row&&t.codes?t.codes.get(n):null,sg=!row&&!hit&&t.codes?suggest(name,t.codes):null;
     const code=row?String(row.hang_muc||''):hit?hit.code:sg&&sg.sure?sg.code:'';
-    const md=mdOf(it.mucDoHuHong),pa=planOf(it.phuongAnDeXuat);
+    const md=mdOf(it.mucDoHuHong,it.mucDoMa),pa=planOf(it.phuongAnDeXuat);
     const x={name,photos:ph,match:row?clip(row.ten,120):'',code,tpName:row?clip(row.ten,120):hit?hit.ten:sg&&sg.sure?sg.ten:'',guess:!!(sg&&sg.sure),hint:sg&&!sg.sure?{code:sg.code,ten:sg.ten}:null,exists:!!row,so_id_doi_tuong:String(row&&row.so_id_doi_tuong||t.object&&t.object.so_id_doi_tuong||''),lh_nv:String(row&&row.lh_nv||t.object&&t.object.lh_nv||''),md,pa,mota:clip(it.mucDoHuHong,200)};
     if(ph.length>MAX_PHOTOS){x.more=ph.length-MAX_PHOTOS;x.photos=ph.slice(0,MAX_PHOTOS);}
     if(!ph.length)x.state='empty';

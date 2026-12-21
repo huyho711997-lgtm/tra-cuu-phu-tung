@@ -27,6 +27,19 @@
   /* từ đồng nghĩa khi tìm: gõ "mâm" vẫn ra Lazang, "vè" ra Tai xe… */
   const SYN={mam:'lazang',ve:'tai',badosoc:'can',gio:'gio',kinh:'kinh'};
   const MUC_DO=['Xước','Móp','Cong vênh','Vỡ','Rách/thủng','Gãy','Cháy','Bó/kẹt','Ô xy hóa','Ngấm nước','Hư hỏng khác','Chưa xác định'];
+  /* b122: danh mục "Mức độ tổn thất" của TPAX, nhóm XE (tpax_catalog.muc_do_ton_that, đồng bộ 20/12/2026), mã + tên đúng như trên TPAX.
+     8 mục đầu hay dùng nhất; còn lại xếp theo mã. Chỉ được chọn trong danh mục này. */
+  const MUC_DO_TPAX=[['TPAX/MĐTT/04','Xước'],['TPAX/MĐTT/05','Móp'],['TPAX/MĐTT/06','Cong vênh'],['TPAX/MĐTT/09','Vỡ'],['TPAX/MĐTT/07','Rách/thủng'],['TPAX/MĐTT/08','Gãy'],['TPAX/MĐTT/11','Bó/kẹt'],['TPAX/MĐTT/10','Cháy'],
+    ['TPAX/MĐTT/12','Ô xy hóa'],['TPAX/MĐTT/13','Ngấm nước'],['TPAX/MĐTT/14','Vật tư dùng 1 lần'],['TPAX/MĐTT/15','Hư hỏng khác'],['TPAX/MĐTT/16','Chưa xác định'],['TPAX/MĐTT/17','Tổn thất đơn cứu hộ'],
+    ['TPAX/MĐTT/18','Tổn thất toàn bộ'],['TPAX/MĐTT/19','Vỡ mất do tai nạn'],['TPAX/MĐTT/20','Mất cắp/mất cướp Bộ phận'],['TPAX/MĐTT/21','Mất cắp/mất cướp Toàn bộ']].map(([c,l],i)=>({c,l,hot:i<8}));
+  /* mức độ TPAX của một hạng mục: theo mã đã lưu, không thì theo chữ garage ghi nếu khớp đúng MỘT mục */
+  function mucDo(text,code){
+    if(code){const x=MUC_DO_TPAX.find(m=>m.c===code);if(x)return x;}
+    const k=fold(text);if(!k)return null;
+    const ex=MUC_DO_TPAX.find(m=>fold(m.l)===k);if(ex)return ex;
+    const hit=MUC_DO_TPAX.filter(m=>(' '+k+' ').includes(' '+fold(m.l)+' '));
+    return hit.length===1?hit[0]:null;
+  }
   const PHUONG_AN=['Sửa chữa','Thay thế'];
   const GROUPS=['Đầu xe','Đuôi xe','Thân bên','Kính, gương, đèn','Gầm, máy, bánh xe','Khác'];
   function group(name){
@@ -82,5 +95,5 @@
     return parts.join(', ');
   }
   const hasMucDo=(text,word)=>String(text||'').split(/\s*[,;]\s*/).some(p=>fold(p)===fold(word));
-  return {fold,canon,search,top,group,labor,merge,toggleMucDo,hasMucDo,MUC_DO,PHUONG_AN,GROUPS,get size(){return list.length;}};
+  return {fold,canon,search,top,group,labor,merge,toggleMucDo,hasMucDo,MUC_DO,MUC_DO_TPAX,mucDo,PHUONG_AN,GROUPS,get size(){return list.length;}};
 });

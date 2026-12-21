@@ -254,3 +254,16 @@ test('b121: hai thẻ nhóm ảnh cùng kiểu icon (nền navy), Ảnh tổng t
   assert.ok(/\.rm-pg-i\.is-overall,[^{]*\{[^}]*color:#fff/.test(css),'Ảnh tổng thể cùng nền icon với Ảnh giám định chi tiết');
   assert.ok(html.includes('<circle cx="7" cy="17" r="2"/><path d="M9 17h6"/>'),'icon xe mới');
 });
+
+test('b122: mô tả hư hỏng theo danh mục TPAX — mã đã chọn được ưu tiên khi đẩy',()=>{
+  const T=require('../tasco-tpax-items.js');
+  assert.equal(T.MUC_DO_TPAX.length,18);
+  assert.deepEqual(T.mucDo('Móp').c,'TPAX/MĐTT/05');
+  assert.equal(T.mucDo('móp nhẹ').c,'TPAX/MĐTT/05','chữ garage khớp đúng một mục');
+  assert.equal(T.mucDo('Móp, xước'),null,'nhiều mục thì không tự chọn');
+  assert.equal(T.mucDo('bất kỳ','TPAX/MĐTT/13').l,'Ngấm nước');
+  assert.deepEqual(P.mdOf('móp','TPAX/MĐTT/13'),{code:'TPAX/MĐTT/13',l:'Ngấm nước'},'mã đã chọn thắng chữ');
+  const k={hangMucYeuCauAnh:[{tenHangMuc:'Cốp sau',phanLoai:'damages',hinhAnhGarage:[U('a')],mucDoHuHong:'Hư hỏng khác',mucDoMa:'TPAX/MĐTT/15'}]};
+  const p=P.plan({kase:k,vals:{},tpax:{rows:[],codes:P.codeBook([{ten:'Cốp sau',hang_muc:'TPAX/HMTT/XCG/0011'}]),object:{so_id_doi_tuong:'9',lh_nv:'VCX_MAIN'},ttHave:new Set()},have:new Set()});
+  assert.equal(p.losses[0].md.code,'TPAX/MĐTT/15');
+});
