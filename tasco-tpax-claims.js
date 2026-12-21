@@ -719,6 +719,25 @@
     await fbReq(ctx,'/tpaxAi/'+id,{method:'PUT',body:JSON.stringify(body)});
     return true;
   }
+  /* b128: nhờ bộ gửi thông báo trên máy trung gian báo khi đẩy hồ sơ từ xa lên TPAX xong (lượt "tasco-push", dùng đúng luật tpaxAi).
+     files = mã các lệnh tpax_jobs (uuid) + tên mục; kèm phiên đăng nhập app (~1 giờ) để máy đó đọc trạng thái lệnh.
+     prompts.cls để trống: bộ gửi bản cũ (chưa biết lượt này) bỏ qua, không đọc nhầm thành lượt AI. Bộ gửi tắt thì thôi, không báo. */
+  const PUSH_MODEL='tasco-push';
+  async function rpNotice(m,jobs){
+    if(!jobs.size)return false;
+    const ctx=await fbCtx();
+    const cfg=await fbReq(ctx,'/config').catch(()=>null),hb=Number(cfg?.heartbeat)||0;
+    if(!hb||Math.abs(Date.now()-hb)>5*60000)return false;
+    let ses=(await client.auth.getSession()).data?.session;
+    if(!ses||ses.expires_at*1000-Date.now()<45*60000){try{ses=(await client.auth.refreshSession()).data?.session||ses;}catch(_){}}
+    if(!ses?.access_token)return false;
+    const id=String(Date.now()).padStart(13,'0')+'_'+hex(8);
+    const body={so:m.so,plate:String(m.src?.kase?.bienSo||'').slice(0,20),at:{'.sv':'timestamp'},model:PUSH_MODEL,token:ses.access_token,
+      files:Object.fromEntries([...jobs].slice(0,60).map(([jid,it],i)=>[String(i),{id:jid,name:String(it.label||'Mục').slice(0,200)}])),
+      prompts:{ocr:'push',cls:''}};
+    await fbReq(ctx,'/tpaxAi/'+id,{method:'PUT',body:JSON.stringify(body)});
+    m.noticeJob=id;return true;
+  }
   async function anBgClean(ctx){
     try{
       const url=await ctx.api.url('/caseWebPushWindows/'+encodeURIComponent(ctx.uid)+'/tpaxAi');
@@ -2008,10 +2027,11 @@
       else{m.st='err';m.err=f.how==='gone'?'Không thấy hồ sơ TPAX '+f.so+' trong dữ liệu đồng bộ. Mở danh sách Hồ sơ TPAX để đồng bộ lại rồi thử lại.':'Không tìm thấy hồ sơ TPAX nào có biển số '+(k.bienSo||'')+'.';rpPaint(m);return;}
     }
     m.msg='Đang đọc hồ sơ TPAX và kiểm tra máy trung gian…';rpPaint(m);
-    const [rec,relay,pushed]=await Promise.all([
+    const [rec,relay,pushed,inflight]=await Promise.all([
       client.from('tpax_claims').select('so_hs,bien_xe,gara,lh_nv,data,detail,ton_that').eq('so_hs',m.so).maybeSingle().then(r=>{if(r.error)throw r.error;return r.data;}),
       rpRelay().catch(e=>({ok:false,why:'Chưa kiểm tra được máy trung gian: '+anMsg(e).slice(0,100)})),
-      rpPushed(m.so,m.src.id)]);
+      rpPushed(m.so,m.src.id),
+      rpInflight(m.so,m.src.id).catch(()=>[])]);
     if(m.dead)return;
     if(!rec){m.st='err';m.err='Không đọc được hồ sơ TPAX '+m.so+'.';return rpPaint(m);}
     m.rec=rec;m.relay=relay;m.pushed=pushed;m.have=null;m.ttHave=null;m.haveErr='';
@@ -2030,7 +2050,13 @@
     }
     m.codes=codes;
     m.plan=P.plan({kase:k,vals:m.src.vals,tpax:{plate:rec.bien_xe,cur:tnCur(rec,m.so)||{},items:ttRows,rows:ttRows,codes,object:rpObject(rec),ttHave:m.ttHave},have:m.have,pushed});
-    m.st='ready';m.msg='';rpPaint(m);
+    m.st='ready';m.msg='';
+    /* b128: còn lệnh đã giao từ lần trước (có thể đã thoát app): hiện tiến độ, không cho đẩy trùng */
+    if(inflight.length&&!rpRun.has(m.src.id)){
+      const jobs=rpAttach(m,inflight);rpRun.add(m.src.id);
+      rpBg(m,jobs,[],[]).finally(()=>rpRun.delete(m.src.id));return;
+    }
+    rpPaint(m);
   }
   function rpHtml(m){
     const TW=svg('<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4m0 3h.01"/>');
@@ -2048,7 +2074,7 @@
     if(m.st==='load')return head+'<div class="tp-vb tp-rp">'+hero+'<div class="tp-rp-wait"><span class="tp-rp-spin" aria-hidden="true"></span><p role="status">'+esc(m.msg)+'</p></div></div>';
     if(m.st==='err')return head+'<div class="tp-vb tp-rp">'+hero+'<p class="tp-an-w">⚠ '+esc(m.err)+'</p></div><div class="tp-rp-ft"><button type="button" class="dt-btn" data-x>Đóng</button><button type="button" class="dt-btn is-main" data-rp-retry>Thử lại</button></div>';
     if(m.st==='pick')return head+'<div class="tp-vb tp-rp">'+hero+'<p class="tp-rp-p">Hồ sơ từ xa chưa gắn số hồ sơ TPAX. Có '+m.cands.length+' hồ sơ TPAX cùng biển số, bạn chọn hồ sơ cần đẩy:</p><div class="tp-rp-cands">'+m.cands.map(c=>'<button type="button" data-rp-so="'+esc(c.so_hs)+'"><b>'+esc(c.so_hs)+'</b><small>'+esc([c.gara,clean(c.trang_thai),dmy(c.ngay_mo)].filter(x=>x&&x!=='—').join(' · '))+'</small>'+I.chev+'</button>').join('')+'</div></div>';
-    const p=m.plan,sel=m.sel,run=m.st==='run'||m.st==='done',ps=m.push;
+    const p=m.plan,sel=m.sel,run=m.st==='run'||m.st==='bg'||m.st==='done',ps=m.push;
     const ready=m.relay?.ok;
     /* b115: tên máy đã có chữ "Máy" (vd "Máy Windows f0af") thì không ghép thêm "Máy trung gian" phía trước */
     const rName=String(m.relay?.name||''),rLbl=/^m[áa]y\b/i.test(rName)?rName:'Máy trung gian '+rName;
@@ -2058,7 +2084,7 @@
     const IC={wait:'Chờ đến lượt',run:'Đang tải lên TPAX…',ok:'Đã tải lên TPAX',err:'Lỗi',have:'Đã có trên TPAX, bỏ qua'};
     const DONE=new Set(['have','pushed']);
     const thumbs=ph=>'<div class="tp-rp-th">'+ph.slice(0,3).map(v=>'<img alt="" loading="lazy" decoding="async" src="'+esc(rpThumb(v))+'">').join('')+(ph.length>3?'<em>+'+(ph.length-3)+'</em>':'')+(ph.length?'':'<span>Chưa có ảnh</span>')+'</div>';
-    const stBadge=u=>'<span class="tp-an-st is-'+u.st+'">'+esc(u.st==='err'?u.txt:IC[u.st])+'</span>';
+    const stBadge=u=>'<span class="tp-an-st is-'+u.st+'">'+esc(u.st==='err'||u.st==='wait'||u.st==='run'?(u.txt||IC[u.st]):IC[u.st])+'</span>';
     const moreTag=x=>x.more?'<span class="tp-rp-cap">Đẩy 6/'+(x.photos.length+x.more)+' ảnh đầu</span>':'';
     const sw=(key,on,n,dis)=>'<label class="tp-an-sw"><input type="checkbox" data-rp-pick="'+key+'"'+(on?' checked':'')+(dis?' disabled':'')+'><i></i><span>'+(on?'Đẩy ':'Không đẩy ')+n+' ảnh</span></label>';
     const li=(cls,ph,title,meta,acts)=>'<li class="tp-rp-d '+cls+'">'+thumbs(ph)+'<div class="tp-rp-m"><b>'+title+'</b>'+(meta?'<small>'+esc(meta)+'</small>':'')+(acts?'<div class="tp-rp-acts">'+acts+'</div>':'')+'</div></li>';
@@ -2134,9 +2160,13 @@
     const note=m.st==='done'?'<p class="tp-rp-res is-'+(m.bad?(m.okN?'part':'err'):'ok')+'">'+esc(m.note||'')+'</p>':'';
     /* b113: sau một lần đẩy còn mục lỗi/chưa chọn → "Đẩy tiếp" quay lại màn duyệt, mục đã lên TPAX giữ nguyên dấu ✓ */
     const left=m.st==='done'?rpLeft(m):0;
+    /* b128: đang gửi ảnh cho máy trung gian (cần mở app) / đã giao hết (thoát app được, máy trung gian đẩy tiếp) */
+    const live=m.st==='run'?'<p class="tp-rp-live is-send" role="status"><span class="tp-rp-spin" aria-hidden="true"></span><span><b>Đang gửi ảnh cho máy trung gian '+Math.min((m.sendN||0)+1,m.sendT||1)+'/'+(m.sendT||1)+'</b>Giữ app mở thêm ít giây. Gửi xong là thoát app được.</span></p>'
+      :m.st==='bg'?'<p class="tp-rp-live is-bg" role="status"><i aria-hidden="true">'+I.check+'</i><span><b>Có thể thoát app, máy trung gian sẽ đẩy tiếp</b>Máy trung gian đã đẩy '+(m.bgDone||0)+'/'+(m.bgN||0)+' mục. Mở lại màn này để xem tiến độ'+(m.noticeJob?', đẩy xong sẽ có thông báo':'')+'.</span></p>':'';
     const btn=m.st==='done'?(left?'<button type="button" class="dt-btn" data-rp-again>Đẩy tiếp '+left+' mục còn lại</button>':'')+'<button type="button" class="dt-btn is-main" data-x>Xong</button>'
-      :'<button type="button" class="dt-btn is-main" data-rp-go'+(m.st==='run'||!n||!ready?' disabled':'')+'>'+(m.st==='run'?'Đang đẩy lên TPAX…':'Duyệt &amp; đẩy lên TPAX ('+n+')')+'</button>';
-    return head+'<div class="tp-vb tp-rp">'+hero+relayH+warn+html+note+'</div><div class="tp-rp-ft">'+(m.st==='done'?'':'<button type="button" class="dt-btn" data-x'+(m.st==='run'?' disabled':'')+'>Để sau</button>')+btn+'</div>';
+      :m.st==='bg'?'<button type="button" class="dt-btn is-main" disabled>Máy trung gian đang đẩy…</button>'
+      :'<button type="button" class="dt-btn is-main" data-rp-go'+(m.st==='run'||!n||!ready?' disabled':'')+'>'+(m.st==='run'?'Đang gửi ảnh…':'Duyệt &amp; đẩy lên TPAX ('+n+')')+'</button>';
+    return head+'<div class="tp-vb tp-rp">'+hero+(m.st==='bg'||m.st==='run'?'':relayH)+live+warn+html+note+'</div><div class="tp-rp-ft">'+(m.st==='done'?'':'<button type="button" class="dt-btn" data-x'+(m.st==='run'?' disabled':'')+'>'+(m.st==='bg'?'Đóng':'Để sau')+'</button>')+btn+'</div>';
   }
   function rpLeft(m){
     const p=m.plan,ps=m.push,fin=v=>v&&(v.st==='ok'||v.st==='have');if(!p)return 0;
@@ -2150,16 +2180,75 @@
     m.bg.querySelector('.tp-vb')?.scrollTo?.({top:0,behavior:'smooth'});
   }
   function rpPaint(m){if(m.dead||!m.bg.isConnected)return;const sc=m.bg.querySelector('.tp-vb')?.scrollTop||0;m.bg.querySelector('.dr-sheet').innerHTML=rpHtml(m);const v=m.bg.querySelector('.tp-vb');if(v)v.scrollTop=sc;}
+  /* b128: ĐẨY NGẦM. Bước 1 (cần mở app, vài giây mỗi mục): tải ảnh lên kho tạm rồi giao lệnh vào tpax_jobs, giao xong mục này là
+     sang mục sau ngay, KHÔNG chờ máy trung gian. Extension trên máy trung gian nhận lệnh theo thứ tự giao và làm lần lượt.
+     Bước 2: app chỉ đọc trạng thái các lệnh; thoát app thì máy trung gian vẫn đẩy tiếp, mở lại màn đẩy là thấy tiến độ. */
+  const RP_MAX_WAIT=40*60000;
+  const rpJobMsg=m=>{m=String(m||'Lỗi');return /Loại yêu cầu chưa được hỗ trợ/.test(m)?'Extension trên máy trung gian là bản cũ, chưa hỗ trợ lệnh này. Hãy tải lại extension (bản 1.35.85 trở lên) ở brave://extensions rồi F5 tab TPAX.':m;};
+  /* jobs: Map(id -> {key, label}). Trả {ok:[nhãn], bad:[nhãn: lỗi]} khi mọi lệnh xong, hoặc null nếu quá hạn chờ. Vẫn chạy khi đã đóng màn đẩy. */
+  async function rpWatch(m,jobs){
+    const ok=[],bad=[],left=new Map(jobs),t0=Date.now();m.bgDone=0;
+    while(left.size){
+      if(Date.now()-t0>RP_MAX_WAIT)return null;
+      await new Promise(r=>setTimeout(r,2000));
+      let rows=[];
+      try{const r=await client.from('tpax_jobs').select('id,status,result').in('id',[...left.keys()]);if(r.error)throw r.error;rows=r.data||[];}catch(_){continue;}
+      let ch=false;
+      for(const j of rows){
+        const it=left.get(j.id);if(!it)continue;const cur=m.push[it.key];
+        if(j.status==='done'){left.delete(j.id);ok.push(it.label);m.push[it.key]=it.key==='fields'?{st:'ok',txt:'✓ '+(j.result||'Đã điền vào tab Tai nạn.')}:{st:'ok'};ch=true;}
+        else if(['error','conflict'].includes(j.status)){left.delete(j.id);const t=rpJobMsg(j.result);bad.push(it.label+': '+t);
+          if(it.key==='fields')delete edOver[m.so];m.push[it.key]={st:'err',txt:t.slice(0,90)};ch=true;}
+        else if(j.status==='running'&&cur?.st!=='run'){m.push[it.key]={st:'run',txt:it.key==='fields'?'Máy trung gian đang điền vào tab Tai nạn…':'Đang tải lên TPAX…'};ch=true;}
+      }
+      if(ch){m.bgDone=jobs.size-left.size;rpPaint(m);}
+    }
+    return {ok,bad};
+  }
+  function rpFinish(m,ok,bad){
+    const hv=Object.values(m.push).filter(x=>x&&x.st==='have').length;
+    m.st='done';m.bad=bad.length;m.okN=ok.length;
+    m.note=(ok.length?'Đã đẩy lên TPAX: '+ok.join(', ')+'.':'Chưa đẩy được mục nào.')+(hv?' '+hv+' mục đã có sẵn trên TPAX nên không đẩy lại.':'')+(bad.length?' Lỗi: '+bad.join(' · '):'');
+    rpPaint(m);
+    const who=m.src?.kase?.bienSo?' ('+m.src.kase.bienSo+')':'';
+    tpToast(ok.length?'Đã đẩy '+ok.length+' mục lên TPAX'+who+(bad.length?', '+bad.length+' mục lỗi':'')+'.':'Chưa đẩy được lên TPAX'+who+'.');
+    if(ok.length){try{m.src.onDone?.();}catch(_){}}
+    if(openSo===m.so){ph.busy=false;phStart();setTimeout(()=>{if(openSo===m.so)loadExtra(m.so);},5000);}
+  }
+  async function rpBg(m,jobs,ok,bad){
+    m.st='bg';m.bgN=jobs.size;rpPaint(m);
+    rpNotice(m,jobs).then(x=>{if(x)rpPaint(m);}).catch(()=>{});
+    const w=await rpWatch(m,jobs);
+    if(!w){m.st='done';m.bad=1;m.okN=ok.length;m.note='Máy trung gian chưa đẩy xong sau '+Math.round(RP_MAX_WAIT/60000)+' phút. Kiểm tra tab claim.tpax.vn trên máy trung gian, rồi mở lại màn đẩy để xem tiến độ.';rpPaint(m);return;}
+    rpFinish(m,ok.concat(w.ok),bad.concat(w.bad));
+  }
   async function rpGo(m){
     if(m.st!=='ready'||!m.relay?.ok)return;
     const so=m.so,id=m.src.id,P=RP(),pk=P.picked(m.plan,m.sel);
-    let docs=m.have?pk.docs:[];const fields=m.push.fields?[]:pk.fields;
+    let docs=(m.have?pk.docs:[]).filter(d=>!m.push['d:'+d.k]);const fields=m.push.fields?[]:pk.fields;
     let losses=pk.losses.filter(x=>!m.push['l:'+x.ix]);
     if(!docs.length&&!fields.length&&!losses.length)return;
     if(rpRun.has(id))return tpToast('Hồ sơ này đang được đẩy lên TPAX.');
-    const li=x=>'l:'+x.ix;
-    rpRun.add(id);m.st='run';docs.forEach(d=>{m.push['d:'+d.k]={st:'wait'};});losses.forEach(x=>{m.push[li(x)]={st:'wait'};});rpPaint(m);
-    const ok=[],bad=[];
+    const li=x=>'l:'+x.ix,ok=[],bad=[],jobs=new Map();
+    rpRun.add(id);m.st='run';m.sendN=0;m.sendT=docs.length+losses.length+(fields.length?1:0);
+    docs.forEach(d=>{m.push['d:'+d.k]={st:'wait',txt:'Chờ gửi ảnh'};});losses.forEach(x=>{m.push[li(x)]={st:'wait',txt:'Chờ gửi ảnh'};});rpPaint(m);
+    const adm=e=>/row-level|policy|permission|not allowed|42501/i.test(e?.message||'');
+    const queue=async(kind,changes)=>{
+      const j=await client.from('tpax_jobs').insert({kind,so_hs:so,changes:{...changes,src:'remote:'+id}}).select('id').single();
+      if(j.error)throw Error(adm(j.error)?'Chỉ tài khoản quản trị mới được đẩy lên TPAX.':j.error.message);
+      return j.data.id;
+    };
+    const upload=async(list,tag)=>{
+      const dir='up/'+so.replace(/[^A-Za-z0-9_-]/g,'_')+'/',stamp=Date.now(),paths=[];
+      for(let k=0;k<list.length;k++){
+        const b=await m.src.photo(list[k]);
+        const pth=dir+stamp+'_'+tag+'_'+k+'.jpg',up=await client.storage.from('tpax-cache').upload(pth,b,{contentType:'image/jpeg',upsert:false});
+        if(up.error)throw Error(adm(up.error)?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':(up.error.message||'Không gửi được ảnh.'));
+        paths.push(pth);
+      }
+      return paths;
+    };
+    const queued={st:'wait',txt:'Đã giao máy trung gian, chờ đến lượt'};
     try{
       /* kiểm tra máy trung gian và TPAX thêm một lần ngay trước khi ghi (GĐV có thể vừa tải giấy tờ lên TPAX) */
       const relay=await rpRelay().catch(e=>({ok:false,why:anMsg(e)}));
@@ -2168,75 +2257,62 @@
         let h=null;try{h=await rpHave(so,5*60000);}catch(e){bad.push('Chưa kiểm tra lại được TPAX: '+anMsg(e).slice(0,100));docs.forEach(d=>{m.push['d:'+d.k]={st:'err',txt:'Chưa đẩy vì chưa kiểm tra được TPAX'};});losses.forEach(x=>{m.push[li(x)]={st:'err',txt:'Chưa đẩy vì chưa kiểm tra được TPAX'};});docs=[];losses=[];}
         if(h){docs.forEach(d=>{if(h.docs.has(d.k))m.push['d:'+d.k]={st:'have'};});docs=docs.filter(d=>!h.docs.has(d.k));
           losses.forEach(x=>{if(x.exists&&h.tt.has(x.code))m.push[li(x)]={st:'have'};});losses=losses.filter(x=>!(x.exists&&h.tt.has(x.code)));}
-        rpPaint(m);
+        m.sendT=docs.length+losses.length+(fields.length?1:0);rpPaint(m);
       }
       if(fields.length){
         const changes={},before={};fields.forEach(f=>{changes[f.key]=f.value;before[f.key]=f.tpax||'';});
         m.push.fields={st:'run',txt:'Đang gửi '+fields.length+' thông tin…'};rpPaint(m);
-        const r=await client.from('tpax_jobs').insert({kind:'accident_edit',so_hs:so,changes:{...changes,src:'remote:'+id},before}).select('id').single();
-        if(r.error){m.push.fields={st:'err',txt:/row-level|42501/i.test(r.error.message||'')?'Chỉ tài khoản admin mới đẩy được lên TPAX.':String(r.error.message)};bad.push('Thông tin Tai nạn: '+m.push.fields.txt);}
-        else{
+        try{
+          const j=await client.from('tpax_jobs').insert({kind:'accident_edit',so_hs:so,changes:{...changes,src:'remote:'+id},before}).select('id').single();
+          if(j.error)throw Error(adm(j.error)?'Chỉ tài khoản admin mới đẩy được lên TPAX.':String(j.error.message));
           edOver[so]={...(edOver[so]||{}),...changes};delete edDone[so];
-          m.push.fields={st:'run',txt:'Đã gửi, chờ máy trung gian điền vào tab Tai nạn…'};rpPaint(m);
-          const w=await phWait(r.data.id,120,1500);
-          if(w.ok){m.push.fields={st:'ok',txt:'✓ '+(w.msg||'Đã điền '+fields.length+' thông tin vào tab Tai nạn.')};ok.push(fields.length+' thông tin Tai nạn');}
-          else{delete edOver[so];m.push.fields={st:'err',txt:w.msg};bad.push('Thông tin Tai nạn: '+w.msg);}
-        }
-        rpPaint(m);
+          jobs.set(j.data.id,{key:'fields',label:fields.length+' thông tin Tai nạn'});m.push.fields={st:'wait',txt:'Đã giao máy trung gian, chờ điền vào tab Tai nạn…'};
+        }catch(e){m.push.fields={st:'err',txt:anMsg(e)};bad.push('Thông tin Tai nạn: '+m.push.fields.txt);}
+        m.sendN++;rpPaint(m);
       }
       for(const d of docs){
-        if(m.dead)break;
-        m.push['d:'+d.k]={st:'run'};rpPaint(m);
+        m.push['d:'+d.k]={st:'run',txt:'Đang gửi '+d.photos.length+' ảnh cho máy trung gian…'};rpPaint(m);
         try{
-          const dir='up/'+so.replace(/[^A-Za-z0-9_-]/g,'_')+'/',stamp=Date.now(),paths=[];
-          for(let i=0;i<d.photos.length;i++){
-            const b=await m.src.photo(d.photos[i]);
-            const pth=dir+stamp+'_rx'+d.k+i+'.jpg',up=await client.storage.from('tpax-cache').upload(pth,b,{contentType:'image/jpeg',upsert:false});
-            if(up.error)throw Error(/row-level|policy|permission|not allowed/i.test(up.error.message||'')?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':(up.error.message||'Không gửi được ảnh.'));
-            paths.push(pth);
-          }
-          const j=await client.from('tpax_jobs').insert({kind:'doc_upload',so_hs:so,changes:{k:d.k,ma:d.ma,label:d.l,paths,src:'remote:'+id}}).select('id').single();
-          if(j.error)throw Error(/row-level|policy/i.test(j.error.message||'')?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':j.error.message);
-          const w=await phWait(j.data.id,160,1500);if(!w.ok)throw Error(w.msg);
-          m.push['d:'+d.k]={st:'ok'};ok.push(d.l);
+          const paths=await upload(d.photos,'rx'+d.k);
+          jobs.set(await queue('doc_upload',{k:d.k,ma:d.ma,label:d.l,paths}),{key:'d:'+d.k,label:d.l});
+          m.push['d:'+d.k]={...queued};
         }catch(e){const t=anMsg(e);m.push['d:'+d.k]={st:'err',txt:t.slice(0,90)};bad.push(d.l+': '+t);}
-        rpPaint(m);
+        m.sendN++;rpPaint(m);
       }
       /* b109: ảnh tổn thất, mỗi hạng mục một lệnh tt_photo. Hạng mục chưa có trên TPAX thì extension tạo mới (create) rồi tải ảnh vào. */
       for(let i=0;i<losses.length;i++){
-        const x=losses[i];if(m.dead)break;
-        m.push[li(x)]={st:'run'};rpPaint(m);
+        const x=losses[i];
+        m.push[li(x)]={st:'run',txt:'Đang gửi '+x.photos.length+' ảnh cho máy trung gian…'};rpPaint(m);
         try{
-          const dir='up/'+so.replace(/[^A-Za-z0-9_-]/g,'_')+'/',stamp=Date.now(),paths=[];
-          for(let k=0;k<x.photos.length;k++){
-            const b=await m.src.photo(x.photos[k]);
-            const pth=dir+stamp+'_tt'+i+'_'+k+'.jpg',up=await client.storage.from('tpax-cache').upload(pth,b,{contentType:'image/jpeg',upsert:false});
-            if(up.error)throw Error(/row-level|policy|permission|not allowed/i.test(up.error.message||'')?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':(up.error.message||'Không gửi được ảnh.'));
-            paths.push(pth);
-          }
-          const ch={src:'remote:'+id,ten:x.tpName||x.name,ten_goc:x.name,hang_muc:x.code,create:!x.exists,so_id_doi_tuong:x.so_id_doi_tuong,lh_nv:x.lh_nv,muc_do:x.md?.code||'',thay_the_sc:x.pa?.code||'',mo_ta:x.mota||'',paths};
-          const j=await client.from('tpax_jobs').insert({kind:'tt_photo',so_hs:so,changes:ch}).select('id').single();
-          if(j.error)throw Error(/row-level|policy/i.test(j.error.message||'')?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':j.error.message);
-          const w=await phWait(j.data.id,200,1500);
-          if(!w.ok){
-            /* extension bản cũ chưa có lệnh này: dừng các hạng mục còn lại, không tạo thêm lệnh chắc chắn lỗi */
-            if(/bản cũ|chưa hỗ trợ/i.test(w.msg)){const t='Extension trên máy trung gian chưa có lệnh tải ảnh tổn thất. Cần cập nhật extension.';
-              losses.slice(i).forEach(y=>{m.push[li(y)]={st:'err',txt:t};});bad.push(t);rpPaint(m);break;}
-            throw Error(w.msg);
-          }
-          m.push[li(x)]={st:'ok'};ok.push(x.name+(x.exists?'':' (tạo mới)'));
+          const paths=await upload(x.photos,'tt'+x.ix);
+          const ch={ten:x.tpName||x.name,ten_goc:x.name,hang_muc:x.code,create:!x.exists,so_id_doi_tuong:x.so_id_doi_tuong,lh_nv:x.lh_nv,muc_do:x.md?.code||'',thay_the_sc:x.pa?.code||'',mo_ta:x.mota||'',paths};
+          jobs.set(await queue('tt_photo',ch),{key:li(x),label:x.name+(x.exists?'':' (tạo mới)')});
+          m.push[li(x)]={...queued};
         }catch(e){const t=anMsg(e);m.push[li(x)]={st:'err',txt:t.slice(0,90)};bad.push(x.name+': '+t);}
-        rpPaint(m);
+        m.sendN++;rpPaint(m);
       }
     }catch(e){bad.push(anMsg(e));}
-    finally{rpRun.delete(id);}
-    const hv=Object.values(m.push).filter(x=>x&&x.st==='have').length;
-    m.st='done';m.bad=bad.length;m.okN=ok.length;
-    m.note=(ok.length?'Đã đẩy lên TPAX: '+ok.join(', ')+'.':'Chưa đẩy được mục nào.')+(hv?' '+hv+' mục đã có sẵn trên TPAX nên không đẩy lại.':'')+(bad.length?' Lỗi: '+bad.join(' · '):'');
-    rpPaint(m);
-    tpToast(ok.length?'Đã đẩy '+ok.length+' mục lên TPAX'+(bad.length?', '+bad.length+' mục lỗi':'')+'.':'Chưa đẩy được lên TPAX.');
-    if(ok.length){try{m.src.onDone?.();}catch(_){}}
-    if(openSo===so){ph.busy=false;phStart();setTimeout(()=>{if(openSo===so)loadExtra(so);},5000);}
+    if(!jobs.size){rpRun.delete(id);return rpFinish(m,ok,bad);}
+    try{await rpBg(m,jobs,ok,bad);}finally{rpRun.delete(id);}
+  }
+  /* b128: lệnh đẩy của hồ sơ từ xa này còn đang chờ / đang chạy trên máy trung gian (đã giao từ lần mở trước, có thể đã thoát app) */
+  async function rpInflight(so,id){
+    const since=new Date(Date.now()-6*3600000).toISOString();
+    const r=await client.from('tpax_jobs').select('id,kind,status,changes').eq('so_hs',so).in('status',['pending','running']).in('kind',['doc_upload','accident_edit','tt_photo']).eq('changes->>src','remote:'+id).gte('created_at',since).order('created_at',{ascending:true});
+    if(r.error)throw r.error;return r.data||[];
+  }
+  function rpAttach(m,rows){
+    const jobs=new Map();
+    rows.forEach(j=>{
+      const c=j.changes||{},st=j.status==='running'?{st:'run',txt:'Đang tải lên TPAX…'}:{st:'wait',txt:'Đã giao máy trung gian, chờ đến lượt'};
+      if(j.kind==='accident_edit'){jobs.set(j.id,{key:'fields',label:'Thông tin Tai nạn'});m.push.fields={...st,txt:j.status==='running'?'Máy trung gian đang điền vào tab Tai nạn…':'Đã giao máy trung gian, chờ điền vào tab Tai nạn…'};return;}
+      if(j.kind==='doc_upload'&&c.k){const d=m.plan.docs.find(x=>x.k===c.k);jobs.set(j.id,{key:'d:'+c.k,label:d?.l||String(c.label||'Giấy tờ')});m.push['d:'+c.k]=st;return;}
+      if(j.kind==='tt_photo'){
+        const n=rpPlainName(c.ten_goc||c.ten),i=(m.plan.losses||[]).findIndex(x=>rpPlainName(x.name)===n);
+        const key=i>=0?'l:'+i:'x:'+j.id;jobs.set(j.id,{key,label:String(c.ten_goc||c.ten||'Hạng mục')});if(i>=0)m.push[key]=st;
+      }
+    });
+    return jobs;
   }
   /* b111: mốc "Đã đẩy lên TPAX" của từng hồ sơ từ xa = lệnh ghi đã chạy xong mang changes.src='remote:<mã>' (chỉ admin đọc được) */
   async function remotePushed(){
@@ -2321,7 +2397,7 @@
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-rp-sheet';bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Đẩy hồ sơ giám định từ xa lên TPAX"></div>';
     document.body.appendChild(bg);
     const m={src,bg,st:'load',msg:'',so:'',how:'',sel:{},push:{},plan:null,dead:false};
-    const shut=()=>{if(m.st==='run'){tpToast('Đang đẩy lên TPAX, chờ xong rồi đóng.');return false;}m.dead=true;bg.remove();return true;};
+    const shut=()=>{if(m.st==='run'){tpToast('Đang gửi ảnh cho máy trung gian, chờ gửi xong rồi đóng.');return false;}if(m.st==='bg')tpToast('Máy trung gian vẫn đang đẩy tiếp lên TPAX.');m.dead=true;bg.remove();return true;};
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return void shut();
       if(e.target.closest('[data-rp-retry]')){m.err='';rpPrepare(m).catch(x=>{m.st='err';m.err=anMsg(x);rpPaint(m);});return;}

@@ -177,3 +177,36 @@ test('vòng nhận lượt ghi dấu đã nhận ngay cho mọi lượt mới, r
   assert.equal(tree[JOB].state.st,'done');assert.equal(tree[J2].state.st,'done');
   assert.equal(W.acked({st:'run'}),true);assert.equal(W.acked({st:'run',items:{0:{}}}),false);
 });
+
+/* b128: lượt đẩy — app giao lệnh tpax_jobs rồi thoát; máy trung gian theo dõi và báo khi xong */
+const U1='11111111-2222-4333-8444-555555555555',U2='aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const rawPush=(o={})=>({so:'TPAX/XCG-01/2026/0006469',plate:'48A30764',at:1790000000000,model:'tasco-push',token:tok(1790000000+3600),
+  files:{0:{id:U1,name:'Ốp cản trước'},1:{id:U2,name:'Cản sau phải'}},prompts:{ocr:'push',cls:''},...o});
+test('b128: lượt đẩy hợp lệ được nhận; bộ đọc AI (parseJob) bỏ qua để bộ gửi bản cũ không đọc nhầm',()=>{
+  const p=W.parsePush(JOB,rawPush());
+  assert.equal(p.push,true);assert.deepEqual(p.files.map(f=>f.id),[U1,U2]);
+  assert.equal(W.parseJob(JOB,rawPush()),null,'prompts.cls trống: bộ đọc AI bỏ qua');
+  assert.equal(W.parsePush(JOB,rawPush({files:{0:{id:'DRIVE_GPLX_0001',name:'x'}}})),null,'chỉ nhận mã lệnh dạng uuid');
+  assert.equal(W.parsePush(JOB,rawJob()),null,'lượt đọc AI không phải lượt đẩy');
+});
+test('b128: theo dõi lệnh tới khi xong rồi gửi một thông báo đúng số mục',async()=>{
+  const db=fakeDb(),sent=[];let n=0;
+  const f=async(url,o)=>{
+    assert.ok(url.includes('/rest/v1/tpax_jobs?select=id,status&id=in.('+U1+','+U2+')'));assert.ok(o.headers.Authorization.startsWith('Bearer x.'));
+    n++;const st=n===1?['running','pending']:n===2?['done','running']:['done','error'];
+    return {ok:true,status:200,json:async()=>[{id:U1,status:st[0]},{id:U2,status:st[1]}]};
+  };
+  const st=await W.pushJob({db,base:'/caseWebPushWindows/u',job:W.parsePush(JOB,rawPush()),notify:async(j,x)=>sent.push(x),fetchImpl:f,clock:now,sleep:async()=>{}});
+  assert.equal(st.st,'done');assert.equal(st.read,1);assert.equal(st.fail,1);
+  assert.deepEqual(sent,[{ok:1,total:2,fail:1,late:false}]);
+  assert.ok(db.writes.some(([p,m])=>p.endsWith('/token')&&m==='DELETE'),'xoá phiên đăng nhập khi xong');
+  const nt=notice.render(notice.payload('tpax_push','48A30764',JOB,sent[0]));
+  assert.equal(nt.title,'Đã đẩy lên TPAX, còn 1 mục lỗi');assert.match(nt.body,/48A-307\.64 · Đã đẩy 1\/2 mục, 1 mục lỗi/);assert.equal(nt.push,JOB);
+  assert.equal(notice.render(notice.payload('tpax_push','48A30764',JOB,{ok:2,total:2,fail:0})).title,'Đã đẩy xong lên TPAX');
+});
+test('b128: phiên đăng nhập hết hạn hoặc quá lâu: báo chưa đẩy xong, không theo dõi mãi',async()=>{
+  const sent=[];
+  const st=await W.pushJob({db:fakeDb(),base:'/b',job:W.parsePush(JOB,rawPush()),notify:async(j,x)=>sent.push(x),fetchImpl:async()=>({ok:false,status:401}),clock:now,sleep:async()=>{}});
+  assert.equal(st.st,'error');assert.equal(sent[0].late,true);
+  assert.match(notice.render(notice.payload('tpax_push','48A30764',JOB,sent[0])).title,/chưa đẩy xong/);
+});

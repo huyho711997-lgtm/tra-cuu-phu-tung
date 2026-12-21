@@ -1098,3 +1098,14 @@ html:is(.dark,[data-theme="dark"]) .rm-ov .rm-hm.is-edit .rm-hm-match .is-warn{c
 .rm-dnp .rm-mdp-g button{min-height:44px;padding-block:6px}
 .rm-dnp .rm-mdp-g button>span small{display:block;margin-top:2px;font-size:10px;font-weight:700;letter-spacing:.01em;color:#8a6a2f}
 .rm-dnp .rm-mdp-g button[aria-selected="true"]>span small{color:#ffe2a8}
+/* b128: đẩy ngầm — dải trạng thái gửi ảnh / máy trung gian đang đẩy */
+.tp-rp-live{display:flex;align-items:flex-start;gap:11px;margin:0 0 12px;padding:12px 14px;border-radius:16px;font-size:12.5px;line-height:1.45;font-weight:600}
+.tp-rp-live>span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tp-rp-live b{font-size:13.5px;font-weight:800}
+.tp-rp-live.is-send{background:#eef4fb;border:1px solid #d6e3f2;color:#3d5a7a}
+.tp-rp-live.is-send b{color:#14304f}
+.tp-rp-live.is-send .tp-rp-spin{flex:none;width:18px;height:18px;margin-top:1px;border-width:2.5px}
+.tp-rp-live.is-bg{background:linear-gradient(135deg,#eaf6f3,#f3faf8);border:1px solid #cfe9e3;color:#2f6b62}
+.tp-rp-live.is-bg b{color:#1f5a51}
+.tp-rp-live.is-bg>i{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:#2f9a8f;color:#fff;box-shadow:0 0 0 4px rgba(47,154,143,.16)}
+.tp-rp-live.is-bg>i svg{width:15px;height:15px}

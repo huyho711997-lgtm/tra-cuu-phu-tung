@@ -61,6 +61,50 @@ async function noticeJob({db,base,job,notify=async()=>{},log=()=>{},clock=Date.n
   if(!late){try{await notify(job,{...st,err:n.err});}catch(_){log('Chưa gửi được thông báo AI đọc xong.');}}
   return st;
 }
+/* b128: "lượt đẩy" — app đã giao các lệnh đẩy hồ sơ giám định từ xa vào Supabase tpax_jobs (extension trên máy này làm lần lượt)
+ * rồi có thể thoát app. Máy này chỉ theo dõi trạng thái các lệnh (bằng phiên đăng nhập app gửi kèm) và gửi thông báo khi tất cả xong.
+ * Không đọc ảnh, không đụng TPAX. prompts.cls để trống nên bộ gửi bản cũ bỏ qua lượt này. */
+const PUSH_MODEL='tasco-push';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const PUSH_MAX=45*60000;      // quá 45 phút còn lệnh chưa xong: báo "chưa đẩy xong" rồi thôi
+const PUSH_EVERY=10000;
+function parsePush(id,raw){
+  if(!JOB.test(id||'')||!raw||typeof raw!=='object'||raw.model!==PUSH_MODEL)return null;
+  const so=str(raw.so,60);if(!SO.test(so))return null;
+  const jobs=Object.values(raw.files&&typeof raw.files==='object'?raw.files:{}).filter(f=>f&&UUID.test(f.id||'')).slice(0,99).map(f=>({id:f.id,name:str(f.name,200)||'Mục'}));
+  if(!jobs.length)return null;
+  return {id,so,plate:str(raw.plate,20),push:true,token:str(raw.token,4096),files:jobs,at:Number(raw.at)||Number(id.slice(0,13)),state:raw.state&&typeof raw.state==='object'?raw.state:null};
+}
+async function pushStatus(job,fetchImpl=fetch){
+  const u=SUPABASE_URL+'/rest/v1/tpax_jobs?select=id,status&id=in.('+job.files.map(f=>f.id).join(',')+')';
+  const r=await fetchImpl(u,{headers:{apikey:SUPABASE_ANON,Authorization:'Bearer '+job.token},redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(r.status===401)throw fatal('Phiên đăng nhập app đã hết hạn.');
+  if(!r.ok)throw Error('Supabase HTTP '+r.status);
+  const rows=await r.json();return new Map((Array.isArray(rows)?rows:[]).map(x=>[x.id,String(x.status||'')]));
+}
+async function pushJob({db,base,job,notify=async()=>{},log=()=>{},fetchImpl=fetch,clock=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms))}){
+  const path=base+'/tpaxAi/'+job.id,total=job.files.length;
+  const st={st:'run',done:0,total,read:0,fail:0,msg:'Máy trung gian đang theo dõi lệnh đẩy lên TPAX.',at:clock()};
+  const put=()=>{st.at=clock();return db.raw(path+'/state',{method:'PUT',body:{...st}}).catch(()=>{});};
+  const end=async(extra,send)=>{
+    Object.assign(st,extra);await put();db.raw(path+'/token',{method:'DELETE'}).catch(()=>{});
+    if(send){try{await notify(job,{ok:st.read,total,fail:st.fail,late:extra.late===true});}catch(_){log('Chưa gửi được thông báo đẩy lên TPAX.');}}
+    return st;
+  };
+  await put();
+  for(;;){
+    if(clock()-job.at>PUSH_MAX)return end({st:'error',msg:'Quá '+Math.round(PUSH_MAX/60000)+' phút máy trung gian chưa đẩy xong.',late:true},true);
+    if(jwtExp(job.token)*1000<clock()+30000)return end({st:'error',msg:'Phiên đăng nhập app hết hạn, chưa theo dõi tiếp được.',late:true},true);
+    let map;
+    try{map=await pushStatus(job,fetchImpl);}
+    catch(e){if(e.fatal)return end({st:'error',msg:e.message,late:true},true);await sleep(PUSH_EVERY);continue;}
+    const fin=s=>s==='done'||s==='error'||s==='conflict';
+    const ok=job.files.filter(f=>map.get(f.id)==='done').length,bad=job.files.filter(f=>fin(map.get(f.id))&&map.get(f.id)!=='done').length;
+    if(ok!==st.read||bad!==st.fail){st.read=ok;st.fail=bad;st.done=ok+bad;await put();}
+    if(ok+bad>=total)return end({st:'done',msg:'Đã đẩy '+ok+'/'+total+' mục'+(bad?', '+bad+' mục lỗi':'')+'.'},true);
+    await sleep(PUSH_EVERY);
+  }
+}
 /* Lượt nào cần xử lý: chưa có trạng thái, hoặc đang chạy nhưng lâu không cập nhật (bộ gửi vừa khởi động lại). */
 /* b107: "đã nhận, chờ đến lượt" = trạng thái run chưa có items (máy này ghi ngay khi thấy lượt, để app biết bộ đọc nền đang chạy thật) */
 const acked=s=>!!s&&s.st==='run'&&!(s.items&&typeof s.items==='object');
@@ -244,7 +288,7 @@ async function runJob({db,base,job,key,notify=async()=>{},log=()=>{},fetchImpl=f
 /* Vòng nhận lượt: mỗi 5 giây xem Firebase có lượt mới không.
  * b107: thấy lượt mới là ghi ngay "đã nhận" (kể cả khi đang đọc lượt khác), để app biết bộ đọc nền chạy thật;
  * app không thấy dấu nhận sau ~20 giây thì tự đọc. Lượt báo (app đã tự đọc) gửi thông báo ngay, không phải chờ. Lượt đọc chạy lần lượt. */
-function watcher({db,base,notify,log=()=>{},keyLoader=upstreamKey,fetchImpl=fetch,shrinkImpl=shrink,clock=Date.now,every=5000}){
+function watcher({db,base,notify,notifyPush=async()=>{},log=()=>{},keyLoader=upstreamKey,fetchImpl=fetch,shrinkImpl=shrink,clock=Date.now,every=5000}){
   let busy=false,scanning=false,timer=null,warned=false;const doing=new Set();
   async function tick(){
     if(scanning)return;scanning=true;
@@ -253,7 +297,14 @@ function watcher({db,base,notify,log=()=>{},keyLoader=upstreamKey,fetchImpl=fetc
       let list;
       try{list=await db.raw(base+'/tpaxAi',{query:{orderBy:'"$key"',limitToLast:10}});warned=false;}
       catch(e){if(!warned){warned=true;log(/HTTP 401|HTTP 403/.test(e.message)?'Chưa có quyền đọc lượt AI (cần thêm luật tpaxAi vào Firebase Rules).':'Chưa đọc được hàng chờ AI. Sẽ thử lại.');}return;}
-      jobs=Object.entries(list&&typeof list==='object'?list:{}).map(([id,raw])=>parseJob(id,raw)).filter(j=>pending(j,clock()));
+      const all=Object.entries(list&&typeof list==='object'?list:{});
+      /* b128: lượt đẩy chạy song song với lượt đọc (chỉ chờ Supabase), không giữ chỗ của hàng đọc */
+      for(const job of all.map(([id,raw])=>parsePush(id,raw)).filter(j=>j&&pending(j,clock()))){
+        if(doing.has(job.id))continue;doing.add(job.id);
+        pushJob({db,base,job,notify:notifyPush,log,fetchImpl,clock}).then(st=>log('Lượt đẩy lên TPAX kết thúc: '+st.read+'/'+st.total+' mục.'))
+          .catch(()=>log('Chưa theo dõi được lượt đẩy lên TPAX.')).finally(()=>doing.delete(job.id));
+      }
+      jobs=all.map(([id,raw])=>parseJob(id,raw)).filter(j=>pending(j,clock()));
       for(const job of jobs){
         if(doing.has(job.id))continue;
         if(job.notice){
@@ -286,4 +337,4 @@ function watcher({db,base,notify,log=()=>{},keyLoader=upstreamKey,fetchImpl=fetc
   }
   return {tick,start(){if(!timer){tick();timer=setInterval(tick,every);}},stop(){clearInterval(timer);timer=null;}};
 }
-module.exports={acked,NOTICE_MODEL,parseNotice,noticeJob,parseJob,pending,upstreamKey,runJob,watcher,makeReader,jwtExp,shrink,PS_SHRINK,MAX_START,STALE_RUN,PAR};
+module.exports={acked,NOTICE_MODEL,PUSH_MODEL,parsePush,pushJob,pushStatus,PUSH_MAX,parseNotice,noticeJob,parseJob,pending,upstreamKey,runJob,watcher,makeReader,jwtExp,shrink,PS_SHRINK,MAX_START,STALE_RUN,PAR};

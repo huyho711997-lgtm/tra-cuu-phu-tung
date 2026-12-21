@@ -64,3 +64,7 @@ Bộ gửi bản cũ (chưa `git pull` hoặc chưa khởi động lại) vẫn 
 
 Trên máy trung gian (thư mục repo): `git pull`, khởi động lại tác vụ "TASCO Web Push (Spark)", chạy
 `node .\server\case-web-push\windows\run.cjs --check`.
+
+## Lượt đẩy lên TPAX (b128)
+
+App đẩy hồ sơ giám định từ xa lên TPAX theo kiểu đẩy ngầm: tải ảnh lên kho tạm rồi giao hết lệnh vào `tpax_jobs`, extension trên máy trung gian làm lần lượt. App giao thêm một lượt `model: "tasco-push"` vào `caseWebPushWindows/<chủ>/tpaxAi/<mã lượt>` (files = mã các lệnh `tpax_jobs`, kèm phiên đăng nhập app). Bộ gửi bản mới theo dõi các lệnh đó và gửi thông báo "Đã đẩy xong lên TPAX". Lượt này để `prompts.cls` trống nên bộ gửi bản cũ bỏ qua. Không cần thêm luật Firebase. Cần cập nhật thư mục bộ gửi trên máy trung gian rồi khởi động lại tác vụ TASCO Web Push.

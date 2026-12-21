@@ -148,12 +148,13 @@ test('app nạp mô-đun, nút chỉ cho admin ở hồ sơ đã xong, lệnh gh
   assert.match(html,/\{const t=tpxState\(r\);if\(!t\.ok\)return toast\(t\.why\);\}/);
   assert.match(html,/else if\(k==='tpax'\)tpaxPush\(/);
   assert.match(js,/pushRemote,remotePushed\};/);
-  assert.match(js,/kind:'doc_upload',so_hs:so,changes:\{k:d\.k,ma:d\.ma,label:d\.l,paths,src:'remote:'\+id\}/);
+  assert.match(js,/insert\(\{kind,so_hs:so,changes:\{\.\.\.changes,src:'remote:'\+id\}\}\)/,'b128: mọi lệnh đẩy giao qua queue() đều kèm nguồn');
+  assert.match(js,/queue\('doc_upload',\{k:d\.k,ma:d\.ma,label:d\.l,paths\}\)/);
   assert.match(js,/kind:'accident_edit',so_hs:so,changes:\{\.\.\.changes,src:'remote:'\+id\}/);
   assert.match(sw,/tasco-remote-push\.js\?v=/);
   assert.ok(!/gia-han-phien/.test(js));
-  assert.match(js,/kind:'tt_photo',so_hs:so,changes:ch/);
-  assert.match(js,/const ch=\{src:'remote:'\+id,ten:x\.tpName\|\|x\.name,ten_goc:x\.name,hang_muc:x\.code,create:!x\.exists/);
+  assert.match(js,/queue\('tt_photo',ch\)/);
+  assert.match(js,/const ch=\{ten:x\.tpName\|\|x\.name,ten_goc:x\.name,hang_muc:x\.code,create:!x\.exists/);
 });
 
 test('ảnh tổn thất: hạng mục có sẵn, tạo mới, đã có ảnh, chưa biết mã, mức độ và phương án',()=>{

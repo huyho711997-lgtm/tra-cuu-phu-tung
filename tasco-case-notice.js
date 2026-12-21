@@ -1,7 +1,7 @@
 /* Shared by the TASCO service worker and the Windows sender. */
 (function(root){
   'use strict';
-  const kinds=new Set(['received','returned','photos','ocr','demo','tpax_error','tpax_stale','tpax_ok','tpax_ai']);
+  const kinds=new Set(['received','returned','photos','ocr','demo','tpax_error','tpax_stale','tpax_ok','tpax_ai','tpax_push']);
   /* AI đọc xong hồ sơ TPAX (máy trung gian đọc nền): kèm biển số, mã lượt đọc (để app tìm lại hồ sơ) và số ảnh. Không gửi số hồ sơ. */
   const aiJob=v=>typeof v==='string'&&/^[0-9]{13}_[a-f0-9]{16}$/.test(v)?v:'';
   const count=v=>Number.isInteger(v)&&v>=0&&v<=99?v:0;
@@ -15,6 +15,18 @@
     if(p.err&&!p.read)return {title:'AI chưa đọc được hồ sơ TPAX',body:who+' · AI chưa đọc được ảnh nào. Mở app để thử lại.'};
     if(!p.total)return {title:'AI đã kiểm tra hồ sơ TPAX',body:who+' · Không có ảnh mới cần đọc.'};
     return {title:p.fail?'AI đọc xong, còn '+p.fail+' ảnh lỗi':'AI đã đọc xong hồ sơ TPAX',body:who+' · Đọc được '+p.read+'/'+p.total+' ảnh'+(p.fail?', '+p.fail+' ảnh lỗi':'')+'. Mở app để duyệt kết quả.'};
+  }
+  /* b128: máy trung gian đẩy xong hồ sơ giám định từ xa lên TPAX (app giao lệnh rồi có thể thoát). Kèm biển số và số mục. */
+  function pushPayload(plate,job,n){
+    const j=aiJob(job);if(!j)return null;
+    const p=formatPlate(plate)||(typeof plate==='string'&&/^[0-9A-Z.\s-]{4,20}$/i.test(plate)?plate.trim().toUpperCase():'');
+    return {kind:'tpax_push',job:j,...(p?{plate:p}:{}),ok:count(n?.ok),total:count(n?.total),fail:count(n?.fail),...(n?.late?{late:true}:{})};
+  }
+  function pushText(p){
+    const who=p.plate||'Hồ sơ giám định từ xa';
+    if(p.late)return {title:'Máy trung gian chưa đẩy xong lên TPAX',body:who+' · Đã đẩy '+p.ok+'/'+p.total+' mục. Mở app xem tiến độ.'};
+    if(!p.ok)return {title:'Chưa đẩy được lên TPAX',body:who+' · '+p.fail+'/'+p.total+' mục lỗi. Mở app để đẩy lại.'};
+    return {title:p.fail?'Đã đẩy lên TPAX, còn '+p.fail+' mục lỗi':'Đã đẩy xong lên TPAX',body:who+' · Đã đẩy '+p.ok+'/'+p.total+' mục'+(p.fail?', '+p.fail+' mục lỗi. Mở app để đẩy tiếp.':'.')};
   }
   /* Đồng bộ hồ sơ TPAX (máy trung gian): không gắn hồ sơ nào, chỉ kèm giờ cập nhật được gần nhất. */
   const tpaxKinds=new Set(['tpax_error','tpax_stale','tpax_ok']);
@@ -47,6 +59,7 @@
   function payload(kind,plate,garage,group,at){
     if(!kinds.has(kind))return null;
     if(kind==='tpax_ai')return aiPayload(plate,garage,group&&typeof group==='object'?group:{});
+    if(kind==='tpax_push')return pushPayload(plate,garage,group&&typeof group==='object'?group:{});
     if(isTpax(kind)){const s=since(at);return {kind,...(s?{since:s}:{})};}
     const p=formatPlate(plate),g=garageName(garage);
     return {kind,...(p?{plate:p}:{}),...(g?{garage:g}:{}),...(/^[a-f0-9]{24}$/.test(group||'')?{group}:{})};
@@ -61,6 +74,10 @@
     return kind==='tpax_error'?last+'Extension trên máy trung gian báo lỗi khi lấy hồ sơ.':last+'Máy trung gian không gửi dữ liệu mới quá 30 phút.';
   }
   function render(raw){
+    if(raw?.kind==='tpax_push'){
+      const a=pushPayload(raw.plate,raw.job,raw);if(!a)return null;
+      return {...pushText(a),tag:'tasco-tpax-push-'+a.job,push:a.job};
+    }
     if(raw?.kind==='tpax_ai'){
       const a=aiPayload(raw.plate,raw.job,raw);if(!a)return null;
       return {...aiText(a),tag:'tasco-tpax-ai-'+a.job,ai:a.job};
@@ -79,7 +96,7 @@
     const body=p.kind==='received'?(p.plate?'Biển số: '+p.plate:descriptions.received):(detail||descriptions[p.kind]);
     return {title:labels[p.kind],body,tag};
   }
-  const api={formatPlate,garageName,payload,render,isTpax,tpaxTitles,tpaxBody,since,aiPayload,aiText,aiJob};
+  const api={formatPlate,garageName,payload,render,isTpax,tpaxTitles,tpaxBody,since,aiPayload,aiText,aiJob,pushPayload,pushText};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.TascoCaseNotice=api;
 })(typeof self==='object'?self:globalThis);

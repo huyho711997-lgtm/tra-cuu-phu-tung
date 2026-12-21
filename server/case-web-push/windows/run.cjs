@@ -136,7 +136,18 @@ async function run(){
    }
  }}).start();
  /* AI đọc hồ sơ TPAX chạy nền trên máy này: app giao lượt rồi có thể thoát; đọc xong gửi thông báo (bấm vào mở đúng hồ sơ). */
- tpaxAi.watcher({db,base,log,notify:async(job,st)=>{
+ tpaxAi.watcher({db,base,log,notifyPush:async(job,n)=>{
+   /* b128: đẩy hồ sơ giám định từ xa lên TPAX xong (app đã giao lệnh rồi thoát) */
+   const data=caseNotice.payload('tpax_push',job.plate,job.id,n);
+   if(!data)return;
+   const ref=createHmac('sha256',cfg.privateKey).update('tpax-push:'+job.id).digest('hex').slice(0,32);
+   try{await inbox.record(db,uid,data,ref);}catch(_){log('Chưa lưu được lịch sử thông báo đẩy lên TPAX.');}
+   const picked=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
+   for(const d of picked){
+     try{await push.sendNotification(d.sub,JSON.stringify(data),{...sendOpts,TTL:3600});log('Đã gửi thông báo đẩy lên TPAX xong.');}
+     catch(e){if(e.statusCode!==404&&e.statusCode!==410)log('Dịch vụ Push chưa nhận thông báo đẩy lên TPAX.');}
+   }
+ },notify:async(job,st)=>{
    const data=caseNotice.payload('tpax_ai',job.plate,job.id,{read:st.read,total:st.total,fail:st.fail,err:st.st==='error'});
    if(!data)return;
    const ref=createHmac('sha256',cfg.privateKey).update('tpax-ai:'+job.id).digest('hex').slice(0,32);
