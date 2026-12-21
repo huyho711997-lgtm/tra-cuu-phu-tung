@@ -31071,7 +31071,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bienSo||'')+'"><div class="rb-grab"></div><header class="rb-sh"><button type="button" class="rb-ic" data-rm="dclose" aria-label="Quay lại danh sách hồ sơ">'+I.back+'</button><div class="rb-sh-t"><small>Hồ sơ giám định từ xa</small><h3>'+esc(r.bienSo||'Chưa có biển số')+'</h3></div>'+
       /* Nút hành động ở góc phải giống màn Hồ sơ TPAX: Chia sẻ link garage luôn có; Sửa/Xoá chỉ khi có quyền. */
       '<div class="rb-sh-r"><button type="button" class="rb-ic rm-ic-share" data-rm="share" data-k="garage" data-id="'+esc(r.idCa)+'" aria-label="Chia sẻ link giám định cho garage" title="Chia sẻ link cho garage">'+I.share+'</button>'+(canEd?'<button type="button" class="rb-ic" data-rm="edit" data-id="'+esc(r.idCa)+'" aria-label="Sửa hồ sơ">'+I.edit+'</button>':'')+(canDel?'<button type="button" class="rb-ic rm-ic-del" data-rm="del" data-id="'+esc(r.idCa)+'" aria-label="Xoá hồ sơ">'+I.trash+'</button>':'')+'</div></header>'+
-      '<div class="rb-body"><div class="rb-hero rm-dv-hero tp-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div>'+(can?'<button type="button" class="rb-chip rm-st-chip is-'+s[1]+'" data-rm="status" data-id="'+esc(r.idCa)+'" aria-label="Trạng thái: '+s[0]+'. Bấm để chuyển trạng thái">'+s[0]+I.chev+'</button>':'<em class="rb-chip is-'+s[1]+'">'+s[0]+'</em>')+'</div>'+(isAdm()?tpxDoneHtml(r.idCa):'')+
+      '<div class="rb-body"><div class="rb-hero rm-dv-hero tp-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div>'+(can?'<button type="button" class="rb-chip rm-st-chip is-'+s[1]+'" data-rm="status" data-id="'+esc(r.idCa)+'" aria-label="Trạng thái: '+s[0]+'. Bấm để chuyển trạng thái"><i aria-hidden="true"></i><span>'+s[0]+'</span>'+I.chev+'</button>':'<em class="rb-chip is-'+s[1]+'">'+s[0]+'</em>')+'</div>'+(isAdm()?tpxDoneHtml(r.idCa):'')+
       '<div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+p.pct+'%"></i></span><div class="rm-dv-hs"><b>'+p.d+'<i>/</i>'+p.n+' hạng mục có ảnh</b><span>'+p.imgs+' ảnh · '+esc(fmtDate(r.createdAt))+'</span></div></div></div>'+
       tabs+'<div class="rm-dp" data-dp="info"'+(dvTab==='info'?'':' hidden')+'>'+info+'<div id="rmOcr">'+dvOcr(r)+'</div></div>'+
       '<div class="rm-dp" data-dp="photos"'+(dvTab==='photos'?'':' hidden')+'><div id="rmPics">'+dvPics(r)+'</div></div>'+
@@ -31080,7 +31080,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       (can?'<div class="rm-dp" data-dp="forms"'+(dvTab==='forms'?'':' hidden')+'>'+fmSecHtml(r)+'</div>':'')+'</div>'+
       /* b108: hồ sơ garage đã gửi xong -> admin đẩy giấy tờ và thông tin lên hồ sơ TPAX liên kết (có màn duyệt, không đẩy trùng) */
       /* b110: admin luôn thấy nút ở chân màn chi tiết; chưa đẩy được thì nút khoá và có dòng lý do */
-      ((can||isAdm())?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft">'+(isAdm()&&!tpxState(r).ok?'<p class="rm-tpx-why">'+I.warn+'<span>'+esc(tpxState(r).why)+'</span></p>':'')+'<div class="rm-dv-sub">'+(can?'<button type="button" class="dt-btn" data-rm="status" data-id="'+esc(r.idCa)+'">'+I.refresh+'Chuyển trạng thái</button>':'')+(isAdm()?tpxBtn(r,'dt-btn rb-editb rm-tpx'):'')+'</div></footer>':'')+'</section>';
+      ((can||isAdm())?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft">'+(isAdm()&&!tpxState(r).ok?'<p class="rm-tpx-why">'+I.warn+'<span>'+esc(tpxState(r).why)+'</span></p>':'')+'<div class="rm-dv-sub">'+(can?'<button type="button" class="dt-btn rm-st-btn" data-rm="status" data-id="'+esc(r.idCa)+'">'+I.refresh+'<span>Chuyển trạng thái</span></button>':'')+(isAdm()?tpxBtn(r,'dt-btn rb-editb rm-tpx'):'')+'</div></footer>':'')+'</section>';
     el.addEventListener('click',e=>{
       if(e.target===el){closeDetail();return;}
       const button=e.target.closest('[data-photo-group]');
@@ -31093,7 +31093,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
      Không thêm giá trị trangThai mới (webapp coi mọi giá trị khác 'Đã điền' là đang chờ và mở lại link garage).
      Mốc "Đã đẩy lên TPAX" lấy từ nhật ký lệnh TPAX (Supabase tpax_jobs, changes.src='remote:<mã>'), không ghi thêm vào Firebase. */
   let tpxDone=new Map(),tpxDoneAt=0,tpxDoneBusy=false;
-  const tpxDoneHtml=id=>{const x=tpxDone.get(id);return x?'<p class="rm-tpx-done" data-tpx-done>'+I.ok+'<span>Đã đẩy lên TPAX · '+esc(fmtDate(x.at))+(x.n>1?' · '+x.n+' lệnh':'')+'</span></p>':'<p data-tpx-done hidden></p>';};
+  const tpxDoneHtml=id=>{const x=tpxDone.get(id);return x?'<p class="rm-tpx-done" data-tpx-done><i aria-hidden="true">'+I.ok+'</i><span><b>Đã đẩy lên TPAX</b><small>'+esc(fmtDate(x.at))+(x.n>1?' · '+x.n+' mục':'')+'</small></span></p>':'<p data-tpx-done hidden></p>';};
   async function tpxLoad(force){
     const T=window.TascoTpaxClaims;if(!isAdm()||!T?.remotePushed||tpxDoneBusy)return;
     if(!force&&Date.now()-tpxDoneAt<60000)return;
@@ -32506,9 +32506,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=104">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=105">
 <script src="tasco-remote-push.js?v=4"></script>
-<script src="tasco-tpax-claims.js?v=113"></script>
+<script src="tasco-tpax-claims.js?v=114"></script>
 </body>
 </html>
 

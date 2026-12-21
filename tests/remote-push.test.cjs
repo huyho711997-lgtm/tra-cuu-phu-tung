@@ -211,3 +211,12 @@ test('b113: cua vè ≠ cửa; tầng trên/dưới chỉ gợi ý; thiếu nghi
   assert.deepEqual(q.losses.map(x=>x.state),['create','pick']);
   assert.deepEqual(P.picked(q,{'lc:1':{code:'TPAX/HMTT/XCG/0502',ten:'Cản sau phải'}}).losses.map(x=>[x.ix,x.code,x.lh_nv]),[[0,'TPAX/HMTT/XCG/0011','VCX_MAIN'],[1,'TPAX/HMTT/XCG/0502','VCX_MAIN']]);
 });
+
+test('b114: giao diện đồng bộ — nút Đẩy lên TPAX nền navy thắng luật nền xám cũ, chip trạng thái kính mờ',()=>{
+  const fs=require('fs'),path=require('path');
+  const css=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.css'),'utf8'),html=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
+  assert.ok(/\.rm-ov\.rb-dov \.rm-dv-ft \.rm-dv-sub \.dt-btn\.rm-tpx\{[^}]*#14304f/.test(css),'nút chính navy, độ ưu tiên cao hơn .rm-ov.rb-dov .rb-ft .rb-editb');
+  assert.ok(/\.rm-ov \.rm-st-chip\{[^}]*rgba\(255,255,255,\.12\)/.test(css)&&!/\.rm-ov \.rm-st-chip\{[^}]*font:inherit/.test(css),'chip trạng thái kính mờ, không kế thừa cỡ chữ to');
+  assert.ok(/\.rm-tpx-done b\{[^}]*color:#fff/.test(css),'dải Đã đẩy lên TPAX đọc rõ trên nền navy');
+  assert.ok(html.includes('rm-st-btn')&&html.includes(' mục\':\'\')')&&!html.includes("' lệnh'"),'nhãn dễ hiểu: "4 mục" thay "4 lệnh"');
+});
