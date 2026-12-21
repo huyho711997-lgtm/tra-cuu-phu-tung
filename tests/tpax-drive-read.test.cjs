@@ -135,3 +135,20 @@ test('Đọc lại (fresh) gọi AI cho mọi ảnh; đọc thường dùng lạ
   reads=0;await T.anRun({fresh:true});assert.equal(reads,first,'Đọc lại: AI đọc lại cả 3 ảnh');
   assert.ok(T.an.items.every(x=>!/đã đọc trước đó/.test(x.txt)));
 });
+
+/* b102: thông tin TPAX đã có vẫn hiện cho người dùng thấy AI đã đọc, kèm khớp/khác TPAX */
+test('ngày đăng kiểm TPAX đã có: không đề xuất điền, nhưng hiện là đã có và báo khác nếu lệch',async()=>{
+  const win=load(),T=win.__t,log=[];
+  const docs=['Bằng lái xe','Đăng kiểm xe','Đăng ký xe','Số khung','Tem đăng kiểm','Báo giá','Giấy chứng nhận bảo hiểm','Thông báo tai nạn','Biên bản giám định'];
+  T.set({so:'SO6',rows:[{so_hs:'SO6',bien_xe:'47A41545'}],client:fakeClient({files:[{drive_file_id:'DK',name:'IMG_7395.jpeg',mime:'image/jpeg',size:1}],jobAt:Date.now()-60000,tpax:docs.map(docPhoto),log})});
+  T.an.miss=['dangkiem_so'];
+  T.an.all=[{k:'dangkiem_so',v:''},{k:'dangkiem_hieu_luc',v:'15/01/2026'},{k:'dangkiem_het_han',v:'14/01/2027'}];
+  win.TascoDrive={download:async()=>new Blob(['x'],{type:'image/jpeg'})};
+  win.TascoAsk={readDocument:async()=>({type:'inspection',fields:{dkSo:'VA-4076673',dkTu:'15/01/2026',dkDen:'14/01/2028',bienSo:'47A41545'}})};
+  await T.anRun({fresh:true});
+  assert.deepEqual(Object.keys(T.an.res.fields),['dangkiem_so']);
+  assert.equal(T.an.res.known.dangkiem_hieu_luc.same,true);
+  assert.equal(T.an.res.known.dangkiem_het_han.same,false);
+  assert.equal(T.an.res.known.dangkiem_het_han.tpax,'14/01/2027');
+  assert.match(T.an.msg,/2 thông tin AI đọc được đã có sẵn trên TPAX \(1 khác ảnh/);
+});

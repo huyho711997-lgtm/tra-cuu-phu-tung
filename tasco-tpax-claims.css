@@ -707,3 +707,11 @@ button.tp-vp:not(:disabled):active{transform:scale(.96)}
 .tp-aib :is(button):focus-visible{outline:2px solid #7ff0c4;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tp-aib,.tp-aib.is-out{transform:none;transition:opacity .2s ease}}
 .tp-an-cta[disabled]{opacity:.6;cursor:default}
+/* b102: thông tin AI đọc được mà TPAX đã có (không có ô chọn) */
+.tp-an-kn{border-top:1px dashed #d6e6ea}
+.tp-an-kn .tp-an-kr{display:flex;align-items:center;gap:10px;font-size:13px}
+.tp-an-kn .tp-an-k{flex:1}
+.tp-an-kn li em{margin-left:0;color:#5d7f8c}
+.tp-an-kn li.is-same .tp-an-v{background:#f2f6f7;color:#5d7f8c}
+.tp-an-kn li.is-diff .tp-an-v{background:#fff3df;color:#a35a00}
+.tp-an-kn li.is-diff em{color:#a35a00}
