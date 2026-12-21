@@ -275,7 +275,7 @@ test('sửa hạng mục giữ tên, ảnh đúng nhóm và vị trí mở trìn
   const r={idCa:'case-demo',hangMucYeuCauAnh:[other,ref]};
   const images=Array.from({length:6},(_,i)=>U('op'+i));
   const group={key:'damages',label:'Ảnh tổn thất',images,items:[{name:other.tenHangMuc,ref:other,start:0,images:[U('can')]},{name:ref.tenHangMuc,ref,start:1,images}]};
-  const env={I:{chev:'',ok:''},PGI:{},esc:String,gThumb:x=>x,canManage:()=>true,TPX:()=>require('../tasco-tpax-items.js'),r,group};
+  const env={I:{chev:'',ok:'',x:'<svg></svg>'},PGI:{},ico:p=>'<svg>'+p+'</svg>',esc:String,gThumb:x=>x,canManage:()=>true,TPX:()=>require('../tasco-tpax-items.js'),r,group};
   vm.runInNewContext(block('  const HM_PLAN=','  function dvPics(')+block('  function galleryHtml(','  const photoZoom=')+block('  function mdPick(','  /* mô tả hư hỏng theo mức độ tổn thất của TPAX */')+
     '\n hmR=r; hmEdit={id:r.idCa,k:"1"}; out=galleryHtml([group],2);',env);
   const selected=env.out.slice(env.out.indexOf('data-hm-k="1"'));
@@ -283,6 +283,15 @@ test('sửa hạng mục giữ tên, ảnh đúng nhóm và vị trí mở trìn
   assert.match(selected,/data-hm="tenHangMuc" value="Ốp cản trước"/);
   assert.match(selected,/data-rm="hm-save" data-id="case-demo" data-k="1"/);
   assert.doesNotMatch(selected,/\/can\.jpg|data-rm="hm-edit"/);
+  assert.match(selected,/data-rm="hm-name-clear" aria-label=/);
+  assert.match(selected,/value="sua_chua" checked><b><svg>[\s\S]*?<span>Sửa chữa<\/span>/);
+  ref.phuongAnDeXuat='thay_the';
+  vm.runInNewContext('out=galleryHtml([group],2);',env);
+  assert.match(env.out,/value="thay_the" checked><b><svg>[\s\S]*?<span>Thay thế<\/span>/);
+  assert.doesNotMatch(env.out,/value="sua_chua" checked/);
+  ref.tenHangMuc='';
+  vm.runInNewContext('out=galleryHtml([group],2);',env);
+  assert.match(env.out,/data-rm="hm-name-clear"[^>]* hidden>/);
 });
 
 test('b123: chống giật màn chi tiết — chỉ thay thẻ hạng mục, hoãn vẽ danh sách khi chi tiết mở, tpxLoad bỏ qua khi không đổi',()=>{
