@@ -810,3 +810,26 @@ html.dark .rm-tpx-done{background:rgba(34,160,107,.2);color:#7ee0b0}
 .rm-st-tpx i{background:#e3e9ef;color:#6b7f8c}.rm-st-tpx.is-on i{background:#213468;color:#fff}
 .rm-st-n{margin:2px 0 0;font-size:12px;color:#6b7f8c;text-align:center}
 html.dark .rm-st-o{background:#13263d;box-shadow:0 0 0 1px rgba(255,255,255,.08)}html.dark .rm-st-o b,html.dark .rm-st-tpx b{color:#edf5f7}html.dark .rm-st-tpx{background:#13263d}
+/* ===== b112: sửa tràn chữ, kết quả theo màu lỗi, chọn hạng mục TPAX ===== */
+.tp-rp-d{align-items:flex-start}
+.tp-rp-m{flex:1 1 auto;min-width:0}
+.tp-rp-m small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.4}
+.tp-rp-m .tp-an-st,.tp-rp-s .tp-an-st{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.tp-rp-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:3px;min-width:0}
+.tp-rp-pk{border:0;border-radius:99px;padding:5px 11px;background:#eef3f8;color:#213468;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.tp-rp-pk.is-need{background:#213468;color:#fff;box-shadow:0 8px 16px -12px rgba(33,52,104,.9)}
+.tp-rp-d.is-nosupport,.tp-rp-d.is-pick{opacity:1}
+.tp-rp-d.is-nosupport .tp-rp-th{opacity:.6}
+.tp-rp-res{margin:4px 0 0;padding:11px 13px;border-radius:14px;font-size:12.5px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.tp-rp-res.is-ok{background:#e3f6ee;color:#1b6b49}
+.tp-rp-res.is-part{background:#fff3df;color:#8a4b00}
+.tp-rp-res.is-err{background:#fdecea;color:#b3261e}
+.tp-rp-pick{z-index:9800}.tp-rp-pick .dr-sheet{max-height:86vh;display:flex;flex-direction:column}
+.tp-rp-pb{display:flex;flex-direction:column;gap:10px;padding:0 16px calc(14px + env(safe-area-inset-bottom,0px));min-height:0}
+.tp-rp-ps{display:flex;align-items:center;gap:8px;padding:0 12px;min-height:44px;border-radius:14px;background:#f1f5f8}
+.tp-rp-ps svg{width:18px;height:18px;color:#6b7f8c;flex:none}
+.tp-rp-ps input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:16px;outline:none}
+.tp-rp-pl{overflow:auto;display:grid;gap:6px;padding-bottom:6px}
+.tp-rp-pl button{display:flex;align-items:center;gap:8px;padding:11px 13px;border:0;border-radius:12px;background:#fff;text-align:left;font:inherit;box-shadow:0 0 0 1px rgba(20,48,79,.08)}
+.tp-rp-pl b{flex:1;font-size:13.5px;color:#14304f;font-weight:700}
+.tp-rp-pl em{font-style:normal;font-size:10.5px;font-weight:800;color:#9a5300;background:#fff0d6;border-radius:99px;padding:2px 8px}

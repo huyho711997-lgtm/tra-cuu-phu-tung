@@ -18,12 +18,12 @@
     {k:'tem',ma:'17',l:'Tem đăng kiểm',re:/tem dang kiem|tem kiem dinh/},
     {k:'dk',ma:'05',l:'Đăng kiểm xe',re:/dang kiem|kiem dinh/},
     {k:'sk',ma:'15',l:'Số khung',re:/so khung|\bvin\b/},
-    {k:'sm',ma:'16',l:'Số máy',re:/so may/},
-    {k:'lop',ma:'18',l:'Thông số lốp',re:/thong so lop/},
+    {k:'sm',ma:'16',l:'Số máy',re:/so may/,ext:false},
+    {k:'lop',ma:'18',l:'Thông số lốp',re:/thong so lop/,ext:false},
     {k:'gcn',ma:'06',l:'Giấy chứng nhận bảo hiểm',re:/chung nhan bao hiem|\bgcn ?bh\b|giay bao hiem|\bbao hiem\b/},
     {k:'bg',ma:'19',l:'Báo giá',re:/bao gia|du toan/},
     {k:'tb',ma:'01',l:'Thông báo tai nạn',re:/thong bao tai nan|bao tai nan/},
-    {k:'tt',ma:'02',l:'Bản tường trình của lái xe',re:/tuong trinh/},
+    {k:'tt',ma:'02',l:'Bản tường trình của lái xe',re:/tuong trinh/,ext:false},
     {k:'bb',ma:'14',l:'Biên bản giám định',re:/bien ban giam dinh/}
   ];
   const DOC_BY=Object.fromEntries(DOCS.map(d=>[d.k,d]));
@@ -117,11 +117,29 @@
   const planOf=v=>v==='thay_the'?{code:'T',l:'Thay thế'}:v==='sua_chua'?{code:'S',l:'Sửa chữa'}:null;
   /* Mã hạng mục trong danh mục TPAX theo tên, học từ các hồ sơ TPAX đã đồng bộ (mã dùng chung giữa các hồ sơ) */
   function codeBook(rows){
-    const cnt=new Map();
+    const cnt=new Map(),names=new Map();
     (rows||[]).forEach(r=>{const n=plain(r&&r.ten),c=String(r&&r.hang_muc||'');if(!n||!/^TPAX\/HMTT\//.test(c)||(r.loai&&r.loai!=='CHINH'))return;
+      if(!names.has(n))names.set(n,clip(r.ten,120));
       const m=cnt.get(n)||new Map();m.set(c,(m.get(c)||0)+1);cnt.set(n,m);});
-    const out=new Map();cnt.forEach((m,n)=>{out.set(n,[...m].sort((a,b)=>b[1]-a[1])[0][0]);});
+    const out=new Map();cnt.forEach((m,n)=>{out.set(n,{code:[...m].sort((a,b)=>b[1]-a[1])[0][0],ten:names.get(n)||n});});
     return out;
+  }
+  /* b112: tên garage/GĐV đặt không trùng danh mục TPAX (vd "Cửa cốp sau" ~ "Cốp sau"). Gợi ý hạng mục TPAX gần nhất:
+     phải cùng các từ chỉ vị trí (trước/sau/trái/phải/trên/dưới); "chắc" khi mọi từ của tên TPAX nằm trong tên garage. */
+  const SIDE=new Set(['truoc','sau','trai','phai','tren','duoi','giua']);
+  function suggest(name,book){
+    const a=plain(name).split(' ').filter(Boolean);if(!a.length||!book||!book.size)return null;
+    const as=new Set(a),aSide=a.filter(w=>SIDE.has(w)).sort().join(' ');
+    let best=null;
+    book.forEach((v,n)=>{
+      const b=n.split(' ').filter(Boolean);if(b.length<2)return;
+      if(b.filter(w=>SIDE.has(w)).sort().join(' ')!==aSide)return;
+      const common=b.filter(w=>as.has(w)).length;if(!common)return;
+      const sub=common===b.length,score=common/(new Set([...a,...b]).size)+(sub?1:0);
+      if(score<0.5)return;
+      if(!best||score>best.score||(score===best.score&&b.length>best.len))best={code:v.code,ten:v.ten,score,len:b.length,sure:sub&&b.length>=2};
+    });
+    return best&&{code:best.code,ten:best.ten,sure:best.sure};
   }
 
   /* Kế hoạch đẩy.
@@ -132,15 +150,16 @@
   function lossPlan(it,name,ph,t,pushed){
     const rows=Array.isArray(t.rows)?t.rows:[],n=plain(name);
     const row=rows.find(r=>plain(r&&r.ten)===n&&(!r.loai||r.loai==='CHINH'))||null;
-    const code=row?String(row.hang_muc||''):(t.codes&&t.codes.get(n))||'';
+    const hit=!row&&t.codes?t.codes.get(n):null,sg=!row&&!hit&&t.codes?suggest(name,t.codes):null;
+    const code=row?String(row.hang_muc||''):hit?hit.code:sg&&sg.sure?sg.code:'';
     const md=mdOf(it.mucDoHuHong),pa=planOf(it.phuongAnDeXuat);
-    const x={name,photos:ph,match:row?clip(row.ten,120):'',code,exists:!!row,so_id_doi_tuong:String(row&&row.so_id_doi_tuong||t.object&&t.object.so_id_doi_tuong||''),lh_nv:String(row&&row.lh_nv||t.object&&t.object.lh_nv||''),md,pa,mota:clip(it.mucDoHuHong,200)};
+    const x={name,photos:ph,match:row?clip(row.ten,120):'',code,tpName:row?clip(row.ten,120):hit?hit.ten:sg&&sg.sure?sg.ten:'',guess:!!(sg&&sg.sure),hint:sg&&!sg.sure?{code:sg.code,ten:sg.ten}:null,exists:!!row,so_id_doi_tuong:String(row&&row.so_id_doi_tuong||t.object&&t.object.so_id_doi_tuong||''),lh_nv:String(row&&row.lh_nv||t.object&&t.object.lh_nv||''),md,pa,mota:clip(it.mucDoHuHong,200)};
     if(ph.length>MAX_PHOTOS){x.more=ph.length-MAX_PHOTOS;x.photos=ph.slice(0,MAX_PHOTOS);}
     if(!ph.length)x.state='empty';
     else if(pushed&&pushed.tt&&pushed.tt.has(n))x.state='pushed';
     else if(!t.ttHave)x.state='unknown';
     else if(row&&code&&t.ttHave.has(code))x.state='have';
-    else if(!code)x.state='nocode';
+    else if(!code)x.state='pick';
     else if(!x.so_id_doi_tuong)x.state='noobj';
     else x.state=row?'new':'create';
     return x;
@@ -161,6 +180,7 @@
     for(const d of DOCS){
       const e=byK.get(d.k);if(!e)continue;
       if(!e.photos.length)e.state='empty';
+      else if(d.ext===false)e.state='nosupport';   /* b112: extension chỉ nhận 9 mục giấy tờ bắt buộc, mục khác báo "Mã mục giấy tờ không hợp lệ" */
       else if(pd.has(d.k))e.state='pushed';
       else if(have&&have.has(d.k))e.state='have';
       else e.state=have?'new':'unknown';
@@ -189,7 +209,8 @@
   function picked(p,sel){
     const s=sel||{};
     return {docs:(p.docs||[]).filter(d=>(d.state==='new')&&s['d:'+d.k]!==false),fields:(p.fields||[]).filter(f=>f.state==='new'&&s['f:'+f.key]!==false),
-      losses:(p.losses||[]).filter((x,i)=>(x.state==='new'||x.state==='create')&&s['l:'+i]!==false)};
+      losses:(p.losses||[]).map((x,i)=>{const c=s['lc:'+i];return c&&c.code&&(x.state==='pick'||x.state==='create')?{...x,ix:i,code:c.code,tpName:c.ten,guess:false,picked:true,state:'create'}:{...x,ix:i};})
+        .filter((x,i)=>(x.state==='new'||x.state==='create')&&s['l:'+i]!==false)};
   }
   /* Máy trung gian sẵn sàng nhận lệnh ghi lên TPAX: máy đã chọn (hoặc máy nào đó nếu chưa chọn) báo về trong 10 phút và đang mở TPAX */
   function relayState(devs,relayId,now){
@@ -205,5 +226,5 @@
   }
   /* Hạng mục đã có ảnh trên TPAX (ảnh tổn thất gắn theo mã hạng mục) */
   function ttHaveFromTpax(list){const s=new Set();(Array.isArray(list)?list:[]).forEach(x=>{if(x&&x.loai==='TT'&&x.ma_file)s.add(String(x.ma_file));});return s;}
-  return {DOCS,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,plan,picked,relayState};
+  return {suggest,DOCS,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,plan,picked,relayState};
 });
