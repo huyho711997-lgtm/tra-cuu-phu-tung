@@ -38,3 +38,19 @@ test('bell is in top-level Home header, and the existing push toggle stays separ
  assert.match(home,/data-case-inbox/);assert.match(home,/data-inbox-badge/);
  assert.match(h.split('<script id="tascoRemote">')[1].split('</script>')[0],/data-rm="case-web-push"/);
 });
+test('delete-all only sweeps valid keys up to the newest one the user saw, and deletes per item with null',()=>{
+ const {sweep,removal}=require('../tasco-case-inbox.js');
+ const older='1780000000000_'+'e'.repeat(16),newer='1790000000005_'+'f'.repeat(16);
+ assert.deepEqual(sweep([older,id,id2,newer,'bad','../x'],id2),[older,id,id2]);
+ assert.deepEqual(sweep([older],'not-an-id'),[]);
+ assert.deepEqual(sweep(null,id2),[]);
+ assert.deepEqual(removal([id,'bad',id2]),{[id]:null,[id2]:null});
+});
+test('rules let only the inbox owner delete an existing item; sender stays append-only',()=>{
+ const {DELETE_OWN}=require('../server/case-web-push/windows/inbox-rules.cjs');
+ const source={rules:{caseWebPushWindows:{$uid:{config:{'.write':"auth != null && auth.uid === 'sender' && $uid === 'owner'"}}}}};
+ const w=withInbox(source,'sender','owner').rules.caseNoticeInbox.$uid.items.$id['.write'];
+ assert(w.endsWith(' || '+DELETE_OWN));
+ assert.match(DELETE_OWN,/auth.uid === \$uid && data.exists\(\) && !newData.exists\(\)/);
+ assert.match(w,/^auth != null && auth.uid === 'sender' && \$uid === 'owner' && !data.exists\(\)/);
+});

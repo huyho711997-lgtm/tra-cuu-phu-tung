@@ -37,9 +37,13 @@
 .ci-empty-title{font-size:14px;font-weight:750}
 .ci-empty{margin:0;color:var(--ws-muted);font-size:12px;line-height:1.45}
 .ci-retry{padding:0 8px}
-.ci-rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.ci-item{box-sizing:border-box;width:100%;display:grid;grid-template-columns:6px minmax(0,1fr) auto 14px;align-items:center;gap:8px;padding:11px 10px;border:1px solid var(--ws-line);border-radius:15px;min-height:54px;background:var(--ws-surface);color:var(--ws-text);text-align:left}
+/* Mỗi dòng cách nhau bằng margin-bottom (không dùng gap) để khi xoá, dòng co về 0 kéo theo khoảng cách, các dòng dưới dồn lên không giật. */
+.ci-rows{list-style:none;margin:0 0 -6px;padding:0}
+.ci-row{position:relative;margin:0 0 6px;border-radius:15px;overflow:hidden;isolation:isolate;--reveal:0}
+.ci-item{position:relative;z-index:1;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-sizing:border-box;width:100%;display:grid;grid-template-columns:6px minmax(0,1fr) auto 14px;align-items:center;gap:8px;padding:11px 10px;border:1px solid var(--ws-line);border-radius:15px;min-height:54px;background:var(--ws-surface);color:var(--ws-text);text-align:left}
 .ci-unread{background:var(--ws-accent)}
+.ci-row.is-dragging .ci-item{will-change:transform}
+.ci-row:is(.is-open,.is-dragging,.is-leaving) .ci-item{box-shadow:6px 0 18px -10px #0b1b3059}
 .ci-dot{width:6px;height:6px;border-radius:50%}
 .ci-unread .ci-dot{background:var(--ws-accent-text)}
 .ci-copy{min-width:0;overflow-wrap:anywhere}
@@ -70,5 +74,47 @@
 .ci-pref-save:disabled{border:1px solid var(--ws-line);background:var(--ws-soft);color:var(--ws-muted)}
 .ci-pref-status{margin:7px 0 0}
 .ci-pref-status:empty{display:none}
-@media(max-width:365px){.ci-header{padding-inline:12px}.ci-time{font-size:10px}.ci-item{gap:6px}.ci-nav,.ci-bar,.ci-settings{margin-inline:12px}.ci-list{padding-inline:12px}}
-@media(prefers-reduced-motion:reduce){#mainHeader .ws-inbox-bell{transition:none}}
+/* Lớp đỏ phía sau thẻ: lộ dần theo độ vuốt (--reveal 0→1); vuốt quá nửa dòng thì nút giãn hết chiều ngang (sắp xoá). */
+.ci-act{position:absolute;inset:0;z-index:0;display:flex;justify-content:flex-end;border-radius:15px;background:linear-gradient(90deg,#f0727700 0,#ec5a60 34%,#c62828);opacity:min(1,calc(var(--reveal)*2.5))}
+.ci-act-btn{display:grid;place-content:center;justify-items:center;gap:3px;flex:none;width:88px;height:100%;padding:0;border:0;background:transparent;color:#fff;font-size:11px;font-weight:750;letter-spacing:.1px;transition:width .32s cubic-bezier(.22,1,.36,1)}
+.ci-act-btn .ws-icon{width:19px;height:19px;stroke-width:1.9;transform:scale(calc(.55 + var(--reveal)*.45)) rotate(calc((1 - var(--reveal))*-18deg))}
+.ci-act-btn span{opacity:var(--reveal)}
+.ci-row.is-armed .ci-act-btn{width:100%}
+.ci-row.is-armed .ci-act-btn .ws-icon{animation:ci-pop .34s cubic-bezier(.34,1.56,.64,1)}
+@keyframes ci-pop{0%{transform:scale(.8)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.ci-quick{position:absolute;z-index:2;right:5px;top:50%;display:grid;place-items:center;width:28px;height:28px;margin-top:-14px;padding:0;border:1px solid var(--ws-line);border-radius:50%;background:var(--ws-surface);color:#c62828;opacity:0;pointer-events:none;transform:scale(.85);transition:opacity .16s,transform .2s cubic-bezier(.22,1,.36,1)}
+.ci-quick .ws-icon{width:15px;height:15px}
+@media(hover:hover) and (pointer:fine){
+ .ci-row:hover:not(.is-open,.is-leaving) .ci-quick{opacity:1;pointer-events:auto;transform:none}
+ .ci-row:hover:not(.is-open,.is-leaving) .ci-next{opacity:0}
+ .ci-quick:hover{background:#fdecea}
+}
+.ci-bar-actions{display:flex;align-items:center;gap:2px}
+.ci-bar .ci-clear{color:#c23a40}
+html.dark .ci-bar .ci-clear,html.dark .ci-quick{color:#ff8a8f}
+html.dark .ci-quick:hover{background:#3a2430}
+.ci-bar button:active{transform:scale(.96)}
+.ci-bar button{transition:transform .12s}
+/* Thanh hoàn tác: nổi ở đáy bảng, có vạch đếm ngược 5 giây. */
+.ci-toast{position:sticky;bottom:12px;z-index:3;display:flex;align-items:center;gap:10px;margin:14px 18px 0;padding:6px 6px 6px 16px;min-height:50px;box-sizing:border-box;overflow:hidden;border:1px solid #ffffff14;border-radius:16px;background:#10223dee;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);color:#edf5f7;font-size:13px;font-weight:650;box-shadow:0 18px 38px -14px #0b1b3099;transition:opacity .2s,transform .22s cubic-bezier(.4,0,1,1)}
+.ci-toast span{flex:1;min-width:0}
+.ci-toast button{flex:none;min-height:38px;padding:0 14px;border-radius:11px;background:#ffffff14;color:#8fdbe3;font-size:13px;font-weight:800;touch-action:manipulation}
+.ci-toast button:active{background:#ffffff26}
+.ci-toast.is-out{opacity:0;transform:translateY(14px) scale(.96)}
+.ci-toast-bar{position:absolute;left:0;bottom:0;height:2.5px;width:100%;background:linear-gradient(90deg,#63adb6,#8fdbe3);transform-origin:left;animation:ci-countdown 5s linear forwards}
+@keyframes ci-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* Xác nhận xoá tất cả: bảng phụ trượt lên trong cùng bảng Thông báo (bảng chính là dialog modal). */
+.ci-confirm{position:fixed;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;background:#0b1b3047;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.ci-confirm-card{box-sizing:border-box;width:min(100%,510px);padding:20px 20px max(18px,env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:var(--ws-surface);color:var(--ws-text);text-align:center;box-shadow:0 -18px 50px #0b1b3040}
+.ci-confirm-icon{display:grid;place-items:center;width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:#fdecea;color:#c62828}
+.ci-confirm-icon .ws-icon{width:26px;height:26px}
+html.dark .ci-confirm-icon{background:#e5484d24;color:#ff8a8f}
+.ci-confirm-card h4{margin:0 0 6px;font-size:18px;font-weight:800;letter-spacing:-.3px;line-height:1.25}
+.ci-confirm-card p{max-width:360px;margin:0 auto 18px;color:var(--ws-muted);font-size:13px;line-height:1.5}
+.ci-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ci-confirm-actions button{height:48px;border:0;border-radius:15px;background:var(--ws-soft);color:var(--ws-text);font-size:14px;font-weight:700;touch-action:manipulation;transition:transform .12s}
+.ci-confirm-actions button:active{transform:scale(.97)}
+.ci-confirm-actions .is-danger{color:#fff;background:linear-gradient(135deg,#e5484d,#c62828);box-shadow:0 10px 18px -10px #c62828d9}
+.ci-haptic{position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+@media(max-width:365px){.ci-header{padding-inline:12px}.ci-time{font-size:10px}.ci-item{gap:6px}.ci-nav,.ci-bar,.ci-settings,.ci-toast{margin-inline:12px}.ci-list{padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){#mainHeader .ws-inbox-bell,.ci-act-btn,.ci-quick,.ci-toast,.ci-confirm-actions button{transition:none}.ci-row.is-armed .ci-act-btn .ws-icon{animation:none}.ci-toast-bar{animation-duration:5s}}

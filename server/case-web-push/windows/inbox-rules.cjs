@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const uidOk=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(x);
+const DELETE_OWN='(auth != null && auth.uid === $uid && data.exists() && !newData.exists())';
 function withInbox(existing,sender,recipient){
  assert(uidOk(sender)&&uidOk(recipient)&&sender!==recipient,'Distinct verified UIDs required.');
  const result=JSON.parse(JSON.stringify(existing)),rules=result.rules;
@@ -11,7 +12,8 @@ function withInbox(existing,sender,recipient){
  rules.caseNoticeInbox={$uid:{
    '.read':"auth != null && auth.uid === $uid",
    items:{$id:{
-     '.write':scope+' && !data.exists() && newData.exists() && !newData.child(\'read\').exists()',
+     // Bộ gửi chỉ thêm mục mới; chủ tài khoản được xoá mục của chính mình (xoá từng dòng / xoá tất cả trong chuông).
+     '.write':scope+' && !data.exists() && newData.exists() && !newData.child(\'read\').exists() || '+DELETE_OWN,
      '.validate':"$id.matches(/^[0-9]{13}_[a-f0-9]{16}$/) && newData.hasChildren(['kind','plate','garage','ref','at'])",
      kind:{'.validate':"newData.val() === 'received' || newData.val() === 'returned' || newData.val() === 'photos' || newData.val() === 'ocr' || newData.val() === 'tpax_error' || newData.val() === 'tpax_stale' || newData.val() === 'tpax_ok'"},
      plate:{'.validate':"newData.isString() && newData.val().length <= 20"},
@@ -29,4 +31,4 @@ if(require.main===module){
  assert(path,'Supply a reviewed JSON rules file.');
  process.stdout.write(JSON.stringify(withInbox(JSON.parse(readFileSync(path,'utf8')),sender,recipient),null,2)+'\n');
 }
-module.exports={withInbox};
+module.exports={withInbox,DELETE_OWN};
