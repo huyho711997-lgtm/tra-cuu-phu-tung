@@ -152,3 +152,26 @@ test('ngày đăng kiểm TPAX đã có: không đề xuất điền, nhưng hi�
   assert.equal(T.an.res.known.dangkiem_het_han.tpax,'14/01/2027');
   assert.match(T.an.msg,/2 thông tin AI đọc được đã có sẵn trên TPAX \(1 khác ảnh/);
 });
+
+/* b105: máy trung gian quá tải (429) khi chạy nhiều ảnh cùng lúc: app giảm số ảnh mỗi lượt, thử lại và đọc được hết */
+test('quá tải thì tự giảm số ảnh chạy cùng lúc, lượt thử lại đọc được hết và ghi rõ lý do',async()=>{
+  const win=load(),T=win.__t,log=[];let inflight=0,seen429=0;
+  const docs=['Bằng lái xe','Đăng kiểm xe','Đăng ký xe','Số khung','Tem đăng kiểm','Báo giá','Giấy chứng nhận bảo hiểm','Thông báo tai nạn','Biên bản giám định'];
+  const files=names.map(n=>({drive_file_id:n,name:n+'.jpeg',mime:'image/jpeg',size:1}));
+  T.set({so:'SO7',rows:[{so_hs:'SO7',bien_xe:'47A41545'}],client:fakeClient({files,jobAt:Date.now()-60000,tpax:docs.map(docPhoto),log})});
+  T.an.miss=['gplx_so'];
+  win.TascoDrive={download:async()=>new Blob(['x'],{type:'image/jpeg'})};
+  const msgs=[];
+  win.TascoAsk={readDocument:async(file,opt)=>{inflight++;try{
+    await sleep(10);
+    if(inflight>2){seen429++;throw Error('Chưa đọc được giấy tờ (gpt-6.1-terra trả lỗi 429). Kiểm tra kết nối AI rồi thử lại.');}
+    await sleep(20);return opt.classify?{type:'cls',kind:'other',side:'',fields:{}}:{type:'other',fields:{}};
+  }finally{inflight--;}}};
+  const p=T.anRun({fresh:true});
+  const iv=setInterval(()=>T.an.items.forEach(x=>{if(/^Sẽ thử lại/.test(x.txt))msgs.push(x.txt);}),5);
+  await p;clearInterval(iv);
+  assert.ok(seen429>0);
+  assert.equal(T.an.failN,0,'lượt thử lại chạy ít ảnh hơn nên đọc được hết');
+  assert.ok(T.an.items.every(x=>x.st==='ok'));
+  assert.ok(msgs.some(t=>/quá tải \(429\)/.test(t)),'dòng chờ thử lại ghi rõ lý do');
+});
