@@ -1112,3 +1112,5 @@ html:is(.dark,[data-theme="dark"]) .rm-ov .rm-hm.is-edit .rm-hm-match .is-warn{c
 /* b129: dòng tiến trình tự làm nét ảnh ở tab Giấy tờ */
 .tp-sh-m{margin:4px 0 8px;color:#2b8a96;font-weight:600}.tp-sh-m.is-err{color:#a35a00}
 html.dark .tp-sh-m{color:#7fd0d8}html.dark .tp-sh-m.is-err{color:#f0b46a}
+/* b130: ảnh hồ sơ từ Cloudinary: ảnh thu nhỏ làm nền trong lúc ảnh nét đang tải */
+.tp-ph-i.is-cl,.tp-ph-s.is-cl{background-size:cover;background-position:center}
