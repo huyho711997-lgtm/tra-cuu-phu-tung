@@ -39,3 +39,15 @@ Không cần cài thêm gói npm, không đổi Supabase.
 Máy trung gian chưa sẵn sàng thì dưới nút đọc ghi rõ "Máy trung gian chưa sẵn sàng: <lý do>", app tự đọc và cần giữ app mở.
 Lỡ thoát app giữa chừng: iPhone tạm dừng app, ảnh đang đọc không bị báo lỗi mà nằm chờ "mở lại app sẽ đọc tiếp".
 Mở lại app là đọc tiếp. Nếu iPhone đã tắt hẳn app, mở lại hồ sơ đó là app tự đọc tiếp ảnh chưa xong, ảnh đã đọc lấy lại từ kết quả đã lưu.
+
+## b106: app tự đọc cũng có thông báo đẩy + dòng trong chuông
+
+Trước b106, chỉ lượt đọc chạy trên máy trung gian mới có thông báo đẩy và dòng trong chuông. Lượt app tự đọc trên điện thoại
+(máy trung gian chưa sẵn sàng, hoặc mô hình không phải Antigravity) chỉ có thẻ báo trong app.
+
+Nay khi app tự đọc xong, app giao cho máy trung gian một **lượt báo** trong `tpaxAi` (model `tasco-notice`, không kèm phiên
+đăng nhập, `prompts.cls` dạng `read=..;total=..;fail=..;err=..`). Bộ gửi không tải ảnh, không gọi AI: chỉ ghi `state` xong,
+gửi thông báo đẩy và ghi dòng `tpax_ai` vào chuông, giống "Hoàn thành giám định từ xa". Lượt báo quá 15 phút thì không bắn.
+Không cần đổi Firebase Rules. Bộ gửi tắt (nhịp tim cũ hơn 5 phút) thì app báo trong app như cũ.
+
+Công tắc riêng trong Cài đặt thông báo cần thêm `tpax_ai` vào `preferences` (Rules hiện chỉ cho 4 công tắc), nên chưa làm.

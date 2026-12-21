@@ -40,7 +40,26 @@ function parseJob(id,raw){
     .filter(f=>f&&FID.test(f.id||'')).slice(0,MAX_FILES).map(f=>({id:f.id,name:str(f.name,200)||'ảnh giấy tờ'}));
   const P=raw.prompts||{},prompts={ocr:str(P.ocr,8000),cls:str(P.cls,8000),dk:str(P.dk,8000)};
   if(!prompts.ocr||!prompts.cls)return null;
-  return {id,so,plate:str(raw.plate,20),model,token,dk:raw.dk===true,files,prompts,at:Number(raw.at)||Number(id.slice(0,13)),state:raw.state&&typeof raw.state==='object'?raw.state:null};
+  const notice=model===NOTICE_MODEL?parseNotice(prompts.cls):null;
+  if(model===NOTICE_MODEL&&!notice)return null;
+  return {id,so,plate:str(raw.plate,20),model,token,dk:raw.dk===true,files,prompts,at:Number(raw.at)||Number(id.slice(0,13)),state:raw.state&&typeof raw.state==='object'?raw.state:null,...(notice?{notice}:{})};
+}
+/* b106: "lượt báo" — app đã tự đọc xong trên điện thoại, chỉ nhờ máy này gửi thông báo đẩy + ghi dòng trong chuông (không đọc ảnh nào). */
+const NOTICE_MODEL='tasco-notice';
+const NOTICE_MAX_AGE=15*60000;                 // bộ gửi tắt lâu rồi mới bật lại: không bắn thông báo cũ
+function parseNotice(t){
+  const m=/^read=(\d{1,2});total=(\d{1,2});fail=(\d{1,2});err=([01])$/.exec(String(t||''));
+  if(!m)return null;
+  const [read,total,fail]=[m[1],m[2],m[3]].map(Number);
+  return read+fail>total?null:{read,total,fail,err:m[4]==='1'};
+}
+async function noticeJob({db,base,job,notify=async()=>{},log=()=>{},clock=Date.now}){
+  const n=job.notice,late=clock()-job.at>NOTICE_MAX_AGE;
+  const st={st:n.err&&!n.read?'error':'done',done:n.total,total:n.total,read:n.read,fail:n.fail,at:clock(),
+    msg:late?'Lượt báo quá hạn, không gửi thông báo.':'App đã tự đọc xong, máy trung gian gửi thông báo.'};
+  await db.raw(base+'/tpaxAi/'+job.id+'/state',{method:'PUT',body:st});
+  if(!late){try{await notify(job,{...st,err:n.err});}catch(_){log('Chưa gửi được thông báo AI đọc xong.');}}
+  return st;
 }
 /* Lượt nào cần xử lý: chưa có trạng thái, hoặc đang chạy nhưng lâu không cập nhật (bộ gửi vừa khởi động lại). */
 function pending(job,now=Date.now()){
@@ -231,6 +250,7 @@ function watcher({db,base,notify,log=()=>{},keyLoader=upstreamKey,fetchImpl=fetc
       catch(e){if(!warned){warned=true;log(/HTTP 401|HTTP 403/.test(e.message)?'Chưa có quyền đọc lượt AI (cần thêm luật tpaxAi vào Firebase Rules).':'Chưa đọc được hàng chờ AI. Sẽ thử lại.');}return;}
       const jobs=Object.entries(list&&typeof list==='object'?list:{}).map(([id,raw])=>parseJob(id,raw)).filter(j=>pending(j,clock()));
       for(const job of jobs){
+        if(job.notice){const st=await noticeJob({db,base,job,notify,log,clock});log('Đã nhận lượt báo AI đọc xong (app tự đọc): '+st.read+'/'+st.total+'.');continue;}
         log('Máy trung gian bắt đầu đọc '+job.files.length+' ảnh cho một hồ sơ TPAX.');
         const st=await runJob({db,base,job,key:await keyLoader(),notify,log,fetchImpl,shrinkImpl,clock});
         log('Lượt đọc AI kết thúc: '+st.st+' ('+st.read+'/'+st.total+').');
@@ -240,4 +260,4 @@ function watcher({db,base,notify,log=()=>{},keyLoader=upstreamKey,fetchImpl=fetc
   }
   return {tick,start(){if(!timer){tick();timer=setInterval(tick,every);}},stop(){clearInterval(timer);timer=null;}};
 }
-module.exports={parseJob,pending,upstreamKey,runJob,watcher,makeReader,jwtExp,shrink,PS_SHRINK,MAX_START,STALE_RUN,PAR};
+module.exports={NOTICE_MODEL,parseNotice,noticeJob,parseJob,pending,upstreamKey,runJob,watcher,makeReader,jwtExp,shrink,PS_SHRINK,MAX_START,STALE_RUN,PAR};

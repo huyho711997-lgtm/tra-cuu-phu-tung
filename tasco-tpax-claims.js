@@ -502,7 +502,7 @@
     an.so=so;an.st='running';an.bg='';an.res=null;an.sum=null;an.note='';an.msg=opt.job?'Đang xem kết quả máy trung gian…':'Đang lấy danh sách ảnh giấy tờ…';an.want=want;an.wantDocs=[];an.items=[];const my=++anSeq;anPaint0();
     /* b98: không còn phụ thuộc hồ sơ đang mở (trước đây đóng hồ sơ là lượt đọc dừng giữa chừng, không báo gì) */
     const alive=()=>an.so===so&&anSeq===my;
-    const anPaint=()=>{if(openSo===so)anPaint0();};
+    const anPaint=()=>{if(openSo===so)anPaint0();};an.lastFiles=[];
     const fin=sum=>{anLocalSet(so,false);an.sum=Object.assign({so,plate:anPlateOf(so),total:0,read:0,fail:0,skip:0,fields:0,docs:0,err:''},sum);anFin(my);};
     anWake(true);
     clearInterval(anTick);anTick=setInterval(()=>{if(!alive()||an.st!=='running'){clearInterval(anTick);return;}anPaint();},1000);
@@ -513,7 +513,7 @@
       await anSeenLoad(so);
       let seen=an.seen||new Map();
       const allF=(fr.data||[]).filter(f=>Number(f.size)<=15*1024*1024);
-      const files=allF.filter(f=>!seen.get(f.drive_file_id)?.processed).slice(-12),skipN=allF.length-allF.filter(f=>!seen.get(f.drive_file_id)?.processed).length;
+      const files=allF.filter(f=>!seen.get(f.drive_file_id)?.processed).slice(-12);an.lastFiles=files;const skipN=allF.length-allF.filter(f=>!seen.get(f.drive_file_id)?.processed).length;
       if(!alive())return;
       /* b103: giao ngay cho MÁY TRUNG GIAN những ảnh chưa có kết quả (thoát app vẫn đọc, xong có thông báo đẩy),
          rồi mới kiểm tra giấy tờ trên TPAX song song. Máy trung gian không sẵn sàng thì app tự đọc như trước. */
@@ -649,8 +649,8 @@
       an.msg=(skipN?'Bỏ qua '+skipN+' ảnh đã xử lý trước đó. ':'')+(n?'Đọc được '+n+' thông tin. ':'')+(nd?'Phân loại được '+nd+' ảnh vào '+Object.keys(m.docs).length+' mục giấy tờ'+(un?' ('+un+' mục vẫn chưa có ảnh phù hợp)':'')+'. ':'')+(nk?nk+' thông tin AI đọc được đã có sẵn trên TPAX'+(nkd?' ('+nkd+' khác ảnh, xem bên dưới)':'')+'. ':'')+(failed.length?failed.length+' ảnh chưa đọc được, bấm "Đọc lại '+failed.length+' ảnh lỗi". ':'')+((n||nd||nk)?'':(reads.length?'AI đã đọc '+reads.length+' ảnh nhưng không thấy mục nào khớp phần còn thiếu.':'AI chưa đọc được ảnh nào'+(lastErr?' ('+lastErr.slice(0,120)+')':'')+'.'));
       clearInterval(anTick);anPaint();
       if(bgSt)bgSet(so,null);
-      fin({total:files.length,read:reads.length,fail:fail,skip:skipN,fields:n,docs:nd,bg:!!bgSt});
-    }catch(e){clearInterval(anTick);if(an.so!==so||anSeq!==my)return;an.st='error';an.bg='';an.msg=String(e?.message||e);anPaint();fin({err:an.msg,total:an.items.length,read:an.items.filter(x=>x.st==='ok').length});}
+      fin({total:files.length,read:reads.length,fail:fail,skip:skipN,fields:n,docs:nd,bg:!!bgSt,files});
+    }catch(e){clearInterval(anTick);if(an.so!==so||anSeq!==my)return;an.st='error';an.bg='';an.msg=String(e?.message||e);anPaint();fin({err:an.msg,total:an.items.length,read:an.items.filter(x=>x.st==='ok').length,files:an.lastFiles||[]});}
     finally{if(anSeq===my&&an.st!=='running')anWake(false);}
   }
   /* ---------- b103: AI đọc nền trên MÁY TRUNG GIAN ----------
@@ -696,6 +696,24 @@
     bgOff='';bgSet(so,id);
     anBgClean(ctx);   /* dọn lượt cũ hơn 1 ngày */
     return id;
+  }
+  /* b106: báo xong cho lượt app TỰ ĐỌC: giao cho máy trung gian một "lượt báo" (mô hình tasco-notice, không đọc ảnh nào,
+     không gửi phiên đăng nhập). Máy trung gian chỉ gửi thông báo đẩy + ghi dòng trong chuông rồi đánh dấu xong. Dùng đúng luật tpaxAi đã có.
+     Số ảnh đọc được/lỗi nằm trong prompts.cls dạng read=..;total=..;fail=..;err=.. */
+  const NOTICE_MODEL='tasco-notice';
+  async function anNotice(sum){
+    const fl=(sum.files||[]).filter(f=>/^[A-Za-z0-9_-]{10,200}$/.test(f?.drive_file_id||'')).slice(0,12);
+    if(!fl.length||(!sum.total&&!sum.err))return false;
+    const ctx=await fbCtx();
+    const cfg=await fbReq(ctx,'/config').catch(()=>null),hb=Number(cfg?.heartbeat)||0;
+    if(!hb||Math.abs(Date.now()-hb)>5*60000)return false;   // bộ gửi đang tắt: không ai gửi thông báo
+    const c=v=>Math.max(0,Math.min(99,Number(v)||0));
+    const id=String(Date.now()).padStart(13,'0')+'_'+hex(8);
+    const body={so:sum.so,plate:String(rows.find(x=>x.so_hs===sum.so)?.bien_xe||'').slice(0,20),at:{'.sv':'timestamp'},model:NOTICE_MODEL,
+      files:Object.fromEntries(fl.map((f,i)=>[String(i),{id:f.drive_file_id,name:String(f.name||'ảnh giấy tờ').slice(0,200)}])),
+      prompts:{ocr:'notice',cls:'read='+c(sum.read)+';total='+c(sum.total)+';fail='+c(sum.fail)+';err='+(sum.err?1:0)}};
+    await fbReq(ctx,'/tpaxAi/'+id,{method:'PUT',body:JSON.stringify(body)});
+    return true;
   }
   async function anBgClean(ctx){
     try{
@@ -757,6 +775,7 @@
     for(let i=0;i<40;i++){
       try{
         const ctx=await fbCtx(),so=await fbReq(ctx,'/tpaxAi/'+job+'/so');
+        if(typeof so==='string'&&anSoOk(so)&&await fbReq(ctx,'/tpaxAi/'+job+'/model').catch(()=>'')===NOTICE_MODEL){noticeOpen(so);return;}   // lượt báo: kết quả đã có trong app
         if(typeof so==='string'&&anSoOk(so)){const st=await fbReq(ctx,'/tpaxAi/'+job+'/state').catch(()=>null);if(st)bgSet(so,job);noticeOpen(so);return;}
         noticeOpen();return;
       }catch(_){await new Promise(r=>setTimeout(r,1500));}   // app vừa mở, AI nghiệp vụ chưa đăng nhập xong
@@ -785,9 +804,12 @@
   function anFin(my){
     if(anSeq!==my||!an.sum)return;
     const sum=an.sum,m=anSummary(sum);
-    if(anLooking(sum.so)){an.lastNotice={how:'none',m};return;}
-    if(document.hidden){anPend={sum,m};an.lastNotice={how:sum.bg?'push':'system',m};if(!sum.bg)anSys(m,sum.so);return;}
-    an.lastNotice={how:'banner',m};anBanner(m,sum.so);
+    /* b106: app tự đọc trên điện thoại cũng nhờ máy trung gian gửi thông báo đẩy + dòng trong chuông, giống "Hoàn thành giám định từ xa".
+       Máy trung gian tắt thì vẫn báo như cũ (thẻ báo trong app / thông báo do app tạo). */
+    const np=sum.bg?Promise.resolve(false):anNotice(sum).catch(()=>false);
+    if(anLooking(sum.so)){an.lastNotice={how:'none',m};np.then(ok=>{if(ok)an.lastNotice.how='push';});return;}
+    if(document.hidden){anPend={sum,m};const ln=an.lastNotice={how:sum.bg?'push':'system',m};if(!sum.bg)np.then(ok=>{if(ok)ln.how='push';else anSys(m,sum.so);});return;}
+    an.lastNotice={how:'banner',m};anBanner(m,sum.so);np.then(ok=>{if(ok)an.lastNotice.pushed=true;});
   }
   /* Quay lại app: giữ màn hình sáng nếu còn đang đọc; lượt đọc xong lúc app ở nền mà chưa bấm thông báo thì hiện thẻ báo */
   function anBack(){

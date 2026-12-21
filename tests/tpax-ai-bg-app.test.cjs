@@ -131,3 +131,26 @@ test('mô hình không chạy qua máy trung gian (không phải Antigravity): a
   await T.anRun();
   assert.ok(reads()>0);assert.match(T.bgOff,/^Máy trung gian chưa sẵn sàng: mô hình đang chọn không phải Antigravity/);
 });
+
+/* b106: app tự đọc trên điện thoại (không qua máy trung gian) vẫn có thông báo đẩy + dòng trong chuông như "Hoàn thành giám định từ xa" */
+test('app tự đọc xong: nhờ máy trung gian gửi thông báo đẩy (lượt báo, không kèm phiên đăng nhập)',async()=>{
+  const win=load(),T=win.__t,{fb,reads}=setup(win);
+  win.TascoAsk.docJobSpec=async()=>({uid:'OWNER',provider:'gemini',model:'x',prompts:{ocr:'O',cls:'C',dk:'D'}});
+  await T.anRun();await sleep(30);
+  assert.ok(reads()>0);
+  const jobs=Object.entries(fb.get('/caseWebPushWindows/OWNER/tpaxAi')||{});
+  assert.equal(jobs.length,1,'đúng một lượt báo');
+  const [id,j]=jobs[0];
+  assert.match(id,/^[0-9]{13}_[a-f0-9]{16}$/);
+  assert.equal(j.model,'tasco-notice');assert.equal(j.so,SO);assert.equal(j.token,undefined,'lượt báo không gửi phiên đăng nhập');
+  assert.match(j.prompts.cls,/^read=2;total=2;fail=0;err=0$/);
+  assert.deepEqual(Object.values(j.files).map(f=>f.id),['DRIVE_GPLX_000001','DRIVE_DK_000001']);
+  assert.equal(T.an.lastNotice.pushed,true);
+});
+
+test('app tự đọc khi bộ gửi đang tắt: không giao lượt báo, vẫn báo trong app',async()=>{
+  const win=load(),T=win.__t,{fb}=setup(win,{heartbeat:Date.now()-20*60000});
+  await T.anRun();await sleep(30);
+  assert.equal(fb.get('/caseWebPushWindows/OWNER/tpaxAi'),undefined);
+  assert.equal(T.an.lastNotice.how,'banner');assert.notEqual(T.an.lastNotice.pushed,true);
+});

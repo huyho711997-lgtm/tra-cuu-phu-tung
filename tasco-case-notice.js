@@ -12,7 +12,7 @@
   }
   function aiText(p){
     const who=p.plate||'Hồ sơ TPAX';
-    if(p.err&&!p.read)return {title:'AI chưa đọc được hồ sơ TPAX',body:who+' · Máy trung gian chưa đọc được ảnh nào. Mở app để thử lại.'};
+    if(p.err&&!p.read)return {title:'AI chưa đọc được hồ sơ TPAX',body:who+' · AI chưa đọc được ảnh nào. Mở app để thử lại.'};
     if(!p.total)return {title:'AI đã kiểm tra hồ sơ TPAX',body:who+' · Không có ảnh mới cần đọc.'};
     return {title:p.fail?'AI đọc xong, còn '+p.fail+' ảnh lỗi':'AI đã đọc xong hồ sơ TPAX',body:who+' · Đọc được '+p.read+'/'+p.total+' ảnh'+(p.fail?', '+p.fail+' ảnh lỗi':'')+'. Mở app để duyệt kết quả.'};
   }

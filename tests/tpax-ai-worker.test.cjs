@@ -133,3 +133,29 @@ test('chuông lưu số hồ sơ để mở đúng hồ sơ; luật Firebase sin
   assert.throws(()=>withTpaxAi({rules:{}},'sender','owner'));
   assert.equal(JSON.stringify(withTpaxAi(out?{rules:out}:{}, 'sender','owner')).split("'tpax_ai'").length-1,1,'chạy lại không thêm trùng');
 });
+
+/* b106: lượt báo — app đã tự đọc, máy trung gian chỉ gửi thông báo + dòng trong chuông, không gọi AI, không cần phiên đăng nhập */
+test('lượt báo: không đọc ảnh, ghi trạng thái xong rồi gửi thông báo đúng số ảnh',async()=>{
+  const raw=rawJob({model:'tasco-notice',token:undefined,dk:undefined,prompts:{ocr:'notice',cls:'read=4;total=5;fail=1;err=0'}});
+  const j=W.parseJob(JOB,raw);
+  assert.deepEqual({...j.notice},{read:4,total:5,fail:1,err:false});
+  assert.equal(W.parseJob(JOB,{...raw,prompts:{ocr:'notice',cls:'read=9;total=5;fail=1;err=0'}}),null,'số ảnh vô lý thì bỏ');
+  assert.equal(W.parseJob(JOB,{...raw,prompts:{ocr:'notice',cls:'xyz'}}),null);
+  const logs=[];let sent=null,fetched=0;
+  const db={writes:[],async raw(path,o={}){this.writes.push([path,o.method||'GET',o.body]);if(path==='/b/tpaxAi')return {[JOB]:raw};return null;}};
+  const w=W.watcher({db,base:'/b',log:s=>logs.push(s),notify:async(job,st)=>{sent={job,st};},keyLoader:async()=>'KEY',fetchImpl:async()=>{fetched++;throw Error('không được gọi');},clock:now});
+  await w.tick();
+  assert.equal(fetched,0,'không tải ảnh, không gọi AI');
+  assert.equal(sent.st.read,4);assert.equal(sent.st.total,5);assert.equal(sent.st.fail,1);assert.equal(sent.st.st,'done');
+  const put=db.writes.find(x=>x[0]==='/b/tpaxAi/'+JOB+'/state');
+  assert.equal(put[1],'PUT');assert.equal(put[2].st,'done');
+  const data=notice.payload('tpax_ai',sent.job.plate,sent.job.id,{read:sent.st.read,total:sent.st.total,fail:sent.st.fail,err:sent.st.st==='error'});
+  assert.equal(notice.render(data).title,'AI đọc xong, còn 1 ảnh lỗi');
+});
+
+test('lượt báo quá 15 phút (bộ gửi vừa bật lại): đánh dấu xong, không bắn thông báo cũ',async()=>{
+  const raw=rawJob({model:'tasco-notice',token:undefined,prompts:{ocr:'notice',cls:'read=0;total=2;fail=2;err=1'}});
+  const job=W.parseJob(JOB,raw);let n=0;const writes=[];
+  const st=await W.noticeJob({db:{async raw(p,o){writes.push([p,o.body]);}},base:'/b',job,notify:async()=>{n++;},clock:()=>job.at+16*60000});
+  assert.equal(n,0);assert.equal(st.st,'error');assert.equal(writes.length,1);
+});
