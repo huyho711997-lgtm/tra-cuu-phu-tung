@@ -9,7 +9,7 @@ function load(){
   const T0="const AN_T={dl:40000,read:90000,cls:60000};";
   assert.ok(src.includes(T0),'hạn chót từng bước phải khai báo ở AN_T');
   src=src.replace(T0,"const AN_T={dl:300,read:400,cls:300};").replace('setTimeout(r,1500)','setTimeout(r,20)');
-  src=src.replace('  root.TascoTpaxClaims={','  root.__t={an,anRun,AN_PAR,set(o){openSo=o.so;rows=o.rows;client=o.client;}};\n  root.TascoTpaxClaims={');
+  src=src.replace('  root.TascoTpaxClaims={','  root.__t={an,anRun,anApply,AN_PAR,set(o){openSo=o.so;rows=o.rows;client=o.client;}};\n  root.TascoTpaxClaims={');
   const noop=()=>{};
   const document={querySelector:()=>null,querySelectorAll:()=>[],addEventListener:noop,documentElement:{classList:{add:noop,remove:noop,contains:()=>false}},hidden:false};
   const win={document,location:{href:'https://x.test/mobile'},history:{replaceState:noop,state:null},navigator:{},MutationObserver:class{observe(){}},addEventListener:noop,
@@ -50,4 +50,44 @@ test('ảnh treo/lỗi không chặn cả lượt, tối đa 5 ảnh cùng lúc,
   assert.equal(calls.IMG_09,2,'ảnh quá giờ chỉ thử lại 1 lần, không gọi thêm lệnh nhận dạng');
   calls={};await T.anRun();
   assert.deepEqual(Object.keys(calls),['IMG_09'],'đọc lại chỉ gọi AI cho ảnh lỗi, ảnh đã đọc lấy từ bộ nhớ đệm');
+});
+
+/* b99: giấy tờ đã có trên TPAX không bị đề xuất đẩy lại, kể cả khi danh sách ảnh TPAX trong app đã hết hạn một phần */
+function fakeClient({files,jobAt,tpax,log}){
+  const chain=(table)=>{const o={_t:table,_f:{}};
+    o.select=()=>o;o.eq=(k,v)=>{o._f[k]=v;return o;};o.like=()=>o;o.order=()=>o;o.in=()=>o;o.upsert=()=>Promise.resolve({});o.delete=()=>o;
+    o.limit=()=>{if(table==='tpax_claim_files')return Promise.resolve({data:files,error:null});
+      if(table==='tpax_jobs')return Promise.resolve({data:jobAt?[{created_at:new Date(jobAt).toISOString()}]:[],error:null});return Promise.resolve({data:[],error:null});};
+    o.insert=row=>{log.push(row.kind);const r={select:()=>r,single:()=>Promise.resolve({data:{id:'job-'+log.length},error:null})};return r;};
+    o.maybeSingle=()=>Promise.resolve({data:{status:'done',result:'ok'}});
+    return o;};
+  return {from:chain,rpc:(fn)=>{log.push('rpc:'+fn);return Promise.resolve({data:tpax,error:null});},storage:{from:()=>({upload:()=>Promise.resolve({})})}};
+}
+const docPhoto=nhom=>({loai:'TL',nhom_anh:nhom,ten_file:nhom});
+const allDocs=['Bằng lái xe','Đăng kiểm xe','Đăng ký xe','Số khung','Tem đăng kiểm','Báo giá','Giấy chứng nhận bảo hiểm','Thông báo tai nạn','Biên bản giám định'];
+
+test('giấy tờ đã có trên TPAX thì không đề xuất đẩy; danh sách cũ thì nhờ máy trung gian lấy lại trước',async()=>{
+  const win=load(),T=win.__t,log=[];
+  const files=['GCN','TBTN','BB'].map(n=>({drive_file_id:n,name:n+'.jpeg',mime:'image/jpeg',size:1e5}));
+  T.set({so:'SO2',rows:[{so_hs:'SO2',bien_xe:'47A41545'}],client:fakeClient({files,jobAt:Date.now()-40*60000,tpax:allDocs.filter(x=>x!=='Báo giá').map(docPhoto),log})});
+  T.an.miss=[];
+  win.TascoDrive={download:async()=>new Blob(['x'],{type:'image/jpeg'})};
+  const kind={GCN:'insurance',TBTN:'notice',BB:'minutes'};
+  win.TascoAsk={readDocument:async(file,opt)=>{const n=file.name.replace('.jpg','');if(opt.classify)return {type:'cls',kind:kind[n],side:'',fields:{}};return {type:'other',fields:{}};}};
+  await T.anRun();
+  assert.ok(log.includes('photos_list'),'danh sách TPAX cũ 40 phút -> phải lấy lại từ TPAX trước khi kết luận thiếu');
+  assert.deepEqual([...T.an.wantDocs],['bg'],'chỉ Báo giá thật sự thiếu trên TPAX');
+  assert.deepEqual(Object.keys(T.an.res.docs),[],'không đề xuất đẩy GCN/Thông báo/Biên bản đã có trên TPAX');
+});
+
+test('đủ giấy tờ trên TPAX và không thiếu thông tin thì không đọc ảnh',async()=>{
+  const win=load(),T=win.__t,log=[];let read=0;
+  T.set({so:'SO3',rows:[{so_hs:'SO3',bien_xe:'47A41545'}],client:fakeClient({files:[{drive_file_id:'A',name:'A.jpeg',mime:'image/jpeg',size:1}],jobAt:Date.now()-60000,tpax:allDocs.map(docPhoto),log})});
+  T.an.miss=[];
+  win.TascoDrive={download:async()=>new Blob(['x'])};win.TascoAsk={readDocument:async()=>{read++;return {type:'other',fields:{}};}};
+  await T.anRun();
+  assert.equal(log.includes('photos_list'),false,'danh sách còn mới thì không gửi lệnh lấy lại');
+  assert.equal(read,0);
+  assert.equal(T.an.st,'done');
+  assert.match(T.an.msg,/đã có đủ trên TPAX/);
 });

@@ -268,9 +268,10 @@
   /* ---------- Tab "Bổ sung": hồ sơ còn thiếu gì + nút đọc ảnh trên Drive ---------- */
   const BS_ICON={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',spark:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 5.9 5.9 2.2-5.9 2.2L12 18.7l-2.2-5.9-5.9-2.2 5.9-2.2z"/><path d="M19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z" opacity=".7"/></svg>'};
   function bsData(){
-    const docsReady=ph.so===openSo&&ph.list.length>0;
-    const by={};if(docsReady)ph.list.filter(x=>x.loai==='TL'||x.loai==='CPL').forEach(x=>{const q=reqOf(x);if(q)by[q.k]=1;});
-    const docMiss=docsReady?REQ.filter(q=>!by[q.k]):[];
+    /* b99: danh sách ảnh TPAX quá cũ (đã hết hạn một phần) thì chưa kết luận thiếu giấy tờ, chờ app lấy lại */
+    const docsReady=ph.so===openSo&&ph.list.length>0&&!!ph.listAt&&Date.now()-ph.listAt<=AN_DOC_AGE;
+    const by=docsReady?docKeysOf(ph.list):new Set();
+    const docMiss=docsReady?REQ.filter(q=>!by.has(q.k)):[];
     const ai=an.all.filter(x=>!x.v),req=an.req.filter(x=>!x.v);
     const total=an.all.length+an.req.length+(docsReady?REQ.length:0);
     const have=an.all.filter(x=>x.v).length+an.req.filter(x=>x.v).length+(docsReady?REQ.length-docMiss.length:0);
@@ -400,7 +401,7 @@
           +(x.side==='back'?'<span class="tp-an-sd'+(x.guess?' is-g':'')+'">'+(x.guess?'Mặt sau?':'Mặt sau')+'</span>':'')
           +(c.push&&!an.busy&&!pu&&c.files.length>0?'<button type="button" class="tp-an-x1" data-an-drop="'+c.k+'|'+esc(x.f.drive_file_id)+'" aria-label="Bỏ ảnh này">×</button>':'')+'</div>');
         const imgs=tiles[0]+(tiles.length>1?'<div class="tp-an-sub">'+tiles.slice(1).join('')+(c.files.length>4?'<span class="tp-an-more">+'+(c.files.length-4)+'</span>':'')+'</div>':'');
-        const IC={wait:'Chờ đến lượt',run:'Đang tải lên TPAX…',ok:'Đã tải lên TPAX',err:'Lỗi'};
+        const IC={wait:'Chờ đến lượt',run:'Đang tải lên TPAX…',ok:'Đã tải lên TPAX',err:'Lỗi',have:'Đã có trên TPAX, bỏ qua'};
         const act=c.push?(pu?'<span class="tp-an-st is-'+pu.st+'">'+esc(pu.st==='err'?pu.txt:IC[pu.st])+'</span>':'<label class="tp-an-sw"><input type="checkbox" data-an-dpick="'+c.k+'"'+(an.dpick[c.k]?' checked':'')+(an.busy?' disabled':'')+'><i></i><span>Đẩy ảnh lên TPAX</span></label>'):'<span class="tp-an-st is-have">Ảnh đã có trên TPAX</span>';
         const gs=c.files.filter(x=>x.guess).length,gn=gs?'<p class="tp-an-g">'+gs+' ảnh được ghép theo thứ tự ảnh (AI không nhận dạng được). Bấm × để bỏ ảnh không đúng.</p>':'';
         const fl=c.fields.length?'<ul class="tp-an-fs">'+c.fields.map(k=>{const x=f[k],lo=!!x.lo;
@@ -482,8 +483,8 @@
     const so=openSo;if(!so)return;
     /* b98: một lượt đọc chạy nền cho tới khi xong, kể cả khi bạn rời hồ sơ; hồ sơ khác phải chờ lượt đang chạy xong */
     if(an.st==='running'){if(an.so!==so)tpToast('AI đang đọc hồ sơ '+anPlateOf(an.so)+'. Khi xong app sẽ báo, rồi bạn đọc hồ sơ này.');return;}
-    const want=an.miss.filter(k=>AN_LBL[k]),bd=bsData(),wantDocs=bd.docMiss.map(q=>q.k);if(!want.length&&!wantDocs.length)return;
-    an.so=so;an.st='running';an.res=null;an.sum=null;an.note='';an.msg='Đang lấy danh sách ảnh giấy tờ…';an.want=want;an.wantDocs=wantDocs;an.items=[];const my=++anSeq;anPaint0();
+    const want=an.miss.filter(k=>AN_LBL[k]);let wantDocs=[],docErr='';
+    an.so=so;an.st='running';an.res=null;an.sum=null;an.note='';an.msg='Đang kiểm tra giấy tờ đã có trên TPAX…';an.want=want;an.wantDocs=[];an.items=[];const my=++anSeq;anPaint0();
     /* b98: không còn phụ thuộc hồ sơ đang mở (trước đây đóng hồ sơ là lượt đọc dừng giữa chừng, không báo gì) */
     const alive=()=>an.so===so&&anSeq===my;
     const anPaint=()=>{if(openSo===so)anPaint0();};
@@ -492,6 +493,14 @@
     clearInterval(anTick);anTick=setInterval(()=>{if(!alive()||an.st!=='running'){clearInterval(anTick);return;}anPaint();},1000);
     try{
       if(!window.TascoAsk?.readDocument||!window.TascoDrive)throw Error('Chưa dùng được AI đọc ảnh. Hãy tải lại trang.');
+      /* b99: mục giấy tờ nào đã có trên TPAX phải lấy từ danh sách MỚI của TPAX. Ảnh TPAX trong app chỉ lưu tạm,
+         hết hạn thì danh sách cũ chỉ còn vài ảnh (ảnh đã làm nét) nên trước đây app tưởng thiếu giấy tờ và đề xuất đẩy lại. */
+      try{const have=await anTpaxHave(so,AN_DOC_AGE,t=>{if(alive()){an.msg=t;anPaint();}});wantDocs=REQ.filter(q=>!have.has(q.k)).map(q=>q.k);}
+      catch(e){docErr='Chưa kiểm tra được giấy tờ đã có trên TPAX ('+anMsg(e).slice(0,100)+'), nên lần này chưa đề xuất đẩy giấy tờ.';}
+      if(!alive())return;
+      an.wantDocs=wantDocs;if(openSo===so)phLoad(so);
+      if(!want.length&&!wantDocs.length){an.st='done';an.res={fields:{},warnings:docErr?[docErr]:[]};an.msg=docErr?'Không có thông tin nào cần điền.':'Giấy tờ bắt buộc đã có đủ trên TPAX, thông tin Tai nạn cũng không thiếu, nên không cần đọc ảnh.';anPaint();return fin({});}
+      an.msg='Đang lấy danh sách ảnh giấy tờ…';anPaint();
       const fr=await client.from('tpax_claim_files').select('drive_file_id,name,mime,size').eq('so_hs',so).eq('category','ho_so').like('mime','image/%').order('created_at',{ascending:true}).limit(24);
       if(fr.error)throw fr.error;
       await anSeenLoad(so);
@@ -562,6 +571,7 @@
       if(!alive())return;
       reads.sort((x,y)=>files.indexOf(x.f)-files.indexOf(y.f));
       const m=anMerge(reads,plate),n=Object.keys(m.fields).length;
+      if(docErr)m.warnings.unshift(docErr);
       m.docs=anDocs(reads,named,wantDocs,plate,files,m.warnings,failed);const nd=Object.values(m.docs).reduce((a,x)=>a+x.length,0);
       an.skipN=skipN;an.st='done';an.res=m;an.pick={};Object.entries(m.fields).forEach(([k,x])=>{an.pick[k]=!x.lo;});an.dpick={};an.push={};Object.keys(m.docs).forEach(k=>{an.dpick[k]=true;});
       const un=wantDocs.filter(k=>!m.docs[k]).length;
@@ -644,6 +654,27 @@
       anLock=l;
     }catch(_){anLock=null;}
   }
+  /* b99: danh sách ảnh TPAX được coi là đầy đủ khi lần lấy gần nhất (lệnh photos_list) chưa quá 20 phút.
+     Sau đó các dòng tạm hết hạn dần và danh sách chỉ còn một phần, không dùng để kết luận "chưa có giấy tờ". */
+  const AN_DOC_AGE=20*60000;
+  async function tpListAt(so){
+    try{const r=await client.from('tpax_jobs').select('created_at').eq('so_hs',so).eq('kind','photos_list').eq('status','done').order('created_at',{ascending:false}).limit(1);
+      return r.data?.[0]?Date.parse(r.data[0].created_at)||0:0;}catch(_){return 0;}
+  }
+  const docKeysOf=list=>{const have=new Set();(list||[]).filter(x=>x.loai==='TL'||x.loai==='CPL').forEach(x=>{const q=reqOf(x);if(q)have.add(q.k);});return have;};
+  /* Trả về các mục giấy tờ ĐÃ có trên TPAX; danh sách cũ quá maxAge thì nhờ máy trung gian lấy lại từ TPAX trước */
+  async function anTpaxHave(so,maxAge,say){
+    for(let i=0;i<100&&ph.so===so&&ph.busy==='list';i++)await new Promise(r=>setTimeout(r,1500));   // đang có lượt lấy ảnh cho hồ sơ này thì chờ nó
+    const at=await tpListAt(so);
+    if(!at||Date.now()-at>maxAge){
+      say&&say('Đang nhờ máy trung gian kiểm tra giấy tờ đã có trên TPAX…');
+      const r=await client.from('tpax_jobs').insert({kind:'photos_list',so_hs:so,changes:{}}).select('id').single();
+      if(r.error)throw r.error;
+      const w=await phWait(r.data.id,100,1500);if(!w.ok)throw Error(w.msg);
+    }
+    const m=await client.rpc('tpax_photos_meta',{p_so:so});if(m.error)throw m.error;
+    return docKeysOf(Array.isArray(m.data)?m.data:[]);
+  }
   /* Phân loại ảnh Drive -> mục giấy tờ TPAX: theo loại AI đọc được (GPLX/đăng kiểm/đăng ký/GCN BH), còn lại theo tên tệp */
   /* b97: 8 -> 5 ảnh cùng lúc. Cầu nối Antigravity trên máy trung gian chuyển thẳng mọi lệnh sang Antigravity, không xếp hàng;
      gửi 8 ảnh (mỗi ảnh có khi 2 lệnh đọc + nhận dạng) làm các lệnh chờ nhau tới quá giờ. App huỷ thì máy trung gian vẫn chạy tiếp lệnh cũ. */
@@ -725,8 +756,11 @@
         okFields=true;out.push('đã gửi '+ks.length+' thông tin để điền vào Tai nạn');
       }catch(e){bad.push(/row-level|42501/i.test(e.message||'')?'Chỉ tài khoản admin của app mới đẩy được lên TPAX.':String(e.message||e));}
     }
-    let okDoc=0;
+    let okDoc=0,haveNow=null;
+    /* b99: kiểm tra lại ngay trước khi đẩy (GĐV có thể vừa tải giấy tờ lên TPAX), mục đã có thì không đẩy trùng */
+    if(dk.length){try{haveNow=await anTpaxHave(so,5*60000);}catch(e){bad.push('Chưa kiểm tra lại được giấy tờ trên TPAX: '+anMsg(e).slice(0,100));dk.forEach(k=>{an.push[k]={st:'err',txt:'Chưa đẩy vì chưa kiểm tra được TPAX'};});dk.length=0;}}
     for(const k of dk){
+      if(haveNow&&haveNow.has(k)){an.push[k]={st:'have',txt:'Đã có trên TPAX'};anPaint();continue;}
       if(openSo!==so)break;
       an.push[k]={st:'run',txt:'Đang tải lên TPAX…'};anPaint();
       try{await anPushDoc(so,k,docs[k]);an.push[k]={st:'ok',txt:'Đã tải lên'};okDoc++;}
@@ -734,7 +768,8 @@
       anPaint();
     }
     if(okDoc)out.push('đã tải '+okDoc+' mục giấy tờ lên TPAX');
-    {const ids=[];if(okFields)ks.forEach(k=>ids.push(f[k]?.file_id));dk.forEach(k=>{if(an.push[k]?.st==='ok')(docs[k]||[]).forEach(x=>ids.push(x.f?.drive_file_id));});anSeenMark(so,ids);}
+    {const hv=dk.filter(k=>an.push[k]?.st==='have').length;if(hv)out.push(hv+' mục đã có sẵn trên TPAX nên không đẩy lại');}
+    {const ids=[];if(okFields)ks.forEach(k=>ids.push(f[k]?.file_id));dk.forEach(k=>{if(an.push[k]?.st==='ok'||an.push[k]?.st==='have')(docs[k]||[]).forEach(x=>ids.push(x.f?.drive_file_id));});anSeenMark(so,ids);}
     an.busy=false;
     if(bad.length){an.st='error';an.msg=bad.join(' · ');}
     else{an.st='idle';an.res=null;an.note='Hoàn tất: '+out.join(', ')+'.';}
@@ -1465,8 +1500,9 @@
     if(!phPurged){phPurged=1;try{client.rpc('tpax_photos_purge').then(()=>{},()=>{});}catch(_){}}
     try{
       // Bước 1 (rất nhẹ): chỉ lấy thông tin + độ dài thumb, không đọc dữ liệu ảnh
-      const m=await client.rpc('tpax_photos_meta',{p_so:so});
+      const [m,at]=await Promise.all([client.rpc('tpax_photos_meta',{p_so:so}),tpListAt(so)]);
       if(openSo!==so)return;
+      ph.listAt=at;
       if(m.error)throw m.error;
       const meta=Array.isArray(m.data)?m.data:[];
       const sig=meta.map(x=>x.bt+':'+x.tl).join(',');
@@ -1480,7 +1516,7 @@
       ph.list=meta.map(x=>{const b=Number(x.bt),o=old.get(b),{tl,...r}=x;return {...r,thumb:th.get(b)||(o&&(o.thumb||'').length===tl?o.thumb:'')||(o&&o.thumb)||''};}).filter(x=>x.thumb);
     }catch(_){}
     phPaint();
-    if(!ph.list.length&&!ph.busy&&phAuto!==so&&openSo===so){phAuto=so;phStart();}
+    if((!ph.list.length||!ph.listAt||Date.now()-ph.listAt>AN_DOC_AGE)&&!ph.busy&&phAuto!==so&&openSo===so){phAuto=so;phStart();}
   }
   async function phWait(id,tries,every){
     for(let i=0;i<tries;i++){
@@ -1647,7 +1683,7 @@
   function onChange(e){{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b98</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b99</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
