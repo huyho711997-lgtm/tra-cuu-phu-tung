@@ -133,11 +133,15 @@ test('app nạp mô-đun, nút chỉ cho admin ở hồ sơ đã xong, lệnh gh
   const html=fs.readFileSync(__dirname+'/../mobile.html','utf8'),js=fs.readFileSync(__dirname+'/../tasco-tpax-claims.js','utf8'),sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
   assert.ok(html.indexOf('tasco-remote-push.js?v=')>0&&html.indexOf('tasco-remote-push.js?v=')<html.indexOf('tasco-tpax-claims.js?v='));
   assert.match(html,/const tpxBtn=\(r,cls\)=>[^\n]*data-rm="tpax"[^\n]*aria-disabled/,'nút dùng chung cho thẻ và chi tiết, khoá bằng aria-disabled để bấm vẫn báo lý do');
-  assert.match(html,/\+\(isAdm\(\)\?\(\(\)=>\{const t=tpxState\(r\);return '<div class="rm-case-x">'/,'thẻ danh sách có nút (chỉ admin)');
-  assert.match(html,/\(\(done&&can\)\|\|isAdm\(\)\?'<footer/,'chân màn chi tiết luôn có với admin');
+  assert.match(html,/\+\(isAdm\(\)\?\(\(\)=>\{const t=tpxState\(r\);const pd=tpxDone\.get\(r\.idCa\);return '<div class="rm-case-x">'/,'thẻ danh sách có nút (chỉ admin)');
+  assert.match(html,/\(\(can\|\|isAdm\(\)\)\?'<footer/,'chân màn chi tiết luôn có với người quản lý hồ sơ và admin');
+  assert.match(html,/else if\(k==='status'\)statusSheet\(b\.dataset\.id\)/,'nút Chuyển trạng thái');
+  assert.match(html,/body:JSON\.stringify\(\{trangThai:DONE,garageSubmittedAt:\{'\.sv':'timestamp'\}/,'chuyển sang Đã gửi xong chỉ dùng giá trị trạng thái webapp hiểu');
+  assert.ok(!/trangThai:'Đã đẩy/.test(html),'không thêm giá trị trangThai mới');
+  assert.match(js,/pushRemote,remotePushed\};/);
   assert.match(html,/\{const t=tpxState\(r\);if\(!t\.ok\)return toast\(t\.why\);\}/);
   assert.match(html,/else if\(k==='tpax'\)tpaxPush\(/);
-  assert.match(js,/pushRemote\};/);
+  assert.match(js,/pushRemote,remotePushed\};/);
   assert.match(js,/kind:'doc_upload',so_hs:so,changes:\{k:d\.k,ma:d\.ma,label:d\.l,paths,src:'remote:'\+id\}/);
   assert.match(js,/kind:'accident_edit',so_hs:so,changes:\{\.\.\.changes,src:'remote:'\+id\}/);
   assert.match(sw,/tasco-remote-push\.js\?v=/);

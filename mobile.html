@@ -30505,7 +30505,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       d.addEventListener('close',()=>{d.remove();res(yes);});d.addEventListener('click',e=>{if(e.target===d)d.close();});d.showModal();d.querySelector('[data-cancel]').focus({preventScroll:true});});
   }
   function closeAll(){closeDetail();if(okEl){okEl.remove();okEl=null;}closeForm();}
-  function reset(){pend=null;api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;form=null;fmBusy.clear();fmProg.clear();ckBusy.clear();ckOkOpen.clear();ckErr.clear();ckMoved.clear();ckModel=null;ckModelP=null;pendingPhotoDirections.clear();closeAll();document.documentElement.classList.remove('rb-lock');}
+  function reset(){tpxDone=new Map();tpxDoneAt=0;pend=null;api=null;uid='';prof=null;rows=null;err='';loadedAt=0;host=null;form=null;fmBusy.clear();fmProg.clear();ckBusy.clear();ckOkOpen.clear();ckErr.clear();ckMoved.clear();ckModel=null;ckModelP=null;pendingPhotoDirections.clear();closeAll();document.documentElement.classList.remove('rb-lock');}
 
   /* ---------- tải dữ liệu ---------- */
   async function load(){
@@ -30517,7 +30517,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       if(!r.ok)throw new Error('HTTP '+r.status);
       const d=(await r.json())||{};rows=Object.entries(d).filter(([k,x])=>x&&typeof x==='object').map(([k,x])=>Object.assign({idCa:k},x));loadedAt=Date.now();
     }catch(e){err=e&&e.fb?'Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.':'Không tải được danh sách hồ sơ. Kiểm tra mạng rồi thử lại.';}
-    finally{loading=false;render();void resumeNotice();tryPend();}
+    finally{loading=false;render();void resumeNotice();tryPend();void tpxLoad(true);}
   }
   const mine=()=>{let a=rows||[];if(!isAdm())a=a.filter(own);return a.slice().sort((x,y)=>(y.createdAt||0)-(x.createdAt||0));};
   function prog(r){const it=arr(r.hangMucYeuCauAnh),n=it.length,d=it.filter(x=>photos(x).length).length;return {n,d,pct:n?Math.round(d*100/n):0,imgs:it.reduce((s,x)=>s+photos(x).length,0)};}
@@ -30527,7 +30527,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     api=a;const me=a.me();if(me.uid!==uid){uid=me.uid;prof=null;rows=null;}
     if(host!==b||!b.querySelector('.rb-root')){host=b;render();}
     if((rows===null&&!loading)||(rows&&Date.now()-loadedAt>120000&&!loading&&!form))load();
-    else{void resumeNotice();tryPend();}
+    else{void resumeNotice();tryPend();void tpxLoad();}
   }
   /* Tạo nhanh từ hồ sơ TPAX: giữ yêu cầu tối đa 10 phút, chỉ mở form khi đang ở trang Giám định từ xa và đã tải xong; không tự lưu. */
   let pend=null;
@@ -30580,7 +30580,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       +'<span class="rm-case-meta">'+esc(r.tenGara||'Chưa có garage')+' <i aria-hidden="true">·</i> '+esc(fmtDate(r.createdAt))+'</span>'
       +'<span class="rm-case-progress"><span>Ảnh hạng mục</span><strong>'+p.d+'<i>/</i>'+p.n+'</strong></span>'
       +'<span class="rm-progress-track" role="progressbar" aria-label="Hạng mục đã có ảnh" aria-valuemin="0" aria-valuemax="'+Math.max(p.n,1)+'" aria-valuenow="'+p.d+'" aria-valuetext="'+p.d+' trên '+p.n+' hạng mục"><i style="width:'+p.pct+'%"></i></span>'+owner+'</button>'
-      +(isAdm()?(()=>{const t=tpxState(r);return '<div class="rm-case-x">'+tpxBtn(r,'rm-tpx-chip')+(t.ok?'<small>Garage đã gửi xong, sẵn sàng đẩy</small>':'<small>'+esc(r.trangThai!==DONE?'Chờ garage gửi xong':'Chưa sẵn sàng')+'</small>')+'</div>';})():'')+'</article>';
+      +(isAdm()?(()=>{const t=tpxState(r);const pd=tpxDone.get(r.idCa);return '<div class="rm-case-x">'+tpxBtn(r,'rm-tpx-chip')+(pd?'<small class="is-done">'+I.ok+'Đã đẩy lên TPAX '+esc(fmtDate(pd.at))+'</small>':t.ok?'<small>Garage đã gửi xong, sẵn sàng đẩy</small>':'<small>'+esc(r.trangThai!==DONE?'Chờ garage gửi xong':'Chưa sẵn sàng')+'</small>')+'</div>';})():'')+'</article>';
   }
   function listHtml(){
     const all=mine(),n=plain;
@@ -31071,7 +31071,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bienSo||'')+'"><div class="rb-grab"></div><header class="rb-sh"><button type="button" class="rb-ic" data-rm="dclose" aria-label="Quay lại danh sách hồ sơ">'+I.back+'</button><div class="rb-sh-t"><small>Hồ sơ giám định từ xa</small><h3>'+esc(r.bienSo||'Chưa có biển số')+'</h3></div>'+
       /* Nút hành động ở góc phải giống màn Hồ sơ TPAX: Chia sẻ link garage luôn có; Sửa/Xoá chỉ khi có quyền. */
       '<div class="rb-sh-r"><button type="button" class="rb-ic rm-ic-share" data-rm="share" data-k="garage" data-id="'+esc(r.idCa)+'" aria-label="Chia sẻ link giám định cho garage" title="Chia sẻ link cho garage">'+I.share+'</button>'+(canEd?'<button type="button" class="rb-ic" data-rm="edit" data-id="'+esc(r.idCa)+'" aria-label="Sửa hồ sơ">'+I.edit+'</button>':'')+(canDel?'<button type="button" class="rb-ic rm-ic-del" data-rm="del" data-id="'+esc(r.idCa)+'" aria-label="Xoá hồ sơ">'+I.trash+'</button>':'')+'</div></header>'+
-      '<div class="rb-body"><div class="rb-hero rm-dv-hero tp-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div><em class="rb-chip is-'+s[1]+'">'+s[0]+'</em></div>'+
+      '<div class="rb-body"><div class="rb-hero rm-dv-hero tp-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Garage phụ trách</small><strong class="rm-gname">'+esc(r.tenGara||'—')+'</strong></div>'+(can?'<button type="button" class="rb-chip rm-st-chip is-'+s[1]+'" data-rm="status" data-id="'+esc(r.idCa)+'" aria-label="Trạng thái: '+s[0]+'. Bấm để chuyển trạng thái">'+s[0]+I.chev+'</button>':'<em class="rb-chip is-'+s[1]+'">'+s[0]+'</em>')+'</div>'+(isAdm()?tpxDoneHtml(r.idCa):'')+
       '<div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+p.pct+'%"></i></span><div class="rm-dv-hs"><b>'+p.d+'<i>/</i>'+p.n+' hạng mục có ảnh</b><span>'+p.imgs+' ảnh · '+esc(fmtDate(r.createdAt))+'</span></div></div></div>'+
       tabs+'<div class="rm-dp" data-dp="info"'+(dvTab==='info'?'':' hidden')+'>'+info+'<div id="rmOcr">'+dvOcr(r)+'</div></div>'+
       '<div class="rm-dp" data-dp="photos"'+(dvTab==='photos'?'':' hidden')+'><div id="rmPics">'+dvPics(r)+'</div></div>'+
@@ -31080,13 +31080,61 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       (can?'<div class="rm-dp" data-dp="forms"'+(dvTab==='forms'?'':' hidden')+'>'+fmSecHtml(r)+'</div>':'')+'</div>'+
       /* b108: hồ sơ garage đã gửi xong -> admin đẩy giấy tờ và thông tin lên hồ sơ TPAX liên kết (có màn duyệt, không đẩy trùng) */
       /* b110: admin luôn thấy nút ở chân màn chi tiết; chưa đẩy được thì nút khoá và có dòng lý do */
-      ((done&&can)||isAdm()?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft">'+(isAdm()&&!tpxState(r).ok?'<p class="rm-tpx-why">'+I.warn+'<span>'+esc(tpxState(r).why)+'</span></p>':'')+'<div class="rm-dv-sub">'+(done&&can?'<button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại</button>':'')+(isAdm()?tpxBtn(r,'dt-btn rb-editb rm-tpx'):'')+'</div></footer>':'')+'</section>';
+      ((can||isAdm())?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft">'+(isAdm()&&!tpxState(r).ok?'<p class="rm-tpx-why">'+I.warn+'<span>'+esc(tpxState(r).why)+'</span></p>':'')+'<div class="rm-dv-sub">'+(can?'<button type="button" class="dt-btn" data-rm="status" data-id="'+esc(r.idCa)+'">'+I.refresh+'Chuyển trạng thái</button>':'')+(isAdm()?tpxBtn(r,'dt-btn rb-editb rm-tpx'):'')+'</div></footer>':'')+'</section>';
     el.addEventListener('click',e=>{
       if(e.target===el){closeDetail();return;}
       const button=e.target.closest('[data-photo-group]');
       if(button)openPhoto(groups.find(g=>g.key===button.dataset.photoGroup),Number(button.dataset.photoIndex),button);
     });
     dvEdit=null;hmEdit=null;if(!keepCol)dvCol.clear();el.dataset.id=id;document.body.appendChild(el);detEl=el;ckPills(id);if(canManage(r)&&aiOK())ckModelLoad(true);if(r.thongTinGiayTo||r.thongTinTaiNan)fmMods().then(m=>{fmAN=m.AN;if(detEl===el){paintFm(id);ckPaint(id);}}).catch(()=>{});document.documentElement.classList.add('rb-lock');fmChip();
+  }
+  /* ---------- b111: chuyển trạng thái hồ sơ giám định từ xa ----------
+     Hồ sơ dùng chung với webapp chỉ có 2 trạng thái: 'Chờ điền' (Chờ garage, link garage mở) và 'Đã điền' (Đã gửi xong, link khoá).
+     Không thêm giá trị trangThai mới (webapp coi mọi giá trị khác 'Đã điền' là đang chờ và mở lại link garage).
+     Mốc "Đã đẩy lên TPAX" lấy từ nhật ký lệnh TPAX (Supabase tpax_jobs, changes.src='remote:<mã>'), không ghi thêm vào Firebase. */
+  let tpxDone=new Map(),tpxDoneAt=0,tpxDoneBusy=false;
+  const tpxDoneHtml=id=>{const x=tpxDone.get(id);return x?'<p class="rm-tpx-done" data-tpx-done>'+I.ok+'<span>Đã đẩy lên TPAX · '+esc(fmtDate(x.at))+(x.n>1?' · '+x.n+' lệnh':'')+'</span></p>':'<p data-tpx-done hidden></p>';};
+  async function tpxLoad(force){
+    const T=window.TascoTpaxClaims;if(!isAdm()||!T?.remotePushed||tpxDoneBusy)return;
+    if(!force&&Date.now()-tpxDoneAt<60000)return;
+    tpxDoneBusy=true;tpxDoneAt=Date.now();
+    try{const m=await T.remotePushed();if(m&&typeof m.get==='function'){tpxDone=m;render();const el=detEl&&detEl.querySelector('[data-tpx-done]');if(el)el.outerHTML=tpxDoneHtml(detEl.dataset.id);}}catch(_){}
+    finally{tpxDoneBusy=false;}
+  }
+  function statusSheet(id){
+    const r=fmRow(id);if(!r||!canManage(r))return toast('Bạn không có quyền đổi trạng thái hồ sơ này.');
+    document.querySelector('.rm-st-sheet')?.remove();
+    const done=r.trangThai===DONE,p=prog(r),pd=tpxDone.get(id);
+    const opt=(v,t,d,icon)=>{const on=(v===DONE)===done;return '<button type="button" class="rm-st-o'+(on?' is-on':'')+'" data-st="'+(v===DONE?'done':'wait')+'"'+(on?' aria-current="true"':'')+'><i class="rm-st-i is-'+(v===DONE?'ok':'wait')+'" aria-hidden="true">'+icon+'</i><span><b>'+t+(on?' <em>Hiện tại</em>':'')+'</b><small>'+d+'</small></span></button>';};
+    const bg=document.createElement('div');bg.className='dr-sheet-bg rm-st-sheet';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chuyển trạng thái hồ sơ"><div class="dr-sheet-h"><h4>Trạng thái hồ sơ '+esc(r.bienSo||'')+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="rm-st-b">'
+      +opt(WAIT,'Chờ garage','Mở lại link để garage chụp thêm hoặc sửa ảnh. Ảnh đã có được giữ nguyên. Chưa đẩy được lên TPAX.',I.undo)
+      +opt(DONE,'Đã gửi xong','Khoá link garage. Dùng khi garage đã gửi đủ ảnh nhưng chưa bấm gửi, hoặc GĐV tự bổ sung ảnh. Sau đó đẩy được lên TPAX.',I.ok)
+      +(isAdm()?'<div class="rm-st-tpx'+(pd?' is-on':'')+'"><i aria-hidden="true">'+I.up+'</i><span><b>'+(pd?'Đã đẩy lên TPAX':'Chưa đẩy lên TPAX')+'</b><small>'+(pd?esc(fmtDate(pd.at))+'. Tự ghi nhận khi đẩy thành công từ app.':'Tự chuyển sau khi bạn đẩy hồ sơ lên TPAX thành công.')+'</small></span></div>':'')
+      +'<p class="rm-st-n">'+p.d+'/'+p.n+' hạng mục có ảnh · '+p.imgs+' ảnh</p></div></div>';
+    const close=()=>bg.remove();
+    bg.addEventListener('click',e=>{
+      if(e.target===bg||e.target.closest('[data-x]'))return close();
+      const o=e.target.closest('[data-st]');if(!o||o.classList.contains('is-on'))return;
+      close();if(o.dataset.st==='wait')reopen(id);else markDone(id);
+    });
+    document.body.appendChild(bg);sheetSwipe(bg.querySelector('.dr-sheet'),close,{bg});
+  }
+  let markBusy=false;
+  async function markDone(id){
+    const r=fmRow(id);if(!r||!canManage(r))return toast('Bạn không có quyền đổi trạng thái hồ sơ này.');
+    if(r.trangThai===DONE||markBusy)return;
+    const miss=arr(r.hangMucYeuCauAnh).filter(x=>!photos(x).length).map(x=>x.tenHangMuc||'Hạng mục');
+    const text='Link garage sẽ bị khoá, garage không chụp thêm được nữa. '+(miss.length?'Còn '+miss.length+' hạng mục chưa có ảnh: '+miss.slice(0,4).join(', ')+(miss.length>4?'…':'')+'.':'Tất cả hạng mục đã có ảnh.');
+    if(!await ask({title:'Chuyển sang Đã gửi xong?',text,ok:'Chuyển trạng thái',cancel:'Hủy',redIcon:miss.length>0}))return;
+    markBusy=true;
+    try{
+      const res=await fetch(await api.url('/cases/'+encodeURIComponent(id)),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trangThai:DONE,garageSubmittedAt:{'.sv':'timestamp'},hoanTatThuCongAt:{'.sv':'timestamp'},hoanTatThuCongBy:api.me().email||''})});
+      if(res.status===401||res.status===403)throw Object.assign(new Error('DENIED'),{denied:true});
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      r.trangThai=DONE;r.garageSubmittedAt=Date.now();toast('Đã chuyển hồ sơ sang Đã gửi xong.'+(isAdm()?' Giờ có thể đẩy lên TPAX.':''));openDetail(id);render();
+    }catch(e){toast(e&&e.denied?'Firebase không cho đổi trạng thái hồ sơ này (thiếu quyền).':'Không đổi được trạng thái. Kiểm tra kết nối rồi thử lại.');}
+    finally{markBusy=false;}
   }
   /* b108: đẩy hồ sơ đã xong lên hồ sơ TPAX liên kết. Màn duyệt và lệnh gửi máy trung gian nằm ở tasco-tpax-claims.js (pushRemote);
      ở đây chỉ đưa sang dữ liệu hồ sơ, thông tin giấy tờ đã gộp (sửa tay đè AI) và cách lấy ảnh đã xoay đúng chiều. */
@@ -31104,7 +31152,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       const du=await (sm?fmImg(sm,d,2200,.88).catch(()=>fmImg(url,d,2200,.88)):fmImg(url,d,2200,.88));
       return (await fetch(du)).blob();
     };
-    T.pushRemote({id,kase:r,vals:dvOcrVals(r),photo});
+    T.pushRemote({id,kase:r,vals:dvOcrVals(r),photo,onDone:()=>tpxLoad(true)});
   }
   async function reopen(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r))return;
@@ -32144,6 +32192,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     }
     else if(k==='reopen')reopen(b.dataset.id);else if(k==='del')del(b.dataset.id);
     else if(k==='tpax')tpaxPush(b.dataset.id,b);
+    else if(k==='status')statusSheet(b.dataset.id);
     else if(k==='doc-scan')scanDocItem(detEl?.dataset.id,Number(b.dataset.start));
     else if(k==='fm-read')fmReadDocs(b.dataset.id);else if(k==='fm-model')openModel();else if(k==='fm-mclose'){if(mdEl){mdEl.remove();mdEl=null;}}else if(k==='fm-mpick')pickModel(b);else if(k==='fm-open')openFm(b.dataset.id,b.dataset.f);else if(k==='fm-dl')fmDlQuick(b.dataset.id,b.dataset.f);
     else if(k==='ck-move')ckMove(b.dataset.id,false);else if(k==='ck-undo')ckUndo(b.dataset.id);
@@ -32457,9 +32506,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=101">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=102">
 <script src="tasco-remote-push.js?v=2"></script>
-<script src="tasco-tpax-claims.js?v=109"></script>
+<script src="tasco-tpax-claims.js?v=111"></script>
 </body>
 </html>
 
