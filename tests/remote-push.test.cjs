@@ -267,3 +267,20 @@ test('b122: mô tả hư hỏng theo danh mục TPAX — mã đã chọn đượ
   const p=P.plan({kase:k,vals:{},tpax:{rows:[],codes:P.codeBook([{ten:'Cốp sau',hang_muc:'TPAX/HMTT/XCG/0011'}]),object:{so_id_doi_tuong:'9',lh_nv:'VCX_MAIN'},ttHave:new Set()},have:new Set()});
   assert.equal(p.losses[0].md.code,'TPAX/MĐTT/15');
 });
+
+test('sửa hạng mục giữ tên, ảnh đúng nhóm và vị trí mở trình xem',()=>{
+  const vm=require('node:vm'),html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+  const block=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
+  const ref={tenHangMuc:'Ốp cản trước',phanLoai:'damages'},other={tenHangMuc:'Cản trước',phanLoai:'damages'};
+  const r={idCa:'case-demo',hangMucYeuCauAnh:[other,ref]};
+  const images=Array.from({length:6},(_,i)=>U('op'+i));
+  const group={key:'damages',label:'Ảnh tổn thất',images,items:[{name:other.tenHangMuc,ref:other,start:0,images:[U('can')]},{name:ref.tenHangMuc,ref,start:1,images}]};
+  const env={I:{chev:'',ok:''},PGI:{},esc:String,gThumb:x=>x,canManage:()=>true,TPX:()=>require('../tasco-tpax-items.js'),r,group};
+  vm.runInNewContext(block('  const HM_PLAN=','  function dvPics(')+block('  function galleryHtml(','  const photoZoom=')+block('  function mdPick(','  /* mô tả hư hỏng theo mức độ tổn thất của TPAX */')+
+    '\n hmR=r; hmEdit={id:r.idCa,k:"1"}; out=galleryHtml([group],2);',env);
+  const selected=env.out.slice(env.out.indexOf('data-hm-k="1"'));
+  assert.match(selected,/<b>Ốp cản trước<\/b>[\s\S]*?data-photo-group="damages" data-photo-index="1"[\s\S]*?\/op0\.jpg[\s\S]*?data-photo-index="5"[\s\S]*?class="rm-hm-f"/);
+  assert.match(selected,/data-hm="tenHangMuc" value="Ốp cản trước"/);
+  assert.match(selected,/data-rm="hm-save" data-id="case-demo" data-k="1"/);
+  assert.doesNotMatch(selected,/\/can\.jpg|data-rm="hm-edit"/);
+});

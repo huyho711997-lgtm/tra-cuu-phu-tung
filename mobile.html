@@ -30629,13 +30629,13 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     return '<section class="rb-sec rm-gallery-section" tabindex="-1"><h4>'+(title||'Hạng mục cần ảnh')+' <em>'+total+'</em></h4>'+
       '<div class="rm-photo-groups">'+groups.filter(group=>group.items.length).map(group=>'<section class="rm-photo-group'+(dvCol.has(group.key)?' is-collapsed':'')+'"><button type="button" class="rm-photo-group-head" data-rm="gtoggle" data-gk="'+group.key+'" aria-expanded="'+(!dvCol.has(group.key))+'"><span class="rm-pg-i is-'+group.key+'" aria-hidden="true">'+(PGI[group.key]||'')+'</span><span class="rm-pg-m"><b>'+group.label+'</b><small>'+group.items.length+' hạng mục · <span class="rm-pg-n'+(group.images.length?' is-ok':'')+'">'+group.images.length+' ảnh</span></small></span><i class="rm-pg-c" aria-hidden="true">'+I.chev+'</i></button>'+
         '<div class="rb-list">'+(group.items.length?group.items.map(({name,images,start,ref})=>{
-          const hx=group.key==='damages'?hmHook(ref):null;if(hx&&hx.edit)return hx.edit;
+          const hx=group.key==='damages'?hmHook(ref):null,editing=Boolean(hx?.edit);
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
           const scan=group.key==='documents'&&images.length&&row&&canEditLoss(row)&&aiOK()
             ?'<button type="button" class="rm-doc-ai" data-rm="doc-scan" data-start="'+start+'" aria-label="'+esc('AI quét '+name)+'"'+(fmBusy.has(row.idCa)?' disabled':'')+'>'+I.spark+'<span>AI quét</span></button>':'';
-          return '<div class="rb-it"><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(hx?hx.btn:'')+scan+'</div>'+'<p class="rm-ckp" data-ck-n="'+esc(name)+'" hidden></p>'+
+          return '<div class="rb-it'+(editing?' rm-hm is-edit':'')+'"'+(editing?' data-hm-k="'+esc(hx.key)+'"':'')+'><div class="rb-it-h"><b>'+esc(name)+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(!editing&&hx?.btn?hx.btn:'')+scan+'</div>'+'<p class="rm-ckp" data-ck-n="'+esc(name)+'" hidden></p>'+
             (images.length?'<div class="rm-th">'+images.slice(0,4).map((url,i)=>thumb(i,'Xem ảnh '+(i+1)+' · '+name,'<img src="'+esc(gThumb(url))+'" data-original="'+esc(url)+'" onerror="this.onerror=null;this.src=this.dataset.original" alt="" loading="lazy" decoding="async">')).join('')+
-            (images.length>4?thumb(4,'Xem '+(images.length-4)+' ảnh còn lại · '+name,'+'+(images.length-4)):'')+'</div>':'')+(hx?hx.body:'')+'</div>';
+            (images.length>4?thumb(4,'Xem '+(images.length-4)+' ảnh còn lại · '+name,'+'+(images.length-4)):'')+'</div>':'')+(editing?hx.edit:(hx?.body||''))+'</div>';
         }).join(''):'<div class="rb-it rm-cnt">Chưa có hạng mục</div>')+'</div></section>').join('')+'</div></section>';
   }
   const photoZoom=value=>Math.min(4,Math.max(1,Number(value)||1));
@@ -31007,7 +31007,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const r=hmR;if(!r||!canManage(r)||!ref)return null;
     const e=hmEntries(r).find(x=>x.it===ref);if(!e)return null;
     const key=e.key,it=e.it,id=esc(r.idCa),plan=it.phuongAnDeXuat,pl=(HM_PLAN.find(x=>x[0]===plan)||[])[1]||'';
-    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {edit:'<div class="rb-it rm-hm is-edit" data-hm-k="'+esc(key)+'"><div class="rm-hm-f"><label class="rm-oc-i"><span class="rm-hm-lb">Tên hạng mục</span><input type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off" enterkeyhint="next"></label>'+mdPick(it)+'<div class="rm-hm-r"><span class="rm-hm-lb">Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+(plan===v?' checked':'')+'><b>'+l+'</b></label>').join('')+'</div></div></div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div></div>'};
+    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {key,edit:'<div class="rm-hm-f"><label class="rm-oc-i"><span class="rm-hm-lb">Tên hạng mục</span><input type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off" enterkeyhint="next"></label>'+mdPick(it)+'<div class="rm-hm-r"><span class="rm-hm-lb">Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+(plan===v?' checked':'')+'><b>'+l+'</b></label>').join('')+'</div></div></div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div>'};
     return {btn:'<button type="button" class="rm-dv-more rm-hm-e" data-rm="hm-edit" data-id="'+id+'" data-k="'+esc(key)+'">Sửa</button>',
       body:'<dl class="rm-dv-info rm-hm-i"><div><dt>Mô tả hư hỏng</dt><dd>'+(it.mucDoHuHong?esc(it.mucDoHuHong):'<span class="rm-hm-n">Chưa có</span>')+'</dd></div><div><dt>Đề xuất</dt><dd>'+(pl?'<i class="rm-hm-p is-'+(plan==='thay_the'?'t':'s')+'">'+pl+'</i>':'<span class="rm-hm-n">Chưa có</span>')+'</dd></div></dl>'};
   }
@@ -32231,7 +32231,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     else if(k==='hm-md'){const T=TPX(),box=b.closest('.rm-hm'),ta=box&&box.querySelector('[data-hm=mucDoHuHong]');if(T&&ta){ta.value=T.toggleMucDo(ta.value,b.dataset.v);box.querySelectorAll('[data-rm="hm-md"]').forEach(x=>x.setAttribute('aria-pressed',String(T.hasMucDo(ta.value,x.dataset.v))));}}
     else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
     else if(k==='gtoggle'){const g=b.closest('.rm-photo-group'),c=g.classList.toggle('is-collapsed');b.setAttribute('aria-expanded',String(!c));if(b.dataset.gk){if(c)dvCol.add(b.dataset.gk);else dvCol.delete(b.dataset.gk);}}
-    else if(k==='hm-edit'){hmEdit={id:b.dataset.id,k:b.dataset.k};paintPics(b.dataset.id);const i=detEl&&detEl.querySelector('[data-hm-k="'+b.dataset.k+'"] input');if(i)i.focus();}
+    else if(k==='hm-edit'){hmEdit={id:b.dataset.id,k:b.dataset.k};paintPics(b.dataset.id);detEl?.querySelector('#rmPics .rm-hm.is-edit .rb-it-h')?.scrollIntoView({block:'nearest',inline:'nearest'});}
     else if(k==='hm-cancel'){const id=hmEdit&&hmEdit.id;hmEdit=null;if(id)paintPics(id);}
     else if(k==='hm-save')hmSave(b);
     else if(k==='oc-edit'){dvEdit={id:b.dataset.id,g:b.dataset.g};paintFm(b.dataset.id,true);const i=detEl&&detEl.querySelector('[data-oc-g="'+b.dataset.g+'"] input');if(i)i.focus({preventScroll:false});}
@@ -32530,7 +32530,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-cards-1">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-edit-photos-1">
 <script src="tasco-remote-push.js?v=6"></script>
 <script src="tasco-tpax-claims.js?v=122"></script>
 </body>
