@@ -237,3 +237,11 @@ test('b117: ô tìm hạng mục TPAX không lộ viền mặc định của tr�
   assert.ok(/\.tp-rp-ps:focus-within\{[^}]*border-color:#1d6a86/.test(css),'viền nhấn màu thương hiệu khi gõ');
   assert.ok(/\.tp-rp-pick \.tp-rp-ps input\{[^}]*font-size:16px/.test(css),'16px để iPhone không tự phóng to');
 });
+
+test('b120: tiêu đề nhóm ảnh một hàng (icon · tên + "n hạng mục · n ảnh" · nút thu gọn)',()=>{
+  const fs=require('fs'),path=require('path');
+  const css=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.css'),'utf8'),html=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
+  assert.ok(/\.rm-ov \.rm-photo-group-head\{display:flex;align-items:center/.test(css),'tiêu đề nhóm là một hàng flex');
+  assert.ok(html.includes("' hạng mục · <span class=\"rm-pg-n"),'số ảnh nằm trong dòng phụ');
+  assert.ok(/\.rm-ov \.rm-dtabs::before\{[^}]*background:var\(--ws-bg/.test(css),'thanh tab dính lấp khe phía trên');
+});

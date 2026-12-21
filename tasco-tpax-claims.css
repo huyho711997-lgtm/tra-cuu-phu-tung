@@ -975,3 +975,22 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-route-row.is-target .tp-rp-route-icon{
 html.dark .tp-rp-ps{background:#13263d}html.dark .tp-rp-ps:focus-within{background:#0f1f33}
 html.dark .tp-rp-pick .tp-rp-ps input{color:#edf5f7}
 html.dark .tp-rp-pick .tp-rp-pl button{background:#13263d;border-color:rgba(255,255,255,.08)}html.dark .tp-rp-pick .tp-rp-pl button>span,html.dark .tp-rp-ph h4{color:#edf5f7}
+
+/* ===== b120: tab Hình ảnh hồ sơ giám định từ xa — tiêu đề nhóm một hàng, thanh tab dính không lộ nội dung ===== */
+.rm-ov .rm-photo-group-head{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:10px 10px 10px 12px;border:1px solid var(--ws-line);border-radius:16px;background:linear-gradient(180deg,#fff,#f8fbfc);box-shadow:0 8px 18px -16px rgba(20,48,79,.55);text-align:left;font:inherit;color:var(--ws-text);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s,box-shadow .15s}
+.rm-ov .rm-photo-group-head:active{transform:scale(.99)}
+.rm-ov .rm-photo-group.is-collapsed .rm-photo-group-head{margin-bottom:0;box-shadow:0 4px 10px -10px rgba(20,48,79,.4)}
+.rm-ov .rm-photo-group-head .rm-pg-i{width:40px;height:40px;border-radius:13px}
+.rm-ov .rm-photo-group-head .rm-pg-i.is-damages{background:var(--app-navy,#183056);color:#fff}
+.rm-ov .rm-photo-group-head .rm-pg-m{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;text-align:left}
+.rm-ov .rm-photo-group-head .rm-pg-m b{font-size:14.5px;font-weight:800;line-height:1.25;letter-spacing:-.01em;color:var(--ws-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm-ov .rm-photo-group-head .rm-pg-m small{display:block;font-size:12px;font-weight:600;line-height:1.3;color:var(--ws-muted)}
+.rm-ov .rm-photo-group-head .rm-pg-n{display:inline;padding:0;border-radius:0;background:none;font-size:inherit;font-weight:800;color:var(--ws-muted)}
+.rm-ov .rm-photo-group-head .rm-pg-n.is-ok{background:none;color:#16774f}
+.rm-ov .rm-photo-group-head .rm-pg-c{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--ws-soft,#edf5f7);color:var(--ws-muted);transform:rotate(90deg);transition:transform .2s,background .15s}
+.rm-ov .rm-photo-group-head .rm-pg-c svg{width:16px;height:16px}
+.rm-ov .rm-photo-group.is-collapsed .rm-photo-group-head .rm-pg-c{transform:rotate(0)}
+/* thanh tab dính: lấp khe phía trên bằng màu nền và đổ bóng nhẹ phía dưới, nội dung cuộn không lộ ra */
+.rm-ov.rb-dov .rm-dtabs{top:0;box-shadow:0 0 0 6px var(--ws-bg,#edf5f7),0 14px 16px -14px rgba(20,48,79,.35)}
+.rm-ov .rm-dtabs::before{content:"";position:absolute;left:-6px;right:-6px;top:-10px;height:10px;background:var(--ws-bg,#edf5f7);pointer-events:none;z-index:-1}
+html.dark .rm-ov .rm-photo-group-head{background:linear-gradient(180deg,#1b3557,#183056)}

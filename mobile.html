@@ -30620,7 +30620,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   const gThumb=url=>/^https:\/\/res\.cloudinary\.com\/[^?#]*\/image\/upload\/(?!s--)/.test(url||'')?url.replace(/\/image\/upload\/(?!s--)/,'/image/upload/c_limit,w_400,h_400,q_auto,f_auto/'):url;
   function galleryHtml(groups,total,title,row){
     return '<section class="rb-sec rm-gallery-section" tabindex="-1"><h4>'+(title||'Hạng mục cần ảnh')+' <em>'+total+'</em></h4>'+
-      '<div class="rm-photo-groups">'+groups.filter(group=>group.items.length).map(group=>'<section class="rm-photo-group'+(dvCol.has(group.key)?' is-collapsed':'')+'"><button type="button" class="rm-photo-group-head" data-rm="gtoggle" data-gk="'+group.key+'" aria-expanded="'+(!dvCol.has(group.key))+'"><span class="rm-pg-i is-'+group.key+'" aria-hidden="true">'+(PGI[group.key]||'')+'</span><span class="rm-pg-m"><b>'+group.label+'</b><small>'+group.items.length+' hạng mục</small></span><span class="rm-pg-n'+(group.images.length?' is-ok':'')+'">'+group.images.length+' ảnh</span><i class="rm-pg-c" aria-hidden="true">'+I.chev+'</i></button>'+
+      '<div class="rm-photo-groups">'+groups.filter(group=>group.items.length).map(group=>'<section class="rm-photo-group'+(dvCol.has(group.key)?' is-collapsed':'')+'"><button type="button" class="rm-photo-group-head" data-rm="gtoggle" data-gk="'+group.key+'" aria-expanded="'+(!dvCol.has(group.key))+'"><span class="rm-pg-i is-'+group.key+'" aria-hidden="true">'+(PGI[group.key]||'')+'</span><span class="rm-pg-m"><b>'+group.label+'</b><small>'+group.items.length+' hạng mục · <span class="rm-pg-n'+(group.images.length?' is-ok':'')+'">'+group.images.length+' ảnh</span></small></span><i class="rm-pg-c" aria-hidden="true">'+I.chev+'</i></button>'+
         '<div class="rb-list">'+(group.items.length?group.items.map(({name,images,start,ref})=>{
           const hx=group.key==='damages'?hmHook(ref):null;if(hx&&hx.edit)return hx.edit;
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
@@ -32506,9 +32506,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=119">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=120">
 <script src="tasco-remote-push.js?v=5"></script>
-<script src="tasco-tpax-claims.js?v=119"></script>
+<script src="tasco-tpax-claims.js?v=120"></script>
 </body>
 </html>
 
