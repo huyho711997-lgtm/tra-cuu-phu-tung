@@ -36,8 +36,34 @@
     if(/cccd|can cuoc|chung minh nhan dan|\bcmnd\b/.test(n))return {type:'idcard'};
     /* "Lốp/Mâm xe", "Kính chắn gió"… là tổn thất; chỉ coi là giấy tờ khi tên đúng là giấy tờ */
     for(const d of DOCS)if(d.re.test(n))return {type:'doc',k:d.k};
-    if(/tong the|4 goc|bon goc|toan canh|hien trang/.test(n)||cat==='overall')return {type:'overall'};
+    if(/tong the|4 goc|bon goc|toan canh|hien trang|hien truong/.test(n)||cat==='overall')return {type:'overall'};
+    /* b127: mục người dùng xếp vào nhóm Giấy tờ mà TPAX không có mục tương ứng (vd "Giấy tờ khác") -> GĐV tải tay, KHÔNG coi là tổn thất */
+    if(cat==='documents')return {type:'idcard'};
     return {type:'loss'};
+  }
+
+  /* b127: tên mục theo TPAX để đổi tên thẻ Giấy tờ / Ảnh tổng thể trong app (lấy từ danh sách "Hồ sơ giấy tờ" và nhóm ảnh "Toàn cảnh, hiện trường" của TPAX) */
+  const NAME_PICK={
+    documents:[
+      {g:'Giấy tờ xe',l:'Đăng ký xe'},{g:'Giấy tờ xe',l:'Đăng ký xe - Mặt sau'},{g:'Giấy tờ xe',l:'Bằng lái xe'},{g:'Giấy tờ xe',l:'Bằng lái xe - Mặt sau'},
+      {g:'Giấy tờ xe',l:'Đăng kiểm xe'},{g:'Giấy tờ xe',l:'Đăng kiểm xe - Mặt sau'},{g:'Giấy tờ xe',l:'Giấy chứng nhận bảo hiểm'},
+      {g:'Khác trên TPAX',l:'Thông báo tai nạn và yêu cầu bồi thường'},{g:'Khác trên TPAX',l:'Bản tường trình của lái xe'},
+      {g:'Khác trên TPAX',l:'Biên bản giám định'},{g:'Khác trên TPAX',l:'Báo giá/dự toán sửa chữa'}
+    ],
+    overall:[
+      {g:'Ảnh xe trên TPAX',l:'Toàn cảnh, hiện trường'},{g:'Ảnh xe trên TPAX',l:'Tem đăng kiểm'},{g:'Ảnh xe trên TPAX',l:'Số khung'},
+      {g:'Ảnh xe trên TPAX',l:'Số máy'},{g:'Ảnh xe trên TPAX',l:'Thông số lốp'}
+    ]
+  };
+  const PICK_SET=new Set([...NAME_PICK.documents,...NAME_PICK.overall].map(x=>plain(x.l)));
+  const isTpaxName=name=>PICK_SET.has(plain(name));
+  /* Thẻ giấy tờ / tổng thể này sẽ vào mục nào trên TPAX, và extension có tự đẩy được không */
+  function target(item){
+    const c=classify(item);
+    if(c.type==='doc'){const d=DOC_BY[c.k];return {l:d.l,push:d.ext!==false,why:d.ext===false?'extension chưa nhận':''};}
+    if(c.type==='overall')return {l:'Toàn cảnh, hiện trường',push:false,why:'extension chưa nhận'};
+    if(c.type==='idcard')return {l:'',push:false,why:'TPAX không có mục này'};
+    return null;
   }
 
   /* Ô tab Tai nạn trên TPAX có thể bổ sung từ thông tin giấy tờ của hồ sơ từ xa (đã đọc bằng AI hoặc nhập tay) */
@@ -247,5 +273,5 @@
   }
   /* Hạng mục đã có ảnh trên TPAX (ảnh tổn thất gắn theo mã hạng mục) */
   function ttHaveFromTpax(list){const s=new Set();(Array.isArray(list)?list:[]).forEach(x=>{if(x&&x.loai==='TT'&&x.ma_file)s.add(String(x.ma_file));});return s;}
-  return {suggest,DOCS,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,plan,picked,relayState};
+  return {suggest,DOCS,NAME_PICK,isTpaxName,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,plan,picked,relayState};
 });

@@ -2128,7 +2128,7 @@
       html+=sec('Ảnh tổn thất',chip(nc,'tạo mới','new')+chip(np,'cần chọn tên','need'),body);
     }
     const other=[...p.overall,...p.idcard].filter(x=>x.photos.length).map(x=>x.name+' ('+x.photos.length+' ảnh)');
-    if(other.length)html+=sec('GĐV tải tay','','<p class="tp-rp-sum"><span>'+esc(other.join(' · '))+'</span></p><p class="tp-rp-n">TPAX không có mục cho CCCD, còn ảnh tổng thể chỉ vào được mục “Ảnh hiện trường” mà extension chưa nhận.</p>');
+    if(other.length)html+=sec('GĐV tải tay','','<p class="tp-rp-sum"><span>'+esc(other.join(' · '))+'</span></p><p class="tp-rp-n">TPAX không có mục cho CCCD và giấy tờ khác, còn ảnh tổng thể vào nhóm “Toàn cảnh, hiện trường” mà extension chưa nhận.</p>');
     const warn=p.warn.map(w=>'<p class="tp-rp-alert">'+TW+'<span>'+esc(w)+'</span></p>').join('');
     const pk=P.picked(p,sel),n=(m.have?pk.docs.length:0)+(fu?0:pk.fields.length)+pk.losses.filter(x=>!ps['l:'+x.ix]).length;
     const note=m.st==='done'?'<p class="tp-rp-res is-'+(m.bad?(m.okN?'part':'err'):'ok')+'">'+esc(m.note||'')+'</p>':'';

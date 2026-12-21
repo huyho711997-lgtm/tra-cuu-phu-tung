@@ -30490,11 +30490,12 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   function category(name){const l=plain(name);
     if(/tem dang kiem/.test(l))return 'overall';
     if(paperType(name)||/giay phep/.test(l))return 'documents';
-    if(/tong the|hien trang tong the|tem dang kiem|so khung|thong so lop|vin|4 goc cheo|4 goc xe/.test(l))return 'overall';return 'damages';}
+    if(/tong the|hien trang tong the|tem dang kiem|so khung|so may|thong so lop|vin|4 goc cheo|4 goc xe|toan canh|hien truong/.test(l))return 'overall';return 'damages';}
   /* b124: tên hiển thị theo mục TPAX cho hạng mục giấy tờ/tổng thể (hồ sơ cũ vẫn giữ tên gốc trong dữ liệu, ảnh không đổi) */
   const TPX_LBL=[[/tem dang kiem|tem kiem dinh/,'Tem đăng kiểm'],[/\bgplx\b|giay phep lai xe|bang lai/,'Bằng lái xe'],[/ca ?vet|dang ky (xe|o to|phuong tien)/,'Đăng ký xe'],
     [/so dang kiem|dang kiem xe|^dang kiem$|giay chung nhan kiem dinh/,'Đăng kiểm xe'],[/so khung|\bvin\b/,'Số khung'],[/^so may|so may xe/,'Số máy'],[/thong so lop/,'Thông số lốp'],[/giay chung nhan bao hiem|\bgcn ?bh\b/,'Giấy chứng nhận bảo hiểm']];
-  const tpxLabel=(name,cat)=>{if(cat==='damages')return name;const n=plain(name).replace(/[^a-z0-9]+/g,' ').trim();const hit=TPX_LBL.find(([re])=>re.test(n));return hit?hit[1]:name;};
+  const tpxLabel=(name,cat)=>{if(cat==='damages')return name;if(typeof window!=='undefined'&&window.TascoRemotePush?.isTpaxName?.(name))return name; /* b127: đã đúng tên TPAX (kể cả "- Mặt sau") thì giữ nguyên */
+    const n=plain(name).replace(/[^a-z0-9]+/g,' ').trim();const hit=TPX_LBL.find(([re])=>re.test(n));return hit?hit[1]:name;};
   const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];
   const photos=it=>{const r=it&&(it.hinhAnhGarage??it.linkAnhGarage);return arr(r).length?arr(r):(typeof r==='string'&&r?[r]:[]);};
 
@@ -30642,7 +30643,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     return '<section class="rb-sec rm-gallery-section" tabindex="-1"><h4>'+(title||'Hạng mục cần ảnh')+' <em>'+total+'</em></h4>'+
       '<div class="rm-photo-groups">'+groups.filter(group=>group.items.length).map(group=>'<section class="rm-photo-group'+(dvCol.has(group.key)?' is-collapsed':'')+'"><button type="button" class="rm-photo-group-head" data-rm="gtoggle" data-gk="'+group.key+'" aria-expanded="'+(!dvCol.has(group.key))+'"><span class="rm-pg-i is-'+group.key+'" aria-hidden="true">'+(PGI[group.key]||'')+'</span><span class="rm-pg-m"><b>'+group.label+'</b><small>'+group.items.length+' hạng mục · <span class="rm-pg-n'+(group.images.length?' is-ok':'')+'">'+group.images.length+' ảnh</span></small></span><i class="rm-pg-c" aria-hidden="true">'+I.chev+'</i></button>'+
         '<div class="rb-list">'+(group.items.length?group.items.map(({name,images,start,ref})=>{
-          const hx=group.key==='damages'?hmHook(ref):null,editing=Boolean(hx?.edit);
+          const hx=group.key==='damages'?hmHook(ref):dnHook(ref,group.key),editing=Boolean(hx?.edit);
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
           const scan=group.key==='documents'&&images.length&&row&&canEditLoss(row)&&aiOK()
             ?'<button type="button" class="rm-doc-ai" data-rm="doc-scan" data-start="'+start+'" aria-label="'+esc('AI quét '+name)+'"'+(fmBusy.has(row.idCa)?' disabled':'')+'>'+I.spark+'<span>AI quét</span></button>':'';
@@ -31041,6 +31042,61 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const g=groupPhotos(arr(r.hangMucYeuCauAnh)).filter(x=>x.key!=='documents');
     return galleryHtml(g,g.reduce((s,x)=>s+x.items.length,0),'Hình ảnh giám định');
   }
+  function dvDocs(r){
+    hmR=r;
+    const g=groupPhotos(arr(r.hangMucYeuCauAnh)).filter(x=>x.key==='documents');
+    return galleryHtml(g,g.reduce((s,x)=>s+x.items.length,0),'Ảnh giấy tờ',r);
+  }
+  /* b127: thẻ Giấy tờ / Ảnh tổng thể: đổi tên theo đúng mục TPAX (chọn trong danh sách, không gõ tự do) + dòng cho biết thẻ sẽ vào mục nào trên TPAX */
+  function itEntries(r){
+    const raw=r.hangMucYeuCauAnh,out=[],ok=it=>it&&typeof it==='object';
+    if(Array.isArray(raw))raw.forEach((it,i)=>{if(ok(it))out.push({key:String(i),it});});
+    else if(raw&&typeof raw==='object')Object.keys(raw).forEach(k=>{if(ok(raw[k]))out.push({key:k,it:raw[k]});});
+    return out;
+  }
+  const DN_I={ok:ico('<path d="M20 6 9 17l-5-5"/>'),man:ico('<path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/>')};
+  function dnTarget(it,cat){
+    const P=window.TascoRemotePush,tg=P&&P.target?P.target(it):null;if(!tg)return '';
+    if(tg.push)return plain(tg.l)===plain(tpxLabel(it.tenHangMuc||'',cat))?'':'<p class="rm-dn-tg is-ok">'+DN_I.ok+'<span>Vào mục TPAX <b>'+esc(tg.l)+'</b></span></p>';
+    return '<p class="rm-dn-tg is-man">'+DN_I.man+'<span>'+(tg.l?'Mục TPAX <b>'+esc(tg.l)+'</b> · '+esc(tg.why):esc(tg.why))+', GĐV tải tay</span></p>';
+  }
+  function dnPick(it,cat,r){
+    const P=window.TascoRemotePush,list=(P&&P.NAME_PICK&&P.NAME_PICK[cat])||[];
+    const name=String(it.tenHangMuc||''),cur=list.find(x=>plain(x.l)===plain(name))||null;
+    const man=x=>{const tg=P.target({tenHangMuc:x.l,phanLoai:cat});return tg&&!tg.push?'<small>GĐV tải tay</small>':'';};
+    const opt=x=>'<button type="button" role="option" data-rm="dn-v" data-v="'+esc(x.l)+'" aria-selected="'+(!!cur&&cur.l===x.l)+'"><span>'+esc(x.l)+man(x)+'</span>'+I.ok+'</button>';
+    const groups=[...new Set(list.map(x=>x.g))];
+    return '<div class="rm-oc-i rm-mdp rm-dnp" data-mdp><span class="rm-hm-lb">Tên mục <em>theo TPAX</em></span>'
+      +'<input type="hidden" data-dn value="'+esc(cur?cur.l:'')+'">'
+      +'<button type="button" class="rm-mdp-b'+(cur?' is-set':'')+'" data-rm="hm-mdo" aria-haspopup="listbox" aria-expanded="false"><i aria-hidden="true"></i><b>'+esc(cur?cur.l:'Chọn mục TPAX')+'</b><span class="rm-mdp-cv" aria-hidden="true">'+I.chev+'</span></button>'
+      +(cur?'':'<p class="rm-mdp-old">Tên hiện tại “'+esc(name.slice(0,80))+'” chưa phải tên mục TPAX. Chọn mục tương ứng.</p>')
+      +(it.tenGoc&&plain(it.tenGoc)!==plain(name)?'<p class="rm-dn-was">Tên lúc tạo hồ sơ: '+esc(String(it.tenGoc).slice(0,80))+'</p>':'')
+      +(r&&r.trangThai!==DONE?'<p class="rm-dn-was">Garage chưa gửi ảnh: link chụp ảnh sẽ hiện tên mới.</p>':'')
+      +'<div class="rm-mdp-l" role="listbox" aria-label="Mục theo TPAX" hidden>'+groups.map((g,i)=>'<p>'+esc(g)+'</p><div class="rm-mdp-g'+(i?' is-rest':'')+'">'+list.filter(x=>x.g===g).map(opt).join('')+'</div>').join('')+'</div></div>';
+  }
+  function dnHook(ref,cat){
+    const r=hmR,P=window.TascoRemotePush;if(!r||!ref||!P||!P.NAME_PICK||!P.NAME_PICK[cat]||!canManage(r))return null;
+    const e=itEntries(r).find(x=>x.it===ref);if(!e)return null;
+    const key=e.key,it=e.it,id=esc(r.idCa);
+    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {key,edit:'<div class="rm-hm-f">'+dnPick(it,cat,r)+'</div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="dn-save" data-id="'+id+'" data-k="'+esc(key)+'" data-cat="'+esc(cat)+'">Lưu</button></div>'};
+    return {key,btn:'<button type="button" class="rm-dv-more rm-hm-e" data-rm="hm-edit" data-id="'+id+'" data-k="'+esc(key)+'">Đổi tên</button>',body:dnTarget(it,cat)};
+  }
+  async function dnSave(b){
+    const id=b.dataset.id,k=b.dataset.k,cat=b.dataset.cat==='overall'?'overall':'documents',r=fmRow(id),box=detEl&&detEl.querySelector('[data-hm-k="'+k+'"]');
+    if(!r||!box)return;
+    const ten=fmCl(box.querySelector('[data-dn]').value,200),e=itEntries(r).find(x=>x.key===k);
+    if(!ten){toast('Chọn một mục TPAX.');return;}
+    if(!e)return;
+    if(ten===e.it.tenHangMuc&&e.it.phanLoai===cat){hmCancel();return;}
+    b.disabled=true;
+    try{
+      const base='hangMucYeuCauAnh/'+k+'/',goc=!e.it.tenGoc&&e.it.tenHangMuc&&e.it.tenHangMuc!==ten?String(e.it.tenHangMuc):'';
+      /* ghi cả phanLoai để app, webapp và trang garage giữ thẻ ở đúng nhóm dù tên mới không có chữ "tổng thể"; giữ tên gốc một lần trong tenGoc */
+      await fmWrite(id,'PATCH','',{[base+'tenHangMuc']:ten,[base+'phanLoai']:cat,...(goc?{[base+'tenGoc']:goc}:{})});
+      if(goc)e.it.tenGoc=goc;e.it.tenHangMuc=ten;e.it.phanLoai=cat;
+      hmEdit=null;paintHm(id,k);toast('Đã đổi tên theo TPAX.');
+    }catch(err){b.disabled=false;toast((err&&err.message)||'Không lưu được.');}
+  }
   function hmCancel(){
     const cur=hmEdit;if(!cur)return;
     hmEdit=null;tpsHide();paintHm(cur.id,cur.k);
@@ -31064,10 +31120,13 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   /* b123: mở/đóng/lưu khung sửa chỉ thay ĐÚNG thẻ hạng mục đó (không vẽ lại cả lưới ảnh → ảnh khác không tải lại),
      và giữ thẻ đó đứng yên trên màn hình (bù độ cao thay đổi vào vị trí cuộn) → hết "giật" sau khi lưu. */
   function paintHm(id,key){
-    const r=fmRow(id),pics=detEl&&detEl.querySelector('#rmPics');if(!r||!pics)return;
+    const r=fmRow(id);if(!r||!detEl)return;
     const q=String(key).replace(/["\\]/g,'\\$&'),sel='[data-hm-k="'+q+'"],[data-hm-v="'+q+'"]';
-    const old=pics.querySelector(sel);if(!old)return paintPics(id);
-    const t=document.createElement('template');t.innerHTML=dvPics(r);const nu=t.content.querySelector(sel);if(!nu)return paintPics(id);
+    /* b127: thẻ có thể nằm ở tab Hình ảnh (#rmPics) hoặc tab Giấy tờ (#rmDocs) */
+    const old=detEl.querySelector('#rmPics '+sel.replace(',',',#rmPics ')+',#rmDocs '+sel.replace(',',',#rmDocs '));if(!old)return paintPics(id);
+    const inDocs=Boolean(old.closest('#rmDocs'));
+    const t=document.createElement('template');t.innerHTML=inDocs?dvDocs(r):dvPics(r);const nu=t.content.querySelector(sel);
+    if(!nu){if(inDocs){const d=detEl.querySelector('#rmDocs');if(d)d.innerHTML=dvDocs(r);}else paintPics(id);return;}
     const bd=detEl.querySelector('.rb-body'),top=old.getBoundingClientRect().top;
     old.replaceWith(nu);
     if(bd){const d=nu.getBoundingClientRect().top-top;if(d)bd.scrollTop+=d;}
@@ -31123,7 +31182,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       '<div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+p.pct+'%"></i></span><div class="rm-dv-hs"><b>'+p.d+'<i>/</i>'+p.n+' hạng mục có ảnh</b><span>'+p.imgs+' ảnh · '+esc(fmtDate(r.createdAt))+'</span></div></div></div>'+
       tabs+'<div class="rm-dp" data-dp="info"'+(dvTab==='info'?'':' hidden')+'>'+info+'<div id="rmOcr">'+dvOcr(r)+'</div></div>'+
       '<div class="rm-dp" data-dp="photos"'+(dvTab==='photos'?'':' hidden')+'><div id="rmPics">'+dvPics(r)+'</div></div>'+
-      '<div class="rm-dp" data-dp="docs"'+(dvTab==='docs'?'':' hidden')+'>'+galleryHtml(gDoc,cnt(gDoc),'Ảnh giấy tờ',r)+'</div>'+
+      '<div class="rm-dp" id="rmDocs" data-dp="docs"'+(dvTab==='docs'?'':' hidden')+'>'+dvDocs(r)+'</div>'+
       (can&&aiOK()?'<div class="rm-dp" data-dp="ai"'+(dvTab==='ai'?'':' hidden')+'><div id="rmCk" class="rm-ckp-pane">'+ckHtml(r)+'</div></div>':'')+
       (can?'<div class="rm-dp" data-dp="forms"'+(dvTab==='forms'?'':' hidden')+'>'+fmSecHtml(r)+'</div>':'')+'</div>'+
       /* b108: hồ sơ garage đã gửi xong -> admin đẩy giấy tờ và thông tin lên hồ sơ TPAX liên kết (có màn duyệt, không đẩy trùng) */
@@ -32313,10 +32372,14 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     else if(k==='hm-md'){const T=TPX(),box=b.closest('.rm-hm'),ta=box&&box.querySelector('[data-hm=mucDoHuHong]');if(T&&ta){ta.value=T.toggleMucDo(ta.value,b.dataset.v);box.querySelectorAll('[data-rm="hm-md"]').forEach(x=>x.setAttribute('aria-pressed',String(T.hasMucDo(ta.value,x.dataset.v))));}}
     else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
     else if(k==='gtoggle'){const g=b.closest('.rm-photo-group'),c=g.classList.toggle('is-collapsed');b.setAttribute('aria-expanded',String(!c));if(b.dataset.gk){if(c)dvCol.add(b.dataset.gk);else dvCol.delete(b.dataset.gk);}}
-    else if(k==='hm-edit'){const prev=hmEdit;hmEdit={id:b.dataset.id,k:b.dataset.k};if(prev&&prev.id===b.dataset.id&&prev.k!==b.dataset.k)paintHm(prev.id,prev.k);paintHm(b.dataset.id,b.dataset.k);detEl?.querySelector('#rmPics .rm-hm.is-edit .rb-it-h')?.scrollIntoView({block:'nearest',inline:'nearest'});}
+    else if(k==='hm-edit'){const prev=hmEdit;hmEdit={id:b.dataset.id,k:b.dataset.k};if(prev&&prev.id===b.dataset.id&&prev.k!==b.dataset.k)paintHm(prev.id,prev.k);paintHm(b.dataset.id,b.dataset.k);detEl?.querySelector('.rm-hm.is-edit .rb-it-h')?.scrollIntoView({block:'nearest',inline:'nearest'});}
     else if(k==='hm-name-clear'){const i=b.closest('.rm-hm-entry')?.querySelector('[data-hm="tenHangMuc"]');if(i){i.value='';i.focus({preventScroll:true});i.dispatchEvent(new Event('input',{bubbles:true}));}}
     else if(k==='hm-cancel')hmCancel();
     else if(k==='hm-save')hmSave(b);
+    else if(k==='dn-save')dnSave(b);
+    else if(k==='dn-v'){const w=b.closest('[data-mdp]');if(w){w.querySelector('[data-dn]').value=b.dataset.v;
+      w.querySelectorAll('[data-rm="dn-v"]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));const bt=w.querySelector('.rm-mdp-b');bt.classList.add('is-set');bt.querySelector('b').textContent=b.dataset.v;bt.setAttribute('aria-expanded','false');
+      w.querySelector('.rm-mdp-l').hidden=true;w.classList.remove('is-open');w.querySelector('.rm-mdp-old')?.remove();bt.focus({preventScroll:true});}}
     else if(k==='oc-edit'){dvEdit={id:b.dataset.id,g:b.dataset.g};paintFm(b.dataset.id,true);const i=detEl&&detEl.querySelector('[data-oc-g="'+b.dataset.g+'"] input');if(i)i.focus({preventScroll:false});}
     else if(k==='oc-cancel'){const id=dvEdit&&dvEdit.id;dvEdit=null;if(id)paintFm(id,true);}
     else if(k==='oc-save')ocSave(b);
@@ -32635,9 +32698,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-edit-match-1">
-<script src="tasco-remote-push.js?v=6"></script>
-<script src="tasco-tpax-claims.js?v=122"></script>
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-dn-127">
+<script src="tasco-remote-push.js?v=7"></script>
+<script src="tasco-tpax-claims.js?v=127"></script>
 </body>
 </html>
 

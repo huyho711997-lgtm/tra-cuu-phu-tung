@@ -1086,3 +1086,15 @@ html:is(.dark,[data-theme="dark"]) .rm-ov .rm-hm.is-edit .rm-hm-match .is-warn{c
 .rm-ov .rm-hm.is-edit .rm-hm-a button{width:100%;min-width:0;min-height:44px;border-radius:11px;font-size:12.5px;font-weight:800}
 .rm-ov .rm-hm.is-edit .rm-hm-c{background:#fff;border:1px solid #d8e2ee;color:#14304f}
 .rm-ov .rm-hm.is-edit .rm-hm-s{background:linear-gradient(135deg,#25407a,#14304f);border:1px solid transparent;box-shadow:0 12px 22px -14px rgba(20,48,79,.95)}
+/* b127: đổi tên thẻ Giấy tờ / Ảnh tổng thể theo mục TPAX */
+.rm-ov .rm-photo-group .rb-it-h .rm-hm-e+.rm-doc-ai,.rm-ov .rm-photo-group .rb-it-h .rm-doc-ai+.rm-hm-e{margin-left:6px}
+.rm-dn-tg{display:flex;align-items:flex-start;gap:7px;margin:8px 0 0;padding:7px 10px;border-radius:11px;font-size:11.5px;font-weight:600;line-height:1.4}
+.rm-dn-tg svg{width:14px;height:14px;flex:none;margin-top:1px}
+.rm-dn-tg b{font-weight:800}
+.rm-dn-tg.is-ok{background:#eaf6f3;color:#1f6f64;border:1px solid #cfe9e3}
+.rm-dn-tg.is-man{background:#f4f7f9;color:#4d6876;border:1px solid #e1eaef}
+.rm-dn-was{margin:0;font-size:11.5px;font-weight:600;line-height:1.4;color:#6f8893}
+.rm-dnp .rm-mdp-g.is-rest{grid-template-columns:1fr}
+.rm-dnp .rm-mdp-g button{min-height:44px;padding-block:6px}
+.rm-dnp .rm-mdp-g button>span small{display:block;margin-top:2px;font-size:10px;font-weight:700;letter-spacing:.01em;color:#8a6a2f}
+.rm-dnp .rm-mdp-g button[aria-selected="true"]>span small{color:#ffe2a8}

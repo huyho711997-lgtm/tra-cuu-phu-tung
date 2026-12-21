@@ -365,3 +365,38 @@ test('ô ở sâu trong form có khoảng cuộn để hiện trên bàn phím',
   assert.equal(classes.size,0);
   assert.equal(css.size,0);
 });
+
+test('b127: tên mục TPAX cho thẻ Giấy tờ / Ảnh tổng thể và mục sẽ vào trên TPAX',()=>{
+  const all=[...P.NAME_PICK.documents,...P.NAME_PICK.overall];
+  assert.ok(all.length>=15);
+  /* mọi tên trong danh sách chọn đều được nhận đúng loại khi đẩy */
+  for(const x of P.NAME_PICK.documents){const c=P.classify({tenHangMuc:x.l,phanLoai:'documents'});assert.equal(c.type,'doc',x.l);}
+  const ov=P.NAME_PICK.overall.map(x=>P.target({tenHangMuc:x.l,phanLoai:'overall'}));
+  assert.deepEqual(ov.map(t=>t.l),['Toàn cảnh, hiện trường','Tem đăng kiểm','Số khung','Số máy','Thông số lốp']);
+  assert.deepEqual(ov.map(t=>t.push),[false,true,true,false,false]);
+  assert.equal(P.target({tenHangMuc:'Đăng ký xe - Mặt sau',phanLoai:'documents'}).l,'Đăng ký xe');
+  assert.equal(P.target({tenHangMuc:'Bằng lái xe - Mặt sau',phanLoai:'documents'}).l,'Bằng lái xe');
+  assert.equal(P.target({tenHangMuc:'Đăng kiểm xe - Mặt sau',phanLoai:'documents'}).l,'Đăng kiểm xe');
+  assert.equal(P.target({tenHangMuc:'Hình ảnh tổng thể xe (4 góc chéo)',phanLoai:'overall'}).l,'Toàn cảnh, hiện trường');
+  assert.equal(P.target({tenHangMuc:'Căn cước công dân (2 mặt)',phanLoai:'documents'}).push,false);
+  /* thẻ nhóm Giấy tờ mà TPAX không có mục: GĐV tải tay, không bao giờ thành hạng mục tổn thất */
+  assert.equal(P.classify({tenHangMuc:'Giấy tờ khác',phanLoai:'documents'}).type,'idcard');
+  assert.equal(P.classify({tenHangMuc:'Cản trước',phanLoai:'damages'}).type,'loss');
+  assert.equal(P.classify({tenHangMuc:'Toàn cảnh, hiện trường'}).type,'overall');
+  assert.ok(P.isTpaxName('Đăng ký xe - Mặt sau')&&P.isTpaxName('toàn cảnh, hiện trường')&&!P.isTpaxName('Hình ảnh tổng thể xe (4 góc chéo)'));
+});
+
+test('b127: app có nút Đổi tên cho thẻ Giấy tờ / Ảnh tổng thể, lưu cả phanLoai và tên gốc',()=>{
+  const vm=require('node:vm'),html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+  const js=html.slice(html.indexOf('<script id="tascoRemote">'),html.indexOf('</script>',html.indexOf('<script id="tascoRemote">')));
+  assert.match(js,/group\.key==='damages'\?hmHook\(ref\):dnHook\(ref,group\.key\)/);
+  assert.match(js,/data-rm="hm-edit" data-id="'\+id\+'" data-k="'\+esc\(key\)\+'">Đổi tên<\/button>/);
+  assert.match(js,/\[base\+'tenHangMuc'\]:ten,\[base\+'phanLoai'\]:cat,\.\.\.\(goc\?\{\[base\+'tenGoc'\]:goc\}:\{\}\)/);
+  assert.match(js,/k==='dn-save'\)dnSave\(b\)/);
+  assert.match(js,/id="rmDocs" data-dp="docs"/);
+  /* tên đã đúng TPAX (kể cả "- Mặt sau") hiển thị nguyên văn */
+  const pick=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
+  const ctx={window:{TascoRemotePush:P}};vm.runInNewContext(pick('  const plain=','\n')+';'+pick('  const TPX_LBL=','  const arr=')+';this.f=tpxLabel;',ctx);
+  assert.equal(ctx.f('Đăng ký xe - Mặt sau','documents'),'Đăng ký xe - Mặt sau');
+  assert.equal(ctx.f('Cà vẹt xe (2 mặt)','documents'),'Đăng ký xe');
+});
