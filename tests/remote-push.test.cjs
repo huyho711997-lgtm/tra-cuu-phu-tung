@@ -327,17 +327,17 @@ test('b124: tên hạng mục giấy tờ/tổng thể theo mục TPAX — hồ 
   assert.equal(L('Căn cước công dân (2 mặt)'),'Căn cước công dân (2 mặt)','TPAX không có mục CCCD: giữ tên');
   assert.equal(ctx.f('Hình ảnh tổng thể xe (4 góc chéo)','overall'),'Hình ảnh tổng thể xe (4 góc chéo)','TPAX không có mục ảnh tổng thể: giữ tên');
   assert.equal(ctx.f('Kính chắn gió trước','damages'),'Kính chắn gió trước','hạng mục tổn thất không đổi');
-  assert.ok(js.includes("const TPL={full:['Cà vẹt xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)','Căn cước công dân (2 mặt)','Sổ đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm','Số khung','Thông số lốp']"),'bộ mẫu hồ sơ mới theo tên TPAX');
+  assert.ok(js.includes("const TPL={full:['Đăng ký xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)','Căn cước công dân (2 mặt)','Đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm','Số khung','Thông số lốp']"),'bộ mẫu hồ sơ mới theo tên TPAX');
   const C=require('../tasco-remote-check.js');
   assert.equal(C.specOf('Đăng ký xe (2 mặt)').kind,'registration');assert.equal(C.specOf('Đăng kiểm xe').kind,'inspection');assert.equal(C.specOf('Tem đăng kiểm').kind,'sticker');assert.equal(C.specOf('Số khung').kind,'vin');
 });
 
-test('b125: hồ sơ mới — tên tổng thể theo TPAX nhưng vẫn khớp cách trang garage xếp nhóm theo tên',()=>{
+test('b126: hồ sơ mới theo tên TPAX vẫn khớp cách trang garage (webapp TASK-052) xếp nhóm theo tên',()=>{
   const fs=require('fs'),html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
   const full=html.match(/const TPL=\{full:\[([^\]]*)\]/)[1].split(',').map(x=>x.trim().replace(/^'|'$/g,''));
   /* quy tắc tên của webapp giam-dinh-xe (portal.js getCategoryGroupInfo, app-flow dùng không kèm phanLoai) */
   const nv=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
-  const garage=n=>{const l=nv(n);if(['ca vet','giay phep','gplx','cccd','can cuoc','so dang kiem'].some(w=>l.includes(w)))return 'documents';if(['tong the','tem dang kiem','so khung','thong so lop','vin','4 goc cheo'].some(w=>l.includes(w)))return 'overall';return 'damages';};
+  const garage=n=>{const l=nv(n);if(!l.includes('tem dang kiem')&&['ca vet','giay phep','gplx','cccd','can cuoc','so dang kiem','dang ky xe','bang lai','dang kiem xe'].some(w=>l.includes(w)))return 'documents';if(['tong the','tem dang kiem','so khung','thong so lop','vin','4 goc cheo'].some(w=>l.includes(w)))return 'overall';return 'damages';};
   assert.deepEqual(full.map(garage),['documents','documents','documents','documents','overall','overall','overall','overall']);
   assert.ok(full.includes('Tem đăng kiểm')&&full.includes('Số khung'),'tên TPAX cho mục tổng thể');
 });

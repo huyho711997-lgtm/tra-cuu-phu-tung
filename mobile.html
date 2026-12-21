@@ -30480,9 +30480,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   /* b124: hạng mục giấy tờ/tổng thể theo đúng tên mục "Hồ sơ giấy tờ" trên TPAX (Đăng ký xe, Đăng kiểm xe, Tem đăng kiểm, Số khung, Thông số lốp).
      Giữ phần ghi chú chụp cho garage trong ngoặc ("2 mặt"); GPLX giữ tên VNeID/VNeTraffic vì trang garage dựa vào tên này để hiện hướng dẫn chụp có điểm (TASK-050).
      CCCD và ảnh tổng thể 4 góc không có mục tương ứng trên TPAX nên giữ tên cũ. */
-  /* b125: trang garage (webapp giam-dinh-xe, app-flow) xếp nhóm giấy tờ theo TÊN ("ca vet", "so dang kiem"), chưa nhận "Đăng ký xe"/"Đăng kiểm xe"
-     → giữ 2 tên này như cũ cho tới khi webapp được cập nhật; app này vẫn hiển thị theo tên TPAX (tpxLabel). */
-  const TPL={full:['Cà vẹt xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)','Căn cước công dân (2 mặt)','Sổ đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm','Số khung','Thông số lốp'],
+  /* b126: webapp giam-dinh-xe (TASK-052) đã nhận "Đăng ký xe"/"Đăng kiểm xe" là giấy tờ → bộ mẫu hồ sơ mới dùng đủ tên TPAX như b124. */
+  const TPL={full:['Đăng ký xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)','Căn cước công dân (2 mặt)','Đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm','Số khung','Thông số lốp'],
     /* b113: bộ mẫu Đầu/Đuôi/Thân dùng đúng tên hạng mục trên TPAX (tên hay dùng nhất trong các hồ sơ TPAX đã đồng bộ) */
     dau:['Cản trước','Ca lăng','Capo','Đèn pha trái','Đèn pha phải','Kính chắn gió trước','Tai xe trái','Tai xe phải'],duoi:['Cản sau Badosox sau','Cốp sau','Đèn hậu trái','Đèn hậu phải','Ốp đen cản sau','Xương cản sau'],than:['Cụm gương chiếu hậu trái','Cụm gương chiếu hậu phải','Cửa trước trái','Cửa trước phải','Cửa sau trái','Cửa sau phải','Hông xe trái','Hông xe phải']};
   const TPL_L={full:'Đầy đủ',dau:'Đầu xe',duoi:'Đuôi xe',than:'Thân bên'};
