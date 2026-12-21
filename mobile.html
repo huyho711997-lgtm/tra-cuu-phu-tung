@@ -30564,6 +30564,13 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     }finally{if(noticeWork===request)noticeWork=null;}
   }
   /* ---------- danh sách ---------- */
+  /* b110: nút "Đẩy lên TPAX" hiện ngay khi chọn hồ sơ (thẻ danh sách + màn chi tiết), chỉ admin. Chưa đẩy được thì vẫn hiện nhưng khoá, kèm lý do. */
+  function tpxState(r){
+    if(!window.TascoTpaxClaims?.pushRemote)return {ok:false,why:'Chưa tải xong phần Hồ sơ TPAX, hãy tải lại app.'};
+    if(r.trangThai!==DONE){const p=prog(r);return {ok:false,why:'Garage chưa gửi xong hồ sơ ('+p.d+'/'+p.n+' hạng mục có ảnh). Gửi xong mới đẩy được lên TPAX.'};}
+    return {ok:true,why:''};
+  }
+  const tpxBtn=(r,cls)=>{const t=tpxState(r);return '<button type="button" class="'+cls+(t.ok?'':' is-off')+'" data-rm="tpax" data-id="'+esc(r.idCa)+'" aria-disabled="'+(!t.ok)+'"'+(t.ok?'':' title="'+esc(t.why)+'"')+'>'+I.up+'<span>Đẩy lên TPAX</span></button>';};
   function cardHtml(r){
     const status=stOf(r),p=prog(r);
     const owner=isAdm()&&r.nguoiTao&&r.nguoiTao.tenHienThi?'<span class="rm-owner">'+esc(r.nguoiTao.tenHienThi)+'</span>':'';
@@ -30572,7 +30579,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       +'<span class="rm-status is-'+status[1]+'"><i aria-hidden="true"></i>'+status[0]+'</span>'+I.chev+'</span>'
       +'<span class="rm-case-meta">'+esc(r.tenGara||'Chưa có garage')+' <i aria-hidden="true">·</i> '+esc(fmtDate(r.createdAt))+'</span>'
       +'<span class="rm-case-progress"><span>Ảnh hạng mục</span><strong>'+p.d+'<i>/</i>'+p.n+'</strong></span>'
-      +'<span class="rm-progress-track" role="progressbar" aria-label="Hạng mục đã có ảnh" aria-valuemin="0" aria-valuemax="'+Math.max(p.n,1)+'" aria-valuenow="'+p.d+'" aria-valuetext="'+p.d+' trên '+p.n+' hạng mục"><i style="width:'+p.pct+'%"></i></span>'+owner+'</button></article>';
+      +'<span class="rm-progress-track" role="progressbar" aria-label="Hạng mục đã có ảnh" aria-valuemin="0" aria-valuemax="'+Math.max(p.n,1)+'" aria-valuenow="'+p.d+'" aria-valuetext="'+p.d+' trên '+p.n+' hạng mục"><i style="width:'+p.pct+'%"></i></span>'+owner+'</button>'
+      +(isAdm()?(()=>{const t=tpxState(r);return '<div class="rm-case-x">'+tpxBtn(r,'rm-tpx-chip')+(t.ok?'<small>Garage đã gửi xong, sẵn sàng đẩy</small>':'<small>'+esc(r.trangThai!==DONE?'Chờ garage gửi xong':'Chưa sẵn sàng')+'</small>')+'</div>';})():'')+'</article>';
   }
   function listHtml(){
     const all=mine(),n=plain;
@@ -31071,7 +31079,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       (can&&aiOK()?'<div class="rm-dp" data-dp="ai"'+(dvTab==='ai'?'':' hidden')+'><div id="rmCk" class="rm-ckp-pane">'+ckHtml(r)+'</div></div>':'')+
       (can?'<div class="rm-dp" data-dp="forms"'+(dvTab==='forms'?'':' hidden')+'>'+fmSecHtml(r)+'</div>':'')+'</div>'+
       /* b108: hồ sơ garage đã gửi xong -> admin đẩy giấy tờ và thông tin lên hồ sơ TPAX liên kết (có màn duyệt, không đẩy trùng) */
-      (done&&can?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft"><div class="rm-dv-sub"><button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại</button>'+(isAdm()&&window.TascoTpaxClaims?.pushRemote?'<button type="button" class="dt-btn rb-editb rm-tpx" data-rm="tpax" data-id="'+esc(r.idCa)+'">'+I.up+'Đẩy lên TPAX</button>':'')+'</div></footer>':'')+'</section>';
+      /* b110: admin luôn thấy nút ở chân màn chi tiết; chưa đẩy được thì nút khoá và có dòng lý do */
+      ((done&&can)||isAdm()?'<footer class="rb-ft rb-ft2 rb-dft rm-dv-ft">'+(isAdm()&&!tpxState(r).ok?'<p class="rm-tpx-why">'+I.warn+'<span>'+esc(tpxState(r).why)+'</span></p>':'')+'<div class="rm-dv-sub">'+(done&&can?'<button type="button" class="dt-btn" data-rm="reopen" data-id="'+esc(r.idCa)+'">'+I.undo+'Trả lại</button>':'')+(isAdm()?tpxBtn(r,'dt-btn rb-editb rm-tpx'):'')+'</div></footer>':'')+'</section>';
     el.addEventListener('click',e=>{
       if(e.target===el){closeDetail();return;}
       const button=e.target.closest('[data-photo-group]');
@@ -31084,8 +31093,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   async function tpaxPush(id,b){
     const r=fmRow(id)||(rows||[]).find(x=>x.idCa===id);if(!r)return;
     if(!isAdm())return toast('Chỉ quản trị viên được đẩy hồ sơ lên TPAX.');
-    if(r.trangThai!==DONE)return toast('Garage chưa gửi xong hồ sơ này.');
-    const T=window.TascoTpaxClaims;if(!T||!T.pushRemote)return toast('Chưa tải xong phần Hồ sơ TPAX. Hãy tải lại app.');
+    {const t=tpxState(r);if(!t.ok)return toast(t.why);}
+    const T=window.TascoTpaxClaims;
     if(b)b.disabled=true;
     /* bộ biểu mẫu gộp thông tin sửa tay + AI; chậm quá 4 giây thì dùng cách gộp đơn giản */
     try{if(!fmAN&&(r.thongTinGiayTo||r.thongTinTaiNan))fmAN=(await Promise.race([fmMods(),new Promise((_,no)=>setTimeout(()=>no(Error('slow')),4000))])).AN;}catch(_){}
@@ -32448,7 +32457,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=100">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=101">
 <script src="tasco-remote-push.js?v=2"></script>
 <script src="tasco-tpax-claims.js?v=109"></script>
 </body>

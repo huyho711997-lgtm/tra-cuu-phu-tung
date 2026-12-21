@@ -132,7 +132,10 @@ test('máy trung gian: cần báo về trong 10 phút và đang mở TPAX',()=>{
 test('app nạp mô-đun, nút chỉ cho admin ở hồ sơ đã xong, lệnh ghi kèm nguồn để chống trùng',()=>{
   const html=fs.readFileSync(__dirname+'/../mobile.html','utf8'),js=fs.readFileSync(__dirname+'/../tasco-tpax-claims.js','utf8'),sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
   assert.ok(html.indexOf('tasco-remote-push.js?v=')>0&&html.indexOf('tasco-remote-push.js?v=')<html.indexOf('tasco-tpax-claims.js?v='));
-  assert.match(html,/done&&can\?[^\n]*isAdm\(\)&&window\.TascoTpaxClaims\?\.pushRemote\?[^\n]*data-rm="tpax"/);
+  assert.match(html,/const tpxBtn=\(r,cls\)=>[^\n]*data-rm="tpax"[^\n]*aria-disabled/,'nút dùng chung cho thẻ và chi tiết, khoá bằng aria-disabled để bấm vẫn báo lý do');
+  assert.match(html,/\+\(isAdm\(\)\?\(\(\)=>\{const t=tpxState\(r\);return '<div class="rm-case-x">'/,'thẻ danh sách có nút (chỉ admin)');
+  assert.match(html,/\(\(done&&can\)\|\|isAdm\(\)\?'<footer/,'chân màn chi tiết luôn có với admin');
+  assert.match(html,/\{const t=tpxState\(r\);if\(!t\.ok\)return toast\(t\.why\);\}/);
   assert.match(html,/else if\(k==='tpax'\)tpaxPush\(/);
   assert.match(js,/pushRemote\};/);
   assert.match(js,/kind:'doc_upload',so_hs:so,changes:\{k:d\.k,ma:d\.ma,label:d\.l,paths,src:'remote:'\+id\}/);
