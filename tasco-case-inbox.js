@@ -20,7 +20,7 @@
   if(typeof module==='object'&&module.exports){module.exports={parse,changes,sweep,removal};return;}
   let list=[],session=null,epoch=0,mutation=0,userId='',sheet=null,busy=false,reading=false,mode='loading',cachedAt=0;
   // hidden: đang chờ hoàn tác (ẩn khỏi giao diện, chưa xoá trên Firebase); gone: đã xoá xong, lọc khỏi mọi lần tải sau.
-  let hidden=new Set(),gone=new Set(),undo=null,animating=0,openRow=null;
+  let hidden=new Set(),gone=new Set(),undo=null,animating=0,openRow=null,failNote='';
   const UNDO_MS=5000,ACT=88;
   const $=s=>document.querySelector(s);
   const home=()=>window.TascoAppShell?.page==='home'&&!document.hidden&&!document.documentElement.matches('.tasco-locked,.tasco-cover,.tasco-boot-pending');
@@ -57,7 +57,9 @@
       sheet?.querySelector('[data-inbox-haptic]')?.click();
     }catch(_){}
   }
-  const setStatus=t=>{const s=sheet?.querySelector('[data-inbox-status]');if(s)s.textContent=t;};
+  const setStatus=(t,error=false)=>{const s=sheet?.querySelector('[data-inbox-status]');if(!s)return;s.textContent=t;s.classList.toggle('is-error',!!t&&error);};
+  // Báo lỗi khi bảng đã đóng (lệnh xoá chạy lúc đóng bảng): hiện thông báo nổi + giữ lại để hiện trong bảng ở lần mở sau.
+  function floatNote(text){try{const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','alert');e.textContent=text;document.body.appendChild(e);setTimeout(()=>e.remove(),6500);}catch(_){}}
   function paintBar(){
     if(!sheet)return;
     const rows=visible(),unread=rows.filter(x=>!x.read).length;
@@ -277,7 +279,8 @@
       const box=sheet?.querySelector('[data-inbox-list]');if(box)delete box.dataset.sign;
       paint();animateIn(back);
       const denied=err?.status===401||err?.status===403;
-      setStatus(denied?'Chưa xoá được: Firebase chưa cho phép xoá thông báo. Cần cập nhật quyền (Rules) một lần.':'Chưa xoá được thông báo. Bạn thử lại nhé.');
+      const msg=denied?'Chưa xoá được: Firebase Rules chưa cho phép xoá thông báo (mã '+err.status+'). Thông báo đã được giữ lại.':'Chưa xoá được thông báo'+(err?.status?' (mã '+err.status+')':'')+'. Bạn thử lại nhé.';
+      if(sheet?.open)setStatus(msg,true);else{failNote=msg;floatNote(msg);}
       return;
     }
     if(b.seq!==epoch)return;
@@ -464,7 +467,9 @@
     d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
     // Đóng bảng khi còn thời gian hoàn tác: xoá luôn trên Firebase.
     d.addEventListener('close',()=>{flushUndo();openRow=null;animating=0;d.remove();if(sheet===d)sheet=null;if(home())trigger?.focus({preventScroll:true});});
-    setupPreferences(d);sheet=d;document.body.append(d);d.showModal();d.querySelector('#ciTitle').focus({preventScroll:true});paint();void load(true);
+    setupPreferences(d);sheet=d;document.body.append(d);d.showModal();d.querySelector('#ciTitle').focus({preventScroll:true});paint();
+    if(failNote){setStatus(failNote,true);failNote='';}
+    void load(true);
   }
   window.TascoCaseInbox={open,setUser,reset};
   const onContext=()=>{if(document.hidden)flushUndo();if(!home()&&sheet?.open)sheet.close();void load();};

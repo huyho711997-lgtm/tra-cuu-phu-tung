@@ -30,6 +30,8 @@
 .ci-bar button,.ci-retry{min-height:44px;color:var(--ws-accent-text);font-size:12px;font-weight:750;background:transparent;border-radius:9px}
 .ci-bar button{display:flex;align-items:center;gap:5px}
 .ci-status:not(:empty){margin:0 18px 8px;color:var(--ws-muted);font-size:13px}
+.ci-status.is-error{padding:10px 12px;border:1px solid #f1b7ba;border-radius:13px;background:#fdecea;color:#a32228;font-size:12.5px;font-weight:650;line-height:1.45}
+html.dark .ci-status.is-error{border-color:#7a3340;background:#3a2430;color:#ffb3b8}
 .ci-list{padding:0 18px}
 .ci-empty-box{display:grid;justify-items:center;gap:4px;border:1px solid var(--ws-line);border-radius:18px;background:var(--ws-surface);padding:15px 13px;text-align:center}
 .ci-empty-icon{display:grid;place-items:center;width:38px;height:38px;margin-bottom:3px;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-accent);color:var(--ws-accent-text)}
