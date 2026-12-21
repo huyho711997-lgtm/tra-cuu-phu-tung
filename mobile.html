@@ -2777,6 +2777,38 @@ html[data-tasco-page=assess]{background:var(--app-navy)}
 .rg-load-error{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--ws-line);border-radius:13px;background:var(--ws-bg);color:var(--ws-muted);font-size:11px;line-height:1.6}
 .rg-load-error span{flex:1}
 .rg-load-error .rr-btn{flex-shrink:0;min-height:40px;padding:0 12px;font-size:11px}
+/* b115: thẻ gara gọn, cùng kiểu thẻ chung của app (bo 16px, viền mảnh, chữ một dòng như thẻ hồ sơ TPAX).
+   Bỏ vạch màu bên trái và đường kẻ ngang; trạng thái là chấm nhỏ trên icon, nhãn chỉ hiện khi tạm ngưng. */
+#garageSection .rg-list{gap:10px}
+#garageSection .rg-card{padding:13px;border-radius:16px;background:var(--ws-surface);border:1px solid var(--ws-line);box-shadow:0 1px 2px rgba(24,48,86,.04),0 6px 18px rgba(24,48,86,.035)}
+#garageSection .rg-card::before{content:none}
+#garageSection .rg-card[data-active="0"]{background:var(--ws-bg)}
+#garageSection .rg-card[data-active="0"] :is(.rg-icon,.rg-title strong){opacity:.6}
+#garageSection .rg-top{align-items:center;gap:11px}
+#garageSection .rg-icon{position:relative;flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:var(--ws-accent);box-shadow:none;color:var(--ws-accent-text)}
+#garageSection .rg-icon .ws-icon{width:18px;height:18px}
+#garageSection .rg-card[data-active="1"] .rg-icon::after{content:'';position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px var(--ws-surface)}
+#garageSection .rg-title{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0}
+#garageSection .rg-title strong{overflow:hidden;color:var(--ws-text);font-size:14.5px;font-weight:700;letter-spacing:-.2px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+#garageSection .rg-title small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;margin:0;overflow:hidden;color:var(--ws-muted);font-size:11.5px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
+.rg-sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#garageSection .rg-top>.rg-badge{flex:none;align-self:flex-start;padding:3px 8px;border:1px solid var(--ws-line);border-radius:99px;background:var(--ws-surface);color:var(--ws-muted);font-size:10px;font-weight:700}
+#garageSection .rg-top>.rg-badge::before{content:none}
+#garageSection .rg-meta{flex-wrap:nowrap;gap:10px;margin:8px 0 0 51px;min-width:0;font-size:11px}
+#garageSection .rg-meta .rg-tel{flex:none}
+#garageSection .rg-meta .rg-note{display:block;flex:1;min-width:0;margin:0;overflow:hidden;color:var(--ws-muted);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+#garageSection .rg-actions{grid-template-columns:minmax(0,1fr) minmax(0,auto) 38px 38px;gap:6px;margin:12px 0 0;padding:0;border-top:0}
+#garageSection .rg-actions a,#garageSection .rg-actions button{min-height:38px;padding:0 10px;border-radius:11px;font-size:11.5px}
+@media(max-width:389px){#garageSection .rg-actions .rg-primary .ws-icon{display:none}}
+#garageSection .rg-actions :is(.rg-iconbtn,.rg-more){padding:0;color:var(--ws-muted)}
+#garageSection .rg-actions .rg-more{font-size:17px;line-height:1}
+#garageSection .rg-actions .rg-more[aria-expanded=true]{border-color:var(--app-teal);background:var(--ws-accent);color:var(--ws-text)}
+#garageSection .rg-actions .rg-zalo{background:rgba(0,104,255,.06);border-color:rgba(0,104,255,.22)}
+#garageSection .rg-tools{gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ws-line)}
+#garageSection .rg-tools :is(a,button){min-height:38px;padding:0 11px}
+#garageSection .rg-tools [data-act=coord] b{font-weight:650;font-variant-numeric:tabular-nums}
+.dark #garageSection .rg-card{box-shadow:none}
+@media(max-width:359px){#garageSection .rg-card{padding:11px!important}#garageSection .rg-meta{margin-left:0}#garageSection .rg-actions{grid-template-columns:minmax(0,1fr) minmax(0,auto) 36px 36px}#garageSection .rg-actions .rg-zalo .ws-icon{display:none}}
 
 </style>
 
@@ -22347,14 +22379,17 @@ function renderGarages(){
   gui.list.innerHTML=errorHTML+f.map(g=>{
     const tel=g.phone.replace(/[^\d+]/g,''),off=disabled?' disabled':'';
     const mapURL='https://www.google.com/maps/search/?api=1&query='+g.lat+','+g.lon;
-    return '<article class="rg-card" data-id="'+esc(g.id)+'" data-active="'+(g.active?1:0)+'"><div class="rg-top"><span class="rg-icon">'+ICON_PIN+'</span><div class="rg-title"><strong>'+esc(g.name)+'</strong><small>'+esc(g.address||'Chưa cập nhật địa chỉ')+'</small></div></div>'
-      +'<div class="rg-meta"><span class="rg-badge" data-on="'+(g.active?1:0)+'">'+(g.active?'Đang hoạt động':'Tạm ngưng hợp tác')+'</span>'+(g.phone?(tel?'<a class="rg-tel" href="tel:'+esc(tel)+'">'+IC.phone+esc(g.phone)+'</a>':'<span>'+IC.phone+esc(g.phone)+'</span>'):'')+'<span class="rg-coord">'+ICON_PIN+g.lat.toFixed(5)+', '+g.lon.toFixed(5)+'</span></div>'
-      +(g.note?'<p class="rg-note">'+esc(g.note)+'</p>':'')
+    /* b115: thẻ gara gọn theo kiểu thẻ chung của app (như thẻ hồ sơ TPAX): một hàng tên + địa chỉ,
+       trạng thái là chấm nhỏ trên icon (chỉ hiện nhãn khi tạm ngưng), toạ độ thô chuyển vào menu ··· */
+    const coord=g.lat.toFixed(5)+', '+g.lon.toFixed(5);
+    return '<article class="rg-card" data-id="'+esc(g.id)+'" data-active="'+(g.active?1:0)+'"><div class="rg-top"><span class="rg-icon">'+ICON_PIN+'</span><div class="rg-title"><strong>'+esc(g.name)+'</strong><small>'+esc(g.address||'Chưa cập nhật địa chỉ')+'</small><span class="rg-sr">'+(g.active?'Đang hoạt động':'Tạm ngưng hợp tác')+'</span></div>'+(g.active?'':'<span class="rg-badge" data-on="0" aria-hidden="true">Tạm ngưng</span>')+'</div>'
+      +((g.phone||g.note)?'<div class="rg-meta">'+(g.phone?(tel?'<a class="rg-tel" href="tel:'+esc(tel)+'">'+IC.phone+esc(g.phone)+'</a>':'<span>'+IC.phone+esc(g.phone)+'</span>'):'')+(g.note?'<span class="rg-note">'+esc(g.note)+'</span>':'')+'</div>':'')
       +'<div class="rg-actions">'+(g.active?'<button type="button" class="rg-primary" data-act="use">'+IC.arrow+'Tính lộ trình</button>':'<button type="button" class="rg-primary" data-act="toggle"'+off+'>Kích hoạt</button>')
       +'<button type="button" class="rg-zalo" data-act="zalo" aria-label="Gửi định vị '+esc(g.name)+' qua Zalo">'+IC.send+'Zalo</button>'
       +'<a class="rg-iconbtn" href="'+mapURL+'" target="_blank" rel="noopener noreferrer" aria-label="Mở bản đồ" title="Bản đồ">'+IC.map+'</a><button type="button" class="rg-more" data-act="more" aria-label="Thao tác với '+esc(g.name)+'" aria-expanded="false" aria-controls="rgtools-'+esc(g.id)+'">···</button></div>'
       +'<div class="rg-tools" id="rgtools-'+esc(g.id)+'" hidden>'+(tel?'<a href="tel:'+esc(tel)+'">'+IC.phone+'Gọi gara</a>':'')
       +'<button type="button" data-act="copy">'+IC.copy+'Sao chép tin nhắn</button>'
+      +'<button type="button" data-act="coord" aria-label="Sao chép toạ độ '+coord+'">'+ICON_PIN+'<span>Toạ độ <b>'+coord+'</b></span></button>'
       +'<button type="button" data-act="edit"'+off+'>'+IC.edit+'Chỉnh sửa</button><button type="button" data-act="toggle"'+off+'>'+IC.pause+(g.active?'Tạm ngưng':'Kích hoạt')+'</button><button type="button" class="rg-danger" data-act="del"'+off+'>'+IC.delete+'Xóa gara</button></div></article>';
   }).join('');
 }
@@ -22370,6 +22405,7 @@ gui.list.addEventListener('click',async event=>{
   if(b.dataset.act==='edit')return openEditor(g);
   if(b.dataset.act==='zalo')return shareGarage(g);
   if(b.dataset.act==='copy')return copyGarageMessage(g);
+  if(b.dataset.act==='coord'){rgToast(await copyText(g.lat.toFixed(6)+', '+g.lon.toFixed(6))?'Đã sao chép toạ độ.':'Chưa sao chép được. Hãy thử lại.');return;}
   if(b.dataset.act==='use'){goto('rescue');setMode('locate');selectGarageById(g.id);return;}
   try{
     if(b.dataset.act==='toggle')await store.upsert({...g,active:!g.active,updatedAt:Date.now()});
