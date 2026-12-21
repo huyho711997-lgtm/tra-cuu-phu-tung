@@ -17,7 +17,7 @@ function tpaxAiNode(scope){
     '.read':scope,
     $job:{
       '.validate':"$job.matches(/^[0-9]{13}_[a-f0-9]{16}$/) && newData.hasChildren(['so','at','model','files','prompts'])",
-      so:{'.validate':"newData.isString() && newData.val().matches(/^[A-Za-z0-9][A-Za-z0-9\\/_.-]{2,59}$/)"},
+      so:{'.validate':'newData.isString() && newData.val().length >= 3 && newData.val().length <= 60'},   // app và máy trung gian kiểm tra định dạng số hồ sơ
       plate:str(20),
       at:{'.validate':'newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() <= now + 5000 && newData.val() >= now - 60000)'},
       model:{'.validate':"newData.isString() && newData.val().matches(/^[A-Za-z0-9][A-Za-z0-9._:@+-]{0,99}$/)"},
