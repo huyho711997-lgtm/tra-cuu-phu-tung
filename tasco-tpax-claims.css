@@ -937,3 +937,36 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-route-row.is-target .tp-rp-route-icon{
 .tp-rp-ft{margin:4px -16px 0;padding:12px 16px calc(4px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #e6eef2;box-shadow:0 -14px 22px -18px rgba(20,48,79,.35)}
 .tp-rp-ft .dt-btn{min-height:50px;font-size:14px}
 .tp-rp-ft .dt-btn:not(.is-main){background:#fff;border:1px solid #d8e2ee;color:#14304f;box-shadow:0 6px 14px -12px rgba(20,48,79,.5)}
+
+/* ===== b117: bảng chọn hạng mục TPAX — ô tìm kiếm kiểu app, danh sách chia nhóm ===== */
+.tp-rp-pick .dr-sheet{max-height:88vh}
+.tp-rp-pick .dr-sheet-h{align-items:flex-start;padding:4px 20px 12px}
+.tp-rp-ph{min-width:0;display:flex;flex-direction:column;gap:3px}
+.tp-rp-ph small{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b8c98}
+.tp-rp-ph h4{margin:0;font-size:17px;font-weight:800;line-height:1.3;letter-spacing:-.01em;color:#14304f;overflow-wrap:anywhere}
+.tp-rp-pb{gap:0;padding:0 0 calc(10px + env(safe-area-inset-bottom,0px))}
+.tp-rp-ps{position:relative;display:flex;align-items:center;gap:10px;margin:0 16px 4px;padding:0 6px 0 14px;min-height:48px;border-radius:15px;background:#f1f5f8;border:1.5px solid transparent;box-shadow:inset 0 1px 2px rgba(20,48,79,.06);transition:background .15s,border-color .15s,box-shadow .15s}
+.tp-rp-ps:focus-within{background:#fff;border-color:#1d6a86;box-shadow:0 0 0 4px rgba(29,106,134,.13)}
+.tp-rp-ps>svg{width:18px;height:18px;flex:none;color:#6b8c98;transition:color .15s}
+.tp-rp-ps:focus-within>svg{color:#1d6a86}
+.tp-rp-pick .tp-rp-ps input{flex:1 1 auto;min-width:0;height:44px;margin:0;padding:0;border:0!important;border-radius:0;outline:none!important;box-shadow:none!important;background:transparent!important;-webkit-appearance:none;appearance:none;font-family:inherit;font-size:16px;font-weight:600;color:#14304f;caret-color:#1d6a86}
+.tp-rp-pick .tp-rp-ps input::placeholder{color:#8aa3ad;font-weight:500}
+.tp-rp-pick .tp-rp-ps input::-webkit-search-cancel-button{display:none}
+.tp-rp-pc{display:grid;place-items:center;flex:none;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#dde6ec;color:#4d6876;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tp-rp-pc[hidden]{display:none}
+.tp-rp-pc svg{width:13px;height:13px}
+.tp-rp-pick .tp-rp-pl{display:block;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px 8px;gap:0}
+.tp-rp-pg{position:sticky;top:0;z-index:1;margin:0;padding:12px 2px 6px;background:var(--ws-surface,#fff);font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6b8c98}
+.tp-rp-pick .tp-rp-pl button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin:0 0 6px;padding:0 10px 0 14px;border:1px solid #e3ebf0;border-radius:14px;background:#fff;box-shadow:0 4px 12px -12px rgba(20,48,79,.5);text-align:left;font:inherit;cursor:pointer;transition:background .12s,transform .12s;-webkit-tap-highlight-color:transparent}
+.tp-rp-pick .tp-rp-pl button:active{transform:scale(.99);background:#f3f8fa}
+.tp-rp-pick .tp-rp-pl button>span{flex:1;min-width:0;font-size:13.5px;font-weight:700;line-height:1.35;color:#14304f}
+.tp-rp-pick .tp-rp-pl mark{background:none;color:#1d6a86;font-weight:800;text-decoration:underline;text-decoration-color:rgba(29,106,134,.35);text-underline-offset:3px}
+.tp-rp-pick .tp-rp-pl button>em{flex:none;font-style:normal;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:99px;background:#fff0d6;color:#9a5300;border:1px solid #f5c77a}
+.tp-rp-pick .tp-rp-pl button>svg{width:16px;height:16px;flex:none;color:#b3c4cc}
+.tp-rp-pe{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;text-align:center}
+.tp-rp-pe svg{width:26px;height:26px;color:#b3c4cc}
+.tp-rp-pe b{font-size:13.5px;color:#14304f}
+.tp-rp-pe small{font-size:12px;color:#6b8c98}
+html.dark .tp-rp-ps{background:#13263d}html.dark .tp-rp-ps:focus-within{background:#0f1f33}
+html.dark .tp-rp-pick .tp-rp-ps input{color:#edf5f7}
+html.dark .tp-rp-pick .tp-rp-pl button{background:#13263d;border-color:rgba(255,255,255,.08)}html.dark .tp-rp-pick .tp-rp-pl button>span,html.dark .tp-rp-ph h4{color:#edf5f7}

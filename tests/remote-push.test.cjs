@@ -229,3 +229,11 @@ test('b115: hạng mục đã đẩy nhận theo tên garage; TPAX đã có ản
   assert.deepEqual(p.losses.map(x=>x.state),['pushed','have']);
   assert.equal(P.picked(p,{}).losses.length,0,'không đẩy lại');
 });
+
+test('b117: ô tìm hạng mục TPAX không lộ viền mặc định của trình duyệt',()=>{
+  const fs=require('fs'),path=require('path');
+  const css=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.css'),'utf8');
+  assert.ok(/\.tp-rp-pick \.tp-rp-ps input\{[^}]*border:0!important[^}]*outline:none!important/.test(css),'input trần, khung là .tp-rp-ps');
+  assert.ok(/\.tp-rp-ps:focus-within\{[^}]*border-color:#1d6a86/.test(css),'viền nhấn màu thương hiệu khi gõ');
+  assert.ok(/\.tp-rp-pick \.tp-rp-ps input\{[^}]*font-size:16px/.test(css),'16px để iPhone không tự phóng to');
+});
