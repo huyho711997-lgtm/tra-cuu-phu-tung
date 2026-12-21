@@ -374,6 +374,8 @@
   function anThumbs(){
     dEl()?.querySelectorAll('img[data-an-img]:not([src])').forEach(im=>{blobUrl(im.dataset.anImg).then(u=>{im.src=u;}).catch(()=>{im.closest('.tp-an-im')?.classList.add('is-err');});});
   }
+  /* Nút đọc lại: ảnh đã đọc được lấy lại từ bộ nhớ đệm ngay, nên chỉ những ảnh lỗi thật sự gọi AI lại */
+  const anRunBtn=()=>'<button type="button" class="dt-btn" data-an-run'+(an.busy?' disabled':'')+'>'+(an.failN?'Đọc lại '+an.failN+' ảnh lỗi':'Đọc lại')+'</button>';
   function anBar0(){
     const miss=an.miss.filter(k=>AN_LBL[k]);
     const st=an.so===openSo?an.st:'idle';
@@ -390,7 +392,7 @@
     if(st==='done'&&an.res){
       const f=an.res.fields||{},ks=Object.keys(f),dk=an.res.docs||{},dks=Object.keys(dk);
       const warn=(an.res.warnings||[]).map(w=>'<p class="tp-an-w">⚠ '+esc(w)+'</p>').join('');
-      if(!ks.length&&!dks.length)return head+'<p>'+esc(an.msg||'Không đọc rõ được thông tin cần bổ sung.')+'</p></div></div>'+warn+(anSeenN()?'<p class="tp-an-seen">Đã xử lý '+anSeenN()+' ảnh trước đó. <button type="button" data-an-reset>Quét lại toàn bộ</button></p>':'')+'<div class="tp-an-x"><button type="button" class="dt-btn" data-an-run>Đọc lại</button></div></div>';
+      if(!ks.length&&!dks.length)return head+'<p>'+esc(an.msg||'Không đọc rõ được thông tin cần bổ sung.')+'</p></div></div>'+warn+(anSeenN()?'<p class="tp-an-seen">Đã xử lý '+anSeenN()+' ảnh trước đó. <button type="button" data-an-reset>Quét lại toàn bộ</button></p>':'')+'<div class="tp-an-x">'+anRunBtn()+'</div></div>';
       const cs=anCards(),totalSel=ks.length+dks.length,nowSel=ks.filter(k=>an.pick[k]).length+dks.filter(k=>an.dpick[k]).length;
       const cards=cs.map(c=>{
         const q=REQ.find(x=>x.k===c.k),pu=an.push[c.k],okc=c.fields.filter(k=>an.pick[k]).length;
@@ -408,7 +410,7 @@
       const fl='',dl=bar+'<div class="tp-an-cs">'+cards+'</div>';
       const n=ks.filter(k=>an.pick[k]).length+dks.filter(k=>an.dpick[k]).length;
       return head+'<p>'+esc(an.msg||'')+' Hãy đối chiếu rồi bấm duyệt.</p></div></div>'+warn+fl+dl
-        +'<div class="tp-an-x"><button type="button" class="dt-btn" data-an-run'+(an.busy?' disabled':'')+'>Đọc lại</button><button type="button" class="dt-btn is-main" data-an-apply'+(an.busy||!n?' disabled':'')+'>'+(an.busy?'Đang đẩy lên TPAX…':'Duyệt &amp; đẩy lên TPAX ('+n+')')+'</button></div></div>';
+        +'<div class="tp-an-x">'+anRunBtn()+'<button type="button" class="dt-btn is-main" data-an-apply'+(an.busy||!n?' disabled':'')+'>'+(an.busy?'Đang đẩy lên TPAX…':'Duyệt &amp; đẩy lên TPAX ('+n+')')+'</button></div></div>';
     }
     if(st==='error')return head+'<p class="tp-an-w">⚠ '+esc(an.msg||'Chưa đọc được ảnh.')+'</p></div></div><div class="tp-an-x"><button type="button" class="dt-btn" data-an-run>Thử lại</button></div></div>';
     const what=[miss.length?'điền '+miss.length+' thông tin còn thiếu':'',dMiss?'phân loại ảnh để đưa vào '+dMiss+' mục giấy tờ còn thiếu':''].filter(Boolean).join(' và ');
@@ -490,66 +492,102 @@
       if(!alive())return;
       if(allF.length&&!files.length){an.st='done';an.res={fields:{},warnings:[]};an.msg='Cả '+skipN+' ảnh giấy tờ trên Drive đều đã được xử lý trước đó nên bỏ qua. Nếu GĐV vừa đẩy thêm ảnh mới thì sẽ hiện ở lần quét sau; muốn đọc lại thì bấm "Quét lại toàn bộ".';return anPaint();}
       if(!files.length){an.st='done';an.res={fields:{},warnings:[]};an.msg='Hồ sơ chưa có ảnh giấy tờ nào trên Drive. GĐV cần đẩy ảnh vào mục Giấy tờ của hồ sơ trước.';return anPaint();}
-      const rec=rows.find(x=>x.so_hs===so),plate=anPlate(rec?.bien_xe),reads=[],named=[],failed=[];let fail=0,lastErr='',next=0,stop=false;
-      an.items=files.map(f=>({name:f.name||'ảnh giấy tờ',st:'wait',txt:'Chờ đến lượt',t0:0}));
+      const rec=rows.find(x=>x.so_hs===so),plate=anPlate(rec?.bien_xe),reads=[],named=[],failed=[],retry=[],got=new Map();let fail=0,lastErr='',stop=false,again=false;
+      an.items=files.map(f=>({name:f.name||'ảnh giấy tờ',st:'wait',txt:'Chờ đến lượt',t0:0}));an.failN=0;
       const done=()=>an.items.filter(x=>x.st==='ok'||x.st==='skip'||x.st==='err').length;
-      const upd=()=>{an.msg='AI đang đọc ảnh giấy tờ: xong '+done()+'/'+files.length+'.';anPaint();};
+      const upd=()=>{an.msg=(again?'Đang thử lại '+an.items.filter(x=>x.st==='wait'||x.st==='load'||x.st==='read').length+' ảnh lỗi, ':'AI đang đọc ảnh giấy tờ: ')+'xong '+done()+'/'+files.length+'.';anPaint();};
       upd();
-      const worker=async()=>{
-        for(;;){
-          if(!alive()||stop)return;
-          const i=next++;if(i>=files.length)return;
-          const it=an.items[i],f=files[i];
-          try{
-            const ckey=f.drive_file_id+'|'+(an.models?.selected||''),ck=anCache.get(ckey);
-            let r=ck||(seen.get(f.drive_file_id)?.result)||null;const cached=!!r;
-            if(!r){
-              it.st='load';it.txt='Đang tải ảnh từ Drive';it.t0=Date.now();anPaint();
-              const blob=await root.TascoDrive.download(f.drive_file_id);
+      /* b97: mỗi ảnh xử lý trong một hàm riêng, mỗi bước có hạn chót cứng (anLimit) nên không ảnh nào treo được cả lượt.
+         last=false: lượt đầu, lỗi thì xếp ảnh vào cuối để thử lại 1 lần; last=true: lượt thử lại, lỗi thì báo đỏ. */
+      const one=async(i,last)=>{
+        const it=an.items[i],f=files[i],pre=last?'Thử lại · ':'';
+        try{
+          const ckey=f.drive_file_id+'|'+(an.models?.selected||''),ck=anCache.get(ckey);
+          let r=ck||(seen.get(f.drive_file_id)?.result)||null;const cached=!!r;
+          if(!r){
+            let file=got.get(i);
+            if(!file){
+              it.st='load';it.txt=pre+'Đang tải ảnh từ Drive';it.t0=Date.now();anPaint();
+              const blob=await anLimit(()=>root.TascoDrive.download(f.drive_file_id),AN_T.dl,'Tải ảnh từ Drive');
               if(!blobs.has(f.drive_file_id))blobs.set(f.drive_file_id,URL.createObjectURL(blob));
-              if(!alive())return;
-              it.st='read';it.txt='AI đang đọc';it.t0=Date.now();anPaint();
-              const file=new File([blob],f.name||('giay-to-'+i+'.jpg'),{type:f.mime||blob.type||'image/jpeg'});
-              const ask=async(o,ms)=>{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);
-                try{return await window.TascoAsk.readDocument(file,{parallel:true,signal:ctl.signal,...o});}
-                catch(e){if(ctl.signal.aborted)throw Error('Quá '+ms/1000+' giây chưa xong ảnh này');throw e;}
-                finally{clearTimeout(tm);}};
-              let rerr=null;
-              try{r=await ask({},60000);}catch(e){rerr=e;if(/đăng nhập AI|Chưa có mô hình|cấu hình Antigravity|Chưa dùng được/.test(String(e?.message||e)))throw e;}
-              /* Ảnh không có thông tin để đọc (mặt sau GPLX/đăng ký, tem, báo giá…): chỉ cần AI nhận dạng đó là loại giấy tờ nào */
-              if(!r||r.type==='other'||!Object.keys(r.fields||{}).some(k=>AN_MAP[k]||k==='bienSo')){
-                it.txt='AI đang nhận dạng loại giấy tờ';anPaint();
-                try{const c=await ask({classify:true},45000);if(c&&(!r||r.type==='other'))r=c;}catch(e){if(!r)throw rerr||e;}
-              }
-              if(!r)throw rerr||Error('Chưa đọc được ảnh này');
-              anCache.set(ckey,r);anSeenSave(so,f,r);
+              /* thu nhỏ 1 lần ở đây: ảnh gửi AI nhẹ hơn, lần đọc + nhận dạng + thử lại không phải giải mã ảnh gốc 12MP nhiều lần */
+              const sm=await anShrink(blob);
+              file=new File([sm],(f.name||('giay-to-'+i)).replace(/\.\w+$/,'')+'.jpg',{type:sm.type||f.mime||'image/jpeg'});got.set(i,file);
             }
             if(!alive())return;
-            reads.push({r,f});
-            const n=Object.keys(r.fields||{}).filter(k=>AN_MAP[k]).length;
-            it.st='ok';it.t0=0;const kk=anDocKey(r,f),ql=REQ.find(q=>q.k===kk);it.txt=(r.type==='cls'?(ql?ql.l+(r.side==='back'?' (mặt sau)':''):'Không phải giấy tờ cần tìm'):(AN_TYPE[r.type]||'Giấy tờ'))+(n?' · đọc được '+n+' mục':'')+(cached?' (đã đọc trước đó)':'');
-            if(!wantDocs.length&&anHave(reads,want)){stop=true;an.items.forEach(x=>{if(x.st==='wait'){x.st='skip';x.txt='Bỏ qua vì đã đủ thông tin';}});}
-          }catch(e){
-            fail++;lastErr=String(e?.message||e);it.st='err';it.t0=0;it.txt=lastErr.slice(0,90);
-            if(anNameKey(f)){named.push(f);it.st='ok';it.txt='Phân loại theo tên tệp: '+REQ.find(q=>q.k===anNameKey(f)).l;}else failed.push(f);
-            if(/đăng nhập AI|Chưa có mô hình|cấu hình Antigravity|Chưa dùng được/.test(lastErr)){stop=true;throw e;}
+            it.st='read';it.txt=pre+'AI đang đọc';it.t0=Date.now();anPaint();
+            const ask=(o,ms,what)=>anLimit(sg=>window.TascoAsk.readDocument(file,{parallel:true,signal:sg,...o}),ms,what,' (máy trung gian AI đang bận)');
+            let rerr=null;
+            try{r=await ask({},AN_T.read,'AI đọc ảnh');}catch(e){rerr=e;if(AN_FATAL.test(anMsg(e)))throw e;}
+            /* Quá giờ = máy trung gian đang bận: không gọi thêm lệnh nhận dạng (chỉ làm hàng chờ dài thêm), để lượt thử lại xử lý */
+            if(rerr?.late)throw rerr;
+            /* Ảnh không có thông tin để đọc (mặt sau GPLX/đăng ký, tem, báo giá…): chỉ cần AI nhận dạng đó là loại giấy tờ nào */
+            if(!r||r.type==='other'||!Object.keys(r.fields||{}).some(k=>AN_MAP[k]||k==='bienSo')){
+              it.txt=pre+'AI đang nhận dạng loại giấy tờ';it.t0=Date.now();anPaint();
+              try{const c=await ask({classify:true},AN_T.cls,'AI nhận dạng ảnh');if(c&&(!r||r.type==='other'))r=c;}
+              catch(e){if(AN_FATAL.test(anMsg(e))||!r)throw e;}
+            }
+            if(!r)throw rerr||Error('Chưa đọc được ảnh này');
+            anCache.set(ckey,r);anSeenSave(so,f,r);got.delete(i);
           }
-          upd();
+          if(!alive())return;
+          reads.push({r,f});
+          const n=Object.keys(r.fields||{}).filter(k=>AN_MAP[k]).length;
+          it.st='ok';it.t0=0;const kk=anDocKey(r,f),ql=REQ.find(q=>q.k===kk);it.txt=(r.type==='cls'?(ql?ql.l+(r.side==='back'?' (mặt sau)':''):'Không phải giấy tờ cần tìm'):(AN_TYPE[r.type]||'Giấy tờ'))+(n?' · đọc được '+n+' mục':'')+(cached?' (đã đọc trước đó)':'');
+          if(!wantDocs.length&&anHave(reads,want)){stop=true;an.items.forEach(x=>{if(x.st==='wait'){x.st='skip';x.txt='Bỏ qua vì đã đủ thông tin';}});}
+        }catch(e){
+          const m=anMsg(e);it.t0=0;
+          if(AN_FATAL.test(m)){stop=true;throw e;}
+          lastErr=m;
+          if(!last){it.st='wait';it.txt='Chưa đọc được, sẽ thử lại cuối lượt';retry.push(i);return;}
+          fail++;got.delete(i);it.st='err';it.txt=m.slice(0,110);
+          if(anNameKey(f)){named.push(f);it.st='ok';it.txt='Phân loại theo tên tệp: '+REQ.find(q=>q.k===anNameKey(f)).l;}else failed.push(f);
         }
       };
-      await Promise.all(Array.from({length:Math.min(AN_PAR,files.length)},worker));
+      /* Chạy tối đa AN_PAR ảnh cùng lúc; ảnh xong thì ảnh kế tiếp vào thay */
+      const pool=async(idx,last)=>{let k=0;await Promise.all(Array.from({length:Math.min(AN_PAR,idx.length)},async()=>{
+        for(;;){if(!alive()||stop)return;const j=k++;if(j>=idx.length)return;await one(idx[j],last);upd();}}));};
+      await pool(files.map((_,i)=>i),false);
+      if(alive()&&!stop&&retry.length){again=true;upd();await new Promise(r=>setTimeout(r,1500));await pool(retry.splice(0),true);}
+      else retry.splice(0).forEach(i=>{const it=an.items[i];if(it.st==='wait'){it.st='skip';it.txt='Bỏ qua vì đã đủ thông tin';}});
+      an.failN=failed.length;
       if(!alive())return;
       reads.sort((x,y)=>files.indexOf(x.f)-files.indexOf(y.f));
       const m=anMerge(reads,plate),n=Object.keys(m.fields).length;
       m.docs=anDocs(reads,named,wantDocs,plate,files,m.warnings,failed);const nd=Object.values(m.docs).reduce((a,x)=>a+x.length,0);
       an.skipN=skipN;an.st='done';an.res=m;an.pick={};Object.entries(m.fields).forEach(([k,x])=>{an.pick[k]=!x.lo;});an.dpick={};an.push={};Object.keys(m.docs).forEach(k=>{an.dpick[k]=true;});
       const un=wantDocs.filter(k=>!m.docs[k]).length;
-      an.msg=(skipN?'Bỏ qua '+skipN+' ảnh đã xử lý trước đó. ':'')+(n?'Đọc được '+n+' thông tin. ':'')+(nd?'Phân loại được '+nd+' ảnh vào '+Object.keys(m.docs).length+' mục giấy tờ'+(un?' ('+un+' mục vẫn chưa có ảnh phù hợp)':'')+'. ':'')+((n||nd)?'':(reads.length?'AI đã đọc '+reads.length+' ảnh nhưng không thấy mục nào khớp phần còn thiếu.':'AI chưa đọc được ảnh nào'+(lastErr?' ('+lastErr.slice(0,120)+')':'')+'.'));
+      an.msg=(skipN?'Bỏ qua '+skipN+' ảnh đã xử lý trước đó. ':'')+(n?'Đọc được '+n+' thông tin. ':'')+(nd?'Phân loại được '+nd+' ảnh vào '+Object.keys(m.docs).length+' mục giấy tờ'+(un?' ('+un+' mục vẫn chưa có ảnh phù hợp)':'')+'. ':'')+(failed.length?failed.length+' ảnh chưa đọc được, bấm "Đọc lại '+failed.length+' ảnh lỗi". ':'')+((n||nd)?'':(reads.length?'AI đã đọc '+reads.length+' ảnh nhưng không thấy mục nào khớp phần còn thiếu.':'AI chưa đọc được ảnh nào'+(lastErr?' ('+lastErr.slice(0,120)+')':'')+'.'));
       clearInterval(anTick);anPaint();
     }catch(e){clearInterval(anTick);if(an.so!==so||anSeq!==my)return;an.st='error';an.msg=String(e?.message||e);anPaint();}
   }
   /* Phân loại ảnh Drive -> mục giấy tờ TPAX: theo loại AI đọc được (GPLX/đăng kiểm/đăng ký/GCN BH), còn lại theo tên tệp */
-  const AN_PAR=8;   /* số ảnh AI đọc cùng lúc */
+  /* b97: 8 -> 5 ảnh cùng lúc. Cầu nối Antigravity trên máy trung gian chuyển thẳng mọi lệnh sang Antigravity, không xếp hàng;
+     gửi 8 ảnh (mỗi ảnh có khi 2 lệnh đọc + nhận dạng) làm các lệnh chờ nhau tới quá giờ. App huỷ thì máy trung gian vẫn chạy tiếp lệnh cũ. */
+  const AN_PAR=5;   /* số ảnh AI đọc cùng lúc */
+  const AN_T={dl:40000,read:90000,cls:60000};   /* hạn chót từng bước: tải Drive, AI đọc, AI nhận dạng */
+  const AN_FATAL=/đăng nhập AI|Chưa có mô hình|cấu hình Antigravity|Chưa dùng được|Mô hình đang chọn|không còn khả dụng|Tài khoản đã thay đổi/;
+  const anMsg=e=>String(e?.message||e||'Lỗi không rõ');
+  /* Hạn chót cứng: không phụ thuộc hàm bên trong có tôn trọng AbortSignal hay không (tải Drive không nhận signal) */
+  function anLimit(fn,ms,what,hint){
+    const ctl=new AbortController();let tm=0;
+    const late=new Promise((_,no)=>{tm=setTimeout(()=>{ctl.abort();no(Object.assign(Error(what+' quá '+Math.round(ms/1000)+' giây chưa xong'+(hint||'')),{late:true}));},ms);});
+    return Promise.race([Promise.resolve().then(()=>fn(ctl.signal)),late]).finally(()=>clearTimeout(tm));
+  }
+  /* Thu nhỏ ảnh còn cạnh dài 2200px (bằng mức readDocument dùng) để không mất độ nét khi đọc chữ */
+  async function anShrink(b){
+    let bm=null;
+    try{
+      try{bm=await createImageBitmap(b,{imageOrientation:'from-image'});}catch(_){bm=await createImageBitmap(b);}
+      const sc=Math.min(1,2200/Math.max(bm.width,bm.height));
+      if(sc===1&&b.size<=2.5*1024*1024)return b;
+      const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bm.width*sc));c.height=Math.max(1,Math.round(bm.height*sc));
+      c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+      const out=await new Promise(r=>c.toBlob(r,'image/jpeg',0.88));c.width=c.height=0;
+      return out||b;
+    }catch(_){return b;}
+    finally{try{bm?.close?.();}catch(_){}}
+  }
   const AN_DOCK={license:'gplx',inspection:'dk',registration:'dkx',insurance:'gcn'};
   const anNameKey=f=>{const n=plain(f?.name||'');const q=REQ.find(q=>q.re.test(n)&&!(q.not&&q.not.test(n)));return q?q.k:'';};
   const AN_CLS={license:'gplx',inspection:'dk',sticker:'tem',registration:'dkx',insurance:'gcn',vin:'sk',quote:'bg',notice:'tb',minutes:'bb'};
@@ -1526,7 +1564,7 @@
   function onChange(e){{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b91</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b97</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
