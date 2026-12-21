@@ -275,5 +275,5 @@ test('GPLX theo quy định mới: cần màn hình VNeID/VNeTraffic có điểm
   assert.match(C.PROMPT,/VNeID hoặc VNeTraffic/);assert.match(C.PROMPT,/pts \(/);
   /* mẫu hạng mục mới trong app */
   const html=fs.readFileSync('mobile.html','utf8');
-  assert.ok(html.includes("const TPL={full:['Cà vẹt xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)',"));
+  assert.ok(html.includes("const TPL={full:['Đăng ký xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)',"));
 });

@@ -275,7 +275,7 @@ test('sửa hạng mục giữ tên, ảnh đúng nhóm và vị trí mở trìn
   const r={idCa:'case-demo',hangMucYeuCauAnh:[other,ref]};
   const images=Array.from({length:6},(_,i)=>U('op'+i));
   const group={key:'damages',label:'Ảnh tổn thất',images,items:[{name:other.tenHangMuc,ref:other,start:0,images:[U('can')]},{name:ref.tenHangMuc,ref,start:1,images}]};
-  const env={I:{chev:'',ok:'',x:'<svg></svg>'},PGI:{},ico:p=>'<svg>'+p+'</svg>',esc:String,gThumb:x=>x,canManage:()=>true,TPX:()=>require('../tasco-tpax-items.js'),r,group};
+  const env={I:{chev:'',ok:'',x:'<svg></svg>'},PGI:{},ico:p=>'<svg>'+p+'</svg>',esc:String,gThumb:x=>x,tpxLabel:n=>n,canManage:()=>true,TPX:()=>require('../tasco-tpax-items.js'),r,group};
   vm.runInNewContext(block('  const HM_PLAN=','  function dvPics(')+block('  function galleryHtml(','  const photoZoom=')+block('  function mdPick(','  /* mô tả hư hỏng theo mức độ tổn thất của TPAX */')+
     '\n hmR=r; hmEdit={id:r.idCa,k:"1"}; out=galleryHtml([group],2);',env);
   const selected=env.out.slice(env.out.indexOf('data-hm-k="1"'));
@@ -300,4 +300,22 @@ test('b123: chống giật màn chi tiết — chỉ thay thẻ hạng mục, ho
   assert.ok(html.includes('function paintHm(id,key)')&&html.includes("hmEdit=null;paintHm(id,k);"),'lưu hạng mục chỉ thay một thẻ');
   assert.ok(html.includes('if(detEl&&detEl.isConnected&&rows!==null&&host.querySelector(\'.rb-root\')){listDirty=true;return;}'),'hoãn vẽ danh sách khi chi tiết đang mở');
   assert.ok(html.includes('if(sig(m)===sig(tpxDone))return;'),'không vẽ lại khi mốc TPAX không đổi');
+});
+
+test('b124: tên hạng mục giấy tờ/tổng thể theo mục TPAX — hồ sơ mới dùng tên TPAX, hồ sơ cũ hiển thị theo tên TPAX',()=>{
+  const fs=require('fs'),vm=require('node:vm'),html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+  const js=html.slice(html.indexOf('<script id="tascoRemote">'),html.indexOf('</script>',html.indexOf('<script id="tascoRemote">')));
+  const pick=(a,b)=>js.slice(js.indexOf(a),js.indexOf(b,js.indexOf(a)));
+  const ctx={};vm.runInNewContext(pick('  const plain=','\n',0)+';'+pick('  const TPX_LBL=','  const arr=')+';this.f=tpxLabel;',ctx);
+  const L=n=>ctx.f(n,'documents');
+  assert.equal(L('Cà vẹt xe (2 mặt)'),'Đăng ký xe');assert.equal(L('Đăng ký xe (2 mặt)'),'Đăng ký xe');
+  assert.equal(L('Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)'),'Bằng lái xe');
+  assert.equal(L('Sổ đăng kiểm xe'),'Đăng kiểm xe');assert.equal(ctx.f('Tem đăng kiểm xe','overall'),'Tem đăng kiểm');
+  assert.equal(ctx.f('Số khung xe (VIN)','overall'),'Số khung');assert.equal(ctx.f('Thông số lốp','overall'),'Thông số lốp');
+  assert.equal(L('Căn cước công dân (2 mặt)'),'Căn cước công dân (2 mặt)','TPAX không có mục CCCD: giữ tên');
+  assert.equal(ctx.f('Hình ảnh tổng thể xe (4 góc chéo)','overall'),'Hình ảnh tổng thể xe (4 góc chéo)','TPAX không có mục ảnh tổng thể: giữ tên');
+  assert.equal(ctx.f('Kính chắn gió trước','damages'),'Kính chắn gió trước','hạng mục tổn thất không đổi');
+  assert.ok(js.includes("const TPL={full:['Đăng ký xe (2 mặt)','Giấy phép lái xe trên VNeID/VNeTraffic (có điểm)','Căn cước công dân (2 mặt)','Đăng kiểm xe','Hình ảnh tổng thể xe (4 góc chéo)','Tem đăng kiểm','Số khung','Thông số lốp']"),'bộ mẫu hồ sơ mới theo tên TPAX');
+  const C=require('../tasco-remote-check.js');
+  assert.equal(C.specOf('Đăng ký xe (2 mặt)').kind,'registration');assert.equal(C.specOf('Đăng kiểm xe').kind,'inspection');assert.equal(C.specOf('Tem đăng kiểm').kind,'sticker');assert.equal(C.specOf('Số khung').kind,'vin');
 });
