@@ -31015,12 +31015,22 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     return out;
   }
   let hmEdit=null,hmR=null;const dvCol=new Set();
+  function hmNameMatchHtml(value){
+    const name=String(value||'').trim();if(!name)return '';
+    const T=TPX();if(!T)return '<span class="is-muted">Chưa tải được danh mục TPAX</span>';
+    const canonical=T.canon(name);
+    if(!canonical)return '<span class="is-warn">Chưa thấy tên này trong danh mục TPAX</span>';
+    // Giữ dấu khi xác nhận khớp: cách gọi gần giống chỉ được hiển thị như gợi ý.
+    const literal=v=>String(v).normalize('NFC').toLocaleLowerCase('vi').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    if(literal(name)===literal(canonical))return '<span class="is-ok">'+I.ok+'<span>Đã khớp tên TPAX</span></span>';
+    return '<span class="is-warn">Tên TPAX gợi ý: <b>'+esc(canonical)+'</b></span>';
+  }
   /* sửa hạng mục ngay trong thẻ ảnh giám định: tên, mô tả hư hỏng, đề xuất */
   function hmHook(ref){
     const r=hmR;if(!r||!canManage(r)||!ref)return null;
     const e=hmEntries(r).find(x=>x.it===ref);if(!e)return null;
     const key=e.key,it=e.it,id=esc(r.idCa),plan=it.phuongAnDeXuat,pl=(HM_PLAN.find(x=>x[0]===plan)||[])[1]||'';
-    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {key,edit:'<div class="rm-hm-f"><div class="rm-oc-i rm-hm-name"><label class="rm-hm-lb" for="rmHmName">Tên hạng mục</label><div class="rm-hm-entry"><input id="rmHmName" type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off" enterkeyhint="next"><button type="button" class="rm-hm-clear" data-rm="hm-name-clear" aria-label="Xóa nội dung tên hạng mục"'+(it.tenHangMuc?'':' hidden')+'>'+I.x+'</button></div></div>'+mdPick(it)+'<div class="rm-hm-r"><span class="rm-hm-lb">Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+((plan==='thay_the'?'thay_the':'sua_chua')===v?' checked':'')+'><b>'+HM_PLAN_ICON[v]+'<span>'+l+'</span>'+'</b></label>').join('')+'</div></div></div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div>'};
+    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {key,edit:'<div class="rm-hm-f"><div class="rm-oc-i rm-hm-name"><label class="rm-hm-lb" for="rmHmName">Tên hạng mục</label><div class="rm-hm-entry"><input id="rmHmName" aria-describedby="rmHmMatch" type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off" enterkeyhint="next"><button type="button" class="rm-hm-clear" data-rm="hm-name-clear" aria-label="Xóa nội dung tên hạng mục"'+(it.tenHangMuc?'':' hidden')+'>'+I.x+'</button></div><small class="rm-hm-match" id="rmHmMatch" role="status" aria-live="polite">'+hmNameMatchHtml(it.tenHangMuc)+'</small></div>'+mdPick(it)+'<div class="rm-hm-r"><span class="rm-hm-lb">Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+((plan==='thay_the'?'thay_the':'sua_chua')===v?' checked':'')+'><b>'+HM_PLAN_ICON[v]+'<span>'+l+'</span>'+'</b></label>').join('')+'</div></div></div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div>'};
     return {key,btn:'<button type="button" class="rm-dv-more rm-hm-e" data-rm="hm-edit" data-id="'+id+'" data-k="'+esc(key)+'">Sửa</button>',
       body:'<dl class="rm-dv-info rm-hm-i"><div><dt>Mô tả hư hỏng</dt><dd>'+(it.mucDoHuHong?esc(it.mucDoHuHong):'<span class="rm-hm-n">Chưa có</span>')+'</dd></div><div><dt>Đề xuất</dt><dd>'+(pl?'<i class="rm-hm-p is-'+(plan==='thay_the'?'t':'s')+'">'+pl+'</i>':'<span class="rm-hm-n">Chưa có</span>')+'</dd></div></dl>'};
   }
@@ -31028,6 +31038,10 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     hmR=r;
     const g=groupPhotos(arr(r.hangMucYeuCauAnh)).filter(x=>x.key!=='documents');
     return galleryHtml(g,g.reduce((s,x)=>s+x.items.length,0),'Hình ảnh giám định');
+  }
+  function hmCancel(){
+    const cur=hmEdit;if(!cur)return;
+    hmEdit=null;tpsHide();paintHm(cur.id,cur.k);
   }
   async function hmSave(b){
     const id=b.dataset.id,k=b.dataset.k,r=fmRow(id),box=detEl&&detEl.querySelector('[data-hm-k="'+k+'"]');
@@ -32265,7 +32279,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     else if(k==='gtoggle'){const g=b.closest('.rm-photo-group'),c=g.classList.toggle('is-collapsed');b.setAttribute('aria-expanded',String(!c));if(b.dataset.gk){if(c)dvCol.add(b.dataset.gk);else dvCol.delete(b.dataset.gk);}}
     else if(k==='hm-edit'){const prev=hmEdit;hmEdit={id:b.dataset.id,k:b.dataset.k};if(prev&&prev.id===b.dataset.id&&prev.k!==b.dataset.k)paintHm(prev.id,prev.k);paintHm(b.dataset.id,b.dataset.k);detEl?.querySelector('#rmPics .rm-hm.is-edit .rb-it-h')?.scrollIntoView({block:'nearest',inline:'nearest'});}
     else if(k==='hm-name-clear'){const i=b.closest('.rm-hm-entry')?.querySelector('[data-hm="tenHangMuc"]');if(i){i.value='';i.focus({preventScroll:true});i.dispatchEvent(new Event('input',{bubbles:true}));}}
-    else if(k==='hm-cancel'){const id=hmEdit&&hmEdit.id,kk=hmEdit&&hmEdit.k;hmEdit=null;if(id)paintHm(id,kk);}
+    else if(k==='hm-cancel')hmCancel();
     else if(k==='hm-save')hmSave(b);
     else if(k==='oc-edit'){dvEdit={id:b.dataset.id,g:b.dataset.g};paintFm(b.dataset.id,true);const i=detEl&&detEl.querySelector('[data-oc-g="'+b.dataset.g+'"] input');if(i)i.focus({preventScroll:false});}
     else if(k==='oc-cancel'){const id=dvEdit&&dvEdit.id;dvEdit=null;if(id)paintFm(id,true);}
@@ -32296,7 +32310,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   document.addEventListener('input',e=>{
     if(e.target&&e.target.matches&&e.target.matches('[data-rm-add],[data-rm-it],[data-hm="tenHangMuc"]'))tpsShow(e.target);
     const t=e.target;
-    if(t.matches('[data-hm="tenHangMuc"]')){const clear=t.closest('.rm-hm-entry')?.querySelector('[data-rm="hm-name-clear"]');if(clear)clear.hidden=!t.value;}
+    if(t.matches('[data-hm="tenHangMuc"]')){const clear=t.closest('.rm-hm-entry')?.querySelector('[data-rm="hm-name-clear"]');if(clear)clear.hidden=!t.value;const badge=t.closest('.rm-hm-name')?.querySelector('.rm-hm-match');if(badge){const html=hmNameMatchHtml(t.value);if(badge.innerHTML!==html)badge.innerHTML=html;}}
     if(t.matches('#remoteSection [data-rm-q]')){q=t.value;paintList();return;}
     if(!form)return;
     if(t.matches('[data-rm-int]')){setIntake(t.value);return;}
@@ -32564,7 +32578,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-edit-controls-1">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-edit-match-1">
 <script src="tasco-remote-push.js?v=6"></script>
 <script src="tasco-tpax-claims.js?v=122"></script>
 </body>
