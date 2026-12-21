@@ -31000,7 +31000,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const r=hmR;if(!r||!canManage(r)||!ref)return null;
     const e=hmEntries(r).find(x=>x.it===ref);if(!e)return null;
     const key=e.key,it=e.it,id=esc(r.idCa),plan=it.phuongAnDeXuat,pl=(HM_PLAN.find(x=>x[0]===plan)||[])[1]||'';
-    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {edit:'<div class="rb-it rm-hm is-edit" data-hm-k="'+esc(key)+'"><div class="rm-hm-f"><label class="rm-oc-i"><span>Tên hạng mục</span><input type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off" enterkeyhint="next"></label><label class="rm-oc-i"><span>Mô tả hư hỏng</span><textarea data-hm="mucDoHuHong" rows="2" placeholder="Mô tả hư hỏng">'+esc(it.mucDoHuHong||'')+'</textarea></label>'+mdChips(it.mucDoHuHong||'')+'<div class="rm-hm-r"><span>Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+(plan===v?' checked':'')+'><b>'+l+'</b></label>').join('')+'</div></div></div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div></div>'};
+    if(hmEdit&&hmEdit.id===r.idCa&&hmEdit.k===key)return {edit:'<div class="rb-it rm-hm is-edit" data-hm-k="'+esc(key)+'"><div class="rm-hm-f"><label class="rm-oc-i"><span class="rm-hm-lb">Tên hạng mục</span><input type="text" data-hm="tenHangMuc" value="'+esc(it.tenHangMuc||'')+'" placeholder="Tên hạng mục" autocomplete="off" enterkeyhint="next"></label>'+mdPick(it)+'<div class="rm-hm-r"><span class="rm-hm-lb">Đề xuất</span><div class="rm-ch rm-seg2">'+HM_PLAN.map(([v,l])=>'<label><input type="radio" name="hmp'+esc(key)+'" data-hm-plan value="'+v+'"'+(plan===v?' checked':'')+'><b>'+l+'</b></label>').join('')+'</div></div></div><div class="rm-hm-a"><button type="button" class="rm-hm-c" data-rm="hm-cancel">Hủy</button><button type="button" class="rm-hm-s" data-rm="hm-save" data-id="'+id+'" data-k="'+esc(key)+'">Lưu</button></div></div>'};
     return {btn:'<button type="button" class="rm-dv-more rm-hm-e" data-rm="hm-edit" data-id="'+id+'" data-k="'+esc(key)+'">Sửa</button>',
       body:'<dl class="rm-dv-info rm-hm-i"><div><dt>Mô tả hư hỏng</dt><dd>'+(it.mucDoHuHong?esc(it.mucDoHuHong):'<span class="rm-hm-n">Chưa có</span>')+'</dd></div><div><dt>Đề xuất</dt><dd>'+(pl?'<i class="rm-hm-p is-'+(plan==='thay_the'?'t':'s')+'">'+pl+'</i>':'<span class="rm-hm-n">Chưa có</span>')+'</dd></div></dl>'};
   }
@@ -31014,13 +31014,13 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(!r||!box)return;
     const ten=fmCl(tpxName(box.querySelector('[data-hm=tenHangMuc]').value),200);
     if(!ten){toast('Tên hạng mục không được để trống.');return;}
-    const moTa=fmCl(box.querySelector('[data-hm=mucDoHuHong]').value,500),pr=box.querySelector('[data-hm-plan]:checked'),plan=pr?pr.value:null;
+    const moTa=fmCl(box.querySelector('[data-hm=mucDoHuHong]').value,500),maEl=box.querySelector('[data-hm=mucDoMa]'),ma=maEl?fmCl(maEl.value,40):'',pr=box.querySelector('[data-hm-plan]:checked'),plan=pr?pr.value:null;
     b.disabled=true;
     try{
       const base='hangMucYeuCauAnh/'+k+'/';
-      await fmWrite(id,'PATCH','',{[base+'tenHangMuc']:ten,[base+'mucDoHuHong']:moTa||null,[base+'phuongAnDeXuat']:plan});
+      await fmWrite(id,'PATCH','',{[base+'tenHangMuc']:ten,[base+'mucDoHuHong']:moTa||null,[base+'mucDoMa']:ma||null,[base+'phuongAnDeXuat']:plan});
       const e=hmEntries(r).find(x=>x.key===k);
-      if(e){e.it.tenHangMuc=ten;if(moTa)e.it.mucDoHuHong=moTa;else delete e.it.mucDoHuHong;if(plan)e.it.phuongAnDeXuat=plan;else delete e.it.phuongAnDeXuat;}
+      if(e){e.it.tenHangMuc=ten;if(moTa)e.it.mucDoHuHong=moTa;else delete e.it.mucDoHuHong;if(ma)e.it.mucDoMa=ma;else delete e.it.mucDoMa;if(plan)e.it.phuongAnDeXuat=plan;else delete e.it.phuongAnDeXuat;}
       hmEdit=null;paintPics(id);paintFm(id);toast('Đã lưu hạng mục.');
     }catch(err){b.disabled=false;toast((err&&err.message)||'Không lưu được.');}
   }
@@ -31388,6 +31388,19 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const inp=tpsFor;tpsHide();if(!inp||!inp.isConnected)return;
     if(inp.matches('[data-rm-add]')){if(!addAndShow(v,false,inp))toast('Hạng mục này đã có.');const a=document.getElementById('rmAdd');if(a)a.focus({preventScroll:true});return;}
     inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.blur();
+  }
+  /* b122: mô tả hư hỏng = MỘT mức độ trong danh mục TPAX, chọn bằng danh sách thả xuống (không còn gõ tự do).
+     Lưu tên đúng như TPAX vào mucDoHuHong (webapp vẫn đọc được) và mã vào mucDoMa (để đẩy lên TPAX đúng mã). */
+  function mdPick(it){
+    const T=TPX();if(!T||!T.MUC_DO_TPAX)return '<label class="rm-oc-i"><span class="rm-hm-lb">Mô tả hư hỏng</span><input type="text" data-hm="mucDoHuHong" value="'+esc(it.mucDoHuHong||'')+'"></label>';
+    const cur=T.mucDo(it.mucDoHuHong,it.mucDoMa),old=!cur&&it.mucDoHuHong?String(it.mucDoHuHong):'';
+    const opt=m=>'<button type="button" role="option" data-rm="hm-mdv" data-c="'+esc(m.c)+'" data-v="'+esc(m.l)+'" aria-selected="'+(!!cur&&cur.c===m.c)+'"><span>'+esc(m.l)+'</span>'+I.ok+'</button>';
+    const hot=T.MUC_DO_TPAX.filter(m=>m.hot),rest=T.MUC_DO_TPAX.filter(m=>!m.hot);
+    return '<div class="rm-oc-i rm-mdp" data-mdp><span class="rm-hm-lb">Mô tả hư hỏng <em>danh mục TPAX</em></span>'
+      +'<input type="hidden" data-hm="mucDoMa" value="'+esc(cur?cur.c:'')+'"><input type="hidden" data-hm="mucDoHuHong" value="'+esc(cur?cur.l:old)+'">'
+      +'<button type="button" class="rm-mdp-b'+(cur?' is-set':'')+'" data-rm="hm-mdo" aria-haspopup="listbox" aria-expanded="false"><i aria-hidden="true"></i><b>'+esc(cur?cur.l:'Chọn mức độ tổn thất')+'</b><span class="rm-mdp-cv" aria-hidden="true">'+I.chev+'</span></button>'
+      +(old?'<p class="rm-mdp-old">Garage ghi “'+esc(old.slice(0,80))+'”. Chọn mức độ TPAX tương ứng.</p>':'')
+      +'<div class="rm-mdp-l" role="listbox" aria-label="Mức độ tổn thất theo TPAX" hidden><p>Hay dùng</p><div class="rm-mdp-g">'+hot.map(opt).join('')+'</div><p>Khác trên TPAX</p><div class="rm-mdp-g is-rest">'+rest.map(opt).join('')+'</div></div></div>';
   }
   /* mô tả hư hỏng theo mức độ tổn thất của TPAX */
   const mdChips=text=>{const T=TPX();return T?'<div class="rm-mdc" role="group" aria-label="Mức độ tổn thất theo TPAX">'+T.MUC_DO.map(w=>'<button type="button" data-rm="hm-md" data-v="'+esc(w)+'" aria-pressed="'+T.hasMucDo(text,w)+'">'+esc(w)+'</button>').join('')+'</div>':'';};
@@ -32204,6 +32217,10 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     else if(k==='okclose'){if(okEl){okEl.remove();okEl=null;unlock();}}
     else if(k==='tpl'&&form){const a=addAndShow(TPL[b.dataset.k].join('\n'),true);toast(a?'Đã thêm '+a+' hạng mục '+TPL_L[b.dataset.k]+'.':'Các hạng mục của mẫu này đã có.');}
     else if(k==='sugg'&&form){addAndShow(b.dataset.n,true);}
+    else if(k==='hm-mdo'){const w=b.closest('[data-mdp]'),l=w&&w.querySelector('.rm-mdp-l');if(l){const open=l.hidden;l.hidden=!open;b.setAttribute('aria-expanded',String(open));w.classList.toggle('is-open',open);if(open){const s=l.querySelector('[aria-selected="true"]')||l.querySelector('button');if(s)s.focus({preventScroll:true});}}}
+    else if(k==='hm-mdv'){const w=b.closest('[data-mdp]');if(w){w.querySelector('[data-hm=mucDoMa]').value=b.dataset.c;w.querySelector('[data-hm=mucDoHuHong]').value=b.dataset.v;
+      w.querySelectorAll('[data-rm="hm-mdv"]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));const bt=w.querySelector('.rm-mdp-b');bt.classList.add('is-set');bt.querySelector('b').textContent=b.dataset.v;bt.setAttribute('aria-expanded','false');
+      w.querySelector('.rm-mdp-l').hidden=true;w.classList.remove('is-open');w.querySelector('.rm-mdp-old')?.remove();bt.focus({preventScroll:true});}}
     else if(k==='hm-md'){const T=TPX(),box=b.closest('.rm-hm'),ta=box&&box.querySelector('[data-hm=mucDoHuHong]');if(T&&ta){ta.value=T.toggleMucDo(ta.value,b.dataset.v);box.querySelectorAll('[data-rm="hm-md"]').forEach(x=>x.setAttribute('aria-pressed',String(T.hasMucDo(ta.value,x.dataset.v))));}}
     else if(k==='itdel'&&form){form.items=form.items.filter(i=>String(i.k)!==b.dataset.k);repaintItems();}
     else if(k==='gtoggle'){const g=b.closest('.rm-photo-group'),c=g.classList.toggle('is-collapsed');b.setAttribute('aria-expanded',String(!c));if(b.dataset.gk){if(c)dvCol.add(b.dataset.gk);else dvCol.delete(b.dataset.gk);}}
@@ -32493,7 +32510,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
 <script src="tasco-remote-check.js?v=9"></script>
-<script src="tasco-tpax-items.js?v=1"></script>
+<script src="tasco-tpax-items.js?v=2"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
 <link rel="stylesheet" href="tasco-notice-open.css?v=2">
@@ -32506,8 +32523,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=122">
-<script src="tasco-remote-push.js?v=5"></script>
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=123">
+<script src="tasco-remote-push.js?v=6"></script>
 <script src="tasco-tpax-claims.js?v=122"></script>
 </body>
 </html>

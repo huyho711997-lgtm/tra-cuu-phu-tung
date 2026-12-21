@@ -1004,3 +1004,45 @@ html.dark .tp-rp-pick .tp-rp-pl button{background:#13263d;border-color:rgba(255,
 .rm-ov.rb-dov .rm-dtabs{top:0;box-shadow:0 0 0 6px var(--ws-bg,#edf5f7),0 14px 16px -14px rgba(20,48,79,.35)}
 .rm-ov .rm-dtabs::before{content:"";position:absolute;left:-6px;right:-6px;top:-10px;height:10px;background:var(--ws-bg,#edf5f7);pointer-events:none;z-index:-1}
 html.dark .rm-ov .rm-photo-group-head{background:linear-gradient(180deg,#1b3557,#183056)}
+
+/* ===== b122: khung sửa hạng mục (tab Hình ảnh) — các ô xếp dọc thẳng hàng, mô tả hư hỏng chọn từ danh mục TPAX ===== */
+.rm-ov.rb-dov .rm-photo-group .rb-it.rm-hm.is-edit{padding:16px 14px 14px;border-radius:18px;background:#fff;border-color:#bfe0e4;box-shadow:0 0 0 4px rgba(99,173,182,.12),0 14px 26px -22px rgba(20,48,79,.6)}
+.rm-ov .rm-hm.is-edit .rm-hm-f{display:grid;gap:14px}
+.rm-ov .rm-hm.is-edit .rm-oc-i{display:grid;gap:6px}
+.rm-ov .rm-hm.is-edit .rm-hm-lb{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#6b8c98}
+.rm-ov .rm-hm.is-edit .rm-hm-lb em{font-style:normal;letter-spacing:.02em;text-transform:none;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:#e7f3f4;color:#2f7f8a}
+.rm-ov .rm-hm.is-edit .rm-hm-f .rm-oc-i input[type=text]{height:46px;min-height:46px;padding:0 13px;border:1px solid #d6e2e8;border-radius:13px;background:#fbfdfe;font-size:16px;font-weight:700;color:#14304f}
+.rm-ov .rm-hm.is-edit .rm-hm-f .rm-oc-i input[type=text]:focus{background:#fff;border-color:#1d6a86;box-shadow:0 0 0 4px rgba(29,106,134,.13)}
+/* ô chọn mức độ */
+.rm-mdp-b{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 10px 0 13px;border:1px solid #d6e2e8;border-radius:13px;background:#fbfdfe;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,box-shadow .15s,background .15s}
+.rm-mdp-b>i{width:10px;height:10px;flex:none;border-radius:50%;background:#c3d2d9}
+.rm-mdp-b.is-set>i{background:#2f9a8f;box-shadow:0 0 0 3px rgba(47,154,143,.18)}
+.rm-mdp-b>b{flex:1;min-width:0;font-size:15px;font-weight:600;color:#8aa3ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rm-mdp-b.is-set>b{font-weight:800;color:#14304f}
+.rm-mdp-cv{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:#eef3f6;color:#4d6876;transform:rotate(90deg);transition:transform .2s}
+.rm-mdp-cv svg{width:15px;height:15px}
+.rm-mdp.is-open .rm-mdp-b{background:#fff;border-color:#1d6a86;box-shadow:0 0 0 4px rgba(29,106,134,.13)}
+.rm-mdp.is-open .rm-mdp-cv{transform:rotate(-90deg)}
+.rm-mdp-old{margin:0;padding:8px 11px;border-radius:11px;background:#fff6e8;border:1px solid #f6dcb0;color:#8a4b00;font-size:12px;font-weight:600;line-height:1.4}
+.rm-mdp-l{margin-top:2px;padding:10px;border:1px solid #e1eaef;border-radius:16px;background:#fff;box-shadow:0 18px 30px -22px rgba(20,48,79,.55);animation:rmMdpIn .16s ease-out}
+.rm-mdp-l[hidden]{display:none}
+@keyframes rmMdpIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.rm-mdp-l>p{margin:2px 4px 6px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8aa3ad}
+.rm-mdp-l>p+div+p{margin-top:12px}
+.rm-mdp-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rm-mdp-g button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:42px;padding:0 10px 0 12px;border:1px solid transparent;border-radius:12px;background:#f4f8fa;font:inherit;font-size:13px;font-weight:700;color:#14304f;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,transform .12s}
+.rm-mdp-g button:active{transform:scale(.98)}
+.rm-mdp-g button>span{min-width:0;line-height:1.25}
+.rm-mdp-g button>svg{width:15px;height:15px;flex:none;opacity:0}
+.rm-mdp-g button[aria-selected="true"]{background:linear-gradient(135deg,#25407a,#14304f);color:#fff;box-shadow:0 8px 16px -12px rgba(20,48,79,.9)}
+.rm-mdp-g button[aria-selected="true"]>svg{opacity:1}
+.rm-mdp-g.is-rest button{min-height:38px;font-size:12.5px;font-weight:650;background:#f8fafb;border-color:#eef3f6}
+/* Đề xuất: nhãn trên, nút chia đôi full chiều rộng (cùng hàng lối với các ô trên) */
+.rm-ov .rm-hm.is-edit .rm-hm-r{display:grid;gap:6px;justify-content:stretch}
+.rm-ov .rm-hm.is-edit .rm-hm-r .rm-ch.rm-seg2{max-width:none;padding:4px;border-radius:13px;background:#eef3f6}
+.rm-ov .rm-hm.is-edit .rm-hm-r .rm-ch.rm-seg2 b{min-height:38px;font-size:13px;border-radius:10px}
+/* Hủy / Lưu chia đôi, cao 46px */
+.rm-ov .rm-hm.is-edit .rm-hm-a{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid #edf2f5}
+.rm-ov .rm-hm.is-edit .rm-hm-a button{min-height:46px;border-radius:13px;font-size:14px;font-weight:800}
+.rm-ov .rm-hm.is-edit .rm-hm-c{background:#fff;border:1px solid #d8e2ee;color:#14304f}
+.rm-ov .rm-hm.is-edit .rm-hm-s{background:linear-gradient(135deg,#25407a,#14304f);border:1px solid transparent;box-shadow:0 12px 22px -14px rgba(20,48,79,.95)}
