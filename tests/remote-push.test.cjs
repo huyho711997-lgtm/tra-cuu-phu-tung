@@ -132,10 +132,14 @@ test('máy trung gian: cần báo về trong 10 phút và đang mở TPAX',()=>{
 test('app nạp mô-đun, nút chỉ cho admin ở hồ sơ đã xong, lệnh ghi kèm nguồn để chống trùng',()=>{
   const html=fs.readFileSync(__dirname+'/../mobile.html','utf8'),js=fs.readFileSync(__dirname+'/../tasco-tpax-claims.js','utf8'),sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
   assert.ok(html.indexOf('tasco-remote-push.js?v=')>0&&html.indexOf('tasco-remote-push.js?v=')<html.indexOf('tasco-tpax-claims.js?v='));
-  assert.match(html,/const tpxBtn=\(r,cls\)=>[^\n]*data-rm="tpax"[^\n]*aria-disabled/,'nút dùng chung cho thẻ và chi tiết, khoá bằng aria-disabled để bấm vẫn báo lý do');
+  assert.match(html,/const tpxBtn=\(r,cls\)=>[^\n]*data-rm="tpax"[^\n]*aria-disabled/,'nút chỉ trong chi tiết, khoá bằng aria-disabled để bấm vẫn báo lý do');
   const card=html.match(/function cardHtml\(r\)\{\n    const status=stOf\(r\)[\s\S]*?(?=\n  function listHtml\()/)?.[0]||'';
-  assert.match(card,/let actions='';\s*if\(isAdm\(\)\)\{[\s\S]*?actions=.*?rm-case-x[\s\S]*?tpxBtn\(r,'rm-tpx-chip'/,'thẻ danh sách có nút (chỉ admin)');
-  assert.match(card,/data-rm="open"[\s\S]*?role="progressbar"[\s\S]*?\+actions/,'giữ mở hồ sơ, tiến độ ảnh và thao tác riêng');
+  assert.match(card,/rm-case-x[\s\S]*?rm-owner/,'thẻ giữ người tạo và mốc TPAX');
+  assert.match(card,/Đã đẩy lên TPAX/);
+  assert.doesNotMatch(card,/tpxBtn\(|data-rm="tpax"/,'danh sách không còn nút đẩy');
+  assert.match(html,/isAdm\(\)\?tpxBtn\(r,'dt-btn rb-editb rm-tpx'\)/,'chi tiết giữ nút đẩy cho admin');
+  assert.match(html,/detEl\.dataset\.id!==id\|\|!b\?\.closest\('\.rm-dv-ft'\)\|\|!detEl\.contains\(b\)/,'chỉ nút trong đúng hồ sơ mới mở bước duyệt');
+  assert.match(card,/data-rm="open"[\s\S]*?role="progressbar"[\s\S]*?\+actions/,'giữ mở hồ sơ, tiến độ ảnh và mốc TPAX');
   assert.match(html,/\(\(can\|\|isAdm\(\)\)\?'<footer/,'chân màn chi tiết luôn có với người quản lý hồ sơ và admin');
   assert.match(html,/else if\(k==='status'\)statusSheet\(b\.dataset\.id\)/,'nút Chuyển trạng thái');
   assert.match(html,/body:JSON\.stringify\(\{trangThai:DONE,garageSubmittedAt:\{'\.sv':'timestamp'\}/,'chuyển sang Đã gửi xong chỉ dùng giá trị trạng thái webapp hiểu');
@@ -418,4 +422,20 @@ test('ẩn thanh thao tác chi tiết khi bàn phím mở, hiện lại khi bàn
   vm.runInNewContext('rmFitDetailKeyboard(inp,{top:0,bottom:844});innerHeight=510;rmFitDetailKeyboard(inp,{top:0,bottom:510});',env);
   assert.ok(classes.has('rm-kb-active'),'cả trường hợp app iOS co luôn layout');
   assert.match(html,/\.rm-ov\.rb-dov\.rm-kb-active \.rm-dv-ft\{display:none!important\}/);
+});
+
+test('chỉ nút trong hồ sơ đang mở mới đưa tới màn duyệt TPAX',async()=>{
+  const vm=require('node:vm'),html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+  const start=html.indexOf('  async function tpaxPush(id,b)'),end=html.indexOf('  async function reopen(id)',start);
+  const calls=[],notes=[],r={idCa:'case-test'},b={closest:s=>s==='.rm-dv-ft',disabled:false};
+  const env={calls,detEl:{isConnected:true,dataset:{id:'case-test'},contains:n=>n===b},fmRow:()=>r,isAdm:()=>true,tpxState:()=>({ok:true}),window:{TascoTpaxClaims:{pushRemote:value=>calls.push(value)}},dvOcrVals:()=>({}),toast:n=>notes.push(n)};
+  vm.createContext(env);vm.runInContext(html.slice(start,end),env);
+  await env.tpaxPush('other-case',b);
+  await env.tpaxPush(r.idCa,{closest:()=>null});
+  assert.equal(calls.length,0);
+  env.tpxState=()=>({ok:false,why:'Chờ garage gửi xong'});
+  await env.tpaxPush(r.idCa,b);assert.deepEqual(notes,['Chờ garage gửi xong']);
+  env.tpxState=()=>({ok:true});
+  await env.tpaxPush(r.idCa,b);assert.equal(calls.length,1);assert.equal(calls[0].id,r.idCa);
+  env.detEl=null;await env.tpaxPush(r.idCa,b);assert.equal(calls.length,1);
 });
