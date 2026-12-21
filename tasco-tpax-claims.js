@@ -1535,5 +1535,30 @@
   }
   function open(){/* Chỉ admin: nút đã ẩn với tài khoản khác, đây là lớp chặn thứ hai (dữ liệu còn bị RLS chặn ở máy chủ). */const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){try{root.toast&&root.toast('Hồ sơ TPAX chỉ dành cho quản trị viên.');}catch(_){}return;}client=getClient?getClient():null;if(!client)return;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();}
   function close(){closeDetail();clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
-  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;},open,close};
+  /* ---------- mở từ thông báo "Đồng bộ TPAX bị lỗi / đã chạy lại" ----------
+   * Thông báo đẩy mở mobile?tpax-sync=1 (hoặc gửi TASCO_OPEN_TPAX nếu app đang mở). Chờ app sẵn sàng
+   * (đã mở khoá, đã đăng nhập, đã biết quyền) rồi mới mở; open() vẫn tự chặn tài khoản không phải admin. */
+  let noticeWant=0;
+  function noticeReady(){
+    const d=document.documentElement,sh=root.TascoAppShell,F=root.TascoFeatures;
+    return !document.hidden&&!d.matches('.tasco-locked,.tasco-cover,.tasco-boot-pending')&&!!sh?.page&&sh.page!=='login'&&!!getClient&&!!getClient()&&(!F?.known||F.known());
+  }
+  function noticePump(){
+    if(!noticeWant)return;
+    if(Date.now()-noticeWant>5*60000){noticeWant=0;return;} // quá lâu chưa sẵn sàng (chưa đăng nhập...) thì thôi
+    if(!noticeReady())return;
+    noticeWant=0;try{root.updateView&&root.TascoAppShell.page!=='home'&&root.updateView('home');}catch(_){}
+    open();
+  }
+  function noticeOpen(){noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
+  try{
+    const u=new URL(location.href);
+    if(u.searchParams.get('tpax-sync')==='1'){u.searchParams.delete('tpax-sync');history.replaceState(history.state,'',u);noticeOpen();}
+    navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='TASCO_OPEN_TPAX')noticeOpen();});
+    new MutationObserver(noticePump).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+    document.addEventListener('visibilitychange',noticePump);
+    ['tasco:cloud-access','tasco:features','tasco:notice-view'].forEach(ev=>root.addEventListener(ev,()=>setTimeout(noticePump,0)));
+    const iv=setInterval(()=>{if(noticeWant)noticePump();else if(Date.now()-boot>6*60000)clearInterval(iv);},1500),boot=Date.now();
+  }catch(_){}
+  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;noticePump();},open,close,openFromNotice:noticeOpen};
 })(window);

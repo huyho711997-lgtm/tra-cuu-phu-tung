@@ -13,7 +13,7 @@ function withInbox(existing,sender,recipient){
    items:{$id:{
      '.write':scope+' && !data.exists() && newData.exists() && !newData.child(\'read\').exists()',
      '.validate':"$id.matches(/^[0-9]{13}_[a-f0-9]{16}$/) && newData.hasChildren(['kind','plate','garage','ref','at'])",
-     kind:{'.validate':"newData.val() === 'received' || newData.val() === 'returned' || newData.val() === 'photos' || newData.val() === 'ocr'"},
+     kind:{'.validate':"newData.val() === 'received' || newData.val() === 'returned' || newData.val() === 'photos' || newData.val() === 'ocr' || newData.val() === 'tpax_error' || newData.val() === 'tpax_stale' || newData.val() === 'tpax_ok'"},
      plate:{'.validate':"newData.isString() && newData.val().length <= 20"},
      garage:{'.validate':"newData.isString() && newData.val().length <= 110"},
      ref:{'.validate':"newData.isString() && newData.val().matches(/^[a-f0-9]{32}$/)"},

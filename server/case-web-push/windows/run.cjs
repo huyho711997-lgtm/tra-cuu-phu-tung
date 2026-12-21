@@ -11,6 +11,7 @@ const notifyPrefs=require('../../../tasco-notice-preferences.js');
 const {allPhotos,ocrStamp,extraEvents}=require('./extra-events.cjs');
 const push=require('web-push');
 const {safeKey,changeTracker,parseFrame,eligible}=require('./core.cjs');
+const tpaxSync=require('./tpax-sync.cjs');
 const {point,bytes}=require('../core');
 const KEY='AIzaSyCZoQ3_YFxGLPb7eRJ6Ming0mghMUafSKI'; // Existing public Firebase web config. Not an admin credential.
 const ROOT='https://doi-chieu-gara-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -95,11 +96,13 @@ async function run(){
    await db.raw(cfg.useOcr?control:base,{method:'DELETE'});
    log(cfg.useOcr?'Đã gỡ cấu hình nhận; chủ thiết bị có thể tự gỡ đăng ký.':'Đã gỡ cấu hình và mọi đăng ký của tài khoản thử.');return;
  }
- if(hasFlag('--test')){
+ if(hasFlag('--test')||hasFlag('--test-tpax')){
+   // --test-tpax: mẫu "Đồng bộ TPAX bị lỗi" (dữ liệu giả, không đọc hồ sơ) để xem trên màn hình khoá.
+   const sample=hasFlag('--test-tpax')?caseNotice.payload('tpax_error','','','',tpaxSync.vnStamp(new Date().toISOString())):caseNotice.payload('demo','51K12345','Gara An Phú');
    const devices=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
    if(!devices.length)throw Error('Chưa có iPhone đăng ký. Bật chuông trên TASCO web trước.');
    let ok=0;
-   for(const d of devices)try{await push.sendNotification(d.sub,JSON.stringify(caseNotice.payload('demo','51K12345','Gara An Phú')),sendOpts);ok++;}catch(_){}
+   for(const d of devices)try{await push.sendNotification(d.sub,JSON.stringify(sample),sendOpts);ok++;}catch(_){}
    if(!ok)throw Error('Dịch vụ Push không nhận được thông báo thử. Kiểm tra mạng/quyền rồi thử lại.');
    log('Dịch vụ Push đã nhận thông báo thử cho '+ok+' thiết bị.');return;
  }
@@ -111,9 +114,23 @@ async function run(){
  await db.raw(control); // fail before tracking if scoped rules not installed
  if(hasFlag('--check')){
    await Promise.all([db.raw(base+'/devices',{query:{shallow:true}}),db.raw(base+'/preferences')]);
-   log('Đã xác thực bộ gửi và quyền đọc đăng ký. Chưa gửi thông báo.');return;
+   log('Đã xác thực bộ gửi và quyền đọc đăng ký. Chưa gửi thông báo.');
+   try{const h=await tpaxSync.fetchHealth();log('Đọc được tình trạng đồng bộ TPAX: '+(tpaxSync.classify(h)||'chưa có dữ liệu')+'.');}
+   catch(e){log(e.status===404?'Chưa có hàm tpax_sync_health trên Supabase (chạy migration 20261221090000).':'Chưa đọc được tình trạng đồng bộ TPAX.');}
+   return;
  }
  log('TASCO Web Push đã xác thực. Chờ kết nối theo dõi hồ sơ, không thay đổi OCR.');
+ /* Đồng bộ TPAX: chạy song song, độc lập với luồng theo dõi hồ sơ. Không gắn hồ sơ nào nên dùng một mã tham chiếu cố định. */
+ const tpaxRef=createHmac('sha256',cfg.privateKey).update('tpax-sync').digest('hex').slice(0,32);
+ tpaxSync.watcher({log,notify:async(kind,since)=>{
+   const data=caseNotice.payload(kind,'','','',since);
+   try{await inbox.record(db,uid,data,tpaxRef);}catch(_){log('Chưa lưu được lịch sử thông báo đồng bộ TPAX.');}
+   const picked=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
+   for(const d of picked){
+     try{await push.sendNotification(d.sub,JSON.stringify(data),{...sendOpts,TTL:3600});}
+     catch(e){if(e.statusCode!==404&&e.statusCode!==410)log('Dịch vụ Push chưa nhận thông báo đồng bộ TPAX.');}
+   }
+ }}).start();
  while(true){
    let tick=null;
    try{

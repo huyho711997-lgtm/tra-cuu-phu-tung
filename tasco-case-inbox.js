@@ -1,7 +1,9 @@
 (function(){
   'use strict';
   const REF=/^[a-f0-9]{32}$/, UID=/^[A-Za-z0-9_-]{1,128}$/, ID=/^[0-9]{13}_[a-f0-9]{16}$/;
-  const titles={received:'Hoàn thành giám định từ xa',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh giám định',ocr:'AI đã đọc giấy tờ'};
+  const titles={received:'Hoàn thành giám định từ xa',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh giám định',ocr:'AI đã đọc giấy tờ',
+    tpax_error:'Đồng bộ TPAX bị lỗi',tpax_stale:'Đồng bộ TPAX đã dừng',tpax_ok:'Đồng bộ TPAX đã chạy lại'};
+  const isTpax=k=>/^tpax_/.test(k);
   function parse(raw){
     return Object.entries(raw&&typeof raw==='object'?raw:{}).filter(([id,x])=>ID.test(id)&&x&&Object.hasOwn(titles,x.kind)&&
       typeof x.ref==='string'&&REF.test(x.ref)&&Number.isSafeInteger(x.at)&&x.at>0&&x.at<=Date.now()+60000)
@@ -61,13 +63,15 @@
       const li=el('li',''),btn=el('button',item.read?'ci-item':'ci-item ci-unread');btn.type='button';
       const visual=el('span','ci-dot');visual.setAttribute('aria-hidden','true');
       const copy=el('span','ci-copy');copy.append(el('strong','',titles[item.kind]));
-      const detail=[item.plate,item.kind==='received'?'':item.garage].filter(Boolean).join(' · ');
+      // Đồng bộ TPAX: ô garage chứa giờ cập nhật được gần nhất (HH:MM dd/mm), không có biển số.
+      const detail=isTpax(item.kind)?(item.garage?(item.kind==='tpax_ok'?'Cập nhật lại lúc ':'Cập nhật được gần nhất lúc ')+item.garage:''):[item.plate,item.kind==='received'?'':item.garage].filter(Boolean).join(' · ');
       if(detail)copy.append(el('small','',detail));
       const time=el('time','ci-time',stamp.format(item.at));time.dateTime=new Date(item.at).toISOString();
       btn.setAttribute('aria-label',[titles[item.kind],detail,item.read?'Đã đọc':'Chưa đọc',time.textContent].filter(Boolean).join(', '));
       btn.append(visual,copy,time);
       btn.insertAdjacentHTML('beforeend',symbol('m9 18 6-6-6-6','ci-next'));
       btn.addEventListener('click',()=>{
+        if(isTpax(item.kind)){void markRead([item]);sheet?.close();window.TascoTpaxClaims?.openFromNotice?.();return;}
         const route=window.TascoNoticeOpen;
         if(!route?.openHistory)return;
         void markRead([item]);sheet?.close();route.openHistory(item.ref);

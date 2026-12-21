@@ -39,3 +39,18 @@ Nếu Windows đã có tài khoản dịch vụ Firebase cho OCR, quản trị v
 Nếu cập nhật một lần triển khai Windows đã có, chỉ ghép `preferences` từ rules fragment vào `caseWebPushWindows/$uid` hiện tại. Sao chép chính xác quyền `.read` đã giới hạn người gửi từ `devices` vào `preferences`; giữ nguyên các nhánh và quyền khác. Không cấp cho tài khoản gửi quyền sửa thiết lập.
 
 Tên mặc định của web app trên Màn hình chính là **Giám định từ xa**. iOS dùng tên người dùng đặt khi thêm biểu tượng cho dòng nguồn thông báo. Với biểu tượng cũ, thêm biểu tượng mới từ Safari, giữ tên Giám định từ xa, đăng nhập và bật chuông trên biểu tượng mới. Tắt chuông trong biểu tượng cũ khi biểu tượng mới đã hoạt động để tránh báo hai lần.
+
+## Thông báo đồng bộ hồ sơ TPAX
+Cùng bộ gửi trên, chạy song song, kiểm tra mỗi 3 phút tình trạng đồng bộ hồ sơ TPAX (extension trên máy trung gian đẩy lên Supabase) và gửi cho cùng tài khoản nhận:
+- **Đồng bộ TPAX bị lỗi**: extension báo lỗi và đã hơn 12 phút không có lần thành công (một lần lỗi rồi tự hết thì không báo).
+- **Đồng bộ TPAX đã dừng**: không lỗi nhưng hơn 30 phút không có dữ liệu mới (Brave/extension tắt, mất phiên TPAX...).
+- **Đồng bộ TPAX đã chạy lại**: khi trở lại bình thường. Thẻ này thay luôn thông báo lỗi trên màn hình khoá.
+
+Chỉ báo khi chuyển trạng thái; trạng thái đã báo lưu ở `%LOCALAPPDATA%\TASCO-WebPush\tpax-sync-state.json` nên khởi động lại không báo lại. Thông báo không chứa biển số hay dữ liệu hồ sơ, chỉ có giờ cập nhật được gần nhất. Bấm vào mở thẳng màn Hồ sơ TPAX (chỉ admin). Luôn bật, không có công tắc trong Cài đặt thông báo.
+
+Cần một lần:
+1. Chạy migration `supabase/migrations/20261221090000_tpax_sync_health.sql` (SQL Editor của dự án Supabase). Hàm `tpax_sync_health()` chỉ trả giờ chạy, giờ thành công và cờ có lỗi, không trả nội dung lỗi hay hồ sơ; bộ gửi gọi bằng khoá công khai anon.
+2. Cập nhật repo trên máy trung gian rồi khởi động lại tác vụ `TASCO Web Push (Spark)`. `node .\server\case-web-push\windows\run.cjs --check` in thêm dòng tình trạng đồng bộ TPAX; `--test-tpax` gửi một mẫu "Đồng bộ TPAX bị lỗi" để xem trên iPhone.
+3. (Tuỳ chọn, để thông báo cũng hiện trong chuông Trang chủ) thêm 3 giá trị `tpax_error`, `tpax_stale`, `tpax_ok` vào điều kiện `kind` của nhánh `caseNoticeInbox` trong Firebase Rules (bản mới của `inbox-rules.cjs` đã có). Chưa thêm thì thông báo đẩy vẫn đến, chỉ không lưu vào chuông.
+
+Giới hạn: bộ gửi chạy trên chính máy trung gian, nên nếu cả máy tắt hoặc mất mạng thì không có ai gửi báo "đã dừng".

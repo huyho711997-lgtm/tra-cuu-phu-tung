@@ -5,12 +5,12 @@
  *  - Mọi thứ khác (Supabase, Cloudinary, API, POST...) đi thẳng ra mạng, KHÔNG bao giờ cache.
  * Đổi CACHE_VERSION khi cần buộc làm mới toàn bộ cache.
  */
-importScripts('./tasco-case-notice.js?v=case-card-4');
+importScripts('./tasco-case-notice.js?v=case-card-5');
 importScripts('./tasco-notice-handoff.js?v=1');
-const CACHE_VERSION = 'v141';
+const CACHE_VERSION = 'v142';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
-const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=10', './tasco-home-highlights.js?v=9', './tasco-case-inbox.css?v=1', './tasco-case-inbox.js?v=1', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-tpax-items.js?v=1', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
+const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=10', './tasco-home-highlights.js?v=9', './tasco-case-inbox.css?v=1', './tasco-case-inbox.js?v=2', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-tpax-items.js?v=1', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
 const CDN_HOSTS = new Set([
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
@@ -88,7 +88,8 @@ function caseNotice(payload) {
   const notice=self.TascoCaseNotice.render(payload);
   if(!notice)return Promise.resolve();
   return self.registration.showNotification(notice.title,{
-    body:notice.body,icon:CASE_ICON,tag:notice.tag,data:{tascoCaseNotice:true,...(payload?.kind!=='demo'&&self.TascoNoticeHandoff?.ref(payload?.noticeRef)?{ref:payload.noticeRef}:{})}
+    body:notice.body,icon:CASE_ICON,tag:notice.tag,...(notice.tpax?{renotify:true}:{}),
+    data:notice.tpax?{tascoTpaxSync:true}:{tascoCaseNotice:true,...(payload?.kind!=='demo'&&self.TascoNoticeHandoff?.ref(payload?.noticeRef)?{ref:payload.noticeRef}:{})}
   });
 }
 self.addEventListener('message',event=>{
@@ -102,7 +103,21 @@ self.addEventListener('push',event=>{
   try{payload=event.data?.json();}catch(_){return;}
   if(payload&&typeof payload.kind==='string')event.waitUntil(caseNotice(payload));
 });
+async function focusMobile(url,message){
+  const open=(await self.clients.matchAll({type:'window',includeUncontrolled:true})).find(c=>{
+    const path=new URL(c.url);
+    return path.origin===url.origin&&(path.pathname===url.pathname||path.pathname===url.pathname+'.html');
+  });
+  if(open){await open.focus();open.postMessage(message);}
+  else await self.clients.openWindow(url.href);
+}
 self.addEventListener('notificationclick',event=>{
+  // Đồng bộ TPAX lỗi/chạy lại: mở thẳng màn Hồ sơ TPAX (chỉ admin xem được).
+  if(event.notification.data?.tascoTpaxSync===true){
+    event.notification.close();
+    event.waitUntil(focusMobile(new URL('./mobile?tpax-sync=1',self.registration.scope),{type:'TASCO_OPEN_TPAX'}));
+    return;
+  }
   if(event.notification.data?.tascoCaseNotice!==true)return;
   event.notification.close();
   event.waitUntil((async()=>{
