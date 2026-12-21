@@ -30572,15 +30572,22 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   }
   const tpxBtn=(r,cls)=>{const t=tpxState(r);return '<button type="button" class="'+cls+(t.ok?'':' is-off')+'" data-rm="tpax" data-id="'+esc(r.idCa)+'" aria-disabled="'+(!t.ok)+'"'+(t.ok?'':' title="'+esc(t.why)+'"')+'>'+I.up+'<span>Đẩy lên TPAX</span></button>';};
   function cardHtml(r){
-    const status=stOf(r),p=prog(r);
-    const owner=isAdm()&&r.nguoiTao&&r.nguoiTao.tenHienThi?'<span class="rm-owner">'+esc(r.nguoiTao.tenHienThi)+'</span>':'';
-    return '<article class="rb-card rm-case"><button type="button" class="rb-main rm-case-open" data-rm="open" data-id="'+esc(r.idCa)+'" aria-haspopup="dialog">'
+    const status=stOf(r),p=prog(r),id=esc(r.idCa);
+    let actions='';
+    if(isAdm()){
+      const t=tpxState(r),pd=tpxDone.get(r.idCa),creator=r.nguoiTao?.tenHienThi;
+      const note=pd?'<span class="rm-case-sync is-done">'+I.ok+'<span>Đã đẩy lên TPAX</span></span><small class="rm-case-stamp">'+esc(fmtDate(pd.at))+'</small>'
+        :'<span class="rm-case-sync">'+(t.ok?'Sẵn sàng đẩy':r.trangThai!==DONE?'Chờ garage gửi xong':'Chưa sẵn sàng')+'</span>';
+      actions='<div class="rm-case-x"><div class="rm-case-context">'+(creator?'<span class="rm-owner">'+esc(creator)+'</span>':'')+note+'</div>'
+        +tpxBtn(r,'rm-tpx-chip'+(pd?' is-sent':''))+'</div>';
+    }
+    return '<article class="rb-card rm-case"><button type="button" class="rb-main rm-case-open" data-rm="open" data-id="'+id+'" aria-haspopup="dialog">'
       +'<span class="rm-case-top"><b class="rb-plate">'+esc(r.bienSo||'Chưa có biển số')+'</b>'
       +'<span class="rm-status is-'+status[1]+'"><i aria-hidden="true"></i>'+status[0]+'</span>'+I.chev+'</span>'
-      +'<span class="rm-case-meta">'+esc(r.tenGara||'Chưa có garage')+' <i aria-hidden="true">·</i> '+esc(fmtDate(r.createdAt))+'</span>'
-      +'<span class="rm-case-progress"><span>Ảnh hạng mục</span><strong>'+p.d+'<i>/</i>'+p.n+'</strong></span>'
-      +'<span class="rm-progress-track" role="progressbar" aria-label="Hạng mục đã có ảnh" aria-valuemin="0" aria-valuemax="'+Math.max(p.n,1)+'" aria-valuenow="'+p.d+'" aria-valuetext="'+p.d+' trên '+p.n+' hạng mục"><i style="width:'+p.pct+'%"></i></span>'+owner+'</button>'
-      +(isAdm()?(()=>{const t=tpxState(r);const pd=tpxDone.get(r.idCa);return '<div class="rm-case-x">'+tpxBtn(r,'rm-tpx-chip')+(pd?'<small class="is-done">'+I.ok+'Đã đẩy lên TPAX '+esc(fmtDate(pd.at))+'</small>':t.ok?'<small>Garage đã gửi xong, sẵn sàng đẩy</small>':'<small>'+esc(r.trangThai!==DONE?'Chờ garage gửi xong':'Chưa sẵn sàng')+'</small>')+'</div>';})():'')+'</article>';
+      +'<span class="rm-case-meta"><span class="rm-case-garage">'+esc(r.tenGara||'Chưa có garage')+'</span><i aria-hidden="true">·</i><span class="rm-case-date">'+esc(fmtDate(r.createdAt))+'</span></span>'
+      +'<span class="rm-case-metric"><span class="rm-case-progress"><span>Ảnh hạng mục</span><strong>'+p.d+'<i>/</i>'+p.n+'</strong></span>'
+      +'<span class="rm-progress-track" role="progressbar" aria-label="Hạng mục đã có ảnh" aria-valuemin="0" aria-valuemax="'+Math.max(p.n,1)+'" aria-valuenow="'+p.d+'" aria-valuetext="'+p.d+' trên '+p.n+' hạng mục"><i style="width:'+p.pct+'%"></i></span></span>'
+      +'</button>'+actions+'</article>';
   }
   function listHtml(){
     const all=mine(),n=plain;
@@ -32523,7 +32530,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=123">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-cards-1">
 <script src="tasco-remote-push.js?v=6"></script>
 <script src="tasco-tpax-claims.js?v=122"></script>
 </body>
