@@ -30578,7 +30578,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     }finally{if(noticeWork===request)noticeWork=null;}
   }
   /* ---------- danh sách ---------- */
-  /* b110: nút "Đẩy lên TPAX" hiện ngay khi chọn hồ sơ (thẻ danh sách + màn chi tiết), chỉ admin. Chưa đẩy được thì vẫn hiện nhưng khoá, kèm lý do. */
+  /* Danh sách chỉ hiển thị mốc TPAX; thao tác đẩy nằm trong hồ sơ và chỉ mở cho admin. */
   function tpxState(r){
     if(!window.TascoTpaxClaims?.pushRemote)return {ok:false,why:'Chưa tải xong phần Hồ sơ TPAX, hãy tải lại app.'};
     if(r.trangThai!==DONE){const p=prog(r);return {ok:false,why:'Garage chưa gửi xong hồ sơ ('+p.d+'/'+p.n+' hạng mục có ảnh). Gửi xong mới đẩy được lên TPAX.'};}
@@ -30592,8 +30592,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       const t=tpxState(r),pd=tpxDone.get(r.idCa),creator=r.nguoiTao?.tenHienThi;
       const note=pd?'<span class="rm-case-sync is-done">'+I.ok+'<span>Đã đẩy lên TPAX</span></span><small class="rm-case-stamp">'+esc(fmtDate(pd.at))+'</small>'
         :'<span class="rm-case-sync">'+(t.ok?'Sẵn sàng đẩy':r.trangThai!==DONE?'Chờ garage gửi xong':'Chưa sẵn sàng')+'</span>';
-      actions='<div class="rm-case-x"><div class="rm-case-context">'+(creator?'<span class="rm-owner">'+esc(creator)+'</span>':'')+note+'</div>'
-        +tpxBtn(r,'rm-tpx-chip'+(pd?' is-sent':''))+'</div>';
+      actions='<div class="rm-case-x"><div class="rm-case-context">'+(creator?'<span class="rm-owner">'+esc(creator)+'</span>':'')+note+'</div></div>';
     }
     return '<article class="rb-card rm-case"><button type="button" class="rb-main rm-case-open" data-rm="open" data-id="'+id+'" aria-haspopup="dialog">'
       +'<span class="rm-case-top"><b class="rb-plate">'+esc(r.bienSo||'Chưa có biển số')+'</b>'
@@ -31257,6 +31256,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   /* b108: đẩy hồ sơ đã xong lên hồ sơ TPAX liên kết. Màn duyệt và lệnh gửi máy trung gian nằm ở tasco-tpax-claims.js (pushRemote);
      ở đây chỉ đưa sang dữ liệu hồ sơ, thông tin giấy tờ đã gộp (sửa tay đè AI) và cách lấy ảnh đã xoay đúng chiều. */
   async function tpaxPush(id,b){
+    if(!detEl?.isConnected||detEl.dataset.id!==id||!b?.closest('.rm-dv-ft')||!detEl.contains(b))return;
     const r=fmRow(id)||(rows||[]).find(x=>x.idCa===id);if(!r)return;
     if(!isAdm())return toast('Chỉ quản trị viên được đẩy hồ sơ lên TPAX.');
     {const t=tpxState(r);if(!t.ok)return toast(t.why);}
@@ -31264,7 +31264,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(b)b.disabled=true;
     /* bộ biểu mẫu gộp thông tin sửa tay + AI; chậm quá 4 giây thì dùng cách gộp đơn giản */
     try{if(!fmAN&&(r.thongTinGiayTo||r.thongTinTaiNan))fmAN=(await Promise.race([fmMods(),new Promise((_,no)=>setTimeout(()=>no(Error('slow')),4000))])).AN;}catch(_){}
-    if(b)b.disabled=false;
+    if(!detEl?.contains(b))return; // không mở lại màn đẩy nếu đã rời hồ sơ lúc chờ
+    b.disabled=false;
     const photo=async url=>{
       const d=r.huongAnhGiamDinh?.[photoKey(url)],sm=ckSrc(url,2200);
       const du=await (sm?fmImg(sm,d,2200,.88).catch(()=>fmImg(url,d,2200,.88)):fmImg(url,d,2200,.88));
@@ -32728,7 +32729,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-dn-127">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=remote-detail-only-push">
 <script src="tasco-remote-push.js?v=7"></script>
 <script src="tasco-tpax-claims.js?v=127"></script>
 </body>
