@@ -133,7 +133,9 @@ test('app nạp mô-đun, nút chỉ cho admin ở hồ sơ đã xong, lệnh gh
   const html=fs.readFileSync(__dirname+'/../mobile.html','utf8'),js=fs.readFileSync(__dirname+'/../tasco-tpax-claims.js','utf8'),sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
   assert.ok(html.indexOf('tasco-remote-push.js?v=')>0&&html.indexOf('tasco-remote-push.js?v=')<html.indexOf('tasco-tpax-claims.js?v='));
   assert.match(html,/const tpxBtn=\(r,cls\)=>[^\n]*data-rm="tpax"[^\n]*aria-disabled/,'nút dùng chung cho thẻ và chi tiết, khoá bằng aria-disabled để bấm vẫn báo lý do');
-  assert.match(html,/\+\(isAdm\(\)\?\(\(\)=>\{const t=tpxState\(r\);const pd=tpxDone\.get\(r\.idCa\);return '<div class="rm-case-x">'/,'thẻ danh sách có nút (chỉ admin)');
+  const card=html.match(/function cardHtml\(r\)\{\n    const status=stOf\(r\)[\s\S]*?(?=\n  function listHtml\()/)?.[0]||'';
+  assert.match(card,/let actions='';\s*if\(isAdm\(\)\)\{[\s\S]*?actions=.*?rm-case-x[\s\S]*?tpxBtn\(r,'rm-tpx-chip'/,'thẻ danh sách có nút (chỉ admin)');
+  assert.match(card,/data-rm="open"[\s\S]*?role="progressbar"[\s\S]*?\+actions/,'giữ mở hồ sơ, tiến độ ảnh và thao tác riêng');
   assert.match(html,/\(\(can\|\|isAdm\(\)\)\?'<footer/,'chân màn chi tiết luôn có với người quản lý hồ sơ và admin');
   assert.match(html,/else if\(k==='status'\)statusSheet\(b\.dataset\.id\)/,'nút Chuyển trạng thái');
   assert.match(html,/body:JSON\.stringify\(\{trangThai:DONE,garageSubmittedAt:\{'\.sv':'timestamp'\}/,'chuyển sang Đã gửi xong chỉ dùng giá trị trạng thái webapp hiểu');
