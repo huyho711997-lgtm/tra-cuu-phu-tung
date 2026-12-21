@@ -1207,10 +1207,10 @@
     });
   }
   /* Vuốt xuống ở phần tay nắm/tiêu đề để ẩn bảng; onClose trả false nếu chưa đóng (bảng sẽ bật lại) */
-  function swipeClose(bg,onClose){
+  function swipeClose(bg,onClose,canStart=()=>true){
     let y0=0,dy=0,t0=0,drag=false,sh=null,id=0;
     bg.addEventListener('pointerdown',e=>{
-      const sd=e.target.closest('.dr-sheet');if(!sd||(e.pointerType==='mouse'&&e.button!==0))return;
+      const sd=e.target.closest('.dr-sheet');if(!canStart()||!sd||(e.pointerType==='mouse'&&e.button!==0))return;
       if(e.clientY-sd.getBoundingClientRect().top>76||e.target.closest('[data-x]'))return;
       sh=sd;drag=true;y0=e.clientY;dy=0;t0=Date.now();id=e.pointerId;sd.style.transition='none';
       try{sd.setPointerCapture(id);}catch(_){}
@@ -1913,7 +1913,7 @@
   function onChange(e){{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b119</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b122</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
@@ -2249,6 +2249,31 @@
     return out;
   }
   /* b112: chọn hạng mục TPAX cho tên garage đặt không có trong danh mục (danh mục học từ các hồ sơ đã đồng bộ, có mã) */
+  // iOS có thể chỉ co vùng nhìn thấy, không đổi chiều cao layout khi mở bàn phím.
+  function rpPickerViewport(bg){
+    const viewport=root.visualViewport;
+    let layoutWidth=root.innerWidth, fullHeight=root.innerHeight, frame=0;
+    const fit=()=>{
+      frame=0;
+      const height=viewport?.height||root.innerHeight;
+      if(root.innerWidth!==layoutWidth){layoutWidth=root.innerWidth;fullHeight=root.innerHeight;}
+      fullHeight=Math.max(fullHeight,root.innerHeight,height);
+      bg.style.setProperty('--rp-picker-top',Math.floor(Math.max(0,viewport?.offsetTop||0))+'px');
+      bg.style.setProperty('--rp-picker-height',Math.floor(height)+'px');
+      bg.classList.toggle('is-keyboard',fullHeight-height>80);
+    };
+    const schedule=()=>{if(!frame)frame=root.requestAnimationFrame(fit);};
+    viewport?.addEventListener('resize',schedule);
+    viewport?.addEventListener('scroll',schedule);
+    root.addEventListener('resize',schedule);
+    fit();
+    return ()=>{
+      if(frame)root.cancelAnimationFrame(frame);
+      viewport?.removeEventListener('resize',schedule);
+      viewport?.removeEventListener('scroll',schedule);
+      root.removeEventListener('resize',schedule);
+    };
+  }
   function rpPickItem(m,i){
     const x=m.plan?.losses?.[i];if(!x||!m.codes)return tpToast('Chưa tải được danh mục hạng mục TPAX.');
     const all=[...m.codes.values()].sort((a,b)=>a.ten.localeCompare(b.ten,'vi'));
@@ -2273,15 +2298,17 @@
         list.innerHTML=(first.length?'<p class="tp-rp-pg">Gợi ý theo tên garage</p>'+first.map(v=>row(v,[],'Gợi ý')).join(''):'')+'<p class="tp-rp-pg">Tất cả hạng mục · '+all.length+'</p>'+rest.map(v=>row(v,[],'')).join('');
       }
     };
-    const pick=b=>{m.sel['lc:'+i]={code:b.dataset.code,ten:b.dataset.ten};delete m.sel['l:'+i];bg.remove();rpPaint(m);};
+    const close=()=>{stopFit();bg.remove();};
+    const pick=b=>{m.sel['lc:'+i]={code:b.dataset.code,ten:b.dataset.ten};delete m.sel['l:'+i];close();rpPaint(m);};
     bg.addEventListener('click',e=>{
-      if(e.target===bg||e.target.closest('[data-x]'))return bg.remove();
+      if(e.target===bg||e.target.closest('[data-x]'))return close();
       if(e.target.closest('[data-clear]')){inp.value='';draw();inp.focus();return;}
       const b=e.target.closest('[data-code]');if(b)pick(b);
     });
     inp.addEventListener('input',draw);
     inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=list.querySelector('[data-code]');if(b&&inp.value.trim())pick(b);else inp.blur();}});
-    document.body.appendChild(bg);draw();swipeClose(bg,()=>{bg.remove();});
+    document.body.appendChild(bg);const stopFit=rpPickerViewport(bg);draw();
+    swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
   }
   /* src = {id, kase, vals(key), photo(url) -> Promise<Blob>, onDone()} do màn Giám định từ xa đưa sang */
   function pushRemote(src){
