@@ -180,9 +180,9 @@ test('b112: tên garage khác danh mục TPAX -> gợi ý / chọn tay; mục gi
   assert.deepEqual(P.suggest('Cửa cốp sau',book),{code:'TPAX/HMTT/XCG/0011',ten:'Cốp sau',sure:true});
   assert.deepEqual(P.suggest('Cản dưới phía trước',book),{code:'TPAX/HMTT/XCG/0600',ten:'Cản trước phía dưới',sure:true});
   assert.equal(P.suggest('Lòng vè bánh xe trước phải',book).sure,false);
-  assert.equal(P.suggest('Cản trên sau phải',book),null,'khác từ vị trí (trên) thì không gợi ý');
+  assert.deepEqual(P.suggest('Cản trên sau phải',book),{code:'TPAX/HMTT/XCG/0700',ten:'Cản sau phải',sure:false},'thiếu từ chỉ tầng (trên) chỉ là gợi ý');
   const k={bienSo:'48A30764',hangMucYeuCauAnh:[{tenHangMuc:'Cửa cốp sau',phanLoai:'damages',hinhAnhGarage:[U('a')]},{tenHangMuc:'Lòng vè bánh xe trước phải',phanLoai:'damages',hinhAnhGarage:[U('b')]},{tenHangMuc:'Cản trên sau phải',phanLoai:'damages',hinhAnhGarage:[U('c')]},{tenHangMuc:'Thông số lốp',hinhAnhGarage:[U('l')]}]};
-  const p=P.plan({kase:k,vals:{},tpax:{rows:[],codes:book,object:{so_id_doi_tuong:'9'},ttHave:new Set()},have:new Set()});
+  const p=P.plan({kase:k,vals:{},tpax:{rows:[],codes:book,object:{so_id_doi_tuong:'9',lh_nv:'VCX_MAIN'},ttHave:new Set()},have:new Set()});
   assert.deepEqual(p.losses.map(x=>x.state),['create','pick','pick']);
   assert.equal(p.losses[0].tpName,'Cốp sau');assert.equal(p.losses[0].guess,true);
   assert.equal(p.losses[1].hint.ten,'Lòng vè chắn trước phải');
@@ -192,4 +192,22 @@ test('b112: tên garage khác danh mục TPAX -> gợi ý / chọn tay; mục gi
   pk=P.picked(p,{'lc:1':{code:'TPAX/HMTT/XCG/1061',ten:'Lòng vè chắn trước phải'},'l:0':false});
   assert.deepEqual(pk.losses.map(x=>[x.ix,x.code,x.state]),[[1,'TPAX/HMTT/XCG/1061','create']]);
   assert.equal(pk.docs.length,0);
+});
+
+test('b113: cua vè ≠ cửa; tầng trên/dưới chỉ gợi ý; thiếu nghiệp vụ thì không tạo hạng mục',()=>{
+  const book=P.codeBook([{ten:'Cửa trước trái',hang_muc:'TPAX/HMTT/XCG/0100'},{ten:'Cua vè trước phải',hang_muc:'TPAX/HMTT/XCG/2874'},{ten:'Chắn bùn bánh xe trước trái',hang_muc:'TPAX/HMTT/XCG/1595'},{ten:'Cản sau phải',hang_muc:'TPAX/HMTT/XCG/0502'},{ten:'Bát cản sau phải',hang_muc:'TPAX/HMTT/XCG/1872'},{ten:'Ốp dưới cản sau',hang_muc:'TPAX/HMTT/XCG/2475'},{ten:'Cốp sau',hang_muc:'TPAX/HMTT/XCG/0011'}]);
+  const a=P.suggest('Cua vè bánh xe trước trái',book);
+  assert.notEqual(a&&a.ten,'Cửa trước trái','cua vè không được ghép vào cửa');
+  assert.equal(a&&a.sure,false,'tên có thêm nhiều từ lạ thì chỉ gợi ý');
+  assert.equal(P.suggest('Cửa trước trái',book).ten,'Cửa trước trái');
+  assert.deepEqual(P.suggest('Cua ve truoc phai',book),{code:'TPAX/HMTT/XCG/2874',ten:'Cua vè trước phải',sure:true},'gõ không dấu vẫn khớp');
+  assert.deepEqual(P.suggest('Cản dưới sau phải',book),{code:'TPAX/HMTT/XCG/0502',ten:'Cản sau phải',sure:false});
+  assert.equal(P.suggest('Cản trước trái',book),null,'không gợi ý khi chỉ trùng từ vị trí');
+  const k={hangMucYeuCauAnh:[{tenHangMuc:'Cốp sau',phanLoai:'damages',hinhAnhGarage:[U('a')]},{tenHangMuc:'Cản trên sau phải',phanLoai:'damages',hinhAnhGarage:[U('b')]}]};
+  const p=P.plan({kase:k,vals:{},tpax:{rows:[],codes:book,object:{so_id_doi_tuong:'9',lh_nv:''},ttHave:new Set()},have:new Set()});
+  assert.deepEqual(p.losses.map(x=>x.state),['noobj','pick'],'thiếu nghiệp vụ thì không gửi lệnh tạo hạng mục chắc chắn lỗi');
+  assert.equal(P.picked(p,{'lc:1':{code:'TPAX/HMTT/XCG/0502',ten:'Cản sau phải'}}).losses.length,0);
+  const q=P.plan({kase:k,vals:{},tpax:{rows:[],codes:book,object:{so_id_doi_tuong:'9',lh_nv:'VCX_MAIN'},ttHave:new Set()},have:new Set()});
+  assert.deepEqual(q.losses.map(x=>x.state),['create','pick']);
+  assert.deepEqual(P.picked(q,{'lc:1':{code:'TPAX/HMTT/XCG/0502',ten:'Cản sau phải'}}).losses.map(x=>[x.ix,x.code,x.lh_nv]),[[0,'TPAX/HMTT/XCG/0011','VCX_MAIN'],[1,'TPAX/HMTT/XCG/0502','VCX_MAIN']]);
 });

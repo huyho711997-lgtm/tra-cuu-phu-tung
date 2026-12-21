@@ -127,17 +127,37 @@
   /* b112: tên garage/GĐV đặt không trùng danh mục TPAX (vd "Cửa cốp sau" ~ "Cốp sau"). Gợi ý hạng mục TPAX gần nhất:
      phải cùng các từ chỉ vị trí (trước/sau/trái/phải/trên/dưới); "chắc" khi mọi từ của tên TPAX nằm trong tên garage. */
   const SIDE=new Set(['truoc','sau','trai','phai','tren','duoi','giua']);
+  /* b113: các từ chỉ tầng (trên/dưới/giữa) được phép thiếu ở tên TPAX nhưng khi đó chỉ là gợi ý, không tự chọn.
+     Từ đệm không tính là "từ lạ" khi so độ khớp. */
+  const VSIDE=new Set(['tren','duoi','giua']),FILL=new Set(['phia','ben','xe']);
+  /* Tách từ GIỮ dấu (để phân biệt "cua" (cua vè) với "cửa"), cùng cách tách với plain() */
+  const toks=s=>String(s??'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').filter(Boolean);
+  const marked=s=>/[\u0300-\u036f\u0111\u0110]/.test(String(s??'').normalize('NFD'));
   function suggest(name,book){
     const a=plain(name).split(' ').filter(Boolean);if(!a.length||!book||!book.size)return null;
-    const as=new Set(a),aSide=a.filter(w=>SIDE.has(w)).sort().join(' ');
+    const aa=toks(name),aStrict=aa.length===a.length&&marked(name);
+    const aSides=a.filter(w=>SIDE.has(w)),aSide=aSides.slice().sort().join(' ');
     let best=null;
     book.forEach((v,n)=>{
       const b=n.split(' ').filter(Boolean);if(b.length<2)return;
-      if(b.filter(w=>SIDE.has(w)).sort().join(' ')!==aSide)return;
-      const common=b.filter(w=>as.has(w)).length;if(!common)return;
-      const sub=common===b.length,score=common/(new Set([...a,...b]).size)+(sub?1:0);
+      const bb=toks(v&&v.ten),bStrict=bb.length===b.length&&marked(v&&v.ten),strict=aStrict&&bStrict;
+      const bSides=b.filter(w=>SIDE.has(w));
+      /* vị trí: phải trùng hết; chỉ cho tên TPAX thiếu từ chỉ tầng (Cản trên sau phải ~ Cản sau phải) và khi đó không "chắc" */
+      let loose=false;
+      if(bSides.slice().sort().join(' ')!==aSide){
+        if(!bSides.every(w=>aSides.includes(w)))return;
+        if(!aSides.filter(w=>!bSides.includes(w)).every(w=>VSIDE.has(w)))return;
+        loose=true;
+      }
+      const used=new Set(),eq=(i,j)=>a[i]===b[j]&&(!strict||aa[i]===bb[j]);
+      let common=0,content=0;
+      b.forEach((w,j)=>{for(let i=0;i<a.length;i++)if(!used.has(i)&&eq(i,j)){used.add(i);common++;if(!SIDE.has(w)&&!FILL.has(w))content++;break;}});
+      if(!content)return;
+      const extra=a.filter((w,i)=>!used.has(i)&&!SIDE.has(w)&&!FILL.has(w)).length;
+      const sub=common===b.length,score=common/(new Set([...a,...b]).size)+(sub?1:0)-(loose?0.5:0);
       if(score<0.5)return;
-      if(!best||score>best.score||(score===best.score&&b.length>best.len))best={code:v.code,ten:v.ten,score,len:b.length,sure:sub&&b.length>=2};
+      const sure=sub&&!loose&&extra<=1;
+      if(!best||score>best.score||(score===best.score&&b.length>best.len))best={code:v.code,ten:v.ten,score,len:b.length,sure};
     });
     return best&&{code:best.code,ten:best.ten,sure:best.sure};
   }
@@ -160,7 +180,7 @@
     else if(!t.ttHave)x.state='unknown';
     else if(row&&code&&t.ttHave.has(code))x.state='have';
     else if(!code)x.state='pick';
-    else if(!x.so_id_doi_tuong)x.state='noobj';
+    else if(!x.so_id_doi_tuong||!x.exists&&!x.lh_nv)x.state='noobj';
     else x.state=row?'new':'create';
     return x;
   }
@@ -209,7 +229,7 @@
   function picked(p,sel){
     const s=sel||{};
     return {docs:(p.docs||[]).filter(d=>(d.state==='new')&&s['d:'+d.k]!==false),fields:(p.fields||[]).filter(f=>f.state==='new'&&s['f:'+f.key]!==false),
-      losses:(p.losses||[]).map((x,i)=>{const c=s['lc:'+i];return c&&c.code&&(x.state==='pick'||x.state==='create')?{...x,ix:i,code:c.code,tpName:c.ten,guess:false,picked:true,state:'create'}:{...x,ix:i};})
+      losses:(p.losses||[]).map((x,i)=>{const c=s['lc:'+i];return c&&c.code&&(x.state==='pick'||x.state==='create')?{...x,ix:i,code:c.code,tpName:c.ten,guess:false,picked:true,state:x.so_id_doi_tuong&&x.lh_nv?'create':'noobj'}:{...x,ix:i};})
         .filter((x,i)=>(x.state==='new'||x.state==='create')&&s['l:'+i]!==false)};
   }
   /* Máy trung gian sẵn sàng nhận lệnh ghi lên TPAX: máy đã chọn (hoặc máy nào đó nếu chưa chọn) báo về trong 10 phút và đang mở TPAX */

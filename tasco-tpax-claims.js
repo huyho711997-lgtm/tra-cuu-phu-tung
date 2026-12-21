@@ -1913,7 +1913,7 @@
   function onChange(e){{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b112</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b113</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
@@ -1981,7 +1981,10 @@
     const tt=Array.isArray(rec?.ton_that)?rec.ton_that.find(x=>x&&x.so_id_doi_tuong):null;
     const dt=(Array.isArray(rec?.detail?.ds_doi_tuong)?rec.detail.ds_doi_tuong:[]).filter(x=>x&&String(x.nhom||'').toUpperCase()==='XE');
     const lh=(Array.isArray(rec?.detail?.lh_nv)?rec.detail.lh_nv:[]).find(x=>x&&String(x.nhom||'').toUpperCase()==='VCX');
-    return {so_id_doi_tuong:String(tt?.so_id_doi_tuong||(dt.length===1?dt[0].so_id_doi_tuong:'')||''),lh_nv:String(tt?.lh_nv||lh?.ma||'')};
+    /* b113: hồ sơ chưa có dòng tổn thất nào và detail.lh_nv rỗng (vd 48A30764) → trước đây gửi lh_nv "" và TPAX từ chối.
+       Lấy tiếp từ thông tin hồ sơ (ho_so.lh_nv / ma_nv_ct) rồi cột lh_nv của bảng đồng bộ. */
+    const hs=rec?.detail?.ho_so||{},lhOf=v=>{const x=String(v||'').trim();return /^[A-Z0-9_]+$/i.test(x)?x.toUpperCase():'';};
+    return {so_id_doi_tuong:String(tt?.so_id_doi_tuong||(dt.length===1?dt[0].so_id_doi_tuong:'')||''),lh_nv:lhOf(tt?.lh_nv)||lhOf(lh?.ma)||lhOf(hs.lh_nv)||lhOf(hs.ma_nv_ct)||lhOf(rec?.lh_nv)};
   }
   /* Tìm hồ sơ TPAX: theo số hồ sơ lưu trong hồ sơ từ xa, không có thì theo biển số */
   async function rpFind(kase){
@@ -2006,7 +2009,7 @@
     }
     m.msg='Đang đọc hồ sơ TPAX và kiểm tra máy trung gian…';rpPaint(m);
     const [rec,relay,pushed]=await Promise.all([
-      client.from('tpax_claims').select('so_hs,bien_xe,gara,data,detail,ton_that').eq('so_hs',m.so).maybeSingle().then(r=>{if(r.error)throw r.error;return r.data;}),
+      client.from('tpax_claims').select('so_hs,bien_xe,gara,lh_nv,data,detail,ton_that').eq('so_hs',m.so).maybeSingle().then(r=>{if(r.error)throw r.error;return r.data;}),
       rpRelay().catch(e=>({ok:false,why:'Chưa kiểm tra được máy trung gian: '+anMsg(e).slice(0,100)})),
       rpPushed(m.so,m.src.id)]);
     if(m.dead)return;
@@ -2059,16 +2062,19 @@
       const view=P.picked(p,Object.fromEntries(Object.keys(sel).filter(x=>x.startsWith('lc:')).map(x=>[x,sel[x]]))).losses.reduce((o,x)=>{o[x.ix]=x;return o;},{});
       const L=p.losses.map((x,i)=>view[i]||{...x,ix:i});
       const n=L.reduce((s0,x)=>s0+x.photos.length,0),nc=L.filter(x=>x.state==='create').length,np=L.filter(x=>x.state==='pick').length;
-      const LS={have:'Hạng mục đã có ảnh trên TPAX',pushed:'Đã đẩy từ hồ sơ này',empty:'Garage chưa chụp',unknown:'Chưa kiểm tra được TPAX',noobj:'Chưa xác định được đối tượng xe trên TPAX'};
+      const LS={have:'Hạng mục đã có ảnh trên TPAX',pushed:'Đã đẩy từ hồ sơ này',empty:'Garage chưa chụp',unknown:'Chưa kiểm tra được TPAX',noobj:'Chưa xác định được đối tượng xe hoặc nghiệp vụ trên hồ sơ TPAX'};
       const lH=L.map((x,i)=>{
         const u=ps['l:'+i],can=x.state==='new'||x.state==='create',on=can&&sel['l:'+i]!==false;
         const tag=x.state==='create'?'<span class="tp-rp-new">Tạo mới</span>':'';
         const tp=x.state==='create'&&x.tpName&&rpPlainName(x.tpName)!==rpPlainName(x.name)?'Tạo trên TPAX: “'+x.tpName+'”'+(x.guess?' (gợi ý theo tên)':''):x.state==='create'?'Sẽ tạo hạng mục mới trên TPAX':x.match?'Có trên TPAX':'';
         const meta=[tp,x.md?'Mức độ: '+x.md.l:(x.state==='create'?'Mức độ: Chưa xác định':''),x.pa?x.pa.l:''].filter(Boolean).join(' · ');
-        const chg=!u&&!run&&(x.state==='create'&&!x.exists||x.state==='pick')?'<button type="button" class="tp-rp-pk'+(x.state==='pick'?' is-need':'')+'" data-rp-pk="'+i+'">'+(x.state==='pick'?'Chọn hạng mục TPAX':'Đổi hạng mục')+'</button>':'';
+        /* b113: tên chưa có trong danh mục mà có gợi ý → một chạm "Dùng …"; không thì mở bộ chọn */
+        const use=!u&&!run&&x.state==='pick'&&x.hint?'<button type="button" class="tp-rp-pk is-use" data-rp-use="'+i+'">Dùng “'+esc(x.hint.ten)+'”</button>':'';
+        const chg=use+(!u&&!run&&(x.state==='create'&&!x.exists||x.state==='pick')?'<button type="button" class="tp-rp-pk'+(x.state==='pick'&&!x.hint?' is-need':'')+'" data-rp-pk="'+i+'">'+(x.state==='pick'?(x.hint?'Chọn tên khác':'Chọn hạng mục TPAX'):'Đổi hạng mục')+'</button>':'');
         const act=u?'<span class="tp-an-st is-'+u.st+'">'+esc(u.st==='err'?u.txt:IC[u.st])+'</span>'
-          :can?'<label class="tp-an-sw"><input type="checkbox" data-rp-pick="l:'+i+'"'+(on?' checked':'')+(run||!ready?' disabled':'')+'><i></i><span>Đẩy '+x.photos.length+' ảnh</span></label>'
-          :x.state==='pick'?'<span class="tp-an-st is-have">'+(x.hint?'Chưa có tên này trên TPAX. Gợi ý: '+esc(x.hint.ten):'Chưa có tên này trong danh mục TPAX')+'</span>'
+          :can&&m.st==='done'?'<span class="tp-an-st is-have">Không chọn đẩy lần này</span>'
+          :can?'<label class="tp-an-sw"><input type="checkbox" data-rp-pick="l:'+i+'"'+(on?' checked':'')+(run||!ready?' disabled':'')+'><i></i><span>'+(on?'Đẩy ':'Không đẩy ')+x.photos.length+' ảnh</span></label>'
+          :x.state==='pick'?'<span class="tp-an-st is-have">'+(x.hint?'Tên này chưa có trên TPAX, gần nhất là “'+esc(x.hint.ten)+'”':'Tên này chưa có trong danh mục TPAX')+'</span>'
           :'<span class="tp-an-st is-have">'+esc(LS[x.state]||'')+'</span>';
         return '<li class="tp-rp-d is-'+(u?u.st:x.state)+'"><div class="tp-rp-th">'+x.photos.slice(0,3).map(v=>'<img alt="" loading="lazy" decoding="async" src="'+esc(rpThumb(v))+'">').join('')+(x.photos.length>3?'<em>+'+(x.photos.length-3)+'</em>':'')+(x.photos.length?'':'<span>Chưa có ảnh</span>')+'</div><div class="tp-rp-m"><b>'+esc(x.name)+tag+'</b><small>'+esc(meta)+'</small><div class="tp-rp-acts">'+act+chg+'</div></div></li>';}).join('');
       html+=sec('Ảnh tổn thất',p.losses.length+' hạng mục · '+n+' ảnh','<ul class="tp-rp-ds">'+lH+'</ul>',
@@ -2081,9 +2087,22 @@
     const warn=p.warn.map(w=>'<p class="tp-an-w">⚠ '+esc(w)+'</p>').join('');
     const pk=P.picked(p,sel),n=(m.have?pk.docs.length:0)+(fu?0:pk.fields.length)+pk.losses.filter(x=>!ps['l:'+x.ix]).length;
     const note=m.st==='done'?'<p class="tp-rp-res is-'+(m.bad?(m.okN?'part':'err'):'ok')+'">'+esc(m.note||'')+'</p>':'';
-    const btn=m.st==='done'?'<button type="button" class="dt-btn is-main" data-x>Xong</button>'
+    /* b113: sau một lần đẩy còn mục lỗi/chưa chọn → "Đẩy tiếp" quay lại màn duyệt, mục đã lên TPAX giữ nguyên dấu ✓ */
+    const left=m.st==='done'?rpLeft(m):0;
+    const btn=m.st==='done'?(left?'<button type="button" class="dt-btn" data-rp-again>Đẩy tiếp '+left+' mục còn lại</button>':'')+'<button type="button" class="dt-btn is-main" data-x>Xong</button>'
       :'<button type="button" class="dt-btn is-main" data-rp-go'+(m.st==='run'||!n||!ready?' disabled':'')+'>'+(m.st==='run'?'Đang đẩy lên TPAX…':'Duyệt &amp; đẩy lên TPAX ('+n+')')+'</button>';
     return head+'<div class="tp-vb tp-rp">'+hero+relayH+warn+html+note+'<div class="tp-rp-ft">'+(m.st==='done'?'':'<button type="button" class="dt-btn" data-x'+(m.st==='run'?' disabled':'')+'>Để sau</button>')+btn+'</div></div>';
+  }
+  function rpLeft(m){
+    const p=m.plan,ps=m.push,fin=v=>v&&(v.st==='ok'||v.st==='have');if(!p)return 0;
+    return (m.have?p.docs.filter(d=>d.state==='new'&&!fin(ps['d:'+d.k])).length:0)
+      +(p.losses||[]).filter((x,i)=>['new','create','pick'].includes(x.state)&&!fin(ps['l:'+i])).length
+      +(p.fields.some(f=>f.state==='new')&&!fin(ps.fields)?1:0);
+  }
+  function rpAgain(m){
+    Object.keys(m.push).forEach(k=>{const v=m.push[k];if(v&&v.st!=='ok'&&v.st!=='have')delete m.push[k];});
+    m.st='ready';m.note='';m.bad=0;m.okN=0;rpPaint(m);
+    m.bg.querySelector('.tp-vb')?.scrollTo?.({top:0,behavior:'smooth'});
   }
   function rpPaint(m){if(m.dead||!m.bg.isConnected)return;const sc=m.bg.querySelector('.tp-vb')?.scrollTop||0;m.bg.querySelector('.dr-sheet').innerHTML=rpHtml(m);const v=m.bg.querySelector('.tp-vb');if(v)v.scrollTop=sc;}
   async function rpGo(m){
@@ -2224,6 +2243,8 @@
       const so=e.target.closest('[data-rp-so]');if(so){m.so=so.dataset.rpSo;m.how='plate';m.row=(m.cands||[]).find(c=>c.so_hs===m.so);rpPrepare(m).catch(x=>{m.st='err';m.err=anMsg(x);rpPaint(m);});return;}
       if(e.target.closest('[data-rp-go]'))return void rpGo(m);
       const pk=e.target.closest('[data-rp-pk]');if(pk)return void rpPickItem(m,+pk.dataset.rpPk);
+      const us=e.target.closest('[data-rp-use]');if(us){const i=+us.dataset.rpUse,h=m.plan?.losses?.[i]?.hint;if(h){m.sel['lc:'+i]={code:h.code,ten:h.ten};delete m.sel['l:'+i];rpPaint(m);}return;}
+      if(e.target.closest('[data-rp-again]'))return void rpAgain(m);
     });
     bg.addEventListener('change',e=>{const c=e.target.closest('[data-rp-pick]');if(!c)return;m.sel[c.dataset.rpPick]=c.checked;rpPaint(m);});
     swipeClose(bg,()=>shut());
