@@ -749,7 +749,7 @@ button.tp-vp:not(:disabled):active{transform:scale(.96)}
 .tp-rp-m{min-width:0;display:flex;flex-direction:column;gap:2px}
 .tp-rp-m b{font-size:13.5px;color:#14304f}
 .tp-rp-m small{font-size:11.5px;color:#6b8c98;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tp-rp-d.is-have,.tp-rp-d.is-pushed,.tp-rp-d.is-empty{opacity:.72}
+.tp-rp-d.is-have,.tp-rp-d.is-pushed,.tp-rp-d.is-empty,.tp-rp-d.is-nocode,.tp-rp-d.is-noobj,.tp-rp-d.is-unknown{opacity:.72}
 .tp-rp-fs{padding:0}
 .tp-rp-s .tp-an-kn{padding:0}
 .tp-rp-s .tp-an-ck,.tp-rp-s .tp-ck{margin:0}
@@ -770,3 +770,7 @@ button.tp-vp:not(:disabled):active{transform:scale(.96)}
 .tp-rp-ft .dt-btn.is-main:disabled{opacity:.5;box-shadow:none}
 .rm-dv-sub .rm-tpx svg{width:17px;height:17px}
 @media (prefers-reduced-motion:reduce){.tp-rp-spin{animation-duration:2s}}
+/* b109: hạng mục tổn thất sẽ được tạo mới trên TPAX */
+.tp-rp-new{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:#fff0d6;color:#9a5300;font-size:10.5px;font-weight:800;vertical-align:1px;box-shadow:inset 0 0 0 1px #f5c77a}
+.tp-rp-d.is-create{margin:2px -6px;padding:10px 6px;border-radius:14px;background:linear-gradient(90deg,#fff8ec,#fff 70%);border-top-color:transparent}
+.tp-rp-warn{color:#9a5300;font-weight:800}

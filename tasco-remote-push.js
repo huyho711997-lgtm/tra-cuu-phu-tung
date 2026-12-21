@@ -103,17 +103,48 @@
   const photosOf=it=>{const r=it&&(it.hinhAnhGarage??it.linkAnhGarage);const a=Array.isArray(r)?r:r&&typeof r==='object'?Object.values(r):typeof r==='string'&&r?[r]:[];return a.filter(u=>typeof u==='string'&&/^https:\/\//.test(u));};
   const listOf=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];
 
-  /* Hạng mục tổn thất của hồ sơ từ xa có trùng tên với hạng mục trên TPAX không (tên đã theo danh mục TPAX từ b113) */
+  /* Hạng mục tổn thất của hồ sơ từ xa có trùng tên với hạng mục trên TPAX không (tên đã theo danh mục TPAX từ b113).
+     Chỉ nhận trùng tên tuyệt đối (bỏ dấu, hoa thường): "Cản trước" không được ghép nhầm vào "Cản trước phải". */
   function lossMatch(name,tpaxItems){
     const n=plain(name);if(!n)return '';
-    const names=(tpaxItems||[]).map(x=>clip(x&&(x.ten||x.ten_hang_muc||x),120)).filter(Boolean);
-    return names.find(t=>plain(t)===n)||names.find(t=>{const p=plain(t);return p.length>3&&(p.includes(n)||n.includes(p));})||'';
+    const names=(tpaxItems||[]).map(x=>clip(x&&typeof x==='object'?(x.ten||x.ten_hang_muc):x,120)).filter(Boolean);
+    return names.find(t=>plain(t)===n)||'';
+  }
+  /* b109: mức độ tổn thất theo danh mục TPAX (cùng bảng với màn sửa hạng mục), lấy từ mô tả tổn thất của hồ sơ từ xa */
+  const MD=[['TPAX/MĐTT/04','Xước',/xuoc|tray/],['TPAX/MĐTT/05','Móp',/mop|lom/],['TPAX/MĐTT/06','Cong vênh',/cong|venh/],['TPAX/MĐTT/07','Rách/thủng',/rach|thung/],
+    ['TPAX/MĐTT/08','Gãy',/gay/],['TPAX/MĐTT/19','Vỡ mất do tai nạn',/vo mat/],['TPAX/MĐTT/09','Vỡ',/\bvo\b|nut/],['TPAX/MĐTT/10','Cháy',/chay/],['TPAX/MĐTT/11','Bó/kẹt',/\bbo\b|ket/]];
+  function mdOf(text){const n=plain(text);if(!n)return null;const m=MD.find(x=>x[2].test(n));return m?{code:m[0],l:m[1]}:null;}
+  const planOf=v=>v==='thay_the'?{code:'T',l:'Thay thế'}:v==='sua_chua'?{code:'S',l:'Sửa chữa'}:null;
+  /* Mã hạng mục trong danh mục TPAX theo tên, học từ các hồ sơ TPAX đã đồng bộ (mã dùng chung giữa các hồ sơ) */
+  function codeBook(rows){
+    const cnt=new Map();
+    (rows||[]).forEach(r=>{const n=plain(r&&r.ten),c=String(r&&r.hang_muc||'');if(!n||!/^TPAX\/HMTT\//.test(c)||(r.loai&&r.loai!=='CHINH'))return;
+      const m=cnt.get(n)||new Map();m.set(c,(m.get(c)||0)+1);cnt.set(n,m);});
+    const out=new Map();cnt.forEach((m,n)=>{out.set(n,[...m].sort((a,b)=>b[1]-a[1])[0][0]);});
+    return out;
   }
 
   /* Kế hoạch đẩy.
      kase: hồ sơ từ xa; vals(k): giá trị thông tin giấy tờ đã gộp (sửa tay đè AI) theo khoá biểu mẫu;
      tpax: {plate, cur:{gplx_so:…}, items:[tên hạng mục TPAX]}; have: Set mục giấy tờ đã có trên TPAX (null = chưa kiểm tra được);
      pushed: {docs:Set k đã đẩy từ hồ sơ này, fields:Set key} */
+  /* Một hạng mục tổn thất: đã có trên hồ sơ TPAX (tải ảnh vào) hay phải tạo mới (biết mã trong danh mục thì tạo được) */
+  function lossPlan(it,name,ph,t,pushed){
+    const rows=Array.isArray(t.rows)?t.rows:[],n=plain(name);
+    const row=rows.find(r=>plain(r&&r.ten)===n&&(!r.loai||r.loai==='CHINH'))||null;
+    const code=row?String(row.hang_muc||''):(t.codes&&t.codes.get(n))||'';
+    const md=mdOf(it.mucDoHuHong),pa=planOf(it.phuongAnDeXuat);
+    const x={name,photos:ph,match:row?clip(row.ten,120):'',code,exists:!!row,so_id_doi_tuong:String(row&&row.so_id_doi_tuong||t.object&&t.object.so_id_doi_tuong||''),lh_nv:String(row&&row.lh_nv||t.object&&t.object.lh_nv||''),md,pa,mota:clip(it.mucDoHuHong,200)};
+    if(ph.length>MAX_PHOTOS){x.more=ph.length-MAX_PHOTOS;x.photos=ph.slice(0,MAX_PHOTOS);}
+    if(!ph.length)x.state='empty';
+    else if(pushed&&pushed.tt&&pushed.tt.has(n))x.state='pushed';
+    else if(!t.ttHave)x.state='unknown';
+    else if(row&&code&&t.ttHave.has(code))x.state='have';
+    else if(!code)x.state='nocode';
+    else if(!x.so_id_doi_tuong)x.state='noobj';
+    else x.state=row?'new':'create';
+    return x;
+  }
   function plan({kase,vals,tpax,have,pushed}={}){
     const items=listOf(kase&&kase.hangMucYeuCauAnh),val=typeof vals==='function'?vals:(k=>vals&&vals[k]);
     const t=tpax||{},cur=t.cur||{},pd=pushed&&pushed.docs||new Set(),pf=pushed&&pushed.fields||new Set();
@@ -124,7 +155,7 @@
         const d=DOC_BY[c.k];let e=byK.get(c.k);
         if(!e){e={k:c.k,ma:'TPAX/GTTL/'+d.ma,l:d.l,names:[],photos:[]};byK.set(c.k,e);}
         e.names.push(name);ph.forEach(u=>{if(!e.photos.includes(u))e.photos.push(u);});
-      }else if(c.type==='loss')out.losses.push({name,photos:ph,match:lossMatch(name,t.items)});
+      }else if(c.type==='loss')out.losses.push(lossPlan(it,name,ph,t,pushed));
       else out[c.type].push({name,photos:ph});
     }
     for(const d of DOCS){
@@ -151,12 +182,14 @@
     if(read.dangkiem_het_han&&read.dangkiem_hieu_luc&&dayKey(read.dangkiem_het_han)<=dayKey(read.dangkiem_hieu_luc))drop('dangkiem_het_han','Ngày hết hạn trước ngày cấp');
     if(t.plate&&kase&&kase.bienSo&&!samePlate(t.plate,kase.bienSo))out.warn.push('Biển số hồ sơ từ xa ('+clip(kase.bienSo,20)+') khác biển số hồ sơ TPAX ('+clip(t.plate,20)+').');
     out.docs.filter(d=>d.more).forEach(d=>out.warn.push('Mục '+d.l+' có nhiều hơn '+MAX_PHOTOS+' ảnh, chỉ đẩy '+MAX_PHOTOS+' ảnh đầu.'));
+    out.losses.filter(x=>x.more&&(x.state==='new'||x.state==='create')).forEach(x=>out.warn.push('Hạng mục '+x.name+' có nhiều hơn '+MAX_PHOTOS+' ảnh, chỉ đẩy '+MAX_PHOTOS+' ảnh đầu.'));
     return out;
   }
   /* Những gì sẽ đẩy theo lựa chọn của người dùng */
   function picked(p,sel){
     const s=sel||{};
-    return {docs:(p.docs||[]).filter(d=>(d.state==='new')&&s['d:'+d.k]!==false),fields:(p.fields||[]).filter(f=>f.state==='new'&&s['f:'+f.key]!==false)};
+    return {docs:(p.docs||[]).filter(d=>(d.state==='new')&&s['d:'+d.k]!==false),fields:(p.fields||[]).filter(f=>f.state==='new'&&s['f:'+f.key]!==false),
+      losses:(p.losses||[]).filter((x,i)=>(x.state==='new'||x.state==='create')&&s['l:'+i]!==false)};
   }
   /* Máy trung gian sẵn sàng nhận lệnh ghi lên TPAX: máy đã chọn (hoặc máy nào đó nếu chưa chọn) báo về trong 10 phút và đang mở TPAX */
   function relayState(devs,relayId,now){
@@ -170,5 +203,7 @@
     if(d.tpax_open===false)return {ok:false,name,why:'Máy trung gian '+name+' đang chạy nhưng chưa mở tab claim.tpax.vn.'};
     return {ok:true,name,why:''};
   }
-  return {DOCS,FIELDS,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,lossMatch,plan,picked,relayState};
+  /* Hạng mục đã có ảnh trên TPAX (ảnh tổn thất gắn theo mã hạng mục) */
+  function ttHaveFromTpax(list){const s=new Set();(Array.isArray(list)?list:[]).forEach(x=>{if(x&&x.loai==='TT'&&x.ma_file)s.add(String(x.ma_file));});return s;}
+  return {DOCS,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,plan,picked,relayState};
 });
