@@ -62,9 +62,11 @@ async function noticeJob({db,base,job,notify=async()=>{},log=()=>{},clock=Date.n
   return st;
 }
 /* Lượt nào cần xử lý: chưa có trạng thái, hoặc đang chạy nhưng lâu không cập nhật (bộ gửi vừa khởi động lại). */
+/* b107: "đã nhận, chờ đến lượt" = trạng thái run chưa có items (máy này ghi ngay khi thấy lượt, để app biết bộ đọc nền đang chạy thật) */
+const acked=s=>!!s&&s.st==='run'&&!(s.items&&typeof s.items==='object');
 function pending(job,now=Date.now()){
   if(!job)return false;
-  if(!job.state)return true;
+  if(!job.state||acked(job.state))return true;
   return job.state.st==='run'&&now-(Number(job.state.at)||0)>STALE_RUN;
 }
 /* Khoá CLIProxyAPI cục bộ: đọc từ cùng config.yaml mà cầu nối Antigravity dùng. Không in ra, không gửi đi đâu. */
@@ -239,25 +241,49 @@ async function runJob({db,base,job,key,notify=async()=>{},log=()=>{},fetchImpl=f
   return finish({st:'done',msg:'Đọc được '+st.read+'/'+st.total+' ảnh'+(st.fail?', '+st.fail+' ảnh lỗi':'')+'.'});
 }
 
-/* Vòng nhận lượt: mỗi 5 giây xem Firebase có lượt mới không, chạy lần lượt từng lượt. */
+/* Vòng nhận lượt: mỗi 5 giây xem Firebase có lượt mới không.
+ * b107: thấy lượt mới là ghi ngay "đã nhận" (kể cả khi đang đọc lượt khác), để app biết bộ đọc nền chạy thật;
+ * app không thấy dấu nhận sau ~20 giây thì tự đọc. Lượt báo (app đã tự đọc) gửi thông báo ngay, không phải chờ. Lượt đọc chạy lần lượt. */
 function watcher({db,base,notify,log=()=>{},keyLoader=upstreamKey,fetchImpl=fetch,shrinkImpl=shrink,clock=Date.now,every=5000}){
-  let busy=false,timer=null,warned=false;
+  let busy=false,scanning=false,timer=null,warned=false;const doing=new Set();
   async function tick(){
-    if(busy)return;busy=true;
+    if(scanning)return;scanning=true;
+    let jobs=[];
     try{
       let list;
       try{list=await db.raw(base+'/tpaxAi',{query:{orderBy:'"$key"',limitToLast:10}});warned=false;}
       catch(e){if(!warned){warned=true;log(/HTTP 401|HTTP 403/.test(e.message)?'Chưa có quyền đọc lượt AI (cần thêm luật tpaxAi vào Firebase Rules).':'Chưa đọc được hàng chờ AI. Sẽ thử lại.');}return;}
-      const jobs=Object.entries(list&&typeof list==='object'?list:{}).map(([id,raw])=>parseJob(id,raw)).filter(j=>pending(j,clock()));
+      jobs=Object.entries(list&&typeof list==='object'?list:{}).map(([id,raw])=>parseJob(id,raw)).filter(j=>pending(j,clock()));
       for(const job of jobs){
-        if(job.notice){const st=await noticeJob({db,base,job,notify,log,clock});log('Đã nhận lượt báo AI đọc xong (app tự đọc): '+st.read+'/'+st.total+'.');continue;}
-        log('Máy trung gian bắt đầu đọc '+job.files.length+' ảnh cho một hồ sơ TPAX.');
-        const st=await runJob({db,base,job,key:await keyLoader(),notify,log,fetchImpl,shrinkImpl,clock});
-        log('Lượt đọc AI kết thúc: '+st.st+' ('+st.read+'/'+st.total+').');
+        if(doing.has(job.id))continue;
+        if(job.notice){
+          doing.add(job.id);
+          try{const st=await noticeJob({db,base,job,notify,log,clock});log('Đã nhận lượt báo AI đọc xong (app tự đọc): '+st.read+'/'+st.total+'.');}
+          catch(_){log('Chưa xử lý được lượt báo AI đọc xong.');}
+          finally{doing.delete(job.id);}
+          continue;
+        }
+        if(!job.state){
+          const ack={st:'run',done:0,total:job.files.length,read:0,fail:0,msg:busy?'Máy trung gian đã nhận, đang đọc lượt khác, sẽ đọc ngay sau đó…':'Máy trung gian đã nhận, bắt đầu đọc…',at:clock()};
+          try{await db.raw(base+'/tpaxAi/'+job.id+'/state',{method:'PUT',body:ack});job.state=ack;}catch(_){log('Chưa ghi được dấu đã nhận lượt AI.');}
+        }
+      }
+    }catch(_){log('Lượt đọc AI gặp lỗi, sẽ thử lại.');}
+    finally{scanning=false;}
+    if(busy)return;busy=true;
+    try{
+      for(const job of jobs){
+        if(job.notice||doing.has(job.id))continue;
+        doing.add(job.id);
+        try{
+          log('Máy trung gian bắt đầu đọc '+job.files.length+' ảnh cho một hồ sơ TPAX.');
+          const st=await runJob({db,base,job,key:await keyLoader(),notify,log,fetchImpl,shrinkImpl,clock});
+          log('Lượt đọc AI kết thúc: '+st.st+' ('+st.read+'/'+st.total+').');
+        }finally{doing.delete(job.id);}
       }
     }catch(_){log('Lượt đọc AI gặp lỗi, sẽ thử lại.');}
     finally{busy=false;}
   }
   return {tick,start(){if(!timer){tick();timer=setInterval(tick,every);}},stop(){clearInterval(timer);timer=null;}};
 }
-module.exports={NOTICE_MODEL,parseNotice,noticeJob,parseJob,pending,upstreamKey,runJob,watcher,makeReader,jwtExp,shrink,PS_SHRINK,MAX_START,STALE_RUN,PAR};
+module.exports={acked,NOTICE_MODEL,parseNotice,noticeJob,parseJob,pending,upstreamKey,runJob,watcher,makeReader,jwtExp,shrink,PS_SHRINK,MAX_START,STALE_RUN,PAR};

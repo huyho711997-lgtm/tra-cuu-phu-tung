@@ -58,8 +58,9 @@ test('lượt đọc hợp lệ mới được nhận; số hồ sơ, mô hình,
   const j=W.parseJob(JOB,rawJob({files:{0:{id:'../etc',name:'x'},1:{id:'GOOD_ID_123',name:'y'}}}));
   assert.deepEqual(j.files.map(f=>f.id),['GOOD_ID_123']);
   assert.equal(W.pending(j,now()),true);
-  assert.equal(W.pending({...j,state:{st:'run',at:now()}},now()),false);
-  assert.equal(W.pending({...j,state:{st:'run',at:now()-11*60000}},now()),true,'bộ gửi khởi động lại giữa lượt thì chạy lại');
+  assert.equal(W.pending({...j,state:{st:'run',at:now(),items:{0:{st:'read'}}}},now()),false);
+  assert.equal(W.pending({...j,state:{st:'run',at:now()}},now()),true,'b107: mới có dấu đã nhận, chưa đọc thì vẫn chờ chạy');
+  assert.equal(W.pending({...j,state:{st:'run',at:now()-11*60000,items:{0:{st:'read'}}}},now()),true,'bộ gửi khởi động lại giữa lượt thì chạy lại');
   assert.equal(W.pending({...j,state:{st:'done',at:0}},now()),false);
 });
 
@@ -158,4 +159,21 @@ test('lượt báo quá 15 phút (bộ gửi vừa bật lại): đánh dấu xo
   const job=W.parseJob(JOB,raw);let n=0;const writes=[];
   const st=await W.noticeJob({db:{async raw(p,o){writes.push([p,o.body]);}},base:'/b',job,notify:async()=>{n++;},clock:()=>job.at+16*60000});
   assert.equal(n,0);assert.equal(st.st,'error');assert.equal(writes.length,1);
+});
+
+/* b107: thấy lượt là ghi dấu "đã nhận" ngay, kể cả khi đang đọc lượt khác */
+test('vòng nhận lượt ghi dấu đã nhận ngay cho mọi lượt mới, rồi mới đọc lần lượt',async()=>{
+  const J2='1790000000002_bbbbbbbbbbbbbbbb',F=fakeFetch();const order=[];
+  const tree={[JOB]:rawJob(),[J2]:rawJob()};
+  const db={async raw(path,o={}){
+    if(path==='/b/tpaxAi')return JSON.parse(JSON.stringify(tree));
+    if(path.endsWith('/ctl/cancel'))return null;
+    const m=/^\/b\/tpaxAi\/([^/]+)\/state$/.exec(path);
+    if(m&&o.method==='PUT'){order.push([m[1],o.body.items?'items':'ack']);tree[m[1]].state=o.body;}
+    return null;}};
+  const w=W.watcher({db,base:'/b',notify:async()=>{},keyLoader:async()=>'KEY',fetchImpl:F.f,shrinkImpl,clock:now});
+  await w.tick();
+  assert.deepEqual(order.slice(0,2),[[JOB,'ack'],[J2,'ack']],'cả hai lượt được đánh dấu đã nhận trước khi đọc');
+  assert.equal(tree[JOB].state.st,'done');assert.equal(tree[J2].state.st,'done');
+  assert.equal(W.acked({st:'run'}),true);assert.equal(W.acked({st:'run',items:{0:{}}}),false);
 });

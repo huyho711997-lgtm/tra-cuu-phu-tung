@@ -524,20 +524,23 @@
         try{bgJob=await anBgStart(so,need,want)||'';}catch(e){if(AN_FATAL.test(anMsg(e)))throw e;bgJob='';}
         if(!alive())return;
       }
-      if(bgJob){an.bg=bgJob;anWake(false);an.items=need.map(f=>({name:f.name||'ảnh giấy tờ',st:'wait',txt:'Chờ máy trung gian',t0:0}));an.msg='Đã giao cho máy trung gian đọc '+need.length+' ảnh. Bạn có thể thoát app, đọc xong sẽ có thông báo.';anPaint();}
+      if(bgJob){an.bg=bgJob;anWake(false);an.items=need.map(f=>({name:f.name||'ảnh giấy tờ',st:'wait',txt:'Chờ máy trung gian',t0:0}));an.msg='Đang chờ máy trung gian nhận lượt đọc '+need.length+' ảnh…';anPaint();}
       else an.msg='Đang kiểm tra giấy tờ đã có trên TPAX…';anPaint();
+      /* b107: chờ máy trung gian NHẬN lượt song song với bước kiểm tra TPAX (bước này có khi tới vài phút),
+         để máy trung gian không nhận thì ~20 giây sau app đã biết và tự đọc, không đứng mãi ở "Chờ máy trung gian" */
+      let bgStop=false;const bgP=bgJob?anBgWait(so,bgJob,need,()=>alive()&&!bgStop,anPaint):null;
       /* b99: mục giấy tờ nào đã có trên TPAX phải lấy từ danh sách MỚI của TPAX. Ảnh TPAX trong app chỉ lưu tạm,
          hết hạn thì danh sách cũ chỉ còn vài ảnh (ảnh đã làm nét) nên trước đây app tưởng thiếu giấy tờ và đề xuất đẩy lại. */
       try{const have=await anTpaxHave(so,AN_DOC_AGE,t=>{if(alive()&&!an.bg){an.msg=t;anPaint();}});wantDocs=REQ.filter(q=>!have.has(q.k)).map(q=>q.k);}
       catch(e){docErr='Chưa kiểm tra được giấy tờ đã có trên TPAX ('+anMsg(e).slice(0,100)+'), nên lần này chưa đề xuất đẩy giấy tờ.';}
       if(!alive())return;
       an.wantDocs=wantDocs;if(openSo===so)phLoad(so);
-      if(!want.length&&!wantDocs.length){if(bgJob)anBgCancel(so,bgJob);an.st='done';an.bg='';an.res={fields:{},warnings:docErr?[docErr]:[]};an.msg=docErr?'Không có thông tin nào cần điền.':'Giấy tờ bắt buộc đã có đủ trên TPAX, thông tin Tai nạn cũng không thiếu, nên không cần đọc ảnh.';anPaint();return fin({});}
+      if(!want.length&&!wantDocs.length){bgStop=true;if(bgJob)anBgCancel(so,bgJob);an.st='done';an.bg='';an.res={fields:{},warnings:docErr?[docErr]:[]};an.msg=docErr?'Không có thông tin nào cần điền.':'Giấy tờ bắt buộc đã có đủ trên TPAX, thông tin Tai nạn cũng không thiếu, nên không cần đọc ảnh.';anPaint();return fin({});}
       if(allF.length&&!files.length){an.st='done';an.res={fields:{},warnings:[]};an.msg='Cả '+skipN+' ảnh giấy tờ trên Drive đều đã được xử lý trước đó nên bỏ qua. Nếu GĐV vừa đẩy thêm ảnh mới thì sẽ hiện ở lần quét sau; muốn đọc lại thì bấm "Quét lại toàn bộ".';anPaint();return fin({skip:skipN});}
       if(!files.length){an.st='done';an.res={fields:{},warnings:[]};an.msg='Hồ sơ chưa có ảnh giấy tờ nào trên Drive. GĐV cần đẩy ảnh vào mục Giấy tờ của hồ sơ trước.';anPaint();return fin({});}
       /* b103: chờ máy trung gian đọc xong (app ở nền thì vòng chờ tạm dừng, mở lại app là chạy tiếp), rồi dùng kết quả đã lưu, không gọi AI lần nữa */
       if(bgJob){
-        bgSt=await anBgWait(so,bgJob,need,alive,anPaint);
+        bgSt=await bgP;
         if(!alive())return;
         if(bgSt){cacheOnly=true;await anSeenLoad(so);seen=an.seen||new Map();}
         an.bg='';
@@ -684,6 +687,7 @@
     let cfg=null;try{cfg=await fbReq(ctx,'/config');}catch(_){}
     const hb=Number(cfg?.heartbeat)||0;
     if(!hb||Math.abs(Date.now()-hb)>5*60000){bgOff='Máy trung gian chưa sẵn sàng: bộ gửi thông báo trên máy trung gian đang tắt.'+KEEP;return '';}
+    if(bgDeadGet()){bgOff=BG_NOACK+KEEP;return '';}   /* b107: lượt trước không ai nhận: khỏi chờ lại, app tự đọc luôn */
     let ses=(await client.auth.getSession()).data?.session;
     if(!ses||ses.expires_at*1000-Date.now()<20*60000){try{ses=(await client.auth.refreshSession()).data?.session||ses;}catch(_){}}
     if(!ses?.access_token||ses.expires_at*1000-Date.now()<10*60000){bgOff='Máy trung gian chưa sẵn sàng: phiên đăng nhập app sắp hết hạn.'+KEEP;return '';}
@@ -730,7 +734,8 @@
   /* Chờ máy trung gian. Trả trạng thái cuối (done/error/cancel), hoặc null để app tự đọc (máy trung gian không nhận lượt / lỗi ngay từ đầu). */
   async function anBgWait(so,job,need,alive,paint){
     let ctx;try{ctx=await fbCtx();}catch(_){return null;}
-    const t0=Date.now();let got=false,ids=null;
+    /* b107: tính hạn nhận lượt từ lúc giao (mã lượt mang giờ giao), nên mở lại app sau khi thoát thì biết ngay máy trung gian có nhận hay không */
+    const t0=Math.min(Date.now(),Number(job.slice(0,13))||Date.now());let got=false,ids=null;
     /* thứ tự ảnh trong lượt của máy trung gian (mở lại app thì danh sách ảnh cần đọc trong app có thể ngắn hơn) */
     try{const fl=await fbReq(ctx,'/tpaxAi/'+job+'/files');ids=Object.entries(fl&&typeof fl==='object'?fl:{}).map(([i,x])=>[i,String(x?.id||'')]);}catch(_){}
     const pos=new Map(need.map((f,i)=>[f.drive_file_id,i]));
@@ -738,6 +743,7 @@
       if(!alive())return null;
       let st=null;try{st=await fbReq(ctx,'/tpaxAi/'+job+'/state');}catch(_){}
       if(st&&typeof st==='object'){
+        if(!got)bgDeadSet(false);
         got=true;st.byId={};
         (ids||need.map((f,i)=>[String(i),f.drive_file_id])).forEach(([wi,id])=>{
           const x=st.items?.[wi];if(!x)return;st.byId[id]=String(x.txt||'').slice(0,160);
@@ -748,13 +754,20 @@
           return st;
         }
         an.msg='Máy trung gian đang đọc: xong '+(Number(st.done)||0)+'/'+(Number(st.total)||need.length)+'. Bạn có thể thoát app, đọc xong sẽ có thông báo.';paint();
-      }else if(!got&&Date.now()-t0>90000){
+      }else if(!got&&!document.hidden&&Date.now()-t0>BG_ACK){
+        /* b107: máy trung gian không ghi dấu "đã nhận" (bộ gửi bản cũ chưa có bộ đọc nền, hoặc chưa khởi động lại): huỷ lượt, app tự đọc */
         try{await fbReq(ctx,'/tpaxAi/'+job,{method:'DELETE'});}catch(_){}
-        bgSet(so,null);bgOff='Máy trung gian chưa sẵn sàng: chưa nhận lượt đọc sau 90 giây (bộ gửi chưa cập nhật bản mới).'+KEEP;an.msg=bgOff;paint();return null;
-      }
+        bgSet(so,null);bgDeadSet(true);bgOff=BG_NOACK+KEEP;an.msg='Máy trung gian không nhận lượt đọc, app tự đọc ngay trên điện thoại…';paint();return null;
+      }else if(!got){an.msg='Đang chờ máy trung gian nhận lượt đọc ('+Math.max(0,Math.ceil((BG_ACK-(Date.now()-t0))/1000))+' giây)…';paint();}
       await new Promise(r=>setTimeout(r,2500));
     }
   }
+  /* b107: máy trung gian bản mới ghi dấu "đã nhận" trong vòng ~5 giây. Quá BG_ACK chưa thấy dấu thì coi như không có bộ đọc nền
+     và nhớ 10 phút, để các lần bấm sau app tự đọc luôn, không phải chờ lại. */
+  const BG_ACK=20000,BG_DEAD='tasco_tpax_ai_bgdead',BG_DEAD_MS=10*60000;
+  const BG_NOACK='Máy trung gian không nhận lượt đọc: bộ gửi trên máy trung gian chưa cập nhật bản mới (git pull) hoặc chưa khởi động lại.';
+  const bgDeadGet=()=>{try{const t=Number(localStorage.getItem(BG_DEAD))||0;return t&&Date.now()-t<BG_DEAD_MS;}catch(_){return false;}};
+  function bgDeadSet(on){try{if(on)localStorage.setItem(BG_DEAD,String(Date.now()));else localStorage.removeItem(BG_DEAD);}catch(_){}}
   /* Mở hồ sơ có lượt máy trung gian đang chờ: tự xem tiến độ / kết quả (không gọi AI lần nữa) */
   function anBgResume(so){
     if(!so||an.st==='running')return;

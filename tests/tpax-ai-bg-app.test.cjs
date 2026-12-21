@@ -7,7 +7,7 @@ const fs=require('fs'),vm=require('vm'),path=require('path');
 function load(){
   let src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
   src=src.replace("const AN_T={dl:40000,read:90000,cls:60000};","const AN_T={dl:300,read:400,cls:300};").replace('setTimeout(r,1500)','setTimeout(r,20)')
-    .replace('setTimeout(r,2500)','setTimeout(r,15)').replace('Date.now()-t0>90000','Date.now()-t0>120');
+    .replace('setTimeout(r,2500)','setTimeout(r,15)').replace('const BG_ACK=20000','const BG_ACK=120');
   src=src.replace('  root.TascoTpaxClaims={','  root.__t={an,anRun,bgGet,bgSet,get bgOff(){return bgOff;},set(o){openSo=o.so;rows=o.rows;client=o.client;if(o.tab)dvTab=o.tab;}};\n  root.TascoTpaxClaims={');
   const noop=()=>{},store=new Map();
   const document={querySelector:()=>null,querySelectorAll:()=>[],addEventListener:noop,documentElement:{classList:{add:noop,remove:noop,contains:()=>false}},hidden:false};
@@ -110,7 +110,7 @@ test('máy trung gian không nhận lượt: huỷ lượt, app tự đọc',asy
   await T.anRun();
   assert.ok(reads()>0);
   assert.deepEqual(Object.keys(fb.get('/caseWebPushWindows/OWNER/tpaxAi')||{}),[],'lượt không ai nhận bị xoá');
-  assert.match(T.bgOff,/chưa nhận lượt đọc sau 90 giây/);
+  assert.match(T.bgOff,/^Máy trung gian không nhận lượt đọc: bộ gửi .*chưa cập nhật bản mới \(git pull\) hoặc chưa khởi động lại/);
 });
 
 test('mở lại app sau khi đã thoát: lượt đã xong thì hiện kết quả ngay, không gọi AI',async()=>{
@@ -153,4 +153,47 @@ test('app tự đọc khi bộ gửi đang tắt: không giao lượt báo, vẫ
   await T.anRun();await sleep(30);
   assert.equal(fb.get('/caseWebPushWindows/OWNER/tpaxAi'),undefined);
   assert.equal(T.an.lastNotice.how,'banner');assert.notEqual(T.an.lastNotice.pushed,true);
+});
+
+/* b107: máy trung gian bản cũ (có nhịp tim nhưng chưa có bộ đọc nền) không bao giờ nhận lượt */
+test('mở lại app sau khi thoát mà lượt cũ không ai nhận: huỷ ngay và app tự đọc, không đứng ở Chờ máy trung gian',async()=>{
+  const win=load(),T=win.__t,{fb,reads}=setup(win);
+  const old=String(Date.now()-5*60000).padStart(13,'0')+'_0123456789abcdef';
+  fb.set('/caseWebPushWindows/OWNER/tpaxAi/'+old,{so:SO,model:'m',files:{0:{id:'DRIVE_GPLX_000001',name:'GPLX.jpeg'},1:{id:'DRIVE_DK_000001',name:'DK.jpeg'}}});
+  T.bgSet(SO,old);
+  const t0=Date.now();
+  await T.anRun({so:SO,job:old});
+  assert.ok(Date.now()-t0<1500,'không chờ thêm khi lượt đã quá hạn nhận');
+  assert.ok(reads()>0,'app tự đọc');
+  assert.equal(T.an.st,'done');
+  assert.equal(fb.get('/caseWebPushWindows/OWNER/tpaxAi/'+old),undefined,'lượt không ai nhận bị xoá');
+  assert.equal(T.bgGet(SO),null);
+  assert.match(T.bgOff,/không nhận lượt đọc/);
+});
+
+test('lần trước máy trung gian không nhận: lần sau app tự đọc luôn, không giao lượt nữa',async()=>{
+  const win=load(),T=win.__t,{fb,reads}=setup(win);
+  await T.anRun();   // lượt đầu không ai nhận
+  const n=Object.keys(fb.get('/caseWebPushWindows/OWNER/tpaxAi')||{}).length;
+  T.an.st='idle';await T.anRun({fresh:true});
+  assert.ok(reads()>0);
+  const jobs=Object.values(fb.get('/caseWebPushWindows/OWNER/tpaxAi')||{}).filter(j=>j.model!=='tasco-notice');
+  assert.equal(jobs.length,0,'không giao lượt đọc mới cho máy trung gian đang không nhận');
+  assert.match(T.bgOff,/không nhận lượt đọc/);
+  void n;
+});
+
+test('máy trung gian ghi dấu đã nhận: app chờ tiếp, báo có thể thoát app',async()=>{
+  const win=load(),T=win.__t,{fb,seenRows,reads}=setup(win);
+  let stop=false;
+  (async()=>{ // máy trung gian bản mới nhưng đọc chậm: nhận ngay, 300 ms sau mới xong
+    while(!stop){const jobs=fb.get('/caseWebPushWindows/OWNER/tpaxAi')||{};
+      for(const [id,j] of Object.entries(jobs))if(!j.state){fb.set('/caseWebPushWindows/OWNER/tpaxAi/'+id+'/state',{st:'run',done:0,total:2,read:0,fail:0,at:Date.now(),msg:'đã nhận'});
+        setTimeout(()=>{seenRows.push({drive_file_id:'DRIVE_GPLX_000001',processed:false,result:{type:'license',fields:{gplxSo:'790123456789'}}},{drive_file_id:'DRIVE_DK_000001',processed:false,result:{type:'other',fields:{}}});
+          fb.set('/caseWebPushWindows/OWNER/tpaxAi/'+id+'/state',{st:'done',done:2,total:2,read:2,fail:0,at:Date.now(),items:{0:{st:'ok',txt:'Đã đọc'},1:{st:'ok',txt:'Đã đọc'}}});},300);}
+      await sleep(5);}
+  })();
+  await T.anRun();stop=true;
+  assert.equal(reads(),0,'đã nhận thì không tự đọc dù quá hạn nhận lượt');
+  assert.equal(T.an.st,'done');assert.equal(T.an.sum.bg,true);
 });

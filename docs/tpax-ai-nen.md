@@ -15,7 +15,7 @@ kết quả hiện ngay vì app dùng lại kết quả đã lưu, không gọi 
 3. Xong: ghi trạng thái, gửi thông báo đẩy, lưu một dòng vào chuông thông báo.
 4. App mở lại hồ sơ: thấy lượt đã xong thì gộp kết quả và hiện đề xuất để bạn duyệt như cũ.
 
-Khi máy trung gian không sẵn sàng (bộ gửi tắt, chưa thêm luật Firebase, mô hình không phải Antigravity, không nhận lượt sau 90 giây,
+Khi máy trung gian không sẵn sàng (bộ gửi tắt, chưa thêm luật Firebase, mô hình không phải Antigravity, không ghi dấu "đã nhận" sau 20 giây (b107),
 hoặc báo lỗi ngay từ đầu), app tự đọc như trước và ghi lý do dưới nút đọc. Lúc đó cần giữ app mở.
 
 ## Việc cần làm một lần
@@ -51,3 +51,16 @@ gửi thông báo đẩy và ghi dòng `tpax_ai` vào chuông, giống "Hoàn th
 Không cần đổi Firebase Rules. Bộ gửi tắt (nhịp tim cũ hơn 5 phút) thì app báo trong app như cũ.
 
 Công tắc riêng trong Cài đặt thông báo cần thêm `tpax_ai` vào `preferences` (Rules hiện chỉ cho 4 công tắc), nên chưa làm.
+
+## b107: máy trung gian không nhận lượt thì app tự đọc ngay
+
+Bộ gửi bản cũ (chưa `git pull` hoặc chưa khởi động lại) vẫn ghi nhịp tim nhưng không có bộ đọc nền, nên lượt đọc đứng mãi ở
+"Chờ máy trung gian". Từ b107:
+- Bộ gửi bản mới thấy lượt là ghi ngay dấu **đã nhận** (`state` `st:'run'` chưa có `items`), kể cả khi đang đọc lượt khác.
+- App chờ dấu này song song với bước kiểm tra TPAX. Quá 20 giây (tính từ lúc giao, nên mở lại app sau khi thoát cũng biết ngay)
+  mà chưa có dấu thì app xoá lượt, ghi rõ "Máy trung gian không nhận lượt đọc…" và tự đọc trên điện thoại.
+- App nhớ 10 phút rằng máy trung gian không nhận, các lần bấm sau tự đọc luôn, không chờ lại.
+- Chỉ khi đã có dấu nhận, app mới báo "có thể thoát app".
+
+Trên máy trung gian (thư mục repo): `git pull`, khởi động lại tác vụ "TASCO Web Push (Spark)", chạy
+`node .\server\case-web-push\windows\run.cjs --check`.
