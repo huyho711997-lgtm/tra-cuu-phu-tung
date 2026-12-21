@@ -1043,6 +1043,13 @@ html.dark .rm-ov .rm-photo-group-head{background:linear-gradient(180deg,#1b3557,
 .rm-ov .rm-hm.is-edit .rm-hm-clear{position:absolute;inset-block-start:1px;inset-inline-end:2px;display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:9px;background:none;color:var(--ws-muted,#557384);cursor:pointer}
 .rm-ov .rm-hm.is-edit .rm-hm-clear[hidden]{display:none}
 .rm-ov .rm-hm.is-edit .rm-hm-clear svg{width:15px;height:15px}
+.rm-ov .rm-hm.is-edit .rm-hm-match{display:block;margin:1px 1px 0;font-size:10.5px;line-height:1.35;color:var(--ws-muted,#526b80);overflow-wrap:anywhere}
+.rm-ov .rm-hm.is-edit .rm-hm-match:empty{display:none}
+.rm-ov .rm-hm.is-edit .rm-hm-match .is-ok{display:flex;align-items:flex-start;gap:4px;color:#216b50;font-weight:700}
+.rm-ov .rm-hm.is-edit .rm-hm-match .is-ok svg{width:13px;height:13px;flex:none}
+.rm-ov .rm-hm.is-edit .rm-hm-match .is-warn{color:#835415}
+html:is(.dark,[data-theme="dark"]) .rm-ov .rm-hm.is-edit .rm-hm-match .is-ok{color:#a9ddc3}
+html:is(.dark,[data-theme="dark"]) .rm-ov .rm-hm.is-edit .rm-hm-match .is-warn{color:#f3ca87}
 .rm-ov .rm-hm.is-edit .rm-hm-clear:focus-visible{outline:2px solid var(--ws-accent-text,#1d6a86);outline-offset:-2px}
 .rm-ov .rm-hm.is-edit .rm-hm-r .rm-seg2 b{display:flex;align-items:center;gap:6px}
 .rm-ov .rm-hm.is-edit .rm-hm-r .rm-seg2 b svg{flex:none;width:15px;height:15px}
@@ -1075,7 +1082,7 @@ html.dark .rm-ov .rm-photo-group-head{background:linear-gradient(180deg,#1b3557,
 .rm-ov .rm-hm.is-edit .rm-hm-r .rm-ch.rm-seg2{max-width:none;padding:4px;border-radius:13px;background:#eef3f6}
 .rm-ov .rm-hm.is-edit .rm-hm-r .rm-ch.rm-seg2 b{min-height:34px;font-size:12px;border-radius:10px}
 /* Hủy / Lưu chia đôi, cao 46px */
-.rm-ov .rm-hm.is-edit .rm-hm-a{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid var(--ws-line,#edf2f5)}
-.rm-ov .rm-hm.is-edit .rm-hm-a button{min-height:44px;border-radius:11px;font-size:12.5px;font-weight:800}
+.rm-ov .rm-hm.is-edit .rm-hm-a{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid var(--ws-line,#edf2f5)}
+.rm-ov .rm-hm.is-edit .rm-hm-a button{width:100%;min-width:0;min-height:44px;border-radius:11px;font-size:12.5px;font-weight:800}
 .rm-ov .rm-hm.is-edit .rm-hm-c{background:#fff;border:1px solid #d8e2ee;color:#14304f}
 .rm-ov .rm-hm.is-edit .rm-hm-s{background:linear-gradient(135deg,#25407a,#14304f);border:1px solid transparent;box-shadow:0 12px 22px -14px rgba(20,48,79,.95)}

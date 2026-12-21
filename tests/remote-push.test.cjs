@@ -275,7 +275,7 @@ test('sửa hạng mục giữ tên, ảnh đúng nhóm và vị trí mở trìn
   const r={idCa:'case-demo',hangMucYeuCauAnh:[other,ref]};
   const images=Array.from({length:6},(_,i)=>U('op'+i));
   const group={key:'damages',label:'Ảnh tổn thất',images,items:[{name:other.tenHangMuc,ref:other,start:0,images:[U('can')]},{name:ref.tenHangMuc,ref,start:1,images}]};
-  const env={I:{chev:'',ok:'',x:'<svg></svg>'},PGI:{},ico:p=>'<svg>'+p+'</svg>',esc:String,gThumb:x=>x,tpxLabel:n=>n,canManage:()=>true,TPX:()=>require('../tasco-tpax-items.js'),r,group};
+  const env={I:{chev:'',ok:'',x:'<svg></svg>'},PGI:{},ico:p=>'<svg>'+p+'</svg>',esc:String,gThumb:x=>x,tpxLabel:n=>n,canManage:()=>true,TPX:()=>require('../tasco-tpax-items.js'),r,group,tpsHide:()=>{},paintHm:(id,key)=>{assert.equal(id,'case-demo');assert.equal(key,'1');}};
   vm.runInNewContext(block('  const HM_PLAN=','  function dvPics(')+block('  function galleryHtml(','  const photoZoom=')+block('  function mdPick(','  /* mô tả hư hỏng theo mức độ tổn thất của TPAX */')+
     '\n hmR=r; hmEdit={id:r.idCa,k:"1"}; out=galleryHtml([group],2);',env);
   const selected=env.out.slice(env.out.indexOf('data-hm-k="1"'));
@@ -292,6 +292,18 @@ test('sửa hạng mục giữ tên, ảnh đúng nhóm và vị trí mở trìn
   ref.tenHangMuc='';
   vm.runInNewContext('out=galleryHtml([group],2);',env);
   assert.match(env.out,/data-rm="hm-name-clear"[^>]* hidden>/);
+  assert.match(env.out,/id="rmHmMatch" role="status" aria-live="polite"><\/small>/);
+  const badge=name=>{env.name=name;return vm.runInNewContext('hmNameMatchHtml(name)',env);};
+  assert.match(badge('CỐP SAU'),/is-ok.*Đã khớp tên TPAX/);
+  assert.match(badge('nắp capo'),/is-warn.*Tên TPAX gợi ý: <b>Capo<\/b>/);
+  assert.doesNotMatch(badge('cốp'),/is-ok/,'biệt danh không được đánh dấu khớp nguyên tên');
+  assert.match(badge('abc-không-có-trong-danh-mục-987'),/Chưa thấy tên/);
+  env.TPX=()=>null;
+  assert.match(badge('Cốp sau'),/Chưa tải được danh mục TPAX/);
+  vm.runInNewContext(block('  function hmCancel(){','  async function hmSave(')+'\n hmCancel(); out=galleryHtml([group],2);',env);
+  assert.doesNotMatch(env.out,/class="rm-hm-f"/);
+  assert.equal(ref.phuongAnDeXuat,'thay_the','Hủy không lưu giá trị mặc định hoặc đổi hồ sơ');
+
 });
 
 test('b123: chống giật màn chi tiết — chỉ thay thẻ hạng mục, hoãn vẽ danh sách khi chi tiết mở, tpxLoad bỏ qua khi không đổi',()=>{
