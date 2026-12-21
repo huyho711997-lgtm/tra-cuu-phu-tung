@@ -1,0 +1,36 @@
+# AI đọc hồ sơ TPAX chạy nền trên máy trung gian (b103)
+
+Bấm **Đọc & phân loại ảnh trên Drive** ở tab Bổ sung là app giao các ảnh cần đọc cho máy trung gian, rồi bạn có thể thoát app.
+Máy trung gian đọc xong thì gửi thông báo đẩy (kèm biển số và số ảnh đọc được / lỗi). Bấm vào thông báo là mở đúng hồ sơ,
+kết quả hiện ngay vì app dùng lại kết quả đã lưu, không gọi AI lần nữa.
+
+## Cách chạy
+1. App (tasco-tpax-claims.js) ghi lượt đọc vào Firebase `caseWebPushWindows/<UID chủ>/tpaxAi/<mã lượt>`:
+   số hồ sơ, biển số, danh sách ảnh Drive cần đọc, mô hình AI bạn đã chọn, câu lệnh đọc giấy tờ (giống hệt khi app tự đọc),
+   và phiên đăng nhập Supabase của app (sống tối đa 1 giờ, máy trung gian xoá ngay khi đọc xong).
+2. Bộ gửi TASCO Web Push (`server/case-web-push/windows/run.cjs`, tác vụ "TASCO Web Push (Spark)") kiểm tra hàng chờ mỗi 5 giây.
+   Với mỗi ảnh: tải từ Drive qua hàm `tasco-drive` → thu nhỏ còn 2200px bằng System.Drawing của Windows → gọi Antigravity
+   (CLIProxyAPI `127.0.0.1:18317`, khoá đọc từ `%LOCALAPPDATA%\codex-antigravity-bridge\config.yaml`) → lưu vào Supabase `tpax_ai_seen`.
+   Các bước đọc giống app: đọc → (không có thông tin) nhận dạng loại giấy tờ → (đăng kiểm thiếu ngày) đọc riêng 2 ngày. Ảnh lỗi thử lại 1 lần.
+3. Xong: ghi trạng thái, gửi thông báo đẩy, lưu một dòng vào chuông thông báo.
+4. App mở lại hồ sơ: thấy lượt đã xong thì gộp kết quả và hiện đề xuất để bạn duyệt như cũ.
+
+Khi máy trung gian không sẵn sàng (bộ gửi tắt, chưa thêm luật Firebase, mô hình không phải Antigravity, không nhận lượt sau 90 giây,
+hoặc báo lỗi ngay từ đầu), app tự đọc như trước và ghi lý do dưới nút đọc. Lúc đó cần giữ app mở.
+
+## Việc cần làm một lần
+1. **Firebase Rules**: thêm nút `tpaxAi` vào trong `caseWebPushWindows/$uid` (cạnh `config`, `devices`, `preferences`),
+   và thêm `|| newData.val() === 'tpax_ai'` vào luật `kind` của `caseNoticeInbox` (để chuông lưu được loại thông báo mới).
+   Cách nhanh: xuất luật hiện tại ra `rules.json`, rồi trên máy có repo chạy
+   `node server/case-web-push/windows/tpax-ai-rules.cjs rules.json <UID bộ gửi> <UID chủ> > rules.new.json`
+   và dán `rules.new.json` vào Firebase Console. Hai UID là cặp đang dùng trong luật `caseWebPushWindows` hiện có.
+2. **Máy trung gian**: `git pull` trong thư mục repo `tra-cuu-phu-tung`, rồi khởi động lại tác vụ "TASCO Web Push (Spark)".
+   Kiểm tra: `node .\server\case-web-push\windows\run.cjs --check` phải có dòng "Đọc được hàng chờ AI…" và "Đọc được khoá CLIProxyAPI…".
+   Xem thử thông báo trên iPhone: `node .\server\case-web-push\windows\run.cjs --test-tpax-ai`.
+
+Không cần cài thêm gói npm, không đổi Supabase.
+
+## An toàn
+- Chỉ bộ gửi đúng cặp UID đọc được lượt đọc; mọi trường bị kiểm tra kiểu và độ dài; bộ gửi chỉ được ghi trạng thái và xoá phiên đăng nhập kèm theo.
+- Thông báo đẩy không mang số hồ sơ, chỉ mang mã lượt; app tra số hồ sơ trong Firebase sau khi mở.
+- Khoá CLIProxyAPI không rời máy trung gian. Lượt quá 50 phút chưa chạy thì không dùng phiên đăng nhập nữa, báo bạn mở app chạy lại.

@@ -2,7 +2,7 @@
   'use strict';
   const REF=/^[a-f0-9]{32}$/, UID=/^[A-Za-z0-9_-]{1,128}$/, ID=/^[0-9]{13}_[a-f0-9]{16}$/;
   const titles={received:'Hoàn thành giám định từ xa',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh giám định',ocr:'AI đã đọc giấy tờ',
-    tpax_error:'Đồng bộ TPAX bị lỗi',tpax_stale:'Đồng bộ TPAX đã dừng',tpax_ok:'Đồng bộ TPAX đã chạy lại'};
+    tpax_error:'Đồng bộ TPAX bị lỗi',tpax_stale:'Đồng bộ TPAX đã dừng',tpax_ok:'Đồng bộ TPAX đã chạy lại',tpax_ai:'AI đã đọc xong hồ sơ TPAX'};
   const isTpax=k=>/^tpax_/.test(k);
   /* Công tắc trong Cài đặt chỉ gồm các loại có trong Firebase Rules (caseWebPushWindows/$uid/preferences).
    * Loại đồng bộ TPAX không có công tắc: luôn bật, nếu gửi thêm khoá lạ Rules sẽ từ chối cả lần lưu. */
@@ -103,7 +103,8 @@
     const visual=el('span','ci-dot');visual.setAttribute('aria-hidden','true');
     const copy=el('span','ci-copy');copy.append(el('strong','',titles[item.kind]));
     // Đồng bộ TPAX: ô garage chứa giờ cập nhật được gần nhất (HH:MM dd/mm), không có biển số.
-    const detail=isTpax(item.kind)?(item.garage?(item.kind==='tpax_ok'?'Cập nhật lại lúc ':'Cập nhật được gần nhất lúc ')+item.garage:''):[item.plate,item.kind==='received'?'':item.garage].filter(Boolean).join(' · ');
+    // AI đọc xong (máy trung gian): ô garage chứa số hồ sơ TPAX, chỉ dùng để mở đúng hồ sơ, không hiện ra.
+    const detail=item.kind==='tpax_ai'?[item.plate,'Mở để duyệt kết quả'].filter(Boolean).join(' · '):isTpax(item.kind)?(item.garage?(item.kind==='tpax_ok'?'Cập nhật lại lúc ':'Cập nhật được gần nhất lúc ')+item.garage:''):[item.plate,item.kind==='received'?'':item.garage].filter(Boolean).join(' · ');
     if(detail)copy.append(el('small','',detail));
     const time=el('time','ci-time',stamp.format(item.at));time.dateTime=new Date(item.at).toISOString();
     btn.setAttribute('aria-label',[titles[item.kind],detail,item.read?'Đã đọc':'Chưa đọc',time.textContent].filter(Boolean).join(', '));
@@ -122,6 +123,7 @@
     btn.addEventListener('click',()=>{
       if(li.dataset.swiped)return;                        // vừa vuốt xong, không tính là chạm mở hồ sơ
       if(openRow){const was=openRow===li;closeRow();if(was)return;}
+      if(item.kind==='tpax_ai'){void markRead([item]);sheet?.close();window.TascoTpaxClaims?.openCase?.(String(item.garage||''));return;}
       if(isTpax(item.kind)){void markRead([item]);sheet?.close();window.TascoTpaxClaims?.openFromNotice?.();return;}
       const route=window.TascoNoticeOpen;
       if(!route?.openHistory)return;

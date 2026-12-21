@@ -79,4 +79,4 @@ function watcher({notify,log=()=>{},store=stateStore(defaultStateFile()),fetchIm
     stop(){clearInterval(timer);timer=null;}
   };
 }
-module.exports={classify,transition,vnStamp,fetchHealth,stateStore,watcher,STALE_MS,ERROR_GRACE_MS,POLL_MS};
+module.exports={SUPABASE_URL,SUPABASE_ANON,classify,transition,vnStamp,fetchHealth,stateStore,watcher,STALE_MS,ERROR_GRACE_MS,POLL_MS};

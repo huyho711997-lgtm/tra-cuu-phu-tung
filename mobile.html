@@ -10051,6 +10051,21 @@ window.TascoAsk=(()=>{
     if(result)return result;
     throw new Error('Chưa đọc được giấy tờ ('+notes.slice(0,2).join('; ')+'). Kiểm tra kết nối AI rồi thử lại.');
   }
+  /* b103: thông tin để MÁY TRUNG GIAN đọc giấy tờ hồ sơ TPAX chạy nền (thoát app vẫn chạy):
+     đúng mô hình người dùng đã chọn (không tự đổi mô hình) và đúng câu lệnh readDocument đang dùng, để hai nơi đọc giống hệt nhau. */
+  async function docJobSpec(){
+    if(!api){try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}}
+    if(!api)throw new Error('Hãy đăng nhập AI nghiệp vụ một lần, sau đó quay lại đọc giấy tờ.');
+    const owner=api.me()?.uid;
+    if(!owner)throw new Error('Hãy đăng nhập AI nghiệp vụ trước khi đọc giấy tờ.');
+    await loadBundle();
+    const M=B.Models,c=cfg();
+    let pickId='';try{pickId=localStorage.getItem(docKey())||'';}catch(_){}
+    const picked=pickId?M.entries(c).find(e=>e.id===pickId&&ORDER_OK(e)):null;
+    if(pickId&&!picked)throw new Error('Mô hình đọc giấy tờ đã chọn không còn khả dụng. Hãy chọn lại trong nút cài đặt.');
+    const chosen=picked||lookupSelectedModel(),selected=chosen?M.resolve(c,chosen.id):active();
+    return {uid:owner,provider:String(selected?.provider||''),model:String(selected?.model||''),prompts:{ocr:DOC_OCR_PROMPT,cls:DOC_CLS_PROMPT,dk:DOC_DKDATE_PROMPT}};
+  }
   /* AI đọc NHIỀU ảnh trong một lần gọi (dùng cho Biểu mẫu giám định từ xa): trả văn bản thô để mô-đun webapp tự phân tích. */
   async function readVision(opt={}){
     const signal=opt.signal||new AbortController().signal,images=(opt.images||[]).filter(x=>typeof x==='string'&&x.startsWith('data:image')).slice(0,10);
@@ -10694,7 +10709,7 @@ window.TascoAsk=(()=>{
     if(aiOK())return paint(b,a);
     if(b)b.innerHTML='<div class="ai-deny"><b>AI nghiệp vụ</b><p>'+window.TASCO_AI_DENY+'</p></div>';
   }
-  return {relayIntent:gate(relayIntent),relayTranscribe:gate(relayTranscribe),paint:paintGate,reset,readPlate:gate(readPlate),readInspection:gate(readInspection),readDocument:gate(readDocument),readVision:gate(readVision),readIdCard:gate(readIdCard),
+  return {relayIntent:gate(relayIntent),relayTranscribe:gate(relayTranscribe),paint:paintGate,reset,readPlate:gate(readPlate),readInspection:gate(readInspection),readDocument:gate(readDocument),docJobSpec:gate(docJobSpec),readVision:gate(readVision),readIdCard:gate(readIdCard),
     docModels:gate(docModels),docModelInfo:async()=>aiOK()?docModelInfo():null,setDocModel:gate(setDocModel),parseLossText:gate(parseLossText),planFromText:gate(planFromText),suggestInspectionModels:gate(suggestInspectionModels),
     lookupModels:gate(lookupModels),setLookupModel:gate(setLookupModel),analyzeScene:gate(analyzeScene),sceneModels:gate(sceneModels),normPlate,transcribeForScene:gate(transcribeForScene),transcribeSegment:gate(transcribeSegment),
     transcribeFull:gate(transcribeFull),canTranscribe:async(...a)=>aiOK()?canTranscribe(...a):false,relayHost,transcribeForLookup:gate(transcribeForLookup),plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
@@ -32407,14 +32422,14 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-handoff.js?v=1"></script>
 <script src="tasco-notice-open.js?v=3"></script>
 <link rel="stylesheet" href="tasco-case-inbox.css?v=4">
-<script src="tasco-case-inbox.js?v=5"></script>
+<script src="tasco-case-inbox.js?v=6"></script>
 <link rel="stylesheet" href="tasco-notice-admin.css?v=1">
 <script src="tasco-notice-preferences.js"></script>
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
 <link rel="stylesheet" href="tasco-tpax-claims.css?v=98">
-<script src="tasco-tpax-claims.js?v=102"></script>
+<script src="tasco-tpax-claims.js?v=103"></script>
 </body>
 </html>
 
