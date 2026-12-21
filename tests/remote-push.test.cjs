@@ -245,3 +245,10 @@ test('b120: tiêu đề nhóm ảnh một hàng (icon · tên + "n hạng mục 
   assert.ok(html.includes("' hạng mục · <span class=\"rm-pg-n"),'số ảnh nằm trong dòng phụ');
   assert.ok(/\.rm-ov \.rm-dtabs::before\{[^}]*background:var\(--ws-bg/.test(css),'thanh tab dính lấp khe phía trên');
 });
+
+test('b121: hai thẻ nhóm ảnh cùng kiểu icon (nền navy), Ảnh tổng thể có icon xe rõ',()=>{
+  const fs=require('fs'),path=require('path');
+  const css=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.css'),'utf8'),html=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
+  assert.ok(/\.rm-pg-i\.is-overall,[^{]*\{[^}]*color:#fff/.test(css),'Ảnh tổng thể cùng nền icon với Ảnh giám định chi tiết');
+  assert.ok(html.includes('<circle cx="7" cy="17" r="2"/><path d="M9 17h6"/>'),'icon xe mới');
+});
