@@ -30158,6 +30158,10 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 /* b113: gợi ý tên hạng mục TPAX */
 .rm-tps{position:fixed;z-index:100001;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-surface);box-shadow:0 14px 34px rgba(9,22,40,.22);font-family:'Plus Jakarta Sans',sans-serif}
 .rm-ov .rb-body.rm-kb-space{padding-bottom:calc(var(--rm-kb-pad,18px) + var(--rm-kb-cover,0px))}
+/* Chỉ đổi layout màn chi tiết giám định trong lúc bàn phím chiếm màn hình. */
+.rm-ov.rb-dov.rm-kb-active{top:var(--rm-kb-top,0px);bottom:auto;height:var(--rm-kb-height,100%);overflow:hidden}
+.rm-ov.rb-dov.rm-kb-active>.rb-sheet{height:100%;max-height:100%;min-height:0}
+.rm-ov.rb-dov.rm-kb-active .rm-dv-ft{display:none!important}
 .rm-tps p{margin:2px 8px 6px;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:var(--ws-muted);text-transform:uppercase}
 .rm-tps button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:6px 10px;border:0;border-radius:10px;background:none;color:var(--ws-text);font:600 14px/1.3 'Plus Jakarta Sans',sans-serif;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .rm-tps button:active,.rm-tps button:hover{background:var(--ws-soft)}
@@ -31479,6 +31483,31 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   let tpsFor=null,tpsInteracting=false;
   const rmKeyboardField='.rm-ov .rb-body :is(textarea,input:not([type]),input[type=text],input[type=search],input[type=tel],input[type=number],input[type=email],input[type=url])';
   let rmKbPane=null,rmKbFrame=0;
+  let rmKbDetail=null,rmKbTall=0,rmKbWidth=0;
+  function rmResetDetailKeyboard(){
+    if(!rmKbDetail)return;
+    rmKbDetail.classList.remove('rm-kb-active');
+    rmKbDetail.style.removeProperty('--rm-kb-top');
+    rmKbDetail.style.removeProperty('--rm-kb-height');
+  }
+  function rmFitDetailKeyboard(inp,bounds){
+    const detail=inp?.isConnected?inp.closest?.('.rm-ov.rb-dov'):null;
+    if(rmKbDetail&&(!rmKbDetail.isConnected||(detail&&detail!==rmKbDetail))){rmResetDetailKeyboard();rmKbDetail=null;}
+    if(detail?.isConnected&&(detail!==rmKbDetail||rmKbWidth!==innerWidth)){
+      rmKbDetail=detail;rmKbWidth=innerWidth;rmKbTall=innerHeight;
+    }
+    if(!rmKbDetail)return;
+    const height=bounds.bottom-bounds.top;
+    rmKbTall=Math.max(rmKbTall,innerHeight,height);
+    if(rmKbTall-height>110){
+      rmKbDetail.style.setProperty('--rm-kb-top',Math.floor(Math.max(0,bounds.top))+'px');
+      rmKbDetail.style.setProperty('--rm-kb-height',Math.floor(height)+'px');
+      rmKbDetail.classList.add('rm-kb-active');
+    }else{
+      rmResetDetailKeyboard();
+      if(!detail)rmKbDetail=null;
+    }
+  }
   function rmKeyboardBounds(){
     const vv=window.visualViewport,top=vv?.offsetTop||0,left=vv?.offsetLeft||0;
     return {top,bottom:top+(vv?.height||innerHeight),left,right:left+(vv?.width||innerWidth)};
@@ -31486,10 +31515,11 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   function rmKeepInputVisible(){
     const active=document.activeElement;
     const inp=active?.matches(rmKeyboardField)?active:(tpsInteracting?tpsFor:null);
-    const pane=inp?.isConnected?inp.closest('.rb-body'):null;
+    const pane=inp?.isConnected?inp.closest('.rb-body'):null,bounds=rmKeyboardBounds();
+    rmFitDetailKeyboard(inp,bounds);
     if(rmKbPane&&rmKbPane!==pane){rmKbPane.classList.remove('rm-kb-space');rmKbPane.style.removeProperty('--rm-kb-pad');rmKbPane.style.removeProperty('--rm-kb-cover');rmKbPane=null;}
     if(!pane)return;
-    const bounds=rmKeyboardBounds(),pr=pane.getBoundingClientRect();
+    const pr=pane.getBoundingClientRect();
     const cover=Math.max(0,Math.ceil(pr.bottom-bounds.bottom));
     if(cover>36){
       if(rmKbPane!==pane){pane.style.setProperty('--rm-kb-pad',getComputedStyle(pane).paddingBottom);pane.classList.add('rm-kb-space');rmKbPane=pane;}
@@ -32403,7 +32433,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const t=e.target;
     if(tpsFor&&t!==tpsFor&&!tpsEl()?.contains(t))tpsHide();
     if(form&&t.id==='rmGarage')gSuggest();
-    if(t.matches?.(rmKeyboardField))rmScheduleKeyboard();
+    if(t.matches?.(rmKeyboardField)){rmFitDetailKeyboard(t,rmKeyboardBounds());rmScheduleKeyboard();}
     if(t.matches?.('[data-rm-add],[data-rm-it],[data-hm="tenHangMuc"]'))tpsShow(t);
   });
   /* b113: danh sách gợi ý tên TPAX: chạm chọn không làm mất bàn phím/ô đang gõ; rời ô thì đóng; tên gõ tay khớp TPAX thì đổi về đúng tên */
