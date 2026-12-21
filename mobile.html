@@ -7338,7 +7338,7 @@ window.TascoWeekly=(()=>{
     if(key==='claims'){claims=root&&typeof root==='object'?root:{};claimsReady=true;}else if(key==='rules'){rules=root&&typeof root==='object'?root:null;rulesReady=true;}else if(key==='notes'){notes=root&&typeof root==='object'?root:{};notesReady=true;notesDenied=false;}else{kpi=root&&typeof root==='object'?root:null;kpiReady=true;}
   }
   function closeStream(key){const s=es[key];es[key]=null;if(s){try{s.close();}catch(_){}}}
-  function stopStreams(){Object.keys(PATH).forEach(k=>{closeStream(k);clearTimeout(timers['retry'+k[0]]);});clearTimeout(timers.refresh);setLive(false);}
+  function stopStreams(){Object.keys(PATH).forEach(k=>{closeStream(k);clearTimeout(timers['retry'+k[0]]);});clearTimeout(timers.refresh);clearWatch();setLive(false);}
   function openAll(){keys().forEach(k=>openStream(k,PATH[k]));}
   function openStream(key,path){
     closeStream(key);if(!auth||!cfg||typeof EventSource!=='function')return;
@@ -7352,7 +7352,8 @@ window.TascoWeekly=(()=>{
     s.onerror=()=>{if(es[key]!==s)return;if(s.readyState===2)reconnect(key,false);else setLive(false);};
   }
   function reconnect(key,needFresh){
-    closeStream(key);setLive(false);if(!onPage||!auth||retry[key]>8)return;
+    closeStream(key);setLive(false);if(!onPage||!auth)return;
+    if(retry[key]>8){if(needKeys().includes(key)&&!isReady(key))probe(key,watchGen);return;}   // b114: hết lượt kết nối lại → hỏi REST lý do thật thay vì dừng im lặng (trước đây màn treo mãi)
     const wait=Math.min(30000,1500*Math.pow(2,retry[key]++));
     clearTimeout(timers['retry'+key[0]]);
     timers['retry'+key[0]]=setTimeout(async()=>{
@@ -7363,6 +7364,66 @@ window.TascoWeekly=(()=>{
   }
   function scheduleRefresh(){clearTimeout(timers.refresh);if(!auth)return;timers.refresh=setTimeout(async()=>{try{await refresh();openAll();scheduleRefresh();}catch(e){if(e.fb){forget();phase='login';err='Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.';paintAll();}else{timers.refresh=setTimeout(scheduleRefresh,30000);}}},Math.max(30000,auth.exp-Date.now()-300000));}
   function setLive(v){if(live===v)return;live=v;paintLive();}
+
+  /* ---------- canh chừng tải (b114): màn Báo cáo không bao giờ đứng im ở "Đang tải…" ----------
+     EventSource không cho biết mã HTTP: Firebase từ chối quyền (401), token hết hạn hay rớt mạng đều chỉ là onerror
+     rồi tự kết nối lại; hết lượt thì dừng im lặng → claimsReady/rulesReady không bao giờ true → treo mãi.
+     Sau WATCH_MS mà nhánh cần dùng vẫn chưa có dữ liệu: đọc REST một lần để biết lý do thật:
+       401/403 → báo rõ thiếu quyền nhánh nào (claims/rules); KPI/ghi chú thì dùng mặc định;
+       200     → dùng luôn dữ liệu đó (luồng trực tiếp về sau sẽ ghi đè);
+       lỗi mạng / quá FETCH_MS → báo lỗi + nút Thử lại.  HARD_MS: chốt chặn cuối. */
+  const WATCH_MS=12000,FETCH_MS=60000,HARD_MS=90000;
+  const LABEL={claims:'danh sách hồ sơ (pending_claims)',rules:'cấu hình báo cáo (settings/reportRules)',kpi:'cấu hình KPI (settings/kpiZone)',notes:'ghi chú hồ sơ (pending_notes)'};
+  function isReady(k){return k==='claims'?claimsReady:k==='rules'?rulesReady:k==='kpi'?kpiReady:notesReady;}
+  function needKeys(){const t=T();if(!onPage||t==='ask'||t==='scene')return[];return t==='prog'?['claims']:t==='kpi'?['claims','rules','kpi']:['claims','rules'];}
+  let watchGen=0,watchAt=0,slow=false;const probing={};
+  function clearWatch(){watchGen++;clearTimeout(timers.watch);clearTimeout(timers.hard);timers.watch=timers.hard=0;slow=false;}
+  function armWatch(){
+    clearWatch();if(phase!=='ready'||!auth||!needKeys().some(k=>!isReady(k)))return;
+    const g=watchGen;watchAt=Date.now();
+    timers.watch=setTimeout(()=>{timers.watch=0;checkStuck(g);},WATCH_MS);
+    timers.hard=setTimeout(()=>{timers.hard=0;if(g!==watchGen||phase!=='ready')return;const miss=needKeys().filter(k=>!isReady(k));if(miss.length)loadFail(miss[0],Object.assign(new Error('TIMEOUT'),{timeout:true}));},HARD_MS);
+  }
+  function ensureWatch(){if(!timers.watch&&!timers.hard)armWatch();}   // gọi mỗi lần recompute còn thiếu dữ liệu (kể cả khi đổi tab sang KPI)
+  async function checkStuck(g){
+    if(g!==watchGen||phase!=='ready'||!auth)return;
+    const miss=needKeys().filter(k=>!isReady(k));if(!miss.length)return;
+    slow=true;paintBody();
+    for(const k of miss){if(g!==watchGen)return;await probe(k,g);}   // tuần tự: không tải song song nhiều nhánh lớn trên 4G
+  }
+  async function getJson(path){
+    const ac=typeof AbortController==='function'?new AbortController():null,t=ac?setTimeout(()=>ac.abort(),FETCH_MS):0;
+    try{
+      const r=await fetch(dbUrl(path),ac?{signal:ac.signal,cache:'no-store'}:{cache:'no-store'}),txt=await r.text();
+      let j=null;try{j=JSON.parse(txt);}catch(_){if(r.ok)throw new Error('JSON');}
+      return {status:r.status,ok:r.ok,j};
+    }catch(e){if(e&&e.name==='AbortError')throw Object.assign(new Error('TIMEOUT'),{timeout:true});throw e;}
+    finally{clearTimeout(t);}
+  }
+  async function probe(k,g){
+    if(probing[k]||!auth)return;probing[k]=true;
+    try{
+      let r=await getJson(PATH[k]);
+      if(r.status===401&&!/permission/i.test(String(r.j?.error||''))){await refresh();if(g!==watchGen)return;r=await getJson(PATH[k]);}   // token hết hạn chứ không phải thiếu quyền: làm mới rồi đọc lại
+      if(g!==watchGen||isReady(k))return;
+      if(r.status===401||r.status===403)throw Object.assign(new Error('DENIED'),{denied:true});
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      applyEvent(k,'/',r.j,false);schedule(0);
+    }catch(e){
+      if(g!==watchGen||isReady(k))return;
+      if(e&&e.fb){forget();phase='login';err='Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.';paintAll();return;}
+      loadFail(k,e);
+    }finally{probing[k]=false;}
+  }
+  function loadFail(k,e){
+    if(k==='kpi'){kpiReady=true;schedule(0);return;}   // KPI: không đọc được cấu hình zone thì tính theo mặc định (như sự kiện cancel)
+    if(k==='notes'){notes=notes||{};notesReady=true;notesDenied=true;schedule(0);return;}
+    const what=LABEL[k]||k;
+    const msg=e&&e.denied?'Firebase từ chối cho tài khoản '+(auth?.email||'này')+' đọc '+what+'. Cần kiểm tra luật (Rules) Firebase và nhánh users/'+(auth?.uid||'')+'/profile của tài khoản này.'
+      :e&&e.timeout?'Tải '+what+' quá lâu, đã chờ hơn '+Math.round((Date.now()-watchAt)/1000)+' giây. Mạng có thể đang yếu, bấm Thử lại khi sóng tốt hơn.'
+      :'Không tải được '+what+' từ Firebase ('+(e&&e.message||'lỗi mạng')+'). Kiểm tra mạng rồi thử lại.';
+    stopStreams();phase='error';err=msg;paintAll();
+  }
 
   /* ---------- tính báo cáo ---------- */
   /* Tuần báo cáo: Thứ 7 → Thứ 6 (giống webapp). off = 0 là kỳ hiện tại, 1 là kỳ liền trước... */
@@ -7407,10 +7468,16 @@ window.TascoWeekly=(()=>{
     const rep=kcalc.computeReport(prep.records,{year:kSel.y,month:kSel.m,gdvs:gd.length?gd:kcalc.DEFAULT_GDVS,zoneMap,asOf:prep.asOf});
     return {rep,prep,synced:gd.length>0,zones:Object.keys(zoneMap).length};
   }
+  let engLoading=false;
+  function needEngine(){
+    if(engLoading)return;engLoading=true;
+    loadEngine().then(()=>schedule(0),()=>{stopStreams();phase='error';err='Chưa tải được bộ tính báo cáo từ webapp giám định. Kiểm tra mạng rồi thử lại.';paintAll();}).finally(()=>{engLoading=false;});
+  }
   function recompute(){
     if(T()==='ask')return;   // trang AI nghiệp vụ không dùng dữ liệu hồ sơ
     if(T()==='scene'){if(users&&auth)paintBody();return;}
-    if(!claimsReady||!users||!auth||(T()!=='prog'&&T()!=='scene'&&(!eng||!rulesReady)))return;
+    if(phase==='ready'&&T()!=='prog'&&!eng){needEngine();return;}   // b114: vào Báo cáo từ trang Tiến độ khi bộ tính chưa tải được → trước đây treo mãi
+    if(!claimsReady||!users||!auth||(T()!=='prog'&&T()!=='scene'&&(!eng||!rulesReady))){if(phase==='ready')ensureWatch();return;}
     if(T()==='scene'){paintBody();paintLive();return;}
     try{
       if(T()==='week'){
@@ -7419,13 +7486,13 @@ window.TascoWeekly=(()=>{
         const out=eng.compute({claims:visibleClaims(),users,rules,period,nowMs:Date.now()});
         result={period,rules:out.rules,...eng.summarize(out.list)};
       }else if(T()==='kpi'){
-        if(!kcalc||!kpiReady){paintBody();return;}
+        if(!kcalc||!kpiReady){if(!kpiReady)ensureWatch();paintBody();return;}
         kres=computeKpi();
       }else if(T()==='prog'){
         if(!notesReady){clearTimeout(timers.nfb);timers.nfb=setTimeout(()=>{if(!notesReady&&onPage&&T()==='prog'){notes=notes||{};notesReady=true;notesDenied=true;schedule(0);}},6000);paintBody();return;}
         prog=buildProg();
       }else{ares=eng.annual({claims:visibleClaims(),users,rules,year:ySel});ares.fc=yearForecast(ares);}
-      lastAt=Date.now();err='';
+      lastAt=Date.now();err='';slow=false;
     }catch(e){
       if(T()==='week')result=null;else if(T()==='kpi')kres=null;else if(T()==='prog')prog=null;else ares=null;
       err='Không tính được báo cáo: '+(e&&e.message||'lỗi dữ liệu');
@@ -7605,8 +7672,9 @@ window.TascoWeekly=(()=>{
     const r=$('wkRoot');if(!r)return;if(!admin){r.innerHTML=noAdminHtml;return;}r.innerHTML=shellHtml();paintLive();paintBody();}
   const bodyEl=()=>$(page==='ask'?'akBody':page==='scene'?(sub==='reimb'?'rbBody':sub==='remote'?'rmBody':'scBody'):page==='progress'?'pgBody':'wkBody');
   function paintLive(){
-    document.querySelectorAll('#wkreportSection [data-wk-live],#progressSection [data-wk-live],#sceneSection [data-wk-live],#reimbSection [data-wk-live],#remoteSection [data-wk-live]').forEach(e=>{e.classList.toggle('is-on',live);const b=e.querySelector('b');
-      if(b)b.textContent=live?('Trực tiếp'+(lastAt?' · '+hhmmss(lastAt):'')):(phase==='ready'?'Đang kết nối lại…':'Chưa kết nối');});
+    const on=live&&needKeys().every(isReady);   // b114: trước đây chỉ cần 1 luồng mở là hiện "Trực tiếp" dù dữ liệu chưa về
+    document.querySelectorAll('#wkreportSection [data-wk-live],#progressSection [data-wk-live],#sceneSection [data-wk-live],#reimbSection [data-wk-live],#remoteSection [data-wk-live]').forEach(e=>{e.classList.toggle('is-on',on);const b=e.querySelector('b');
+      if(b)b.textContent=on?('Trực tiếp'+(lastAt?' · '+hhmmss(lastAt):'')):(phase==='ready'?(live?'Đang tải…':'Đang kết nối lại…'):'Chưa kết nối');});
   }
   function loginHtml(){
     return '<form class="wk-login" data-wk-form autocomplete="on"><b>Đăng nhập Firebase</b><p>Dùng tài khoản của webapp giám định xe để đọc dữ liệu hồ sơ trực tiếp. Chỉ nhập một lần, phiên được lưu trên máy này.</p>'+
@@ -7768,7 +7836,7 @@ window.TascoWeekly=(()=>{
     const data=T()==='week'?result:T()==='kpi'?kres:T()==='prog'?prog:ares;
     if(phase!=='ready'||!data){
       if(phase==='ready'&&T()==='week'&&!periodNow()){b.innerHTML='';return;}
-      b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+'<div class="wk-load">'+(phase==='ready'?'Đang tải dữ liệu hồ sơ từ Firebase…':'Đang chuẩn bị…')+'</div><div class="dr-skel"><i></i><i></i><i></i></div>';return;
+      b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+'<div class="wk-load">'+(phase==='ready'?'Đang tải dữ liệu hồ sơ từ Firebase…':'Đang chuẩn bị…')+'</div>'+(phase==='ready'&&slow?'<div class="dr-empty wk-slow" role="status">Chờ lâu hơn bình thường, đang thử tải trực tiếp '+esc(needKeys().filter(k=>!isReady(k)).map(k=>LABEL[k]).join(', '))+'…<div class="dr-acts"><button type="button" class="dt-btn" data-wk="retry">Thử lại</button></div></div>':'')+'<div class="dr-skel"><i></i><i></i><i></i></div>';return;
     }
     b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+(T()==='week'?reportHtml():T()==='kpi'?kpiHtml():yearHtml());
   }
@@ -8362,7 +8430,7 @@ window.TascoWeekly=(()=>{
     else if(k==='pgmore'){pg.n+=PG_PAGE;paintProgList();}
     else if(k==='pgrm'){const v=b.dataset.v;if(v==='gdv')pg.gdv='all';else pg.quick='all';pg.n=PG_PAGE;paintProg();}
     else if(k==='pgreset'){pg={...pg,q:'',status:'all',gdv:'all',quick:'all',n:PG_PAGE};const i=$('pgSearch');if(i)i.value='';paintProg();}
-    else if(k==='retry'){phase='idle';start();}
+    else if(k==='retry'){stopStreams();Object.keys(retry).forEach(x=>retry[x]=0);phase='idle';start();}
     else if(k==='date')openCal(b.dataset.v);
   });
   document.addEventListener('submit',e=>{const f=e.target.closest('#wkreportSection [data-wk-form],#progressSection [data-wk-form],#sceneSection [data-wk-form],#reimbSection [data-wk-form],#remoteSection [data-wk-form],#askSection [data-wk-form]');if(f){e.preventDefault();doLogin(f);}});
