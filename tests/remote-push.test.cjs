@@ -400,3 +400,22 @@ test('b127: app có nút Đổi tên cho thẻ Giấy tờ / Ảnh tổng thể,
   assert.equal(ctx.f('Đăng ký xe - Mặt sau','documents'),'Đăng ký xe - Mặt sau');
   assert.equal(ctx.f('Cà vẹt xe (2 mặt)','documents'),'Đăng ký xe');
 });
+
+test('ẩn thanh thao tác chi tiết khi bàn phím mở, hiện lại khi bàn phím đóng',()=>{
+  const vm=require('node:vm'),html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+  const a=html.indexOf('  let rmKbDetail=null'),b=html.indexOf('  function rmKeepInputVisible()',a);
+  const classes=new Set(),vars=new Map();
+  const detail={isConnected:true,classList:{add:n=>classes.add(n),remove:n=>classes.delete(n)},style:{setProperty:(k,v)=>vars.set(k,v),removeProperty:k=>vars.delete(k)}};
+  const env={detail,inp:{isConnected:true,closest:()=>detail},innerWidth:390,innerHeight:844};
+  vm.runInNewContext(html.slice(a,b)+'\n rmFitDetailKeyboard(inp,{top:0,bottom:844});',env);
+  assert.equal(classes.size,0);
+  vm.runInNewContext('rmFitDetailKeyboard(inp,{top:72,bottom:572});',env);
+  assert.ok(classes.has('rm-kb-active'));assert.equal(vars.get('--rm-kb-top'),'72px');assert.equal(vars.get('--rm-kb-height'),'500px');
+  vm.runInNewContext('rmFitDetailKeyboard(null,{top:72,bottom:572});',env);
+  assert.ok(classes.has('rm-kb-active'),'đợi bàn phím thu lại rồi mới hiện thanh');
+  vm.runInNewContext('rmFitDetailKeyboard(null,{top:0,bottom:844});',env);
+  assert.equal(classes.size,0);assert.equal(vars.size,0);
+  vm.runInNewContext('rmFitDetailKeyboard(inp,{top:0,bottom:844});innerHeight=510;rmFitDetailKeyboard(inp,{top:0,bottom:510});',env);
+  assert.ok(classes.has('rm-kb-active'),'cả trường hợp app iOS co luôn layout');
+  assert.match(html,/\.rm-ov\.rb-dov\.rm-kb-active \.rm-dv-ft\{display:none!important\}/);
+});
