@@ -690,3 +690,20 @@ button.tp-vp:not(:disabled):active{transform:scale(.96)}
 .tp-rmnew-t b{font:800 13.5px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.01em}
 .tp-rmnew-t small{font-size:11px;line-height:1.4;color:#6b8c98}
 .tp-rmnew .tp-rmnew-c{flex:none;width:18px;height:18px;color:#5d7f8c}
+/* b98: thẻ báo nổi "AI đã đọc xong hồ sơ TPAX" (hiện ở mọi màn hình trong app) */
+.tp-aib{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483600;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 12px;border-radius:22px;background:linear-gradient(135deg,#213468 0%,#183056 100%);color:#fff;box-shadow:0 18px 44px -14px rgba(10,22,48,.62),0 0 0 1px rgba(255,255,255,.08) inset;font-family:'Plus Jakarta Sans',sans-serif;transform:translate3d(0,calc(-100% - 24px),0) scale(.96);opacity:0;transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .3s ease}
+.tp-aib.is-in{transform:none;opacity:1}
+.tp-aib.is-out{transform:translate3d(0,-14px,0) scale(.97);opacity:0;transition-duration:.26s}
+.tp-aib-i{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:rgba(95,214,170,.18);color:#7ff0c4}
+.tp-aib.is-warn .tp-aib-i{background:rgba(255,190,92,.18);color:#ffc978}
+.tp-aib.is-err .tp-aib-i{background:rgba(255,120,120,.18);color:#ff9d9d}
+.tp-aib-i svg{width:19px;height:19px}
+.tp-aib-t{flex:1;min-width:0;display:grid;gap:2px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tp-aib-t b{font-size:13.5px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
+.tp-aib-t small{font-size:11.5px;font-weight:600;line-height:1.4;color:rgba(255,255,255,.78);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tp-aib-go{flex:none;min-height:34px;padding:0 14px;border:0;border-radius:999px;background:#fff;color:#213468;font:800 12.5px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.tp-aib-x{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);cursor:pointer}
+.tp-aib-x svg{width:14px;height:14px}
+.tp-aib :is(button):focus-visible{outline:2px solid #7ff0c4;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.tp-aib,.tp-aib.is-out{transform:none;transition:opacity .2s ease}}
+.tp-an-cta[disabled]{opacity:.6;cursor:default}

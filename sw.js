@@ -7,7 +7,7 @@
  */
 importScripts('./tasco-case-notice.js?v=case-card-5');
 importScripts('./tasco-notice-handoff.js?v=1');
-const CACHE_VERSION = 'v147';
+const CACHE_VERSION = 'v148';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
 const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=10', './tasco-home-highlights.js?v=9', './tasco-case-inbox.css?v=3', './tasco-case-inbox.js?v=4', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-tpax-items.js?v=1', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
@@ -112,6 +112,15 @@ async function focusMobile(url,message){
   else await self.clients.openWindow(url.href);
 }
 self.addEventListener('notificationclick',event=>{
+  // AI đọc xong hồ sơ TPAX (thông báo do chính app tạo khi đang ở nền): mở đúng hồ sơ, tab Bổ sung.
+  if(event.notification.data?.tascoTpaxAi===true){
+    event.notification.close();
+    const so=String(event.notification.data.so||'');
+    if(!/^[A-Za-z0-9][A-Za-z0-9\/_.-]{2,59}$/.test(so))return;
+    const url=new URL('./mobile',self.registration.scope);url.searchParams.set('tpax-ai',so);
+    event.waitUntil(focusMobile(url,{type:'TASCO_OPEN_TPAX_AI',so}));
+    return;
+  }
   // Đồng bộ TPAX lỗi/chạy lại: mở thẳng màn Hồ sơ TPAX (chỉ admin xem được).
   if(event.notification.data?.tascoTpaxSync===true){
     event.notification.close();
