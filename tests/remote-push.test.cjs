@@ -341,3 +341,27 @@ test('b126: hồ sơ mới theo tên TPAX vẫn khớp cách trang garage (webap
   assert.deepEqual(full.map(garage),['documents','documents','documents','documents','overall','overall','overall','overall']);
   assert.ok(full.includes('Tem đăng kiểm')&&full.includes('Số khung'),'tên TPAX cho mục tổng thể');
 });
+
+test('gợi ý TPAX chọn bằng click, không chọn khi bắt đầu vuốt',()=>{
+  const html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+  assert.match(html,/addEventListener\('click',e=>\{const o=e\.target\.closest\?\.\('#rmTps \[data-tps\]'\);if\(o\)tpsPick/);
+  assert.doesNotMatch(html,/addEventListener\('pointerdown'[^\n]*tpsPick/);
+  assert.match(html,/\.rm-tps\{[^}]*touch-action:pan-y/);
+});
+
+test('ô ở sâu trong form có khoảng cuộn để hiện trên bàn phím',()=>{
+  const vm=require('node:vm'),html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+  const src=html.slice(html.indexOf('  const rmKeyboardField='),html.indexOf('  const tpsEl='));
+  const css=new Map(),classes=new Set(),pane={scrollTop:0,style:{setProperty:(k,v)=>css.set(k,v),removeProperty:k=>css.delete(k)},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k)},querySelector:()=>null,getBoundingClientRect:()=>({top:100,bottom:780})};
+  const field={isConnected:true,matches:()=>true,closest:()=>pane,getBoundingClientRect:()=>({top:706-pane.scrollTop,bottom:748-pane.scrollTop})};
+  const vv={height:485,offsetTop:24,width:390,offsetLeft:0};
+  const env={window:{visualViewport:vv},innerHeight:844,innerWidth:390,document:{activeElement:field},getComputedStyle:()=>({paddingBottom:'18px'}),tpsFor:null,tpsInteracting:false};
+  vm.runInNewContext(src+'\n rmKeepInputVisible();',env);
+  assert.ok(classes.has('rm-kb-space'));
+  assert.ok(field.getBoundingClientRect().bottom<=vv.offsetTop+vv.height-12);
+  assert.equal(css.get('--rm-kb-cover'),'271px');
+  env.document.activeElement=null;
+  vm.runInNewContext('rmKeepInputVisible();',env);
+  assert.equal(classes.size,0);
+  assert.equal(css.size,0);
+});
