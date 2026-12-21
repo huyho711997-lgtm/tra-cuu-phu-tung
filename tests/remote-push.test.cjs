@@ -100,11 +100,11 @@ test('kế hoạch: chưa kiểm tra được TPAX thì không đề xuất đ�
   assert.match(p.warn.join(' '),/khác biển số/);
 });
 
-test('quá 6 ảnh một mục thì chỉ đẩy 6 ảnh đầu và báo',()=>{
+test('quá 6 ảnh một mục thì chỉ đẩy 6 ảnh đầu (báo ngay trong hàng, không thành cảnh báo chung)',()=>{
   const many={bienSo:'47A41545',hangMucYeuCauAnh:[{tenHangMuc:'GPLX',hinhAnhGarage:[1,2,3,4,5,6,7,8].map(i=>U('g'+i))}]};
   const p=P.plan({kase:many,vals:{},tpax:{},have:new Set()});
   assert.equal(p.docs[0].photos.length,6);assert.equal(p.docs[0].more,2);
-  assert.match(p.warn[0],/chỉ đẩy 6/);
+  assert.ok(!p.warn.some(w=>/chỉ đẩy 6/.test(w)),'b115: cảnh báo 6 ảnh hiện thành chip trong hàng');
 });
 
 test('mục đã có trên TPAX nhận theo mã ảnh hoặc tên nhóm ảnh',()=>{
@@ -219,4 +219,13 @@ test('b114: giao diện đồng bộ — nút Đẩy lên TPAX nền navy thắn
   assert.ok(/\.rm-ov \.rm-st-chip\{[^}]*rgba\(255,255,255,\.12\)/.test(css)&&!/\.rm-ov \.rm-st-chip\{[^}]*font:inherit/.test(css),'chip trạng thái kính mờ, không kế thừa cỡ chữ to');
   assert.ok(/\.rm-tpx-done b\{[^}]*color:#fff/.test(css),'dải Đã đẩy lên TPAX đọc rõ trên nền navy');
   assert.ok(html.includes('rm-st-btn')&&html.includes(' mục\':\'\')')&&!html.includes("' lệnh'"),'nhãn dễ hiểu: "4 mục" thay "4 lệnh"');
+});
+
+test('b115: hạng mục đã đẩy nhận theo tên garage; TPAX đã có ảnh đúng mã thì bỏ qua',()=>{
+  const book=P.codeBook([{ten:'Cốp sau',hang_muc:'TPAX/HMTT/XCG/0011'},{ten:'Cản trước phía dưới',hang_muc:'TPAX/HMTT/XCG/3637'}]);
+  const k={hangMucYeuCauAnh:[{tenHangMuc:'Cửa cốp sau',phanLoai:'damages',hinhAnhGarage:[U('a')]},{tenHangMuc:'Cản dưới phía trước',phanLoai:'damages',hinhAnhGarage:[U('b')]}]};
+  const obj={so_id_doi_tuong:'9',lh_nv:'VCX_MAIN'};
+  const p=P.plan({kase:k,vals:{},tpax:{rows:[],codes:book,object:obj,ttHave:new Set(['TPAX/HMTT/XCG/3637'])},have:new Set(),pushed:{tt:new Set(['cua cop sau','cop sau'])}});
+  assert.deepEqual(p.losses.map(x=>x.state),['pushed','have']);
+  assert.equal(P.picked(p,{}).losses.length,0,'không đẩy lại');
 });

@@ -178,7 +178,8 @@
     if(!ph.length)x.state='empty';
     else if(pushed&&pushed.tt&&pushed.tt.has(n))x.state='pushed';
     else if(!t.ttHave)x.state='unknown';
-    else if(row&&code&&t.ttHave.has(code))x.state='have';
+    /* b115: TPAX đã có ảnh cho đúng mã hạng mục (kể cả hạng mục vừa tạo, bảng tổn thất chưa đồng bộ kịp) thì coi là đã có */
+    else if(code&&t.ttHave.has(code))x.state='have';
     else if(!code)x.state='pick';
     else if(!x.so_id_doi_tuong||!x.exists&&!x.lh_nv)x.state='noobj';
     else x.state=row?'new':'create';
@@ -221,8 +222,6 @@
     if(read.gplx_het_han&&read.gplx_hieu_luc&&dayKey(read.gplx_het_han)<=dayKey(read.gplx_hieu_luc))drop('gplx_het_han','Ngày hết hạn trước ngày cấp');
     if(read.dangkiem_het_han&&read.dangkiem_hieu_luc&&dayKey(read.dangkiem_het_han)<=dayKey(read.dangkiem_hieu_luc))drop('dangkiem_het_han','Ngày hết hạn trước ngày cấp');
     if(t.plate&&kase&&kase.bienSo&&!samePlate(t.plate,kase.bienSo))out.warn.push('Biển số hồ sơ từ xa ('+clip(kase.bienSo,20)+') khác biển số hồ sơ TPAX ('+clip(t.plate,20)+').');
-    out.docs.filter(d=>d.more).forEach(d=>out.warn.push('Mục '+d.l+' có nhiều hơn '+MAX_PHOTOS+' ảnh, chỉ đẩy '+MAX_PHOTOS+' ảnh đầu.'));
-    out.losses.filter(x=>x.more&&(x.state==='new'||x.state==='create')).forEach(x=>out.warn.push('Hạng mục '+x.name+' có nhiều hơn '+MAX_PHOTOS+' ảnh, chỉ đẩy '+MAX_PHOTOS+' ảnh đầu.'));
     return out;
   }
   /* Những gì sẽ đẩy theo lựa chọn của người dùng */

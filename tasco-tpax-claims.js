@@ -1913,7 +1913,7 @@
   function onChange(e){{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b114</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b115</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
@@ -1964,7 +1964,7 @@
     const out={docs:new Set(),fields:new Set(),tt:new Set()};
     try{
       const r=await client.from('tpax_jobs').select('kind,changes').eq('so_hs',so).eq('status','done').in('kind',['doc_upload','accident_edit','tt_photo']).eq('changes->>src','remote:'+id);
-      (r.data||[]).forEach(j=>{if(j.kind==='doc_upload'&&j.changes?.k)out.docs.add(j.changes.k);else if(j.kind==='tt_photo'&&j.changes?.ten)out.tt.add(rpPlainName(j.changes.ten));else if(j.kind==='accident_edit')Object.keys(j.changes||{}).forEach(k=>{if(k!=='src')out.fields.add(k);});});
+      (r.data||[]).forEach(j=>{if(j.kind==='doc_upload'&&j.changes?.k)out.docs.add(j.changes.k);else if(j.kind==='tt_photo'&&(j.changes?.ten||j.changes?.ten_goc)){/* b115: ghi cả tên garage (ten_goc) — 'Cửa cốp sau' đẩy thành 'Cốp sau' vẫn nhận là đã đẩy */if(j.changes.ten)out.tt.add(rpPlainName(j.changes.ten));if(j.changes.ten_goc)out.tt.add(rpPlainName(j.changes.ten_goc));}else if(j.kind==='accident_edit')Object.keys(j.changes||{}).forEach(k=>{if(k!=='src')out.fields.add(k);});});
     }catch(_){}
     return out;
   }
@@ -2033,6 +2033,7 @@
     m.st='ready';m.msg='';rpPaint(m);
   }
   function rpHtml(m){
+    const TW=svg('<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4m0 3h.01"/>');
     const P=RP(),k=m.src.kase,head='<div class="dr-sheet-h"><h4>Đẩy lên TPAX</h4><button type="button" data-x aria-label="Đóng"'+(m.st==='run'?' disabled':'')+'>'+I.x+'</button></div>';
     const hero='<div class="tp-rp-hero"><div><small>Hồ sơ giám định từ xa</small><b>'+esc(k.bienSo||'—')+'</b><span>'+esc(k.tenGara||'')+'</span></div><i aria-hidden="true">'+I.chev+'</i><div><small>Hồ sơ TPAX'+(m.how==='plate'?' · ghép theo biển số':'')+'</small><b>'+esc(m.so||'…')+'</b><span>'+esc(m.rec?.gara||m.row?.gara||'')+'</span></div></div>';
     if(m.st==='load')return head+'<div class="tp-vb tp-rp">'+hero+'<div class="tp-rp-wait"><span class="tp-rp-spin" aria-hidden="true"></span><p role="status">'+esc(m.msg)+'</p></div></div>';
@@ -2040,51 +2041,86 @@
     if(m.st==='pick')return head+'<div class="tp-vb tp-rp">'+hero+'<p class="tp-rp-p">Hồ sơ từ xa chưa gắn số hồ sơ TPAX. Có '+m.cands.length+' hồ sơ TPAX cùng biển số, bạn chọn hồ sơ cần đẩy:</p><div class="tp-rp-cands">'+m.cands.map(c=>'<button type="button" data-rp-so="'+esc(c.so_hs)+'"><b>'+esc(c.so_hs)+'</b><small>'+esc([c.gara,clean(c.trang_thai),dmy(c.ngay_mo)].filter(x=>x&&x!=='—').join(' · '))+'</small>'+I.chev+'</button>').join('')+'</div></div>';
     const p=m.plan,sel=m.sel,run=m.st==='run'||m.st==='done',ps=m.push;
     const ready=m.relay?.ok;
-    const relayH=ready?'<p class="tp-rp-relay is-ok"><i></i>Máy trung gian '+esc(m.relay.name)+' đang mở TPAX, sẵn sàng nhận lệnh.</p>':'<p class="tp-rp-relay is-off"><i></i>'+esc(m.relay?.why||'Máy trung gian chưa sẵn sàng.')+' Chưa đẩy được lên TPAX. <button type="button" data-rp-retry>Kiểm tra lại</button></p>';
-    const ST={new:'',have:'Đã có trên TPAX',pushed:'Đã đẩy từ hồ sơ này',empty:'Garage chưa chụp',unknown:'Chưa kiểm tra được TPAX',nosupport:'Extension chưa nhận mục này, GĐV tải tay'};
+    /* b115: tên máy đã có chữ "Máy" (vd "Máy Windows f0af") thì không ghép thêm "Máy trung gian" phía trước */
+    const rName=String(m.relay?.name||''),rLbl=/^m[áa]y\b/i.test(rName)?rName:'Máy trung gian '+rName;
+    const relayH=ready?'<div class="tp-rp-relay is-ok"><i aria-hidden="true"></i><span><b>'+esc(rLbl)+'</b> đang mở TPAX, sẵn sàng nhận lệnh</span></div>'
+      :'<div class="tp-rp-relay is-off"><i aria-hidden="true"></i><span>'+esc(m.relay?.why||'Máy trung gian chưa sẵn sàng.')+' Chưa đẩy được lên TPAX.</span><button type="button" data-rp-retry>Kiểm tra lại</button></div>';
+    const ST={new:'',have:'Đã có trên TPAX',pushed:'Đã đẩy từ hồ sơ này',empty:'Garage chưa chụp',unknown:'Chưa kiểm tra được TPAX',nosupport:'Extension chưa nhận mục này, GĐV tải tay',noobj:'Chưa xác định được đối tượng xe hoặc nghiệp vụ trên hồ sơ TPAX'};
     const IC={wait:'Chờ đến lượt',run:'Đang tải lên TPAX…',ok:'Đã tải lên TPAX',err:'Lỗi',have:'Đã có trên TPAX, bỏ qua'};
-    const docH=p.docs.map(d=>{
-      const u=ps['d:'+d.k],can=d.state==='new',on=can&&sel['d:'+d.k]!==false;
-      const act=u?'<span class="tp-an-st is-'+u.st+'">'+esc(u.st==='err'?u.txt:IC[u.st])+'</span>'
-        :can?'<label class="tp-an-sw"><input type="checkbox" data-rp-pick="d:'+d.k+'"'+(on?' checked':'')+(run||!ready?' disabled':'')+'><i></i><span>Đẩy '+d.photos.length+' ảnh</span></label>'
-        :'<span class="tp-an-st is-have">'+esc(ST[d.state])+'</span>';
-      return '<li class="tp-rp-d is-'+(u?u.st:d.state)+'"><div class="tp-rp-th">'+d.photos.slice(0,3).map(x=>'<img alt="" loading="lazy" decoding="async" src="'+esc(rpThumb(x))+'">').join('')+(d.photos.length>3?'<em>+'+(d.photos.length-3)+'</em>':'')+(d.photos.length?'':'<span>Chưa có ảnh</span>')+'</div><div class="tp-rp-m"><b>'+esc(d.l)+'</b><small>'+esc(d.names.join(' · '))+'</small>'+act+'</div></li>';}).join('');
-    const fNew=p.fields.filter(f=>f.state==='new'),fRest=p.fields.filter(f=>f.state!=='new');
-    const fu=ps.fields;
-    const fH=fNew.map(f=>'<li><label><input type="checkbox" class="tp-ck" data-rp-pick="f:'+f.key+'"'+(sel['f:'+f.key]!==false?' checked':'')+(run||!ready||fu?' disabled':'')+'><span class="tp-an-k">'+esc(f.l)+'</span><b class="tp-an-v">'+esc(f.value)+'</b></label></li>').join('');
-    const kH=fRest.map(f=>'<li class="'+(f.state==='same'?'is-same':'is-diff')+'"><div class="tp-an-kr"><span class="tp-an-k">'+esc(f.l)+'</span><b class="tp-an-v">'+esc(f.value)+'</b></div><em>'+(f.state==='same'?'Đã có trên TPAX, khớp':f.state==='pushed'?'Đã đẩy từ hồ sơ này, chờ TPAX đồng bộ':f.state==='bad'?esc(f.why||'Giá trị không hợp lệ')+', không đẩy':'TPAX đang ghi '+esc(f.tpax)+', khác hồ sơ từ xa. Không ghi đè, nếu cần hãy sửa ở tab Tai nạn')+'</em></li>').join('');
-    const sec=(t,n,body,note)=>'<section class="tp-rp-s"><h5>'+t+(n!=null?' <em>'+n+'</em>':'')+'</h5>'+(note?'<p class="tp-rp-n">'+note+'</p>':'')+body+'</section>';
+    const DONE=new Set(['have','pushed']);
+    const thumbs=ph=>'<div class="tp-rp-th">'+ph.slice(0,3).map(v=>'<img alt="" loading="lazy" decoding="async" src="'+esc(rpThumb(v))+'">').join('')+(ph.length>3?'<em>+'+(ph.length-3)+'</em>':'')+(ph.length?'':'<span>Chưa có ảnh</span>')+'</div>';
+    const stBadge=u=>'<span class="tp-an-st is-'+u.st+'">'+esc(u.st==='err'?u.txt:IC[u.st])+'</span>';
+    const moreTag=x=>x.more?'<span class="tp-rp-cap">Đẩy 6/'+(x.photos.length+x.more)+' ảnh đầu</span>':'';
+    const sw=(key,on,n,dis)=>'<label class="tp-an-sw"><input type="checkbox" data-rp-pick="'+key+'"'+(on?' checked':'')+(dis?' disabled':'')+'><i></i><span>'+(on?'Đẩy ':'Không đẩy ')+n+' ảnh</span></label>';
+    const li=(cls,ph,title,meta,acts)=>'<li class="tp-rp-d '+cls+'">'+thumbs(ph)+'<div class="tp-rp-m"><b>'+title+'</b>'+(meta?'<small>'+esc(meta)+'</small>':'')+(acts?'<div class="tp-rp-acts">'+acts+'</div>':'')+'</div></li>';
+    /* nhóm "Đã có trên TPAX": mờ, thu gọn, mở ra xem được; không tính vào số cần đẩy */
+    const doneGrp=(rows,label)=>rows.length?'<details class="tp-rp-done"><summary><i aria-hidden="true">'+I.check+'</i><span>'+label+'</span><em>'+rows.length+'</em>'+I.down+'</summary><ul class="tp-rp-ds">'+rows.join('')+'</ul></details>':'';
+    const sumLine=(t,names,extra)=>names.length?'<p class="tp-rp-sum"><b>'+t+'</b><span>'+esc(names.join(', '))+(extra?' · '+extra:'')+'</span></p>':'';
+    const sec=(t,chips,body)=>'<section class="tp-rp-s"><h5><span>'+t+'</span>'+(chips||'')+'</h5>'+body+'</section>';
+    const chip=(n,l,c)=>n?'<em class="tp-rp-chip'+(c?' is-'+c:'')+'">'+n+' '+l+'</em>':'';
+    const allOk='<p class="tp-rp-none">'+I.check+'Không còn mục nào cần đẩy</p>';
     let html='';
-    html+=sec('Giấy tờ',p.docs.length,p.docs.length?'<ul class="tp-rp-ds">'+docH+'</ul>':'<p class="tp-rp-n">Hồ sơ từ xa không có hạng mục giấy tờ nào có mục tương ứng trên TPAX.</p>',m.have?'':(ready?'⚠ Chưa kiểm tra được giấy tờ trên TPAX'+(m.haveErr?' ('+esc(m.haveErr)+')':'')+', nên chưa đẩy giấy tờ để tránh trùng.':''));
-    if(p.fields.length)html+=sec('Thông tin tab Tai nạn',fNew.length?fNew.length+' ô trống':null,(fH?'<ul class="tp-an-fs tp-rp-fs">'+fH+'</ul>':'')+(kH?'<ul class="tp-an-fs tp-an-kn">'+kH+'</ul>':'')+(fu?'<p class="tp-an-st is-'+fu.st+'">'+esc(fu.txt)+'</p>':''),'Chỉ điền ô đang trống trên TPAX, không ghi đè ô đã có.');
+    /* --- Giấy tờ --- */
+    {
+      const act=[],done=[],empty=[],nos=[];
+      p.docs.forEach(d=>{
+        const u=ps['d:'+d.k];
+        if(!u&&DONE.has(d.state))return done.push(li('is-done',d.photos,esc(d.l),'','<span class="tp-an-st is-have">'+esc(ST[d.state])+'</span>'));
+        if(!u&&d.state==='empty')return empty.push(d.l);
+        if(!u&&d.state==='nosupport')return nos.push(d.l);
+        const can=d.state==='new',on=can&&sel['d:'+d.k]!==false;
+        const acts=u?stBadge(u):can?(m.st==='done'?'<span class="tp-an-st is-have">Không chọn đẩy lần này</span>':sw('d:'+d.k,on,Math.min(d.photos.length,6),run||!ready))+moreTag(d):'<span class="tp-an-st is-have">'+esc(ST[d.state]||'')+'</span>';
+        act.push(li('is-'+(u?u.st:d.state),d.photos,esc(d.l),d.names.join(' · '),acts));
+      });
+      const nNew=p.docs.filter(d=>d.state==='new'&&!ps['d:'+d.k]).length;
+      const warnDocs=m.have?'':(ready?'<p class="tp-rp-alert">'+TW+'<span>Chưa kiểm tra được giấy tờ trên TPAX'+(m.haveErr?' ('+esc(m.haveErr)+')':'')+', nên chưa đẩy giấy tờ để tránh trùng.</span></p>':'');
+      const body=p.docs.length?warnDocs+(act.length?'<ul class="tp-rp-ds">'+act.join('')+'</ul>':allOk)+sumLine('Garage chưa chụp',empty)+sumLine('GĐV tải tay',nos,'extension chưa nhận mục này')+doneGrp(done,'Đã có trên TPAX'):'<p class="tp-rp-n">Hồ sơ từ xa không có giấy tờ nào có mục tương ứng trên TPAX.</p>';
+      html+=sec('Giấy tờ',chip(nNew,'cần đẩy'),body);
+    }
+    /* --- Thông tin tab Tai nạn --- */
+    const fNew=p.fields.filter(f=>f.state==='new'),fu=ps.fields;
+    if(p.fields.length){
+      const fH=fNew.map(f=>'<li><label><input type="checkbox" class="tp-ck" data-rp-pick="f:'+f.key+'"'+(sel['f:'+f.key]!==false?' checked':'')+(run||!ready||fu?' disabled':'')+'><span class="tp-an-k">'+esc(f.l)+'</span><b class="tp-an-v">'+esc(f.value)+'</b></label></li>').join('');
+      const kv=(f,em)=>'<li class="'+(f.state==='same'||f.state==='pushed'?'is-same':'is-diff')+'"><div class="tp-an-kr"><span class="tp-an-k">'+esc(f.l)+'</span><b class="tp-an-v">'+esc(f.value)+'</b></div>'+(em?'<em>'+em+'</em>':'')+'</li>';
+      const diff=p.fields.filter(f=>f.state==='diff'||f.state==='bad').map(f=>kv(f,f.state==='bad'?esc(f.why||'Giá trị không hợp lệ')+', không đẩy':'TPAX đang ghi '+esc(f.tpax)+'. Không ghi đè, nếu cần hãy sửa ở tab Tai nạn'));
+      const same=p.fields.filter(f=>f.state==='same'||f.state==='pushed').map(f=>kv(f,f.state==='pushed'?'Đã đẩy, chờ TPAX đồng bộ':''));
+      const body=(fH?'<p class="tp-rp-n">Chỉ điền ô đang trống trên TPAX, không ghi đè ô đã có.</p><ul class="tp-an-fs tp-rp-fs">'+fH+'</ul>':'')+(fu?'<p class="tp-an-st is-'+fu.st+'">'+esc(fu.txt)+'</p>':'')
+        +(diff.length?'<ul class="tp-an-fs tp-an-kn">'+diff.join('')+'</ul>':'')+(!fH&&!diff.length&&!fu?allOk:'')
+        +(same.length?'<details class="tp-rp-done"><summary><i aria-hidden="true">'+I.check+'</i><span>Đã khớp với TPAX</span><em>'+same.length+'</em>'+I.down+'</summary><ul class="tp-an-fs tp-an-kn">'+same.join('')+'</ul></details>':'');
+      html+=sec('Thông tin tab Tai nạn',chip(fu?0:fNew.length,'ô trống')+chip(diff.length,'khác TPAX','warn'),body);
+    }
+    /* --- Ảnh tổn thất --- */
     if(p.losses.length){
       /* b112: dùng kết quả picked() để thấy hạng mục người dùng vừa chọn tay */
       const view=P.picked(p,Object.fromEntries(Object.keys(sel).filter(x=>x.startsWith('lc:')).map(x=>[x,sel[x]]))).losses.reduce((o,x)=>{o[x.ix]=x;return o;},{});
       const L=p.losses.map((x,i)=>view[i]||{...x,ix:i});
-      const n=L.reduce((s0,x)=>s0+x.photos.length,0),nc=L.filter(x=>x.state==='create').length,np=L.filter(x=>x.state==='pick').length;
-      const LS={have:'Hạng mục đã có ảnh trên TPAX',pushed:'Đã đẩy từ hồ sơ này',empty:'Garage chưa chụp',unknown:'Chưa kiểm tra được TPAX',noobj:'Chưa xác định được đối tượng xe hoặc nghiệp vụ trên hồ sơ TPAX'};
-      const lH=L.map((x,i)=>{
-        const u=ps['l:'+i],can=x.state==='new'||x.state==='create',on=can&&sel['l:'+i]!==false;
+      const act=[],done=[],empty=[];
+      let nc=0,np=0;
+      L.forEach((x,i)=>{
+        const u=ps['l:'+i];
+        if(!u&&DONE.has(x.state))return done.push(li('is-done',x.photos,esc(x.name),x.match?'Trên TPAX: '+x.match:'','<span class="tp-an-st is-have">'+esc(ST[x.state])+'</span>'));
+        if(!u&&x.state==='empty')return empty.push(x.name);
+        if(!u&&x.state==='create')nc++;if(!u&&x.state==='pick')np++;
+        const can=x.state==='new'||x.state==='create',on=can&&sel['l:'+i]!==false;
         const tag=x.state==='create'?'<span class="tp-rp-new">Tạo mới</span>':'';
-        const tp=x.state==='create'&&x.tpName&&rpPlainName(x.tpName)!==rpPlainName(x.name)?'Tạo trên TPAX: “'+x.tpName+'”'+(x.guess?' (gợi ý theo tên)':''):x.state==='create'?'Sẽ tạo hạng mục mới trên TPAX':x.match?'Có trên TPAX':'';
-        const meta=[tp,x.md?'Mức độ: '+x.md.l:(x.state==='create'?'Mức độ: Chưa xác định':''),x.pa?x.pa.l:''].filter(Boolean).join(' · ');
-        /* b113: tên chưa có trong danh mục mà có gợi ý → một chạm "Dùng …"; không thì mở bộ chọn */
-        const use=!u&&!run&&x.state==='pick'&&x.hint?'<button type="button" class="tp-rp-pk is-use" data-rp-use="'+i+'">Dùng “'+esc(x.hint.ten)+'”</button>':'';
-        const chg=use+(!u&&!run&&(x.state==='create'&&!x.exists||x.state==='pick')?'<button type="button" class="tp-rp-pk'+(x.state==='pick'&&!x.hint?' is-need':'')+'" data-rp-pk="'+i+'">'+(x.state==='pick'?(x.hint?'Chọn tên khác':'Chọn hạng mục TPAX'):'Đổi hạng mục')+'</button>':'');
-        const act=u?'<span class="tp-an-st is-'+u.st+'">'+esc(u.st==='err'?u.txt:IC[u.st])+'</span>'
-          :can&&m.st==='done'?'<span class="tp-an-st is-have">Không chọn đẩy lần này</span>'
-          :can?'<label class="tp-an-sw"><input type="checkbox" data-rp-pick="l:'+i+'"'+(on?' checked':'')+(run||!ready?' disabled':'')+'><i></i><span>'+(on?'Đẩy ':'Không đẩy ')+x.photos.length+' ảnh</span></label>'
-          :x.state==='pick'?'<span class="tp-an-st is-have">'+(x.hint?'Tên này chưa có trên TPAX, gần nhất là “'+esc(x.hint.ten)+'”':'Tên này chưa có trong danh mục TPAX')+'</span>'
-          :'<span class="tp-an-st is-have">'+esc(LS[x.state]||'')+'</span>';
-        return '<li class="tp-rp-d is-'+(u?u.st:x.state)+'"><div class="tp-rp-th">'+x.photos.slice(0,3).map(v=>'<img alt="" loading="lazy" decoding="async" src="'+esc(rpThumb(v))+'">').join('')+(x.photos.length>3?'<em>+'+(x.photos.length-3)+'</em>':'')+(x.photos.length?'':'<span>Chưa có ảnh</span>')+'</div><div class="tp-rp-m"><b>'+esc(x.name)+tag+'</b><small>'+esc(meta)+'</small><div class="tp-rp-acts">'+act+chg+'</div></div></li>';}).join('');
-      html+=sec('Ảnh tổn thất',p.losses.length+' hạng mục · '+n+' ảnh','<ul class="tp-rp-ds">'+lH+'</ul>',
-        (nc?'<b class="tp-rp-warn">'+nc+' hạng mục chưa có trên hồ sơ TPAX sẽ được tạo mới.</b> GĐV cần xem lại mức độ, phương án và giá của hạng mục mới. ':'')
-        +(np?'<b class="tp-rp-warn">'+np+' hạng mục có tên chưa có trong danh mục TPAX:</b> bấm “Chọn hạng mục TPAX” để chọn tên đúng rồi mới đẩy được. ':'')
-        +'Ảnh vào đúng hạng mục cùng tên trên TPAX, tối đa 6 ảnh mỗi hạng mục. Hạng mục đã có ảnh thì bỏ qua.');
+        const tp=x.state==='create'&&x.tpName&&rpPlainName(x.tpName)!==rpPlainName(x.name)?'Tạo trên TPAX: “'+x.tpName+'”'+(x.guess?' (gợi ý)':''):x.state==='create'?'Tạo hạng mục mới cùng tên':x.match?'Có trên TPAX':'';
+        const meta=[tp,x.md?x.md.l:'',x.pa?x.pa.l:''].filter(Boolean).join(' · ');
+        let acts;
+        if(u)acts=stBadge(u);
+        else if(can)acts=(m.st==='done'?'<span class="tp-an-st is-have">Không chọn đẩy lần này</span>':sw('l:'+i,on,x.photos.length,run||!ready))+moreTag(x)+(!run&&x.state==='create'&&!x.exists?'<button type="button" class="tp-rp-pk" data-rp-pk="'+i+'">Đổi tên</button>':'');
+        else if(x.state==='pick')acts=run?'<span class="tp-an-st is-have">Chưa chọn tên TPAX</span>'
+          :(x.hint?'<p class="tp-rp-hint">Tên này chưa có trên TPAX. Gần nhất: <b>'+esc(x.hint.ten)+'</b></p><button type="button" class="tp-rp-pk is-use" data-rp-use="'+i+'">'+I.check+'Dùng tên này</button><button type="button" class="tp-rp-pk" data-rp-pk="'+i+'">Chọn khác</button>'
+            :'<p class="tp-rp-hint">Tên này chưa có trong danh mục TPAX.</p><button type="button" class="tp-rp-pk is-need" data-rp-pk="'+i+'">'+I.search+'Chọn tên TPAX</button>');
+        else acts='<span class="tp-an-st is-have">'+esc(ST[x.state]||'')+'</span>';
+        act.push(li('is-'+(u?u.st:x.state),x.photos,esc(x.name)+tag,meta,acts));
+      });
+      const body=(nc||np?'<p class="tp-rp-n">Tối đa 6 ảnh mỗi hạng mục. Hạng mục tạo mới: GĐV xem lại mức độ, phương án và giá trên TPAX.</p>':'')
+        +(act.length?'<ul class="tp-rp-ds">'+act.join('')+'</ul>':allOk)+sumLine('Garage chưa chụp',empty)+doneGrp(done,'Đã có trên TPAX');
+      html+=sec('Ảnh tổn thất',chip(nc,'tạo mới','new')+chip(np,'cần chọn tên','need'),body);
     }
     const other=[...p.overall,...p.idcard].filter(x=>x.photos.length).map(x=>x.name+' ('+x.photos.length+' ảnh)');
-    if(other.length)html+=sec('Chưa đẩy tự động',null,'<p class="tp-rp-n">'+esc(other.join(' · '))+'</p><p class="tp-rp-n">TPAX không có mục giấy tờ cho CCCD. Ảnh tổng thể xe chỉ có thể vào mục “Ảnh hiện trường” trên TPAX, mà extension chưa nhận mục này, nên GĐV tải tay nếu cần.</p>');
-    const warn=p.warn.map(w=>'<p class="tp-an-w">⚠ '+esc(w)+'</p>').join('');
+    if(other.length)html+=sec('GĐV tải tay','','<p class="tp-rp-sum"><span>'+esc(other.join(' · '))+'</span></p><p class="tp-rp-n">TPAX không có mục cho CCCD, còn ảnh tổng thể chỉ vào được mục “Ảnh hiện trường” mà extension chưa nhận.</p>');
+    const warn=p.warn.map(w=>'<p class="tp-rp-alert">'+TW+'<span>'+esc(w)+'</span></p>').join('');
     const pk=P.picked(p,sel),n=(m.have?pk.docs.length:0)+(fu?0:pk.fields.length)+pk.losses.filter(x=>!ps['l:'+x.ix]).length;
     const note=m.st==='done'?'<p class="tp-rp-res is-'+(m.bad?(m.okN?'part':'err'):'ok')+'">'+esc(m.note||'')+'</p>':'';
     /* b113: sau một lần đẩy còn mục lỗi/chưa chọn → "Đẩy tiếp" quay lại màn duyệt, mục đã lên TPAX giữ nguyên dấu ✓ */
