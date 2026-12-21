@@ -34,3 +34,8 @@ Không cần cài thêm gói npm, không đổi Supabase.
 - Chỉ bộ gửi đúng cặp UID đọc được lượt đọc; mọi trường bị kiểm tra kiểu và độ dài; bộ gửi chỉ được ghi trạng thái và xoá phiên đăng nhập kèm theo.
 - Thông báo đẩy không mang số hồ sơ, chỉ mang mã lượt; app tra số hồ sơ trong Firebase sau khi mở.
 - Khoá CLIProxyAPI không rời máy trung gian. Lượt quá 50 phút chưa chạy thì không dùng phiên đăng nhập nữa, báo bạn mở app chạy lại.
+
+## Khi app tự đọc trên điện thoại (b104)
+Máy trung gian chưa sẵn sàng thì dưới nút đọc ghi rõ "Máy trung gian chưa sẵn sàng: <lý do>", app tự đọc và cần giữ app mở.
+Lỡ thoát app giữa chừng: iPhone tạm dừng app, ảnh đang đọc không bị báo lỗi mà nằm chờ "mở lại app sẽ đọc tiếp".
+Mở lại app là đọc tiếp. Nếu iPhone đã tắt hẳn app, mở lại hồ sơ đó là app tự đọc tiếp ảnh chưa xong, ảnh đã đọc lấy lại từ kết quả đã lưu.

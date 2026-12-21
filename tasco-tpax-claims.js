@@ -394,7 +394,7 @@
     if(st==='running'){
       const IC={wait:'○',load:'⇣',read:'◔',ok:'✓',skip:'–',err:'✕'},now=Date.now();
       const rowsH=an.items.map(it=>'<li class="is-'+it.st+'"><b aria-hidden="true">'+IC[it.st]+'</b><span class="n">'+esc(it.name)+'</span><em>'+esc(it.txt)+((it.st==='read'||it.st==='load')&&it.t0?' · '+Math.round((now-it.t0)/1000)+'s':'')+'</em></li>').join('');
-      return head+'<p>'+esc(an.msg||'AI đang đọc ảnh giấy tờ…')+(an.bg?'':' Bạn có thể rời màn hình này, đọc xong app sẽ báo.')+'</p></div></div>'+(rowsH?'<ul class="tp-an-p">'+rowsH+'</ul>':'')+'<div class="tp-an-bar"><i></i></div></div>';
+      return head+'<p>'+esc(an.msg||'AI đang đọc ảnh giấy tờ…')+'</p></div></div>'+(!an.bg&&bgOff?'<p class="tp-an-w">⚠ '+esc(bgOff)+'</p>':'')+(rowsH?'<ul class="tp-an-p">'+rowsH+'</ul>':'')+'<div class="tp-an-bar"><i></i></div></div>';
     }
     if(st==='done'&&an.res){
       const f=an.res.fields||{},ks=Object.keys(f),dk=an.res.docs||{},dks=Object.keys(dk),kn=Object.keys(an.res.known||{});
@@ -423,7 +423,7 @@
     const what=[miss.length?'điền '+miss.length+' thông tin còn thiếu':'',dMiss?'phân loại ảnh để đưa vào '+dMiss+' mục giấy tờ còn thiếu':''].filter(Boolean).join(' và ');
     const other=an.st==='running'&&an.so&&an.so!==openSo;
     if(other)return head+'<p>AI đang đọc hồ sơ '+esc(anPlateOf(an.so))+'. Khi xong app sẽ báo, rồi bạn đọc tiếp hồ sơ này.</p></div></div>'+note+seenH+'<button type="button" class="tp-an-cta" disabled><span>'+BS_ICON.spark+'</span>Đang đọc hồ sơ khác…</button></div>';
-    return head+'<p>AI mở các ảnh GĐV đã đẩy lên Drive, '+what+' rồi đề xuất để bạn duyệt. Chưa có gì được ghi lên TPAX khi bạn chưa duyệt. Máy trung gian đọc nên bạn có thể thoát app, đọc xong sẽ có thông báo.</p></div></div>'+note+seenH+(bgOff?'<p class="tp-an-seen">'+esc(bgOff)+'</p>':'')+'<button type="button" class="tp-an-cta" data-an-run><span>'+BS_ICON.spark+'</span>Đọc &amp; phân loại ảnh trên Drive</button></div>';
+    return head+'<p>AI mở các ảnh GĐV đã đẩy lên Drive, '+what+' rồi đề xuất để bạn duyệt. Chưa có gì được ghi lên TPAX khi bạn chưa duyệt.'+(bgOff?'':' Máy trung gian sẵn sàng thì bạn có thể thoát app, đọc xong sẽ có thông báo.')+'</p></div></div>'+note+seenH+(bgOff?'<p class="tp-an-w">⚠ '+esc(bgOff)+'</p>':'')+'<button type="button" class="tp-an-cta" data-an-run><span>'+BS_ICON.spark+'</span>Đọc &amp; phân loại ảnh trên Drive</button></div>';
   }
   /* AI đọc ảnh chạy NGAY TRONG APP bằng bộ đọc giấy tờ sẵn có (TascoAsk.readDocument -> Antigravity/Gemini theo cài đặt AI của bạn). */
   const AN_MAP={gplxSo:'gplx_so',gplxHang:'gplx_hang',gplxTu:'gplx_hieu_luc',gplxDen:'gplx_het_han',dkSo:'dangkiem_so',dkTu:'dangkiem_hieu_luc',dkDen:'dangkiem_het_han'};
@@ -503,7 +503,7 @@
     /* b98: không còn phụ thuộc hồ sơ đang mở (trước đây đóng hồ sơ là lượt đọc dừng giữa chừng, không báo gì) */
     const alive=()=>an.so===so&&anSeq===my;
     const anPaint=()=>{if(openSo===so)anPaint0();};
-    const fin=sum=>{an.sum=Object.assign({so,plate:anPlateOf(so),total:0,read:0,fail:0,skip:0,fields:0,docs:0,err:''},sum);anFin(my);};
+    const fin=sum=>{anLocalSet(so,false);an.sum=Object.assign({so,plate:anPlateOf(so),total:0,read:0,fail:0,skip:0,fields:0,docs:0,err:''},sum);anFin(my);};
     anWake(true);
     clearInterval(anTick);anTick=setInterval(()=>{if(!alive()||an.st!=='running'){clearInterval(anTick);return;}anPaint();},1000);
     try{
@@ -551,7 +551,7 @@
       /* b97: mỗi ảnh xử lý trong một hàm riêng, mỗi bước có hạn chót cứng (anLimit) nên không ảnh nào treo được cả lượt.
          last=false: lượt đầu, lỗi thì xếp ảnh vào cuối để thử lại 1 lần; last=true: lượt thử lại, lỗi thì báo đỏ. */
       const one=async(i,last)=>{
-        const it=an.items[i],f=files[i],pre=last?'Thử lại · ':'';
+        const it=an.items[i],f=files[i],pre=last?'Thử lại · ':'',h0=anHid;
         try{
           const ckey=f.drive_file_id+'|'+(an.models?.selected||''),ck=anCache.get(ckey);
           let r=cacheOnly?(seen.get(f.drive_file_id)?.result||null):fresh?null:(ck||(seen.get(f.drive_file_id)?.result)||null);const cached=!!r&&!cacheOnly;
@@ -605,6 +605,9 @@
         }catch(e){
           const m=anMsg(e);it.t0=0;
           if(AN_FATAL.test(m)){stop=true;throw e;}
+          /* b104: app bị đưa xuống nền (thoát app, khoá máy) giữa lúc đọc: iPhone tạm dừng app nên lệnh hỏng vì quá giờ/ngắt mạng.
+             Không phải lỗi của ảnh: giữ ảnh ở hàng chờ, mở lại app là đọc tiếp, không tính vào lượt thử lại, không báo đỏ. */
+          if(!cacheOnly&&(anHid!==h0||document.hidden)){it.st='wait';it.txt='Tạm dừng khi app ở nền, mở lại app sẽ đọc tiếp';paused.push([i,last]);return;}
           lastErr=m;
           if(!last){it.st='wait';it.txt='Chưa đọc được, sẽ thử lại cuối lượt';retry.push(i);return;}
           fail++;got.delete(i);it.st='err';it.txt=m.slice(0,110);
@@ -615,8 +618,20 @@
       const pool=async(idx,last)=>{let k=0;await Promise.all(Array.from({length:Math.min(AN_PAR,idx.length)},async()=>{
         for(;;){if(!alive()||stop)return;const j=k++;if(j>=idx.length)return;await one(idx[j],last);upd();}}));};
       if(cacheOnly)an.items=files.map(f=>({name:f.name||'ảnh giấy tờ',st:'wait',txt:'Chờ đến lượt',t0:0}));
+      /* b104: ảnh bị tạm dừng khi app ở nền: chờ app mở lại rồi đọc tiếp (giữ nguyên lượt đầu / lượt thử lại của từng ảnh) */
+      const paused=[];
+      const drain=async()=>{
+        for(let round=0;round<30&&paused.length&&alive()&&!stop;round++){
+          await anVisible();if(!alive()||stop)return;
+          await new Promise(r=>setTimeout(r,800));if(document.hidden)continue;
+          const p=paused.splice(0);p.forEach(([i])=>{const it=an.items[i];if(it){it.st='wait';it.txt='Đọc tiếp sau khi mở lại app';}});upd();
+          await pool(p.filter(x=>!x[1]).map(x=>x[0]),false);await pool(p.filter(x=>x[1]).map(x=>x[0]),true);
+        }
+      };
+      if(!cacheOnly)anLocalSet(so,true);
       await pool(files.map((_,i)=>i),cacheOnly);   /* kết quả máy trung gian: ảnh nào nó chưa đọc được thì báo lỗi ngay, không thử lại trong app */
-      if(alive()&&!stop&&retry.length){again=true;upd();await new Promise(r=>setTimeout(r,1500));await pool(retry.splice(0),true);}
+      await drain();
+      if(alive()&&!stop&&retry.length){again=true;upd();await new Promise(r=>setTimeout(r,1500));await pool(retry.splice(0),true);await drain();}
       else retry.splice(0).forEach(i=>{const it=an.items[i];if(it.st==='wait'){it.st='skip';it.txt='Bỏ qua vì đã đủ thông tin';}});
       an.failN=failed.length;
       if(!alive())return;
@@ -639,6 +654,7 @@
    * Mở lại hồ sơ: app thấy lượt đang chờ (localStorage) thì tự xem kết quả, không gọi AI lần nữa. */
   const BG_KEY='tasco_tpax_ai_bg',BG_JOB=/^[0-9]{13}_[a-f0-9]{16}$/;
   let bgOff='';const bgResumed=new Set();
+  const KEEP=' App đang tự đọc trên điện thoại: giữ app mở cho tới khi đọc xong (lỡ thoát app thì mở lại sẽ đọc tiếp).';
   const bgLoad=()=>{try{const v=JSON.parse(localStorage.getItem(BG_KEY)||'{}');return v&&typeof v==='object'?v:{};}catch(_){return {};}};
   const bgGet=so=>{const e=bgLoad()[so];return e&&BG_JOB.test(e.job||'')&&Date.now()-e.at<12*3600000?e:null;};
   const bgSet=(so,job)=>{try{const v=bgLoad();if(job)v[so]={job,at:Date.now()};else delete v[so];localStorage.setItem(BG_KEY,JSON.stringify(v));}catch(_){}};
@@ -658,20 +674,20 @@
   async function anBgStart(so,need,want){
     if(!window.TascoAsk?.docJobSpec)return '';
     const spec=await window.TascoAsk.docJobSpec();   // lỗi mô hình/đăng nhập AI: báo như khi app tự đọc
-    if(spec.provider!=='antigravity'||!spec.model){bgOff='Mô hình đang chọn không chạy qua máy trung gian, nên app tự đọc (cần giữ app mở).';return '';}
-    let ctx;try{ctx=await fbCtx();}catch(_){bgOff='Chưa đăng nhập AI nghiệp vụ nên chưa giao được cho máy trung gian.';return '';}
+    if(spec.provider!=='antigravity'||!spec.model){bgOff='Máy trung gian chưa sẵn sàng: mô hình đang chọn không phải Antigravity.'+KEEP;return '';}
+    let ctx;try{ctx=await fbCtx();}catch(_){bgOff='Máy trung gian chưa sẵn sàng: chưa đăng nhập AI nghiệp vụ.'+KEEP;return '';}
     let cfg=null;try{cfg=await fbReq(ctx,'/config');}catch(_){}
     const hb=Number(cfg?.heartbeat)||0;
-    if(!hb||Math.abs(Date.now()-hb)>5*60000){bgOff='Máy trung gian chưa chạy bộ gửi thông báo, nên app tự đọc (cần giữ app mở).';return '';}
+    if(!hb||Math.abs(Date.now()-hb)>5*60000){bgOff='Máy trung gian chưa sẵn sàng: bộ gửi thông báo trên máy trung gian đang tắt.'+KEEP;return '';}
     let ses=(await client.auth.getSession()).data?.session;
     if(!ses||ses.expires_at*1000-Date.now()<20*60000){try{ses=(await client.auth.refreshSession()).data?.session||ses;}catch(_){}}
-    if(!ses?.access_token||ses.expires_at*1000-Date.now()<10*60000){bgOff='Phiên đăng nhập app sắp hết hạn, nên app tự đọc.';return '';}
+    if(!ses?.access_token||ses.expires_at*1000-Date.now()<10*60000){bgOff='Máy trung gian chưa sẵn sàng: phiên đăng nhập app sắp hết hạn.'+KEEP;return '';}
     const id=String(Date.now()).padStart(13,'0')+'_'+hex(8);
     const body={so,plate:String(rows.find(x=>x.so_hs===so)?.bien_xe||'').slice(0,20),at:{'.sv':'timestamp'},model:spec.model,token:ses.access_token,
       dk:want.includes('dangkiem_hieu_luc')||want.includes('dangkiem_het_han'),
       files:Object.fromEntries(need.slice(0,12).map((f,i)=>[String(i),{id:f.drive_file_id,name:String(f.name||'ảnh giấy tờ').slice(0,200)}])),prompts:spec.prompts};
     try{await fbReq(ctx,'/tpaxAi/'+id,{method:'PUT',body:JSON.stringify(body)});}
-    catch(e){bgOff=e.status===401||e.status===403?'Firebase chưa cho giao lượt đọc cho máy trung gian (cần thêm luật tpaxAi), nên app tự đọc.':'Chưa giao được lượt đọc cho máy trung gian, nên app tự đọc.';return '';}
+    catch(e){bgOff='Máy trung gian chưa sẵn sàng: '+(e.status===401||e.status===403||e.status===400?'Firebase chưa có luật cho lượt đọc nền (tpaxAi).':'chưa giao được lượt đọc.')+KEEP;return '';}
     bgOff='';bgSet(so,id);
     anBgClean(ctx);   /* dọn lượt cũ hơn 1 ngày */
     return id;
@@ -705,22 +721,31 @@
           const it=an.items[pos.get(id)];if(!it)return;it.st=x.st==='read'?'read':x.st==='ok'?'ok':x.st==='err'?'err':'wait';it.txt=st.byId[id];it.t0=0;});
         if(st.st==='done'||st.st==='cancel')return st;
         if(st.st==='error'){
-          if(!(Number(st.read)>0)){bgSet(so,null);bgOff='Máy trung gian báo lỗi: '+String(st.msg||'').slice(0,160)+' App tự đọc.';an.msg=bgOff;paint();return null;}
+          if(!(Number(st.read)>0)){bgSet(so,null);bgOff='Máy trung gian chưa sẵn sàng: '+String(st.msg||'báo lỗi').slice(0,160)+KEEP;an.msg=bgOff;paint();return null;}
           return st;
         }
         an.msg='Máy trung gian đang đọc: xong '+(Number(st.done)||0)+'/'+(Number(st.total)||need.length)+'. Bạn có thể thoát app, đọc xong sẽ có thông báo.';paint();
       }else if(!got&&Date.now()-t0>90000){
         try{await fbReq(ctx,'/tpaxAi/'+job,{method:'DELETE'});}catch(_){}
-        bgSet(so,null);bgOff='Máy trung gian chưa nhận lượt đọc sau 90 giây, nên app tự đọc (cần giữ app mở).';an.msg=bgOff;paint();return null;
+        bgSet(so,null);bgOff='Máy trung gian chưa sẵn sàng: chưa nhận lượt đọc sau 90 giây (bộ gửi chưa cập nhật bản mới).'+KEEP;an.msg=bgOff;paint();return null;
       }
       await new Promise(r=>setTimeout(r,2500));
     }
   }
   /* Mở hồ sơ có lượt máy trung gian đang chờ: tự xem tiến độ / kết quả (không gọi AI lần nữa) */
   function anBgResume(so){
-    const e=so&&bgGet(so);if(!e||bgResumed.has(e.job)||an.st==='running')return;
-    bgResumed.add(e.job);setTimeout(()=>{if(openSo===so&&an.st!=='running')anRun({so,job:e.job});},0);
+    if(!so||an.st==='running')return;
+    const e=bgGet(so);
+    if(e){if(bgResumed.has(e.job))return;bgResumed.add(e.job);setTimeout(()=>{if(openSo===so&&an.st!=='running')anRun({so,job:e.job});},0);return;}
+    /* b104: lượt app tự đọc bị dừng giữa chừng (iPhone tắt hẳn app khi ở nền): mở lại hồ sơ thì đọc tiếp ảnh chưa xong,
+       ảnh đã đọc lấy lại từ kết quả đã lưu (không gọi AI lại). Mỗi lần mở app chỉ tự đọc tiếp một lần cho mỗi hồ sơ. */
+    const at=anLocalGet(so),k='local:'+so;
+    if(!at||bgResumed.has(k))return;
+    bgResumed.add(k);setTimeout(()=>{if(openSo===so&&an.st!=='running'){an.note='';anRun({so});}},0);
   }
+  const LOCAL_KEY='tasco_tpax_ai_local';
+  const anLocalGet=so=>{try{const v=JSON.parse(localStorage.getItem(LOCAL_KEY)||'{}')||{},t=Number(v[so])||0;return t&&Date.now()-t<6*3600000?t:0;}catch(_){return 0;}};
+  function anLocalSet(so,on){try{const v=JSON.parse(localStorage.getItem(LOCAL_KEY)||'{}')||{};if(on)v[so]=Date.now();else delete v[so];localStorage.setItem(LOCAL_KEY,JSON.stringify(v));}catch(_){}}
   /* Bấm thông báo đẩy của máy trung gian: thông báo chỉ mang mã lượt, tra số hồ sơ trong Firebase rồi mở đúng hồ sơ */
   async function anOpenJob(job){
     if(!BG_JOB.test(job||''))return;
@@ -830,6 +855,10 @@
   /* b97: 8 -> 5 ảnh cùng lúc. Cầu nối Antigravity trên máy trung gian chuyển thẳng mọi lệnh sang Antigravity, không xếp hàng;
      gửi 8 ảnh (mỗi ảnh có khi 2 lệnh đọc + nhận dạng) làm các lệnh chờ nhau tới quá giờ. App huỷ thì máy trung gian vẫn chạy tiếp lệnh cũ. */
   const AN_PAR=5;   /* số ảnh AI đọc cùng lúc */
+  /* b104: đếm số lần app bị đưa xuống nền; lệnh hỏng trong khoảng đó là do iPhone tạm dừng app, không phải lỗi ảnh */
+  let anHid=0;
+  try{document.addEventListener('visibilitychange',()=>{if(document.hidden)anHid++;});root.addEventListener('pagehide',()=>{anHid++;});}catch(_){}
+  const anVisible=()=>document.hidden?new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r();}};document.addEventListener('visibilitychange',f);}):Promise.resolve();
   const AN_T={dl:40000,read:90000,cls:60000};   /* hạn chót từng bước: tải Drive, AI đọc, AI nhận dạng */
   const AN_FATAL=/đăng nhập AI|Chưa có mô hình|cấu hình Antigravity|Chưa dùng được|Mô hình đang chọn|không còn khả dụng|Tài khoản đã thay đổi/;
   const anMsg=e=>String(e?.message||e||'Lỗi không rõ');
@@ -1834,7 +1863,7 @@
   function onChange(e){{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b103</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><label class="dr-search">'+I.search+'<input type="search" data-tp-q placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"></label><div class="dr-filters"><button type="button" class="dr-pick" data-pick="gdv"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st"><span></span>'+I.down+'</button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b104</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);

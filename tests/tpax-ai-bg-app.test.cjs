@@ -102,7 +102,7 @@ test('máy trung gian không chạy (nhịp tim cũ): app tự đọc như trư�
   const win=load(),T=win.__t,{fb,reads}=setup(win,{heartbeat:Date.now()-20*60000});
   await T.anRun();
   assert.ok(reads()>0);assert.equal(fb.get('/caseWebPushWindows/OWNER/tpaxAi'),undefined);
-  assert.match(T.bgOff,/chưa chạy bộ gửi/);
+  assert.match(T.bgOff,/^Máy trung gian chưa sẵn sàng: bộ gửi thông báo trên máy trung gian đang tắt..*giữ app mở/);
 });
 
 test('máy trung gian không nhận lượt: huỷ lượt, app tự đọc',async()=>{
@@ -110,7 +110,7 @@ test('máy trung gian không nhận lượt: huỷ lượt, app tự đọc',asy
   await T.anRun();
   assert.ok(reads()>0);
   assert.deepEqual(Object.keys(fb.get('/caseWebPushWindows/OWNER/tpaxAi')||{}),[],'lượt không ai nhận bị xoá');
-  assert.match(T.bgOff,/chưa nhận lượt/);
+  assert.match(T.bgOff,/chưa nhận lượt đọc sau 90 giây/);
 });
 
 test('mở lại app sau khi đã thoát: lượt đã xong thì hiện kết quả ngay, không gọi AI',async()=>{
@@ -129,5 +129,5 @@ test('mô hình không chạy qua máy trung gian (không phải Antigravity): a
   const win=load(),T=win.__t,{reads}=setup(win);
   win.TascoAsk.docJobSpec=async()=>({uid:'OWNER',provider:'gemini',model:'x',prompts:{ocr:'O',cls:'C',dk:'D'}});
   await T.anRun();
-  assert.ok(reads()>0);assert.match(T.bgOff,/không chạy qua máy trung gian/);
+  assert.ok(reads()>0);assert.match(T.bgOff,/^Máy trung gian chưa sẵn sàng: mô hình đang chọn không phải Antigravity/);
 });
