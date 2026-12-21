@@ -91,3 +91,32 @@ test('đủ giấy tờ trên TPAX và không thiếu thông tin thì không đ�
   assert.equal(T.an.st,'done');
   assert.match(T.an.msg,/đã có đủ trên TPAX/);
 });
+
+/* b100: ngày đăng kiểm viết bằng chữ / thiếu ở lần đọc đầu */
+test('ocrToNotice đọc được ngày đăng kiểm viết chữ và nhiều kiểu số',()=>{
+  const V=require('../scene-vtt.js');
+  const dk=t=>V.ocrToNotice(JSON.stringify({type:'inspection',inspection:{number:'X1',validFrom:t,validTo:'14/01/2028'}})).fields.dkTu;
+  assert.equal(dk('Đắk Lắk, ngày 15 tháng 1 năm 2026'),'15/01/2026');
+  assert.equal(dk('15/1/2026'),'15/01/2026');
+  assert.equal(dk('2026-01-15'),'15/01/2026');
+  assert.equal(dk('15/01/26'),'15/01/2026');
+  assert.equal(dk('không rõ'),undefined);
+});
+
+test('giấy kiểm định thiếu ngày thì AI đọc riêng 2 ngày một lần rồi đề xuất điền',async()=>{
+  const win=load(),T=win.__t,log=[],asks=[];
+  const allDocs2=['Bằng lái xe','Đăng kiểm xe','Đăng ký xe','Số khung','Tem đăng kiểm','Báo giá','Giấy chứng nhận bảo hiểm','Thông báo tai nạn','Biên bản giám định'];
+  T.set({so:'SO4',rows:[{so_hs:'SO4',bien_xe:'47A41545'}],client:fakeClient({files:[{drive_file_id:'DK',name:'IMG_7395.jpeg',mime:'image/jpeg',size:1}],jobAt:Date.now()-60000,tpax:allDocs2.map(docPhoto),log})});
+  T.an.miss=['dangkiem_so','dangkiem_hieu_luc','dangkiem_het_han'];
+  win.TascoDrive={download:async()=>new Blob(['x'],{type:'image/jpeg'})};
+  win.TascoAsk={readDocument:async(file,opt)=>{asks.push(opt.focus||opt.classify&&'cls'||'read');
+    if(opt.focus==='dkDates')return {type:'inspection',fields:{dkTu:'15/01/2026',dkDen:'14/01/2028'}};
+    return {type:'inspection',fields:{dkSo:'VA-4076673',bienSo:'47A41545'}};}};
+  await T.anRun();
+  assert.deepEqual(asks,['read','dkDates']);
+  const f=T.an.res.fields;
+  assert.equal(f.dangkiem_hieu_luc?.value,'15/01/2026');
+  assert.equal(f.dangkiem_het_han?.value,'14/01/2028');
+  asks.length=0;await T.anRun();
+  assert.deepEqual(asks,[],'đã hỏi riêng ngày rồi thì lần sau dùng kết quả đã lưu, không hỏi lại');
+});

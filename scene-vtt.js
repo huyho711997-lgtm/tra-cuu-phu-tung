@@ -222,7 +222,10 @@
     let d;try{d=JSON.parse(raw.slice(a,b+1));}catch(_){throw new Error('Kết quả OCR không đọc được.');}
     if(!d||typeof d!=='object'||Array.isArray(d))throw new Error('Kết quả OCR không hợp lệ.');
     const g=(o,k)=>{const x=o&&typeof o==='object'?o[k]:'';const t=str(x&&typeof x==='object'?x.value:x,120);return /^(null|undefined|n\/a|unknown|không rõ)$/i.test(t)?'':t;};
-    const date=t=>{const m=/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/.exec(t);return m?pad(m[1])+'/'+pad(m[2])+'/'+m[3]:'';};
+    /* Ngày: dd/mm/yyyy, d/m/yy, yyyy-mm-dd hoặc viết chữ "ngày 15 tháng 1 năm 2026" (dòng ngày cấp trên giấy kiểm định) */
+    const date=t=>{t=String(t||'');let m=/(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?!\d)/.exec(t);if(m)return pad(m[3])+'/'+pad(m[2])+'/'+m[1];
+      m=/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4}|\d{2})(?!\d)/.exec(t);if(m)return pad(m[1])+'/'+pad(m[2])+'/'+(m[3].length===2?'20'+m[3]:m[3]);
+      m=/ng[aà]y\s*(\d{1,2})\s*th[aá]ng\s*(\d{1,2})\s*n[aă]m\s*(\d{4})/i.exec(t);return m?pad(m[1])+'/'+pad(m[2])+'/'+m[3]:'';};
     const type=['license','inspection','registration','insurance'].includes(d.type)?d.type:'other',L=d.license||{},I=d.inspection||{},R=d.registration||{},G=d.insurance||{},f={};
     if(type==='license'||g(L,'number')){f.gplxSo=g(L,'number').replace(/\s+/g,'');f.gplxHang=g(L,'class').toUpperCase();f.gplxTu=date(g(L,'validFrom'));f.gplxDen=date(g(L,'validTo'));f.laiXe=g(L,'name');}
     if(type==='inspection'||g(I,'number')){f.dkSo=g(I,'number');f.dkTu=date(g(I,'validFrom'));f.dkDen=date(g(I,'validTo'));
