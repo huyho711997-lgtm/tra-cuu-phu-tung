@@ -11,7 +11,7 @@ replace('const jobsBusy = { main: false, full: false, cloud: false };','const jo
 replace("jobsRunLane('main'), jobsRunLane('full'), jobsRunLane('cloud')","jobsRunLane('main'), jobsRunLane('full'), jobsRunLane('cloud'), jobsRunLane('pdf')");
 replace('if (jobsBusy[lane]) return; jobsBusy[lane] = true;','if (jobsBusy[lane]) { if (lane === \'pdf\') pdfAgain=true; return; } jobsBusy[lane] = true;');
 replace("lane === 'cloud' ? 'eq.photos_cloud' : 'not.in.(photos_full,photos_cloud)'","lane === 'cloud' ? 'eq.photos_cloud' : lane === 'pdf' ? 'eq.contract_pdf' : 'not.in.(photos_full,photos_cloud,contract_pdf)'");
-replace("tabs.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0));","tabs.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0)); if (lane === 'pdf' && pend.length===5) pdfAgain=true;");
+replace("for (const job of pend) {","if (lane === 'pdf' && pend.length===5) pdfAgain=true;\n        for (const job of pend) {");
 replace("if (lane === 'main') self.tpaxContractPdf.prune","if (lane === 'pdf') self.tpaxContractPdf.prune");
 replace('finally { jobsBusy[lane] = false; }',"finally { jobsBusy[lane] = false; if (lane === 'pdf' && pdfAgain) { pdfAgain=false; queueMicrotask(()=>jobsRunLane('pdf').catch(()=>{})); } }");
 const manifest=old[names[2]].toString('utf8');
