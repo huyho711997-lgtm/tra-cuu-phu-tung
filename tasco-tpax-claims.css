@@ -1220,6 +1220,16 @@ html.dark .tp-rv-act{background:linear-gradient(to top,var(--ws-bg,#0f1a24) 78%,
 .tp-dg-ci{display:grid;place-items:center;width:26px;height:26px;border-radius:99px;background:#eef3f6;font-style:normal;font-size:12px;font-weight:800;color:#4b5f6c}.tp-dg-ci svg{width:15px;height:15px}
 .tp-dg-c.is-ok .tp-dg-ci{background:#1f9d5b;color:#fff}.tp-dg-c.is-ret .tp-dg-ci{background:#d64545;color:#fff}
 .tp-dg-cm{min-width:0}.tp-dg-cm b{display:block;font-size:13.5px;line-height:1.3}.tp-dg-cm small{display:block;font-size:11.5px;color:#6b7b85}
+/* Phương án luôn có tag riêng, không trộn màu với trạng thái duyệt. */
+.tp-dg-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:5px;min-width:0}
+.tp-dg-tag{display:inline-flex;align-items:center;box-sizing:border-box;padding:3px 7px;border-radius:99px;font-size:10.5px;font-weight:800;line-height:1.2;white-space:nowrap;flex:none}
+.tp-dg-tag.is-sua{color:#166268;background:#dcefed}
+.tp-dg-tag.is-thay{color:#875000;background:#ffebc9}
+.tp-dg-severity,.tp-dg-pa-ed{font-size:11px;line-height:1.35;color:var(--ws-muted,#587484);overflow-wrap:anywhere}
+.tp-dg-pa-ed{font-weight:700}
+html.dark .tp-dg-tag.is-sua{background:#204747;color:#b2ece5}
+html.dark .tp-dg-tag.is-thay{background:#533d21;color:#ffdca1}
+
 .tp-dg-cw{display:flex!important;align-items:center;gap:3px;color:#b5651d!important}.tp-dg-cw svg{width:12px;height:12px;flex:none}
 .tp-dg-cv{text-align:right;font-variant-numeric:tabular-nums}.tp-dg-cv b{display:block;font-size:13.5px}.tp-dg-cv small{display:block;font-size:11px;color:#6b7b85}.tp-dg-cv .tp-dg-dx{text-decoration:line-through}
 .tp-dg-ph{margin:0 0 10px}

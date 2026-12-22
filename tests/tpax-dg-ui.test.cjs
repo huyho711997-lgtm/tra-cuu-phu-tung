@@ -79,3 +79,14 @@ test('bộ lọc Hạng mục đủ bốn lựa chọn, công tắc giữ focus 
   assert.equal(st.f,'vt');assert.match(box.innerHTML,/data-dg-f="vt" aria-pressed="true"/);
   assert.equal((box.innerHTML.match(/data-dg-open="/g)||[]).length,1);
 });
+test('tag phương án phân biệt Sửa chữa, Thay thế; mức độ và đổi phương án được giữ',()=>{
+  const s=fixture(),t=fixture({pa:'T'});
+  const card=f=>f.ctx.dgHtml({gara:'Gara mẫu'}).match(/<li class="tp-dg-c[^"]*"[\s\S]*?<\/li>/)[0];
+  assert.match(card(s),/tp-dg-tag is-sua">Sửa chữa<\/span>/);
+  assert.match(card(t),/tp-dg-tag is-thay">Thay thế<\/span>/);
+  assert.match(card(s),/tp-dg-severity">Xước<\/span>/);
+  D.togglePa(s.l);assert.match(card(s),/tp-dg-tag is-thay">Thay thế<\/span><span class="tp-dg-pa-ed">Đã đổi/);
+  D.togglePa(s.l);assert.match(card(s),/tp-dg-tag is-sua">Sửa chữa<\/span>/);assert.doesNotMatch(card(s),/tp-dg-pa-ed/);
+  s.l.pa='';s.l.sub='<img>';s.ctx.esc=v=>String(v).replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  assert.doesNotMatch(card(s),/tp-dg-tag/);assert.match(card(s),/tp-dg-severity">&lt;img&gt;/);
+});
