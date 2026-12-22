@@ -2354,7 +2354,7 @@
     const gara=clean(rec.gara);
     const vu=c.vu.map(x=>{const e=st.vuEdit.find(y=>y.lh_nv===x.lh_nv&&y.sdt===x.sdt);const n=e?e.so_vu:x.so_vu;return '<button type="button" class="tp-dg-chip" data-dg-vu="'+esc(x.lh_nv+'|'+x.sdt)+'"'+(ro?' disabled':'')+'>Số vụ <b>'+n+'</b>'+(x.tien_mien_thuong?' · khấu trừ '+D.fmt(x.tien_mien_thuong/(x.so_vu||1))+'/vụ':'')+(e&&e.so_vu!==x.so_vu?' · đã sửa':'')+'</button>';}).join('');
     const sub='<div class="tp-dg-sub">'+(gara?'<span class="tp-dg-chip is-txt">'+esc(gara)+'</span>':'')+vu+'<span class="tp-dg-chip is-txt">Đã duyệt <b>'+t.ok+'/'+t.n+'</b>'+(t.ret?' · trả lại '+t.ret:'')+'</span></div>'+
-      '<div class="tp-dg-kho"><span>Giá kho</span><div class="tp-tte-seg">'+[['','Tất cả'],['C','Chính hãng'],['K','Không chính hãng']].map(([k,l])=>'<button type="button" data-dg-kho="'+k+'" aria-pressed="'+(st.kho===k)+'">'+l+'</button>').join('')+'</div></div>';
+      '<section class="tp-dg-kho" aria-label="Lọc nguồn giá kho"><span>Giá kho</span><div class="tp-dg-kho-tabs" role="group" aria-label="Nguồn giá kho">'+[['','Tất cả'],['C','Chính hãng'],['K','Không chính hãng']].map(([k,l])=>'<button type="button" data-dg-kho="'+k+'" aria-pressed="'+(st.kho===k)+'">'+l+'</button>').join('')+'</div></section>';
     const fl='<div class="tp-dg-fl"><div class="tp-tte-seg">'+[['all','Tất cả'],['vt','Phụ tùng'],['nc','Nhân công'],['son','Sơn']].map(([k,l])=>'<button type="button" data-dg-f="'+k+'" aria-pressed="'+(st.f===k)+'">'+l+'</button>').join('')+'</div><label class="tp-rv-chk"><input type="checkbox" data-dg-onlych'+(st.onlyCh?' checked':'')+'> Chỉ đã chỉnh</label></div>';
     const ins=D.insights(st.lines);
     const show=st.lines.filter(l=>(st.f==='all'||D.num(l.p[st.f])||D.num(l.a[st.f]))&&(!st.onlyCh||D.changed(l)));
@@ -2406,15 +2406,22 @@
       const o=order(),i=o.findIndex(x=>x.id===l.id),lk=l.ok||ro,r=D.rates(l),dsc=D.discount(l),kh=D.khAmt(l),w=(D.insights(st.lines).get(l.id)||[]),qo=D.quickOn(l);
       const photos=ph.so===so?ph.list.filter(x=>x.loai==='TT'&&x.ma_file&&x.ma_file===l.hm):[];
       const wh=st.wh.get(l.id+'|'+st.kho);
-      const col=c=>'<div class="tp-dg-col"><b>'+D.COL_L[c]+'</b><small>ĐX '+D.fmt(l.p[c])+'</small><input type="text" inputmode="numeric" data-dg-a="'+c+'" value="'+D.fmt(l.a[c])+'"'+(lk?' disabled':'')+'><small class="'+(D.num(l.a[c])<D.num(l.p[c])?'is-cut':'')+'">'+(D.num(l.a[c])-D.num(l.p[c])?D.fmt(D.num(l.a[c])-D.num(l.p[c])):'—')+'</small><label>Giảm <input type="text" inputmode="decimal" data-dg-tl="'+c+'" value="'+(l.dkOff?D.tlOf(r[c]):D.tlOf(l.dk[c]))+'"'+(lk||l.dkOff?' disabled':'')+'>%</label></div>';
+      const colName={vt:'Vật tư',nc:'Nhân công',son:'Sơn'};
+      const col=c=>{
+        const delta=D.num(l.a[c])-D.num(l.p[c]),name=colName[c]||D.COL_L[c];
+        return '<div class="tp-dg-col"><div class="tp-dg-kind"><b>'+name+'</b><small>ĐX '+D.fmt(l.p[c])+'</small></div>'+
+          '<div class="tp-dg-amount"><input type="text" inputmode="numeric" aria-label="Tiền duyệt '+name+'" data-dg-a="'+c+'" value="'+D.fmt(l.a[c])+'"'+(lk?' disabled':'')+'>'+
+          (delta?'<small class="tp-dg-delta'+(delta<0?' is-cut':'')+'">'+(delta>0?'+':'')+D.fmt(delta)+'</small>':'')+'</div>'+
+          '<label class="tp-dg-percent"><input type="text" inputmode="decimal" aria-label="Phần trăm giảm '+name+'" data-dg-tl="'+c+'" value="'+(l.dkOff?D.tlOf(r[c]):D.tlOf(l.dk[c]))+'"'+(lk||l.dkOff?' disabled':'')+'><span aria-hidden="true">%</span></label></div>';
+      };
       bg.innerHTML='<div class="dr-sheet tp-dg-sheet"><div class="dr-sheet-h"><h4>'+esc(l.name||'Hạng mục')+'<small>'+(i+1)+'/'+o.length+(l.sub?' · '+esc(l.sub):'')+(l.noiSua?' · '+(l.noiSua==='C'?'Chính hãng':'Không chính hãng'):'')+'</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb">'+
         (photos.length?'<div class="tp-ck-ph tp-dg-ph">'+photos.map((x,j)=>phBtn(x,j,'s')).join('')+'</div>':'<p class="tp-hint">'+(D.num(l.p.vt)||D.num(l.p.son)?'Chưa thấy ảnh của hạng mục này trên app.':'Dòng nhân công, không cần ảnh.')+'</p>')+
         '<div class="tp-dg-pa"><button type="button" class="tp-dg-chip" data-dg-pa'+(lk?' disabled':'')+'>'+(l.pa==='T'?'Thay thế':l.pa==='S'?'Sửa chữa':'Chưa có phương án')+' ⇄</button>'+(l.paEdit?'<small>Đã đổi từ '+(l.pa0==='T'?'Thay thế':'Sửa chữa')+'</small>':'')+'</div>'+
-        '<div class="tp-dg-cols">'+D.COLS.map(col).join('')+'</div>'+(D.num(l.a.x)?'<p class="tp-rv-w">'+DGI.warn+'Có '+D.fmt(l.a.x)+' đ chưa rõ cột, hãy chuyển vào V.tư / N.công / Sơn trước khi Hoàn tất.</p>':'')+
-        '<div class="tp-dg-q"><span>Giảm nhanh</span>'+D.QUICK.map(p=>'<button type="button" data-dg-q="'+p+'" aria-pressed="'+(qo===p)+'"'+(lk?' disabled':'')+'>'+p+'%</button>').join('')+'</div>'+
-        '<div class="tp-rv-e3"><label class="rm-oc-i"><span>Giảm giá (đ)</span><input class="tp-in" type="text" inputmode="numeric" data-dg-d value="'+D.fmt(dsc)+'"'+(lk?' disabled':'')+'></label>'+
-        (l.pa==='T'?'<label class="rm-oc-i"><span>Khấu hao %</span><input class="tp-in" type="text" inputmode="decimal" data-dg-kh value="'+D.tlOf(l.kh)+'"'+(lk?' disabled':'')+'></label>':'')+
-        '<label class="rm-oc-i"><span>Khấu hao (đ)</span><output class="tp-in tp-rv-out">'+D.fmt(kh)+'</output></label></div>'+
+        '<section class="tp-dg-cols" aria-label="Chi phí duyệt"><div class="tp-dg-gridhead"><span>Khoản mục</span><span>Duyệt (đ)</span><span>Giảm (%)</span></div>'+D.COLS.map(col).join('')+'</section>'+(D.num(l.a.x)?'<p class="tp-rv-w">'+DGI.warn+'Có '+D.fmt(l.a.x)+' đ chưa rõ cột, hãy chuyển vào V.tư / N.công / Sơn trước khi Hoàn tất.</p>':'')+
+        '<section class="tp-dg-adjust" aria-label="Điều chỉnh giảm giá và khấu hao"><div class="tp-dg-q"><span>Giảm nhanh</span><div class="tp-dg-q-tabs">'+D.QUICK.map(p=>'<button type="button" data-dg-q="'+p+'" aria-pressed="'+(qo===p)+'"'+(lk?' disabled':'')+'>'+p+'%</button>').join('')+'</div></div>'+
+        '<div class="tp-dg-fields'+(l.pa==='T'?' is-replace':'')+'"><label class="tp-dg-field tp-dg-discount"><span>Giảm giá (đ)</span><input class="tp-in" type="text" inputmode="numeric" data-dg-d value="'+D.fmt(dsc)+'"'+(lk?' disabled':'')+'></label>'+
+        (l.pa==='T'?'<label class="tp-dg-field"><span>Khấu hao (%)</span><input class="tp-in" type="text" inputmode="decimal" data-dg-kh value="'+D.tlOf(l.kh)+'"'+(lk?' disabled':'')+'></label>':'')+
+        '<div class="tp-dg-field"><span>Khấu hao (đ)</span><output class="tp-in tp-dg-read" aria-label="Tiền khấu hao">'+D.fmt(kh)+'</output></div></div></section>'+
         (D.num(l.p.vt)?'<p class="tp-rv-ref">'+(wh==='…'?'<span>Đang tra giá kho…</span>':wh?'<span>Giá kho'+(st.kho?' ('+D.khFilter(st.kho)+')':'')+': gần nhất <b>'+D.fmt(wh.latest)+'</b>'+(wh.old?' (giá cũ)':'')+' · trung vị <b>'+D.fmt(wh.median)+'</b> · '+wh.n+' mẫu</span>'+(lk?'':'<button type="button" data-dg-wh="'+wh.median+'">Áp V.tư</button>'):'<span>Kho giá chưa có giá cho đúng tên, dòng xe, năm sản xuất này.</span>')+'</p>':'')+
         '<dl class="tp-rv-tot"><div><dt>Tổng duyệt dòng</dt><dd>'+D.fmt(D.sum(l.a))+'</dd></div><div><dt>Giảm giá</dt><dd>− '+D.fmt(dsc)+'</dd></div><div class="is-sum"><dt>Còn lại</dt><dd>'+D.fmt(D.remain(l))+' đ</dd></div><div><dt>Đề xuất</dt><dd>'+D.fmt(D.sum(l.p))+(D.sum(l.q)?' · báo giá '+D.fmt(D.sum(l.q)):'')+'</dd></div></dl>'+
         (w.length?'<p class="tp-rv-w">'+DGI.warn+esc(w.join(' · '))+'</p>':'')+(l.returned?'<p class="tp-rv-w">'+DGI.ret+'Đã trả lại'+(l.returnNote?': '+esc(l.returnNote):'')+'</p>':'')+

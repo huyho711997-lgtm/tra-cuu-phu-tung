@@ -1,0 +1,59 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const D=require('../tasco-tpax-dg.js');
+const source=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8');
+const take=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
+function fixture({pa='S',locked=false,approved=false,kho='',manual=false}={}){
+  const v={so_hs:'TPAX/TEST',hang_muc:[{stt:1,hang_muc:'HM1',ten_hang_muc:'Ốp cửa sau phải',thay_the_sc:pa,muc_do_ten:'Xước',
+    tien_vtu_dx:pa==='T'?12345678:0,tien_vtu_duyet:pa==='T'?12000000:0,tien_nhan_cong_dx:0,tien_nhan_cong_duyet:0,tien_khac_dx:500000,tien_khac_duyet:450000}],
+    bang_gia:{vcx:{pt_giam_gia_khac:10}},tinh_toan:{ls_duyet:{}}};
+  const lines=D.toRows(v),l=lines[0];
+  l.ok=locked;D.setColRate(l,'son',10);if(manual)D.setDiscount(l,45000);if(pa==='T')D.setKh(l,20);
+  const st={loaded:true,v,c:{...D.caseOf(v),approved},lines,kho,f:'all',onlyCh:false,conf:[],vuEdit:[],wh:new Map()};
+  const listeners={};const bg={innerHTML:'',addEventListener:(k,fn)=>listeners[k]=fn,remove(){}};
+  let dirty=0;
+  const ctx={openSo:v.so_hs,dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
+    document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
+    dgWarehouse(){},dgDirty(){dirty++},dgPaint(){},swipeClose(){},tpToast(){},
+    DGI:{ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×'},
+    esc:String,clean:String,ago:()=>'',ph:{so:v.so_hs,list:[]}};
+  vm.createContext(ctx);vm.runInContext(take('  function dgHtml(rec){','  function dgPaint()')+take('  function dgOpen(id){','  function dgZalo('),ctx);
+  ctx.dgOpen(l.id);
+  const change=(attr,dataset,value)=>listeners.change({target:{matches:s=>s==='['+attr+']',dataset,value}});
+  const click=(attr,dataset)=>listeners.click({target:{closest:s=>s==='['+attr+']'?{dataset}:null}});
+  return {l,bg,ctx,st,change,click,dirty:()=>dirty};
+}
+test('3 dòng chi phí, ô giảm và khấu hao; số duyệt/giảm còn nguyên',()=>{
+  const {bg,l,change,click,dirty}=fixture();
+  for(const [key,label] of [['vt','Vật tư'],['nc','Nhân công'],['son','Sơn']]){
+    assert.ok(bg.innerHTML.includes('aria-label="Tiền duyệt '+label+'" data-dg-a="'+key+'"'));
+    assert.ok(bg.innerHTML.includes('aria-label="Phần trăm giảm '+label+'" data-dg-tl="'+key+'"'));
+  }
+  assert.match(bg.innerHTML,/data-dg-d value="45\.000"/);
+  assert.match(bg.innerHTML,/405\.000 đ/);
+  assert.doesNotMatch(bg.innerHTML,/data-dg-kh/);
+  change('data-dg-a',{dgA:'son'},'400.000');assert.equal(D.sum(l.a),400000);
+  change('data-dg-tl',{dgTl:'son'},'5');assert.equal(D.discount(l),20000);
+  click('data-dg-q',{dgQ:'15'});assert.equal(D.discount(l),60000);
+  change('data-dg-d',{},'30.000');assert.equal(D.discount(l),30000);
+  assert.equal(dirty(),4);assert.match(bg.innerHTML,/370\.000 đ/);
+});
+test('Thay thế có % khấu hao; khóa dòng và tờ trình đã duyệt giữ nguyên quyền sửa',()=>{
+  const a=fixture({pa:'T'});assert.match(a.bg.innerHTML,/tp-dg-fields is-replace/);assert.match(a.bg.innerHTML,/data-dg-kh/);
+  a.change('data-dg-kh',{},'25');assert.equal(a.l.kh,.25);
+  for(const f of [fixture({locked:true}),fixture({approved:true})]){
+    assert.match(f.bg.innerHTML,/data-dg-a="son" value="450\.000" disabled/);
+    f.change('data-dg-a',{dgA:'son'},'100000');assert.equal(f.l.a.son,450000);assert.equal(f.dirty(),0);
+  }
+});
+test('bộ lọc 3 nguồn giá, chỉ 1 lựa chọn được đánh dấu',()=>{
+  for(const kho of ['', 'C','K']){
+    const {ctx}=fixture({kho});
+    const html=ctx.dgHtml({gara:'Gara mẫu'}),filter=html.match(/<section class="tp-dg-kho"[\s\S]*?<\/section>/)[0];
+    assert.equal((filter.match(/data-dg-kho=/g)||[]).length,3);
+    assert.equal((filter.match(/aria-pressed="true"/g)||[]).length,1);
+    assert.ok(filter.includes('data-dg-kho="'+kho+'" aria-pressed="true"'));
+  }
+});
