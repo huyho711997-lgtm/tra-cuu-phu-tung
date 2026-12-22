@@ -1,12 +1,10 @@
-# Làm PASC trên app (b132, b133 đổi tên) và Duyệt giá (sắp làm)
+# Làm PASC trên app (b132, b133 đổi tên)
 
 **Làm PASC** là tab trong chi tiết hồ sơ TPAX của app mobile (chỉ quản trị): dựng phương án sửa chữa từ báo giá gara ngay trên điện thoại.
 b132 làm tab này dưới tên "Duyệt giá"; ngày 22/12/2026 người dùng chọn đổi tên thành **Làm PASC**, giữ nguyên chức năng (b133).
 (Trước đó b131 là tab "Duyệt" kiểu duyệt cả hồ sơ, đã bỏ.)
 
-**Duyệt giá** là tính năng riêng, sẽ làm đúng theo Khung duyệt giá của extension TPAX. Chưa có mã trên app: đang chờ bản mô tả
-Khung duyệt giá do phiên chỉ đọc trên máy trung gian DESKTOP-C297LUE xuất ra (luồng, các cột, cách ghép hạng mục, cách tính,
-API TPAX dùng để lấy và lưu, nút Hoàn tất). Có mô tả thì thêm mục "Duyệt giá" vào tài liệu này và làm theo đúng mô tả, không đoán.
+**Duyệt giá** là tính năng riêng (tab `duyet`, b134), làm đúng Khung duyệt giá của extension: xem `docs/tpax-duyet-gia.md`.
 
 Phần tính toán của Làm PASC ở `tasco-tpax-review.js` (test: `tests/tpax-review.test.cjs`), giao diện ở `tasco-tpax-claims.js` (khối b132, tab khoá `pasc`).
 Phương án của mỗi hồ sơ lưu ở `tpax_catalog`, `k = 'price:' + so_hs` (app tự lưu mỗi lần sửa, mở trên máy khác vẫn còn).

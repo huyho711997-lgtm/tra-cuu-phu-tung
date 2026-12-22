@@ -1,0 +1,103 @@
+# Duyệt giá trên app (b134)
+
+Tab **Duyệt giá** (khoá `duyet`) trong màn chi tiết hồ sơ TPAX của mobile.html. Làm lại đúng **Khung duyệt giá** của extension TPAX
+(duyet-gia.js, dg-api-page.js, kho-gia-cloud.js), theo bản mô tả đọc từ mã extension 1.35.88 ngày 22/12/2026.
+Tab **Làm PASC** (khoá `pasc`) là tính năng khác và giữ nguyên.
+
+- Công thức thuần: `tasco-tpax-dg.js` (`TascoTpaxDg`), có test `tests/tpax-dg.test.cjs`.
+- Giao diện: khối "b134" trong `tasco-tpax-claims.js`, kiểu `.tp-dg-*` trong `tasco-tpax-claims.css`.
+- Lệnh: `dg_load`, `dg_save`, `dg_approve`, `dg_return` (migration `20261222120000_tpax_jobs_kind_dg.sql`, đã áp lên Supabase).
+
+## Chức năng
+
+| # | Khung duyệt giá (extension) | Trên app | Cần extension |
+|---|---|---|---|
+| 1 | Đọc tờ trình đang chờ duyệt: hạng mục, tiền đề xuất / duyệt 3 cột V.tư, N.công, Sơn | Nút "Đọc tờ trình từ TPAX", "Tải lại" | `dg_load` |
+| 2 | Tổng đề xuất, tổng duyệt, chênh lệch (số và %), giảm giá, sau giảm, khấu hao | Thẻ đầu tab | — |
+| 3 | Lọc Tất cả / Phụ tùng / Nhân công / Sơn, chỉ dòng đã chỉnh | Có | — |
+| 4 | Sửa tiền duyệt từng cột, không vượt đề xuất (cắt ở cột đang gõ trước) | Có | — |
+| 5 | Giảm % từng cột (tỷ lệ riêng của dòng thắng tỷ lệ chung), gửi TPAX làm tròn 1 chữ số | Có | — |
+| 6 | Giảm nhanh 5/10/15/20% cả ba cột, bấm lại thì bỏ | Có | — |
+| 7 | Giảm giá gõ tay thành tỷ lệ đều | Có | — |
+| 8 | Khấu hao % chỉ khi Thay thế, tính trên V.tư sau giảm; "còn lại" không trừ khấu hao | Có | — |
+| 9 | Đổi phương án Thay thế ⇄ Sửa chữa, cảnh báo phương án không khớp tiền | Có | — |
+| 10 | Giá kho: đúng tên, hãng, hiệu, năm, lọc chính hãng; 50 dòng mới nhất; trung vị bỏ giá lệch >50% khi ≥3 mẫu; đánh dấu giá cũ >6 tháng; áp chỉ V.tư, hỏi trước | Có (đọc `lich_su_bao_gia` trực tiếp) | — |
+| 11 | Duyệt dòng (khoá, sang dòng kế), Mở khoá, Tiếp theo, Reset dòng, Reset giá | Có | — |
+| 12 | Trả lại dòng kèm ghi chú | Có (ghi trên app, đưa vào tin Zalo) | — |
+| 13 | Số vụ theo nhóm quyền lợi / đối tượng | Có, ghi khi Hoàn tất | trong `dg_save` |
+| 14 | Lưu phần đang duyệt, báo khi TPAX đổi giá ở dòng đã sửa (Giữ giá của tôi / Lấy giá mới) | Có (`tpax_catalog` k=`dgw:`+so_hs) | — |
+| 15 | Gửi Zalo tóm tắt + giấy tờ thiếu | Có | — |
+| 16 | Hoàn tất: bảng cũ/mới, xem trước, lưu theo nhóm, đọc lại đối chiếu | Có | `dg_save` |
+| 17 | Duyệt hồ sơ với ý kiến | Có (mặc định "Đồng ý phê duyệt") | `dg_approve` |
+| 18 | Trả hồ sơ kèm lý do | Có | `dg_return` |
+
+Chưa làm vì bản mô tả bị cắt sau mục 7.6, không đủ chi tiết: "Duyệt nhanh theo barem", "Trả lại toàn bộ".
+
+## Hai điều cần biết
+
+1. Mã extension hiện **không điền ô "Đồng ý phê duyệt"**: nút Duyệt chỉ bấm `#btnDuyet`. App gửi `y_kien`, extension phải tự điền ô ý kiến trước khi bấm.
+2. **Chưa biết endpoint Duyệt / Từ chối** của tờ trình. Cần bắt gói tin (DevTools > Network) một lần bấm Duyệt và một lần Từ chối trên TPAX rồi mới viết `dg_approve` / `dg_return` bằng API. Trước khi có, chỉ được làm bằng cách điền ô và bấm nút trên trang, như extension đang làm.
+
+## Lệnh cho extension
+
+Mọi lệnh: bảng `tpax_jobs` (`kind`, `so_hs`, `changes`), trả `status` `done` / `error` / `conflict` và `result` là câu tiếng Việt ngắn.
+Gọi TPAX theo quy ước của Khung duyệt giá: POST claim.tpax.vn, thành công khi `state_info.status==='OK'`, dữ liệu ở `data_info`.
+
+### `dg_load` — đọc tờ trình
+
+`changes: {}`. Làm đúng thứ tự của Khung duyệt giá:
+1. `Liet_ke_trang` (pm:'PD', so_hs) → `so_id`, `bt`, người trình.
+2. Song song: `/Manager/Approved/Liet_ke_chi_tiet` (hang_muc[]), `/CarClaim/CarCompensation/xemBangGiaChiTiet` (vcx, chi_phi, tong_hop),
+   `/CarClaim/CarClaimCommon/xemToanBoThongTinHoSoBoiThuong` (nơi sửa từ hạng mục loại TT).
+3. `/Manager/Approved/LayChiTietTinhToan` → ls_duyet, ls_duyet_ct, ls_duyet_pt_ad_thue_mien_thuong, ls_duyet_ttoan.
+
+Ghi `tpax_catalog` (upsert theo `k`) `k='dg:'+so_hs`, `v`:
+```json
+{"at":"ISO","so_hs":"…","so_id":"…","bt":"…","nguoi_trinh":"email","ten_nguoi_trinh":"…",
+ "hang_muc":[/* Liet_ke_chi_tiet.data_info.hang_muc nguyên dạng */],
+ "bang_gia":{"vcx":{},"chi_phi":[],"tong_hop":{}},
+ "tinh_toan":{"ls_duyet":{},"ls_duyet_ct":[],"ls_duyet_pt_ad_thue_mien_thuong":[],"ls_duyet_ttoan":[]},
+ "noi_sua":[{"hang_muc":"…","lh_nv":"…","so_id_doi_tuong":"…","chinh_hang":"C|K"}]}
+```
+App dùng các trường: hang_muc, ten_hang_muc, lh_nv, so_id_doi_tuong, stt, thay_the_sc, muc_do_ten, tien_vtu_dx, tien_nhan_cong_dx, tien_khac_dx,
+tien_vtu_duyet, tien_nhan_cong_duyet, tien_khac_duyet, tien_giam_gia, tien_gd; ls_duyet_ct: tl_giam_gia_vtu, tl_giam_gia_nhan_cong, tl_giam_gia_khac, pt_khau_hao, bt, bt_bao_gia;
+vcx: pt_giam_gia_vtu, pt_giam_gia_nhan_cong, pt_giam_gia_khac, pt_khau_hao, tien_khau_hao; ls_duyet.ngay_duyet, nsd_duyet(_ten).
+Không có tờ trình chờ duyệt thì `error` với câu "Hồ sơ không có tờ trình chờ duyệt."
+
+### `dg_save` — Hoàn tất (xem trước + lưu theo nhóm + đọc lại)
+
+```json
+{"so_id":"…","bt":"…",
+ "lines":[{"hm":"…","lh_nv":"…","so_id_doi_tuong":"…","name":"…","pa":"T|S","a":{"vt":0,"nc":0,"son":0},"d":0,"tl":{"vt":10,"nc":0,"son":0},"kh":20}],
+ "soVu":[{"lh_nv":"…","so_id_doi_tuong":"…","so_vu":2}],
+ "expect":{"tong_duyet":0,"tong_giam":0}}
+```
+- Chỉ có dòng đã duyệt trên app và có đổi. `tl` chỉ có khi % đổi; `kh` chỉ có khi khấu hao đổi và là Thay thế.
+- Chạy đúng `previewDuyet` rồi `saveDuyet` của extension: đọc lại GetQuoteLines, **dừng nếu `ls_duyet.ngay_duyet` đã có**; ghi theo nhóm (lh_nv, so_id_doi_tuong):
+  `LuuChiTietTinhToanGiamGia` khi % đổi, `LuuChiTietTinhToan` với tien_vtu / tien_nhan_cong / tien_khac, bt_bao_gia, pt_khau_hao, miễn thường, so_vu; các dòng khác cùng nhóm giữ giá TPAX đang lưu.
+- Đọc lại và so theo khoá `hang_muc|lh_nv|so_id_doi_tuong`. Lệch thì `conflict` kèm tên dòng lệch.
+- Xong thì chạy lại phần đọc của `dg_load` để `dg:` khớp TPAX.
+
+### `dg_approve` — duyệt tờ trình
+
+`{"so_id":"…","bt":"…","y_kien":"Đồng ý phê duyệt"}`. Dừng nếu tờ trình đã duyệt. Điền `y_kien` vào ô ý kiến, rồi Duyệt (bấm `#btnDuyet`, hoặc endpoint sau khi đã bắt gói tin).
+
+### `dg_return` — trả hồ sơ
+
+`{"so_id":"…","bt":"…","ly_do":"…"}`. `ly_do` bắt buộc. Điền vào ô ý kiến rồi Từ chối, như `rejectOnTpax` của extension.
+
+## Lời giao — phiên Claude Code trên máy trung gian DESKTOP-C297LUE, làm 4 lệnh Duyệt giá
+
+Thư mục: `D:\TPAX-Tro-ly-extension-v1.35.72\extension`.
+
+1. Trước khi sửa, bắt gói tin một lần Duyệt và một lần Từ chối tờ trình trên claim.tpax.vn (người dùng tự bấm, trên hồ sơ thử), ghi lại endpoint và tham số vào báo cáo. Không bấm thay người dùng.
+2. Thêm `dg_load`, `dg_save`, `dg_approve`, `dg_return` vào bộ nhận lệnh `tpax_jobs` theo mục "Lệnh cho extension" ở trên. Dùng lại đúng các hàm của Khung duyệt giá
+   (đọc dữ liệu, previewDuyet, saveDuyet, rejectOnTpax); không viết lại công thức.
+3. `dg_approve` phải điền ô ý kiến bằng `y_kien` trước khi bấm Duyệt.
+
+Ràng buộc bắt buộc:
+- KHÔNG sửa, đăng ký lại hay gỡ `gia-han-phien.js`, và không đụng dòng đăng ký của nó trong `manifest.json`.
+- `dg_save` và `dg_approve` dừng khi tờ trình đã duyệt. `dg_save` dừng khi giá TPAX đã đổi so với lúc đọc.
+- Chỉ máy trung gian đã chọn trong `tpax_relay` nhận lệnh. Không ghi khoá hay mật khẩu vào log.
+- Tăng số phiên bản trong `manifest.json`. Kiểm tra cú pháp bằng `node --check` từng tệp JS đã sửa và `JSON.parse` manifest trước khi báo xong.
+- Xong thì nhắc người dùng: `brave://extensions` bấm Tải lại ở extension TPAX, rồi F5 tab claim.tpax.vn.
