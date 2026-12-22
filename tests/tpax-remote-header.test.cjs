@@ -13,18 +13,23 @@ function fixture(enabled){
     I:{back:'<svg/>',imgs:'<svg/>',up:'<svg/>',gear:'<svg/>'},RMI:'<svg/>',TI:{},esc:String,gname:()=>'',dmy:()=>'',closeDetail(){},inSeg:()=>'',inApply(){},inView:'hd',onChange(){},paintFiles(){},loadExtra(){},phLoad(){},
     recBySo:{[row.so_hs]:{data:{}}},tnVals:{},edOver:{},remotePrefill:r=>({bienSo:r.bien_xe,gara:r.gara}),close:()=>calls.push(['close'])};
   vm.createContext(ctx);
-  vm.runInContext(take('  function openDetail(so){','  function closeDetail()')+take('  async function remoteNew(){','  /* ---------- Xem tất cả ảnh/tệp'),ctx);
+  vm.runInContext(take('  function tpHeadMenuHtml(){','  function closeDetail()')+take('  async function remoteNew(){','  /* ---------- Xem tất cả ảnh/tệp'),ctx);
   ctx.openDetail(row.so_hs);
   return {el,ctx,calls};
 }
-test('nút tạo Giám định từ xa duy nhất trong header; giữ các thao tác khác',()=>{
+test('một nút ba chấm trong header, 5 công cụ nằm trong menu ẩn',()=>{
   const {el}=fixture(true),header=el.innerHTML.match(/<header[\s\S]*?<\/header>/)[0],body=el.innerHTML.split('</header>')[1];
+  assert.match(header,/data-head-toggle[\s\S]*aria-expanded="false"/);
+  assert.match(header,/data-head-menu hidden/);
+  assert.equal((header.match(/class="tp-head-item"/g)||[]).length,5);
+  assert.equal((header.match(/class="rb-ic/g)||[]).length,2);
   assert.match(header,/data-rm-new aria-label="Tạo hồ sơ giám định từ xa"/);
   assert.equal((el.innerHTML.match(/data-rm-new/g)||[]).length,1);
   assert.doesNotMatch(body,/data-rm-new|tp-rmnew/);
   for(const attr of ['data-dclose','data-all-open','data-up-open','data-an-settings'])assert.ok(header.includes(attr));
   assert.match(body,/data-dp="duyet"/);
   assert.doesNotMatch(fixture(false).el.innerHTML,/data-rm-new/);
+  assert.equal((fixture(false).el.innerHTML.match(/class="tp-head-item"/g)||[]).length,4);
 });
 test('nút vẫn mở form điền sẵn, không tự lưu',async()=>{
   const {ctx,calls}=fixture(true);
@@ -82,4 +87,24 @@ test('Bổ sung ở header, năm tab chính và đường mở phần còn thi�
   ctx.setTab('bo_sung');assert.equal(bs.active,true);assert.equal(bs['aria-pressed'],'true');assert.equal(pane.hidden,false);assert.equal(main.active,false);
   ctx.setTab('tai_nan');assert.equal(bs.active,false);assert.equal(pane.hidden,true);assert.equal(main.active,true);
   assert.match(source,/const g=e.target.closest\('\[data-go-tab\]'\);if\(g\)return setTab\(g.dataset.goTab\)/);
+});
+
+test('nút ba chấm bật/tắt, chọn mục đóng và chuyển tiếp, chạm ngoài chỉ đóng',()=>{
+  const {ctx}=fixture(true),events=[];
+  const button={setAttribute:(k,v)=>button[k]=v,focus:()=>events.push('trigger')};
+  const item={focus:()=>events.push('item')};
+  const panel={hidden:true,contains:t=>t===item,querySelector:()=>item};
+  const el={querySelector:s=>s==='[data-head-menu]'?panel:s==='[data-head-toggle]'?button:null};
+  const e=(target,selector)=>({target:Object.assign(target,{closest:s=>s===selector?target:null})});
+  assert.equal(ctx.tpHeadClick(el,e(button,'[data-head-toggle]')),true);
+  assert.equal(panel.hidden,false);assert.equal(button['aria-expanded'],'true');
+  assert.equal(ctx.tpHeadClick(el,e(item,'.tp-head-item')),false);assert.equal(panel.hidden,true);
+  assert.deepEqual(events,['item','trigger']);
+  ctx.tpHeadClick(el,e(button,'[data-head-toggle]'));
+  assert.equal(ctx.tpHeadClick(el,e({},'')),true);assert.equal(panel.hidden,true);
+  ctx.tpHeadClick(el,e(button,'[data-head-toggle]'));ctx.tpHeadClick(el,e(button,'[data-head-toggle]'));
+  assert.equal(panel.hidden,true);assert.equal(button['aria-expanded'],'false');
+  assert.equal(ctx.tpHeadClick(el,e({},'')),false);
+  assert.match(source,/if\(e.key==='Escape'\)\{e.preventDefault\(\);e.stopPropagation\(\);tpHeadMenuSet\(el,false,true\)/);
+  assert.match(source,/if\(tpHeadClick\(el,e\)\)return;if\(e.target===el\)closeDetail\(\);else handle\(e\)/);
 });
