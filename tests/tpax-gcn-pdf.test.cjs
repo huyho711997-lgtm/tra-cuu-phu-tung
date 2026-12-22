@@ -37,3 +37,25 @@ test('nút chỉ thuộc phần hợp đồng, PDF gốc mở bằng bộ xem c�
  assert.match(html,/function openPrivatePdf\(name,buffer,id\)/);assert.match(html,/if\(privateBuffer\)\{[\s\S]*showPdfPages\(st,privateBuffer\)/);
  assert.match(html,/isEvalSupported:false/);assert.match(html,/privateBuffer\?'':`<button/);
 });
+test('PDF hệ thống: đúng loại BBGD/TB, không tính biên bản hiện trường và không dùng GCN thay PDF yêu cầu',async()=>{
+ const {pub,req}=await fixture();
+ const b=[{name:'Biên bản giám định',data:btoa(raw)}],t=[{name:'Thông báo tai nạn và yêu cầu bồi thường',data:btoa(raw)}];
+ const bb=await R.seal(pub,b,code,id,'bb'),tb=await R.seal(pub,t,code,id,'tb');
+ assert.equal((await G.decrypt({...req,type:'bb'},bb))[0].name,b[0].name);
+ assert.equal((await G.decrypt({...req,type:'tb'},tb))[0].name,t[0].name);
+ await assert.rejects(G.decrypt({...req,type:'tb'},bb),/đúng loại/);
+ await assert.rejects(G.decrypt({...req,type:'bb'},await R.seal(pub,docs,code,id)),/đúng loại/);
+ assert.equal(G.matches('bb','Biên bản giám định hiện trường'),false);
+ assert.equal(G.matches('tb','Thông báo tai nạn và yêu cầu bồi thường'),true);
+});
+test('TPAX báo đã bổ sung: tính sự hiện diện riêng, không tự đánh dấu hợp lệ và không nói có ảnh',()=>{
+ const D=require('../tasco-tpax-dg.js'),vm=require('node:vm'),js=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8');
+ const complete={trang_thai:'D',trang_thai_xoa:'K',chon:1},rec={detail:{ho_so_giay_to:[{ten:'Biên bản giám định  ',...complete},{ten:'Thông báo tai nạn và yêu cầu bồi thường',...complete},{ten:'Biên bản giám định hiện trường',...complete}]}};
+ assert(G.supplemented(rec,'bb'));assert(G.supplemented(rec,'tb'));
+ assert(!G.supplemented({detail:{ho_so_giay_to:[{ten:'Biên bản giám định hiện trường',...complete}]}},'bb'));
+ assert(!G.supplemented({detail:{ho_so_giay_to:[{ten:'Biên bản giám định',...complete,trang_thai_xoa:'C'}]}},'bb'));
+ const ctx={root:{TascoTpaxGcn:G},recBySo:{[code]:rec},ph:{so:code,list:[],busy:false},reqOf(){},isDocPh(){},REQ_ALL:[{k:'tb',l:'Thông báo tai nạn'},{k:'bb',l:'Biên bản giám định'}],
+ DG:()=>D,dgGet:()=>({docs:{bb:{m:'bad',note:'Thiếu người tham gia'}}}),TI:{hop_dong:'<svg/>'},I:{chev:'<svg/>',edit:'<svg/>'},DGI:{ok:'<svg/>',warn:'<svg/>',shield:'<svg/>'},esc:String};
+ vm.createContext(ctx);vm.runInContext(js.slice(js.indexOf('  const dgReq='),js.indexOf('  /* Mở bản nháp lý do;')),ctx);
+ const h=ctx.dgDocsHtml(code,false);assert.match(h,/data-gcn-pdf="tb"/);assert.match(h,/data-gcn-pdf="bb"/);assert.match(h,/TPAX đã bổ sung tài liệu/);assert.doesNotMatch(h,/Chưa có ảnh trên TPAX|1 ảnh trên TPAX/);assert.match(h,/Thiếu người tham gia/);assert.equal(ctx.dgDocs(code).miss.length,0);assert.equal(ctx.dgDocs(code).ok,0);
+});

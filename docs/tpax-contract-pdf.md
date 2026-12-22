@@ -22,3 +22,7 @@ Migration chỉ bổ sung kind, giữ nguyên allowlist hiện hữu và RLS adm
 
 `node --test tests/tpax-gcn-pdf.test.cjs` (dữ liệu giả, không đặt lệnh thật).
 Cần kiểm tra máy trung gian giao tiếp được, mở một hồ sơ có GCN điện tử và xác nhận đúng PDF; thử trường hợp thiếu PDF và phiên TPAX hết hạn. Không nhấn Duyệt/Trả/Lưu trong kiểm thử.
+
+## BB giám định và Thông báo tai nạn
+
+Cùng lệnh `contract_pdf`, thêm `changes.documentType` = `gcn` (mặc định), `bb`, hoặc `tb`. BBGD/TB đọc nhóm **Giấy tờ / Mẫu in** của tab Ảnh, file (filter 0), trước hết ưu tiên file giấy tờ có tên đúng loại; giao diện TPAX cũ chọn Thông tin tài liệu PDF. Không lấy BB giám định hiện trường thay BB giám định. Bản mã gắn đúng loại vào AAD và client từ chối PDF loại khác. Cập nhật extension qua installer (chỉ nâng cấp relay trước đó có đúng hash, giữ nguyên phần dispatch). Nút trong Giấy tờ/Duyệt giấy tờ; khi TPAX báo Đã bổ sung (trang_thai D, chưa xóa, chon 1) sẽ không báo thiếu chỉ vì chưa có ảnh. Trạng thái này không tự duyệt hợp lệ và không giả định có PDF nếu chưa mở.
