@@ -60,3 +60,17 @@ test('sửa thành công chỉ báo tạm, lỗi giữ lại',()=>{
   ctx.edMsg('Kỹ thuật thành công','ok');assert.equal(el.hidden,true);assert.equal(ctx.edState.txt,'');assert.equal(toast.length,1);
   ctx.edMsg('Không ghi được','err');assert.equal(el.hidden,false);assert.equal(el.textContent,'Không ghi được');assert.match(el.className,/is-err/);
 });
+test('Bổ sung ở header, năm tab chính và đường mở phần còn thiếu vẫn hoạt động',()=>{
+  const {el,ctx}=fixture(true),header=el.innerHTML.match(/<header[\s\S]*?<\/header>/)[0],tabbar=el.innerHTML.match(/<div class="rm-dtabs tp-tabs-five"[\s\S]*?<\/div>/)[0];
+  assert.match(header,/data-go-tab="bo_sung" data-bs-head/);assert.match(header,/data-cnt="bo_sung" hidden/);
+  assert.ok(header.indexOf('data-up-open')<header.indexOf('data-bs-head')&&header.indexOf('data-bs-head')<header.indexOf('data-an-settings'));
+  assert.equal((tabbar.match(/data-tab="/g)||[]).length,5);assert.doesNotMatch(tabbar,/bo_sung/);
+  assert.match(el.innerHTML,/data-dp="bo_sung"/);
+  const bs={classList:{toggle:(k,v)=>bs.active=v},setAttribute:(k,v)=>bs[k]=v},pane={dataset:{dp:'bo_sung'},hidden:true};
+  const main={dataset:{tab:'tai_nan'},classList:{toggle:(k,v)=>main.active=v},setAttribute(){}};
+  ctx.dEl=()=>({querySelector:s=>s==='[data-bs-head]'?bs:null,querySelectorAll:s=>s==='[data-tab]'?[main]:[pane]});
+  vm.runInContext(take('  function setTab(k){','  function openDetail('),ctx);
+  ctx.setTab('bo_sung');assert.equal(bs.active,true);assert.equal(bs['aria-pressed'],'true');assert.equal(pane.hidden,false);assert.equal(main.active,false);
+  ctx.setTab('tai_nan');assert.equal(bs.active,false);assert.equal(pane.hidden,true);assert.equal(main.active,true);
+  assert.match(source,/const g=e.target.closest\('\[data-go-tab\]'\);if\(g\)return setTab\(g.dataset.goTab\)/);
+});
