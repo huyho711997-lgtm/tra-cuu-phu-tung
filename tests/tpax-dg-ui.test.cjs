@@ -18,7 +18,7 @@ function fixture({pa='S',locked=false,approved=false,kho='',manual=false,photos=
     document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
     dgWarehouse(){},dgDirty(){dirty++},dgPaint(){},swipeClose(){},tpToast(){},
     DGI:{repair:'<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/></svg>',replace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M20 17H4"/></svg>',ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×',imgs:'<svg/>'},
-    esc:String,clean:String,ago:()=>'',ph:{so:v.so_hs,list:photos},
+    TI:{ho_so:'<svg/>',duyet:'<svg/>'},esc:String,clean:String,ago:()=>'',ph:{so:v.so_hs,list:photos},
     phBtn:(x,i,k)=>'<button class="tp-ph-'+k+'" data-ph-open="'+x.bt+'"><span>'+x.bt+'</span></button>',
     phOpen:(bt,ids)=>opened.push([bt,Array.from(ids)])};
   vm.createContext(ctx);vm.runInContext(take('  const phCtx=b=>','  async function phFullFor(')+take('  function dgHtml(rec){','  function dgPaint()')+take('  function dgOpen(id){','  function dgZalo('),ctx);
@@ -222,4 +222,36 @@ test('thanh thao tác nằm ngoài vùng cuộn, đổi tab ẩn đúng và nút
   f.st.c.approved=true;f.ctx.dgPaint();assert.doesNotMatch(box.innerHTML,/data-dg-done|data-dg-return/);assert.match(box.innerHTML,/data-dg-zalo/);
   f.st.v=null;f.ctx.dgPaint();assert.equal(dock.hidden,true);assert.equal(dock.firstElementChild,null);
   assert.match(source,/data-dp="duyet" hidden[\s\S]*?<\/div><footer class="tp-dg-dock-slot" data-dg-dock hidden>/);
+});
+test('Duyệt giấy tờ trước Duyệt giá, ảnh và thao tác từng thẻ giữ nguyên nghiệp vụ',()=>{
+  const f=fixture({photos:[{bt:1,loai:'TL',key:'gplx'},{bt:2,loai:'CPL',key:'gplx'},{bt:3,loai:'TL',key:'dk'},{bt:4,loai:'TT',key:'dk'}]});
+  f.st.view='giay';f.st.docs={};
+  const req=[{k:'gplx',l:'Bằng lái xe'},{k:'dk',l:'Đăng kiểm xe'},{k:'bh',l:'Giấy chứng nhận bảo hiểm'}];let writes=0;
+  Object.assign(f.ctx,{REQ:req,reqOf:x=>req.find(r=>r.k===x.key),dgDocDirty:()=>writes++});
+  let h=f.ctx.dgHtml({});assert.ok(h.indexOf('data-dg-view="giay"')<h.indexOf('data-dg-view="gia"'));
+  assert.match(h,/data-dg-view="giay" aria-selected="true"/);
+  assert.match(h,/aria-valuenow="0"/);assert.match(h,/0\/3<\/b> đã soát/);
+  const card=h.match(/<article class="tp-dgd-r is-wait"[\s\S]*?<\/article>/)[0];
+  assert.match(card,/2 ảnh trên TPAX/);assert.equal((card.match(/data-ph-open=/g)||[]).length,2);
+  assert.match(card,/data-dgd-m="gplx\|ok" aria-pressed="false"/);
+  assert.match(card,/data-dgd-m="gplx\|bad" aria-pressed="false"/);
+  assert.match(card,/data-dgd-note="gplx"/);assert.match(card,/Chưa có bằng lái VNeID/);
+  assert.match(h,/Giấy chứng nhận bảo hiểm[\s\S]*?Chưa có ảnh trên TPAX/);
+  vm.runInContext(take('  function dgHandle(e){','  /* ---------- khung trang'),f.ctx);
+  const click=(attr,dataset)=>f.ctx.dgHandle({target:{closest:s=>s==='[data-dg]'?{}:s==='['+attr+']'?{dataset}:null}});
+  click('data-dgd-m',{dgdM:'gplx|ok'});assert.equal(f.st.docs.gplx.m,'ok');assert.equal(writes,1);
+  h=f.ctx.dgHtml({});assert.match(h,/1\/3<\/b> đã soát/);assert.match(h,/data-dgd-m="gplx\|ok" aria-pressed="true"/);
+  click('data-dgd-m',{dgdM:'gplx|ok'});click('data-dgd-q',{dgdQ:'gplx|Chưa có bằng lái VNeID'});
+  assert.equal(f.st.docs.gplx.m,'bad');assert.equal(f.st.docs.gplx.note,'Chưa có bằng lái VNeID');
+  f.ctx.dgInput({target:{matches:s=>s==='[data-dgd-note]',closest:()=>true,dataset:{dgdNote:'gplx'},value:'Ghi chú mới',blur(){}}});assert.equal(f.st.docs.gplx.note,'Ghi chú mới');
+  f.st.c.approved=true;h=f.ctx.dgHtml({});assert.match(h,/data-dgd-m="gplx\|bad" aria-pressed="true" disabled/);assert.doesNotMatch(h,/data-dgd-q/);
+  click('data-dg-view',{dgView:'gia'});assert.match(f.ctx.dgHtml({}),/data-dg-view="gia" aria-selected="true"/);
+  assert.match(source,/view:'giay',docs:/);
+});
+test('ẩn hẳn hàng đầy đủ ở hero, hiện lại khi hồ sơ còn thiếu',()=>{
+  let data={total:21,have:21,miss:0,ai:[]};const slot={hidden:false,innerHTML:'旧'};
+  const ctx={an:{ready:true},bsData:()=>data};vm.createContext(ctx);vm.runInContext(take('  function bsHero(el){','  function bsPaint(){'),ctx);
+  const el={querySelector:()=>slot};ctx.bsHero(el);assert.equal(slot.hidden,true);assert.equal(slot.innerHTML,'');
+  data={total:21,have:20,miss:1,ai:[]};ctx.bsHero(el);assert.equal(slot.hidden,false);assert.match(slot.innerHTML,/Còn thiếu 1 thông tin/);assert.match(slot.innerHTML,/data-go-tab="bo_sung"/);
+  ctx.an.ready=false;ctx.bsHero(el);assert.equal(slot.hidden,false);assert.match(slot.innerHTML,/is-sk/);
 });
