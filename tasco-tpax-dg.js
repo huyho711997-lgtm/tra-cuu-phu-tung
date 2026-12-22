@@ -178,15 +178,19 @@
     return o;
   }
   /* ---------- kho giá (kho-gia-cloud.js:69-93, warehouseStats) ---------- */
+  const whMedian=a=>{const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2);};
+  function whMedianGroup(list){
+    if(list.length<3)return list;
+    const m=whMedian(list.map(x=>x.p)),f=list.filter(x=>Math.abs(x.p-m)<=m*0.5);
+    return f.length?f:list;
+  }
   function warehouseStats(rows,now){
     const t0=now?new Date(now).getTime():Date.now();
     const list=(rows||[]).map(r=>({p:num(r.gia_duyet),t:r.ngay_bao_gia?new Date(r.ngay_bao_gia).getTime():NaN})).filter(x=>x.p>0);
     if(!list.length)return null;
-    const med=a=>{const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:Math.round((s[m-1]+s[m])/2);};
-    let use=list;
-    if(list.length>=3){const m=med(list.map(x=>x.p));const f=list.filter(x=>Math.abs(x.p-m)<=m*0.5);if(f.length)use=f;}
+    const use=whMedianGroup(list);
     const latest=list.filter(x=>Number.isFinite(x.t)).sort((a,b)=>b.t-a.t)[0]||list[0];
-    return {median:med(use.map(x=>x.p)),latest:latest.p,latestAt:Number.isFinite(latest.t)?new Date(latest.t).toISOString():'',old:Number.isFinite(latest.t)&&t0-latest.t>183*864e5,n:list.length};
+    return {median:whMedian(use.map(x=>x.p)),latest:latest.p,latestAt:Number.isFinite(latest.t)?new Date(latest.t).toISOString():'',old:Number.isFinite(latest.t)&&t0-latest.t>183*864e5,n:list.length};
   }
   /* b160: tra kho tự động cho từng hạng mục, như Khung duyệt giá của extension.
      rows: các báo giá cùng tên hạng mục (không phân biệt hoa thường), cùng hãng + dòng xe, năm sản xuất ±2.
@@ -197,13 +201,21 @@
   function whPick(rows,o){
     o=o||{};
     let list=(rows||[]).filter(r=>num(r&&r.gia_duyet)>0).map(r=>({r,k:whKind(r.chinh_hang),y:num(r.nam_sx),t:r.ngay_bao_gia?new Date(r.ngay_bao_gia).getTime():0}));
+    const all=list.slice();
     let kind='';
     if(o.ch==='C'||o.ch==='K'){const same=list.filter(x=>x.k===o.ch);if(o.strict||same.length){list=same;kind=o.ch;}}
     let span=null;const nam=num(o.nam);
     if(nam){for(const d of [0,1,2]){const s=list.filter(x=>x.y&&Math.abs(x.y-nam)<=d);if(s.length){list=s;span=d;break;}}if(span===null)list=[];}
     list.sort((a,b)=>(b.t||0)-(a.t||0));
-    const st=warehouseStats(list.slice(0,50).map(x=>x.r),o.now);
-    return st?{...st,kind,span,nam}:null;
+    const sample=list.slice(0,50),st=warehouseStats(sample.map(x=>x.r),o.now);
+    if(!st)return null;
+    // Giữ đúng mẫu đã dùng, không tra thêm và không đổi thuật toán giá.
+    const chosen=new Set(sample),used=new Set(whMedianGroup(sample.map(x=>({x,p:num(x.r.gia_duyet)}))).map(x=>x.x));
+    const matches=all.sort((a,b)=>(b.t||0)-(a.t||0)).map(x=>({
+      price:num(x.r.gia_duyet),year:x.y,kind:x.k,garage:String(x.r.ten_garage||x.r.ten_gara_viet_tat||''),name:String(x.r.ten_phu_tung||''),date:Number.isFinite(x.t)&&x.t!==0?new Date(x.t).toISOString():'',
+      selected:chosen.has(x),used:used.has(x)
+    }));
+    return {...st,kind,span,nam,matches,usedCount:used.size};
   }
   /* So tiền V.tư đang duyệt với giá kho (trung vị × số lượng). Cao hơn quá 5% (và từ 10.000 đ) thì đánh dấu. */
   function whCompare(l,s){

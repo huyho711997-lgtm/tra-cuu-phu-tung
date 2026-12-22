@@ -2817,13 +2817,43 @@
     return DG().whPick(v,{nam:dgVeh(recBySo[so]).nam,ch:st.kho||l.ch,strict:!!st.kho})||0;
   }
   const dgWhStat=so=>l=>{const s=dgWh(so,l);return s&&s!=='…'?s:null;};
-  /* Dòng giá kho trong màn chi tiết hạng mục */
+  /* Thẻ giá kho: toàn bộ thẻ xem chi tiết; áp giá vẫn là thao tác riêng. */
   function dgWhRef(so,l,lk){
-    const D=DG(),wh=dgWh(so,l);
-    if(wh==='…'||wh===undefined)return '<p class="tp-rv-ref"><span>Đang tra giá kho…</span></p>';
-    if(!wh)return '<p class="tp-rv-ref"><span>Kho giá chưa có giá cho hạng mục này với cùng dòng xe'+(dgVeh(recBySo[so]).nam?', năm sản xuất ±2 năm':'')+'.</span></p>';
-    const c=D.whCompare(l,wh),src=wh.kind?D.khFilter(wh.kind):'mọi nguồn';
-    return '<p class="tp-rv-ref'+(c&&c.high?' is-high':'')+'"><span>Giá kho ('+[src,D.whYears(wh)].filter(Boolean).join(', ')+'): gần nhất <b>'+D.fmt(wh.latest)+'</b>'+(wh.old?' (giá cũ)':'')+' · trung vị <b>'+D.fmt(wh.median)+'</b> · '+wh.n+' mẫu'+(c&&l.sl>1?' · × '+l.sl+' = <b>'+D.fmt(c.ref)+'</b>':'')+(c&&c.high?'<br>V.tư đang duyệt cao hơn kho <b>'+D.fmt(c.over)+'</b> đ':'')+'</span>'+(lk||!c?'':'<button type="button" data-dg-wh="'+c.ref+'">Áp V.tư</button>')+'</p>';
+    const D=DG(),wh=dgWh(so,l),icon=I.search;
+    if(wh==='…'||wh===undefined)return '<div class="tp-wh-card tp-wh-empty" role="status">'+icon+'<span>Đang tra giá kho…</span></div>';
+    if(!wh)return '<div class="tp-wh-card tp-wh-empty">'+icon+'<span>Chưa có giá kho phù hợp với hạng mục này và cùng dòng xe'+(dgVeh(recBySo[so]).nam?', năm sản xuất ±2 năm':'')+'.</span></div>';
+    const c=D.whCompare(l,wh),src=wh.kind?D.khFilter(wh.kind):'Mọi nguồn';
+    return '<section class="tp-wh-card" aria-label="Giá kho"><button type="button" class="tp-wh-open" data-dg-wh-results aria-label="Xem '+wh.n+' mẫu giá kho">'+
+      '<span class="tp-wh-head"><i>'+icon+'</i><span><b>Giá kho</b><small>'+esc([src,D.whYears(wh)].filter(Boolean).join(' · '))+'</small></span><em>'+wh.n+' mẫu</em>'+I.chev+'</span>'+
+      '<span class="tp-wh-metrics"><span><small>Gần nhất'+(wh.old?' · giá cũ':'')+'</small><b>'+D.fmt(wh.latest)+' <i>đ</i></b></span><span><small>Trung vị</small><b>'+D.fmt(wh.median)+' <i>đ</i></b></span></span>'+
+      (c&&l.sl>1?'<span class="tp-wh-qty">Trung vị × '+esc(l.sl)+' = <b>'+D.fmt(c.ref)+' đ</b></span>':'')+
+      (c&&c.high?'<span class="tp-wh-warning">'+DGI.warn+'<span>Vật tư cao hơn kho <b>'+D.fmt(c.over)+' đ</b></span></span>':'')+
+      '</button>'+(lk||!c?'':'<div class="tp-wh-action"><button type="button" data-dg-wh="'+c.ref+'">Áp giá kho cho vật tư</button></div>')+'</section>';
+  }
+  /* Xem kết quả của chính lần tra đang hiển thị, kể cả khi hạng mục đã khoá.
+     Không tự áp giá, không yêu cầu dữ liệu mới. */
+  function dgWhResults(so,l,parent){
+    const D=DG(),wh=dgWh(so,l);if(!wh||wh==='…'||document.querySelector('.tp-wh-overlay'))return;
+    const entries=wh.matches||[],v=dgVeh(recBySo[so]);
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-wh-overlay';
+    let showAll=false,closed=false;
+    const date=x=>x?new Date(x).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}):'Chưa rõ ngày';
+    const list=()=>entries.filter(x=>showAll||x.selected).map(x=>'<li class="tp-wh-row"><span><b>'+esc(x.garage||date(x.date))+'</b><small>'+esc([x.garage?date(x.date):'',D.khFilter(x.kind)||'Chưa rõ nguồn',x.year?'SX '+x.year:'Chưa rõ năm'].filter(Boolean).join(' · '))+'</small>'+(x.name&&D.fold(x.name)!==D.fold(l.name)?'<small>'+esc(x.name)+'</small>':'')+'</span><span><b>'+D.fmt(x.price)+' đ</b><small class="'+(x.used?'is-used':'')+'">'+(x.used?'Tính trung vị':x.selected?'Giá lệch · loại khỏi trung vị':'Ngoài nhóm tham chiếu')+'</small></span></li>').join('');
+    bg.innerHTML='<div class="dr-sheet tp-wh-sheet" role="dialog" aria-modal="true" aria-labelledby="tp-wh-title"><div class="dr-sheet-h"><div class="tp-wh-title"><i>'+I.search+'</i><h4 id="tp-wh-title">Kết quả giá kho<small>'+esc(l.name||'Hạng mục')+'</small></h4></div><button type="button" data-wh-close data-x aria-label="Đóng">'+I.x+'</button></div>'+
+      '<div class="tp-wh-body"><div class="tp-wh-context">'+esc([v.hang,v.hieu,v.nam||''].filter(Boolean).join(' · '))+'</div><div class="tp-wh-metrics"><span><small>Gần nhất</small><b>'+D.fmt(wh.latest)+' <i>đ</i></b></span><span><small>Trung vị</small><b>'+D.fmt(wh.median)+' <i>đ</i></b></span></div>'+
+      '<p class="tp-wh-note">'+esc([wh.kind?D.khFilter(wh.kind):'Mọi nguồn',D.whYears(wh)].filter(Boolean).join(' · '))+' · '+wh.usedCount+'/'+wh.n+' mẫu tính trung vị. '+(wh.usedCount<wh.n?'Loại giá lệch quá 50% khỏi trung vị ban đầu. ':'')+'Giá theo từng đơn vị, mới nhất trước.</p>'+
+      '<div class="tp-wh-tabs" role="group" aria-label="Nhóm kết quả"><button type="button" data-wh-group="selected" aria-pressed="true">Tham chiếu <b>'+wh.n+'</b></button><button type="button" data-wh-group="all" aria-pressed="false">Tất cả tìm thấy <b>'+entries.length+'</b></button></div>'+
+      '<div class="tp-wh-listhead"><span>Gara / Ngày báo giá</span><span>Giá duyệt (đ)</span></div><ol class="tp-wh-results" data-wh-list>'+list()+'</ol></div></div>';
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
+    const inert=parent.inert;
+    const close=()=>{if(closed)return;closed=true;document.removeEventListener('keydown',key,true);bg.remove();parent.inert=inert;parent.querySelector('[data-dg-wh-results]')?.focus({preventScroll:true});};
+    parent.inert=true;
+    bg.addEventListener('click',e=>{
+      if(e.target===bg||e.target.closest('[data-wh-close]'))return close();
+      const b=e.target.closest('[data-wh-group]');if(!b)return;
+      showAll=b.dataset.whGroup==='all';bg.querySelectorAll('[data-wh-group]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));bg.querySelector('[data-wh-list]').innerHTML=list();
+    });
+    document.addEventListener('keydown',key,true);document.body.appendChild(bg);bg.querySelector('[data-wh-close]').focus({preventScroll:true});swipeClose(bg,close);
   }
   /* b160: dòng tóm tắt tra kho tự động + nút áp giá kho cho các dòng cao hơn kho */
   function dgWhSum(so,st,D,ro){
@@ -2952,7 +2982,7 @@
   /* Giá kho cho dòng có V.tư (b160): tải báo giá nền cho cả hồ sơ */
   async function dgWhFetch(so,l,m){
     const v=dgVeh(recBySo[so]);let rows=0;
-    try{let q=client.from('lich_su_bao_gia').select('gia_duyet,ngay_bao_gia,nam_sx,chinh_hang').eq('_kgpt_ai_brand_key',v.hang).eq('_kgpt_ai_model_key',v.hieu).ilike('ten_phu_tung',l.name.replace(/[%_\\]/g,'_'));
+    try{let q=client.from('lich_su_bao_gia').select('gia_duyet,ngay_bao_gia,nam_sx,chinh_hang,ten_phu_tung,ten_garage,ten_gara_viet_tat').eq('_kgpt_ai_brand_key',v.hang).eq('_kgpt_ai_model_key',v.hieu).ilike('ten_phu_tung',l.name.replace(/[%_\\]/g,'_'));
       if(v.nam)q=q.gte('nam_sx',v.nam-2).lte('nam_sx',v.nam+2);
       const r=await q.order('ngay_bao_gia',{ascending:false}).limit(200);rows=r.error?0:(r.data||[]);}catch(_){rows=0;}
     if(m!==dgGet(so).wh)return; // tờ trình đã tải lại trong lúc chờ: bỏ kết quả cũ
@@ -3033,7 +3063,7 @@
         if(newBox){keepBox(bg,tpl.content,oldBox,newBox);if(!preserveDraft)keep.value=newBox.querySelector('input').value;}
         else bg.innerHTML=html;
       }else bg.innerHTML=html;
-      if(oldBox){const scroll=bg.querySelector('.tp-vb');if(scroll)scroll.scrollTop=y;}
+      if(bg._mediaId===l.id){const scroll=bg.querySelector?.('.tp-vb');if(scroll)scroll.scrollTop=y;}
       bg._mediaId=l.id;const strip=bg.querySelector?.('.tp-dg-ph');if(strip)strip.scrollLeft=galleryScroll;
     };
     // Dữ liệu giá kho/ảnh tải nền không được làm mất số đang gõ hoặc đóng bàn phím.
@@ -3115,6 +3145,7 @@
       if(e.target===bg||e.target.closest('[data-x]')){bg.remove();return dgPaint();}
       const po=e.target.closest('[data-ph-open]');if(po){const c=phCtx(po);if(!ro||true){const ps=linePhotos();if(ps.length&&c.some(b=>ps.some(p=>String(p.bt)===String(b))))return openLine(po.dataset.phOpen);}return phOpen(po.dataset.phOpen,c);}
       if(e.target.closest('[data-dg-next]'))return next();
+      if(e.target.closest('[data-dg-wh-results]'))return dgWhResults(so,l,bg);
       if(ro)return;
       const method=e.target.closest('[data-dg-pa]');if(method){if(l.ok)return;const pa=method.dataset.dgPa;if((pa==='S'||pa==='T')&&pa!==l.pa){l.pa=pa;l.paEdit=l.pa!==l.pa0;return done();}return;}
       const q=e.target.closest('[data-dg-q]');if(q&&!l.ok){D.quick(l,Number(q.dataset.dgQ));return done();}
