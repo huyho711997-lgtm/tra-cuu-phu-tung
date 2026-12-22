@@ -1,23 +1,38 @@
-/* Read-only certificate PDF relay. Private key and plaintext exist only in this app session. */
+/* Read-only system document PDF relay. Private key and plaintext exist only in this app session. */
 (function(root){
   const KIND='contract_pdf',TTL=10*60000,MAX=6*1024*1024;
   const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  async function create(client,so){
+  const TYPES={gcn:'Giấy chứng nhận bảo hiểm',tb:'Thông báo tai nạn',bb:'Biên bản giám định'};
+  const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
+  function matches(kind,name){
+    const n=norm(name);
+    return kind==='tb'?/\bthong bao tai nan\b/.test(n):kind==='bb'?/\bbien ban giam dinh\b/.test(n)&&!/\bhien truong\b/.test(n):kind==='gcn'?/\bgiay chung nhan\b|\bgcn\b/.test(n):false;
+  }
+  // TPAX's own "Đã bổ sung" status (D), not a fabricated photo count or a judgment of validity.
+  function supplemented(rec,kind){
+    return ['tb','bb'].includes(kind)&&Array.isArray(rec?.detail?.ho_so_giay_to)&&rec.detail.ho_so_giay_to.some(x=>matches(kind,x.ten)&&x.trang_thai==='D'&&x.trang_thai_xoa==='K'&&String(x.chon)==='1');
+  }
+  async function create(client,so,type='gcn'){
+    if(!Object.prototype.hasOwnProperty.call(TYPES,type))throw Error('Loại PDF không hợp lệ.');
     const keys=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['encrypt','decrypt']);
     const publicKey=await crypto.subtle.exportKey('jwk',keys.publicKey);
-    const r=await client.from('tpax_jobs').insert({kind:KIND,so_hs:so,changes:{publicKey}}).select('id').single();
+    const r=await client.from('tpax_jobs').insert({kind:KIND,so_hs:so,changes:{publicKey,documentType:type}}).select('id').single();
     if(r.error)throw Error(/check constraint|kind_check|23514/i.test(r.error.message||r.error.code||'')?'Máy trung gian chưa được bật tính năng PDF TPAX.':r.error.message||'Không gửi được yêu cầu đọc PDF.');
-    return {id:r.data.id,so,key:keys.privateKey,at:Date.now()};
+    return {id:r.data.id,so,type,key:keys.privateKey,at:Date.now()};
   }
   async function decrypt(req,envelope){
     if(!envelope||envelope.version!==1||!Array.isArray(envelope.docs)||!envelope.docs.length||envelope.docs.length>6)throw Error('TPAX chưa trả bản PDF gốc hợp lệ.');
+    const type=req.type||'gcn';
+    if(type!=='gcn'&&envelope.documentType!==type)throw Error('Máy trung gian chưa hỗ trợ đúng loại tài liệu PDF.');
+    if(envelope.documentType&&envelope.documentType!==type)throw Error('Sai loại tài liệu PDF.');
     const keyData=await crypto.subtle.decrypt({name:'RSA-OAEP'},req.key,bytes(envelope.wrapped));
     const key=await crypto.subtle.importKey('raw',keyData,{name:'AES-GCM'},false,['decrypt']);
     let total=0;const out=[];
     for(const [i,d] of envelope.docs.entries()){
       if(typeof d.data!=='string'||d.data.length>8*1024*1024||typeof d.name!=='string')throw Error('Thông tin PDF không hợp lệ.');
-      const aad=new TextEncoder().encode(JSON.stringify([req.so,req.id,i,d.name]));
+      if(type!=='gcn'&&!matches(type,d.name))throw Error('Không đúng loại tài liệu đã yêu cầu.');
+      const aad=new TextEncoder().encode(JSON.stringify([req.so,req.id,i,d.name,...(type==='gcn'?[]:[type])]));
       const b=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(d.iv),additionalData:aad},key,bytes(d.data));
       total+=b.byteLength;if(total>MAX||String.fromCharCode(...new Uint8Array(b,0,Math.min(5,b.byteLength)))!=='%PDF-')throw Error('TPAX không trả file PDF hợp lệ.');
       out.push({name:d.name,buffer:b});
@@ -46,6 +61,6 @@
     }
     return {waiting:true,message:'Máy trung gian chưa trả PDF. Kiểm tra lại yêu cầu này, không tạo lệnh trùng.'};
   }
-  const api={KIND,TTL,create,decrypt,poll};
+  const api={KIND,TTL,TYPES,matches,supplemented,create,decrypt,poll};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxGcn=api;
 })(typeof self!=='undefined'?self:globalThis);
