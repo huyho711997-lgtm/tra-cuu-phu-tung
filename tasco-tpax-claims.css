@@ -1515,3 +1515,12 @@ html.dark .tp-dg-return-note{background:#4b2e31;color:#ffbbb4}
 .tp-dgd-b:disabled{opacity:.6;cursor:default}
 .tp-dgd-note{display:grid;gap:3px;font-size:12px;color:#5b6b73}.tp-dgd-note input{width:100%}
 .tp-dgd-q{display:flex;flex-wrap:wrap;gap:6px}.tp-dgd-q button{padding:5px 10px;border:1px solid #d6e2e8;border-radius:99px;background:#f6f9fb;font:inherit;font-size:12px;cursor:pointer}
+
+/* Xóa nhanh tìm kiếm hồ sơ TPAX, không dùng nút cancel mặc định của iOS. */
+#tpaxPage .tp-search-clear input{padding-right:48px;font-size:16px}
+#tpaxPage .tp-search-clear input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+#tpaxPage .tp-search-clear [data-tp-q-clear]{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;padding:0;background:transparent;color:var(--ws-muted,#587484);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tpaxPage .tp-search-clear [data-tp-q-clear][hidden]{display:none}
+#tpaxPage .tp-search-clear [data-tp-q-clear] svg{position:static;transform:none;width:28px;height:28px;padding:6px;box-sizing:border-box;border-radius:50%;background:var(--ws-soft,#e1edf1);color:inherit;pointer-events:none}
+#tpaxPage .tp-search-clear [data-tp-q-clear]:active svg{background:var(--ws-line,#c7dce3)}
+#tpaxPage .tp-search-clear [data-tp-q-clear]:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:-3px}
