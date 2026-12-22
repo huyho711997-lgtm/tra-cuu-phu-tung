@@ -1524,3 +1524,42 @@ html.dark .tp-dg-return-note{background:#4b2e31;color:#ffbbb4}
 #tpaxPage .tp-search-clear [data-tp-q-clear] svg{position:static;transform:none;width:28px;height:28px;padding:6px;box-sizing:border-box;border-radius:50%;background:var(--ws-soft,#e1edf1);color:inherit;pointer-events:none}
 #tpaxPage .tp-search-clear [data-tp-q-clear]:active svg{background:var(--ws-line,#c7dce3)}
 #tpaxPage .tp-search-clear [data-tp-q-clear]:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:-3px}
+
+/* Danh sách TPAX: gọn hơn, ba bộ lọc trên cùng một hàng. */
+.tasco-workspace #tpaxPage .ws-journey-hero,#tpaxPage .ws-journey-hero{min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 42px;border-radius:0 0 26px 26px}
+#tpaxPage .ws-journey-top{margin-bottom:17px;gap:6px}
+#tpaxPage .ws-journey-top>span{font-size:8.5px;letter-spacing:.12em}
+#tpaxPage .ws-journey-heading h2{font-size:clamp(24px,7.1vw,28px);letter-spacing:-.8px;line-height:1.15}
+#tpaxPage .ws-journey-heading .ws-journey-eyebrow{margin-bottom:6px}
+#tpaxPage .ws-journey-heading p{margin-top:7px;font-size:11px;line-height:1.45;max-width:260px}
+#tpaxPage .ws-journey-art{width:110px;height:104px;bottom:27px;opacity:.33}
+.tasco-workspace #tpaxPage .rc-panel,#tpaxPage .rc-panel{margin:-24px 12px 0;padding:12px;border-radius:20px}
+#tpaxPage .dr-live{font-size:10.5px;margin:0 0 6px}
+#tpaxPage .dr-live i{width:7px;height:7px}
+#tpaxPage .tp-search-clear{margin-top:0}
+#tpaxPage .tp-search-clear input{height:44px;padding-left:36px;border-radius:12px;font-size:16px}
+#tpaxPage .tp-search-clear input::placeholder{font-size:12.5px;font-weight:500}
+#tpaxPage .tp-search-clear input:focus{outline:1px solid var(--app-teal,#387c89);outline-offset:0;border-color:var(--app-teal,#387c89)}
+#tpaxPage .tp-search-clear>svg{left:12px;width:15px;height:15px}
+#tpaxPage .tp-compact-filters{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.06fr) minmax(0,1.12fr);gap:5px;margin-top:7px;width:100%}
+#tpaxPage .tp-compact-filters .dr-pick,#tpaxPage .tp-compact-filters .tp-waiting-quick{box-sizing:border-box;min-width:0;min-height:40px;height:40px;margin:0;padding:0 6px;gap:4px;border-radius:10px;font-size:11px;line-height:1.1;font-weight:700;white-space:nowrap}
+#tpaxPage .tp-compact-filters .dr-pick>svg{width:12px;height:12px;flex:none}
+#tpaxPage .tp-compact-filters .tp-waiting-quick{justify-content:center;background:var(--ws-surface,#fff)}
+#tpaxPage .tp-compact-filters .tp-waiting-icon{width:18px;height:18px;border-radius:6px}
+#tpaxPage .tp-compact-filters .tp-waiting-icon svg{width:12px;height:12px}
+#tpaxPage .tp-compact-filters .tp-waiting-text{display:block;flex:0 1 auto;min-width:0}
+#tpaxPage .tp-compact-filters .tp-waiting-text b{font-size:10.5px;line-height:1.1;white-space:nowrap}
+#tpaxPage .tp-compact-filters .tp-waiting-quick>strong{font-size:10px;padding:3px 5px;line-height:1.1}
+#tpaxPage .tp-compact-filters .tp-waiting-quick[aria-pressed=true]{background:#e0f1ee;border-color:#91c6bb;color:#175c56}
+html.dark #tpaxPage .tp-compact-filters .tp-waiting-quick[aria-pressed=true]{background:#204747;border-color:#37635f;color:#b2ece5}
+@media(max-width:380px){#tpaxPage .tp-compact-filters .tp-waiting-icon{display:none}#tpaxPage .tp-compact-filters{gap:4px;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr) minmax(0,1fr)}#tpaxPage .tp-compact-filters .dr-pick{font-size:10.5px;padding-inline:5px;gap:3px}#tpaxPage .tp-compact-filters .tp-waiting-quick{padding-inline:4px;gap:3px}}
+#tpaxPage .dr-count{font-size:10.5px;margin:11px 1px 6px}
+#tpaxPage .dr-list{gap:6px}
+#tpaxPage .dr-card{border-radius:12px}
+#tpaxPage .dr-main{gap:7px;padding:9px 10px;min-height:58px;box-sizing:border-box}
+#tpaxPage .dr-who{gap:2px}
+#tpaxPage .dr-who b.dr-plate{font-size:13.5px;font-weight:800}
+#tpaxPage .dr-who small{font-size:10.5px;font-weight:550}
+#tpaxPage .dr-st{max-width:42%;padding:4px 7px;font-size:9.5px}
+#tpaxPage .dr-chev{width:13px;height:13px}
+@media(max-width:350px){.tasco-workspace #tpaxPage .rc-panel,#tpaxPage .rc-panel{margin-inline:9px;padding-inline:8px}#tpaxPage .tp-compact-filters{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr) minmax(0,1.02fr)}#tpaxPage .tp-compact-filters .dr-pick>svg{display:none}#tpaxPage .tp-compact-filters .dr-pick{padding-inline:6px}}

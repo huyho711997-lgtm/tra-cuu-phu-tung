@@ -49,6 +49,8 @@ test('nút trực tiếp nằm sau bộ lọc và trước danh sách; sự ki�
   assert.match(el.innerHTML,/<button[^>]*data-tp-waiting aria-pressed="false"/);
   assert.ok(el.innerHTML.indexOf('data-pick="st"')<el.innerHTML.indexOf('data-tp-waiting'));
   assert.ok(el.innerHTML.indexOf('data-tp-waiting')<el.innerHTML.indexOf('data-tp-count'));
+  const toolbar=el.innerHTML.match(/<div class="dr-filters tp-compact-filters"[^>]*>[\s\S]*?<\/div>/)[0];
+  assert.equal((toolbar.match(/<button /g)||[]).length,3);assert.match(toolbar,/data-tp-wait-count/);assert.match(toolbar,/Chờ duyệt/);
   assert.match(src,/if\(e\.target\.closest\('\[data-tp-waiting\]'\)\)return quickWaiting\(\)/);
 });
 
