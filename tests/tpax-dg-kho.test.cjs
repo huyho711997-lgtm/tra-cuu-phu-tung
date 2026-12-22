@@ -87,3 +87,26 @@ test('b160 tra kho nền: mỗi hạng mục có V.tư tra một lần theo kho�
   await ctx.api.dgWhApplyAll();
   assert.equal(asked,1);assert.equal(dirty,1);assert.equal(st.lines[0].a.vt,1500000);
 });
+
+test('chi tiết giá kho giữ toàn bộ kết quả dương, đánh dấu đúng mẫu và giá lệch khỏi trung vị',()=>{
+  const rows=[
+    {...r(9000000,2020,CH,'2026-12-20'),ten_garage:'Gara A',ten_phu_tung:'Đèn hậu phải'},
+    r(1000000,2020,CH,'2026-12-19'),r(1100000,2020,CH,'2026-12-18'),
+    r(700000,2020,KCH,'2026-12-21'),r(1200000,2019,CH,'2026-12-22'),r(0,2020,CH)
+  ];
+  const s=D.whPick(rows,{nam:2020,ch:'C',now:NOW});
+  assert.equal(s.n,3);assert.equal(s.usedCount,2);assert.equal(s.latest,9000000);assert.equal(s.median,1050000);
+  assert.equal(s.matches.length,5);assert.equal(s.matches.filter(x=>x.selected).length,3);
+  assert.deepEqual(s.matches.filter(x=>x.used).map(x=>x.price),[1000000,1100000]);
+  const out=s.matches.find(x=>x.price===9000000);
+  assert.equal(out.selected,true);assert.equal(out.used,false);assert.equal(out.garage,'Gara A');assert.equal(out.name,'Đèn hậu phải');
+  assert.equal(s.matches[0].selected,false);
+  const k=D.whPick(rows,{nam:2020,ch:'K',strict:true,now:NOW});assert.deepEqual(k.matches.filter(x=>x.used).map(x=>x.price),[700000]);
+});
+
+test('chi tiết giá kho phân biệt 50 mẫu mới nhất và các kết quả còn lại',()=>{
+  const rows=Array.from({length:60},(_,i)=>r(i+1,2020,CH,new Date(Date.UTC(2026,0,1+i)).toISOString()));
+  const s=D.whPick(rows,{nam:2020,ch:'C',now:NOW});
+  assert.equal(s.matches.length,60);assert.equal(s.matches.filter(x=>x.selected).length,50);
+  assert.equal(s.matches[0].price,60);assert.equal(s.matches[49].selected,true);assert.equal(s.matches[50].selected,false);
+});

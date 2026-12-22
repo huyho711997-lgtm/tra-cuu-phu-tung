@@ -330,3 +330,18 @@ test('tiền đang nhập có dấu phân tách hàng nghìn, giữ con trỏ, p
   assert.equal(f.dirty(),0);f.change('data-dg-a',{dgA:'son'},'400.000');assert.equal(f.l.a.son,400000);
   f.change('data-dg-d',{},'30.000');assert.equal(D.discount(f.l),30000);
 });
+
+test('giá kho có thẻ xem kết quả kể cả dòng đã khoá hoặc hồ sơ đã duyệt; không áp giá tự động',async()=>{
+  for(const settings of [{pa:'T',locked:true},{pa:'T',approved:true},{pa:'T'}]){
+    const f=fixture(settings);
+    f.ctx.recBySo={[f.ctx.openSo]:{}};
+    f.ctx.root={TascoTpaxReview:{info:()=>({hang:'Ford',hieu:'Ranger',nam:2024})}};
+    f.st.wh.set(f.l.id,[{gia_duyet:6500000,nam_sx:2024,chinh_hang:'Chính hãng',ngay_bao_gia:'2026-12-22'}]);
+    const h=f.ctx.dgWhRef(f.ctx.openSo,f.l,settings.locked||settings.approved);
+    assert.match(h,/data-dg-wh-results/);assert.match(h,/6\.500\.000/);assert.match(h,/1 mẫu/);
+    assert.equal(h.includes('data-dg-wh="'),!settings.locked&&!settings.approved);
+    let opened=0;f.ctx.dgWhResults=(so,l,parent)=>{assert.equal(so,f.ctx.openSo);assert.equal(l,f.l);assert.equal(parent,f.bg);opened++;};
+    await f.click('data-dg-wh-results',{});
+    assert.equal(opened,1);assert.equal(f.dirty(),0);assert.equal(f.l.a.vt,12000000);
+  }
+});
