@@ -10,7 +10,7 @@ function fixture(enabled){
   const ctx={root:enabled?{TascoRemote:{create:p=>calls.push(['create',p])},tascoGo:v=>calls.push(['go',v])}:{},
     rows:[row],openSo:'',dvTab:'',edSec:0,edBusy:false,
     document:{createElement:()=>el,body:{appendChild(){}},documentElement:{classList:{add(){}}}},
-    I:{back:'<svg/>',imgs:'<svg/>',up:'<svg/>',gear:'<svg/>'},RMI:'<svg/>',TI:{},esc:String,gname:()=>'',dmy:()=>'',closeDetail(){},onChange(){},paintFiles(){},loadExtra(){},phLoad(){},
+    I:{back:'<svg/>',imgs:'<svg/>',up:'<svg/>',gear:'<svg/>'},RMI:'<svg/>',TI:{},esc:String,gname:()=>'',dmy:()=>'',closeDetail(){},inSeg:()=>'',inApply(){},inView:'hd',onChange(){},paintFiles(){},loadExtra(){},phLoad(){},
     recBySo:{[row.so_hs]:{data:{}}},tnVals:{},edOver:{},remotePrefill:r=>({bienSo:r.bien_xe,gara:r.gara}),close:()=>calls.push(['close'])};
   vm.createContext(ctx);
   vm.runInContext(take('  function openDetail(so){','  function closeDetail()')+take('  async function remoteNew(){','  /* ---------- Xem tất cả ảnh/tệp'),ctx);
@@ -69,11 +69,11 @@ test('sửa thành công chỉ báo tạm, lỗi giữ lại',()=>{
   ctx.edMsg('Kỹ thuật thành công','ok');assert.equal(el.hidden,true);assert.equal(ctx.edState.txt,'');assert.equal(toast.length,1);
   ctx.edMsg('Không ghi được','err');assert.equal(el.hidden,false);assert.equal(el.textContent,'Không ghi được');assert.match(el.className,/is-err/);
 });
-test('Bổ sung ở header, sáu tab chính và đường mở phần còn thiếu vẫn hoạt động',()=>{
+test('Bổ sung ở header, năm tab chính và đường mở phần còn thiếu vẫn hoạt động',()=>{
   const {el,ctx}=fixture(true),header=el.innerHTML.match(/<header[\s\S]*?<\/header>/)[0],tabbar=el.innerHTML.match(/<div class="rm-dtabs tp-tabs-five"[\s\S]*?<\/div>/)[0];
   assert.match(header,/data-go-tab="bo_sung" data-bs-head/);assert.match(header,/data-cnt="bo_sung" hidden/);
   assert.ok(header.indexOf('data-up-open')<header.indexOf('data-bs-head')&&header.indexOf('data-bs-head')<header.indexOf('data-an-settings'));
-  assert.equal((tabbar.match(/data-tab="/g)||[]).length,6);assert.doesNotMatch(tabbar,/bo_sung/);
+  assert.equal((tabbar.match(/data-tab="/g)||[]).length,5);assert.doesNotMatch(tabbar,/bo_sung/);
   assert.match(el.innerHTML,/data-dp="bo_sung"/);
   const bs={classList:{toggle:(k,v)=>bs.active=v},setAttribute:(k,v)=>bs[k]=v},pane={dataset:{dp:'bo_sung'},hidden:true};
   const main={dataset:{tab:'tai_nan'},classList:{toggle:(k,v)=>main.active=v},setAttribute(){}};

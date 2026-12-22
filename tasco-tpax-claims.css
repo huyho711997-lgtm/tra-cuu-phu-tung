@@ -1817,3 +1817,7 @@ html.dark .tp-rv-summary-values .is-diff dd{color:#efca80}
 .viewer-doc-act button:active{transform:scale(.96)}
 .viewer-doc-act button.is-main{flex:1.4;border-color:transparent;background:linear-gradient(135deg,#2b8a96,#1d6a86);color:#fff;box-shadow:0 6px 14px -8px rgba(29,106,134,.9)}
 .viewer-doc-act button.is-ghost:first-child{color:#ffb9ae;border-color:rgba(255,140,120,.3)}
+
+.tp-detail [data-hd][hidden],.tp-detail [data-tn][hidden]{display:none!important}
+.tp-detail [data-hd]{display:grid;gap:14px;align-content:start}
+.tp-detail .tp-in-view{margin:0}
