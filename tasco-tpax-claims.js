@@ -2623,15 +2623,15 @@
     if(!r||!st.c||st.c.approved||document.querySelector('.tp-dgd-reason-sheet'))return;
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-return-sheet tp-dgd-reason-sheet';
     bg.innerHTML='<form class="dr-sheet tp-dg-return-form tp-dgd-reason-form" role="dialog" aria-modal="true" aria-labelledby="tp-dgd-reason-title"><div class="dr-sheet-h"><div class="tp-dg-return-heading"><span class="tp-dg-return-icon">'+DGI.warn+'</span><div><h4 id="tp-dgd-reason-title">Giấy tờ chưa hợp lệ</h4><small>'+esc(r.l)+'</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
-      '<div class="tp-dg-return-body"><section class="tp-dg-return-reason"><div class="tp-dg-return-label"><label for="tp-dgd-reason-text">Lý do chưa hợp lệ <em>*</em></label><small>Bắt buộc</small></div><textarea class="tp-in" id="tp-dgd-reason-text" data-dgd-reason-text maxlength="200" rows="3" required placeholder="Nhập lý do…">'+esc(r.note)+'</textarea>'+
+      '<div class="tp-dg-return-body"><section class="tp-dg-return-reason"><div class="tp-dg-return-label"><label for="tp-dgd-reason-text">Lý do chưa hợp lệ <em>*</em></label><small class="tp-dgd-reason-count" data-dgd-reason-count>0/200</small></div><textarea class="tp-in" id="tp-dgd-reason-text" data-dgd-reason-text maxlength="200" rows="3" required aria-describedby="tp-dgd-reason-info" placeholder="Nhập lý do…">'+esc(r.note)+'</textarea>'+
       (r.notes.length?'<div class="tp-dg-return-suggest"><span>Gợi ý lý do</span><div>'+r.notes.map((n,i)=>'<button type="button" data-dgd-suggestion="'+i+'">'+esc(n)+'</button>').join('')+'</div></div>':'')+
-      '</section><p class="tp-dgd-reason-info">'+DGI.shield+'<span>Ghi nhận trên app để đối chiếu khi hoàn tất hồ sơ.</span></p></div>'+
+      '</section><p class="tp-dgd-reason-info" id="tp-dgd-reason-info">'+DGI.shield+'<span>Lưu trên app để đối chiếu khi hoàn tất hồ sơ.</span></p></div>'+
       '<div class="tp-dg-return-footer"><button type="button" data-x>Hủy</button><button type="submit" data-dgd-save disabled>'+DGI.ok+'Lưu</button></div></form>';
-    const inp=bg.querySelector('[data-dgd-reason-text]'),save=bg.querySelector('[data-dgd-save]');
+    const inp=bg.querySelector('[data-dgd-reason-text]'),save=bg.querySelector('[data-dgd-save]'),count=bg.querySelector('[data-dgd-reason-count]');
     let closed=false,stopFit=()=>{};
     const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
     const close=()=>{if(closed)return;closed=true;stopFit();document.removeEventListener('keydown',key,true);bg.remove();};
-    const sync=()=>{save.disabled=!inp.value.trim();};
+    const sync=()=>{save.disabled=!inp.value.trim();if(count)count.textContent=inp.value.length+'/200';};
     inp.addEventListener('input',sync);
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
