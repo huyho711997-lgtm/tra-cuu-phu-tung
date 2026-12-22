@@ -152,3 +152,27 @@ ngay trong tab Duyệt giá (công tắc "Duyệt giá / Duyệt giấy tờ").
 Cần đọc thêm từ mã extension nếu muốn khớp 100%: bản mô tả bị cắt ở mục 8 (`docIssueDialog`: các lựa chọn khi còn giấy tờ chưa ổn),
 `doc-groups.js` (gộp ảnh + PDF cùng tên), danh sách ghi chú nhanh của tab Duyệt giấy tờ (nếu có), và extension có đồng bộ hai chiều với app
 được không (bảng `tpax_review_sync` nằm ở Supabase khác, app không đọc được).
+
+## Lời giao C — phiên Claude Code trên máy trung gian DESKTOP-C297LUE, **chỉ đọc**: đồng bộ lịch sử duyệt (22/12/2026)
+
+Mục đích: app điện thoại đọc và ghi cùng chỗ lưu lịch sử duyệt mà extension đang dùng (bảng `tpax_review_sync` trên dự án Supabase
+có bảng `tpax_releases`), để duyệt giá và duyệt giấy tờ trên máy tính và điện thoại đồng bộ với nhau. Người dùng chọn giữ dự án Supabase cũ.
+
+Thư mục: `D:\TPAX-Tro-ly-extension-v1.35.72\extension`. **Chỉ đọc, không sửa, không chạy, không gọi mạng.** Không mở, sửa, đăng ký lại hay gỡ
+`gia-han-phien.js` và dòng đăng ký của nó trong `manifest.json`.
+
+Đọc và ghi kết quả ra file `D:\TPAX-Tro-ly-extension-v1.35.72\MO-TA-DONG-BO-DUYET.md` (tiếng Việt), gồm:
+
+1. **Dự án Supabase**: địa chỉ dự án (URL, mã dự án) mà phần đồng bộ duyệt dùng, file và dòng khai báo. Có khoá công khai (anon/publishable) thì
+   chỉ ghi là "có, ở file X dòng Y", **không chép giá trị khoá** vào file mô tả.
+2. **Đăng nhập**: cách extension đăng nhập Supabase cho phần đồng bộ (email/mật khẩu, mã gửi mail, phiên lưu ở đâu), `user_id` lấy từ đâu.
+3. **Bảng `tpax_review_sync`**: các cột và kiểu, khoá chính / ràng buộc duy nhất, cách tạo `claim_code` (số hồ sơ nguyên dạng hay đã chuẩn hoá),
+   các câu gọi REST (đường dẫn, tham số lọc, header `Prefer`, điều kiện `revision`), và quyền RLS nếu mã hay file SQL đi kèm có ghi.
+4. **Định dạng `payload`** (`sync-core.js`, phần `snapshot`): cấu trúc đầy đủ cho phần giá từng hạng mục và phần giấy tờ, kèm một ví dụ JSON
+   ngắn dựng từ mã (không lấy dữ liệu hồ sơ thật). Khoá định danh một hạng mục (theo `hang_muc`, `lh_nv`, `so_id_doi_tuong`, thứ tự?) và một giấy tờ.
+5. **Gộp và xung đột** (`sync-core.js`, `merge`): hai máy cùng sửa thì gộp thế nào, mốc thời gian / `revision` từng mục, cách xử lý khi ghi bị từ chối.
+6. **Khi nào đẩy lên / kéo về** (`sync-auto.js`, phần lưu và nạp bản duyệt trong `duyet-gia.js`: `loadClaim`, lưu sau 250ms, `tpaxDuyetGia`):
+   chu kỳ, sự kiện kích hoạt, có dùng realtime không, giới hạn số hồ sơ.
+7. Ghi chú những trường app cần mà `payload` không có (bản mô tả cũ nói thiếu `dk`, `kh`, `hm`, `noiSua`).
+
+Báo xong khi file đã ghi; trích số dòng mã cho từng mục.
