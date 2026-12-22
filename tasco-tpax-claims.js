@@ -2615,7 +2615,7 @@
         '<div class="tp-dgd-act" role="group" aria-label="Đánh giá '+esc(r.l)+'"><button type="button" class="tp-dgd-b is-ok" data-dgd-m="'+r.k+'|ok" aria-pressed="'+(r.mark==='ok')+'"'+dis+'>'+DGI.ok+'Hợp lệ</button><button type="button" class="tp-dgd-b is-bad" data-dgd-m="'+r.k+'|bad" aria-pressed="'+(r.mark==='bad')+'"'+dis+'>'+DGI.warn+'Chưa hợp lệ</button></div></article>';
     };
     return '<section class="tp-dgd" aria-label="Giấy tờ bắt buộc">'+sum+'<div class="tp-dgd-list">'+ds.rows.map(row).join('')+'</div>'+
-      '<p class="tp-dgd-footnote">'+DGI.shield+'<span>Đánh giá lưu trên app, không ghi lên TPAX. Hoàn tất sẽ nhắc giấy tờ thiếu hoặc chưa hợp lệ. Tin Zalo chỉ gồm giấy tờ đã đánh dấu chưa hợp lệ.</span></p></section>';
+      '<p class="tp-dgd-footnote">'+DGI.shield+'<span>Đánh giá lưu trên app, không ghi lên TPAX. Hoàn tất sẽ nhắc giấy tờ thiếu hoặc chưa hợp lệ. Tin Zalo/chat gồm giấy tờ đã đánh dấu chưa hợp lệ và hạng mục giá đã trả lại.</span></p></section>';
   }
   /* Mở bản nháp lý do; chỉ đổi đánh giá khi người dùng bấm Lưu. */
   function dgDocReason(k){
@@ -2810,12 +2810,14 @@
   function dgZalo(kind){
     const so=openSo,st=dgGet(so),rec=recBySo[so],D=DG(),RVm=root.TascoTpaxReview;if(!rec||document.querySelector('.tp-rv-zs'))return;
     const i=RVm?RVm.info(rec):{},link=RVm?RVm.zaloLink(i.nsdPhone):'';
-    // Gửi Zalo thông thường chỉ phản hồi giấy tờ đã đánh dấu chưa hợp lệ.
-    // Không coi giấy tờ chưa soát/chưa có ảnh là chưa hợp lệ; giữ tin báo đã duyệt riêng.
+    // Cùng một bản nháp cho Zalo và chat hồ sơ: giấy tờ đánh dấu chưa hợp lệ và
+    // hạng mục duyệt giá đã Trả lại. Không lấy giấy tờ chưa soát/thiếu, dòng chờ duyệt hay dòng hợp lệ.
     const bad=kind==='submitter'?[]:dgDocIssues(so).bad;
-    if(kind!=='submitter'&&!bad.length){tpToast('Không có giấy tờ đã đánh dấu chưa hợp lệ để gửi Zalo.');return;}
-    let txt=kind==='submitter'?'Chào '+(i.nsd||'anh/chị')+',\nHồ sơ '+clean(rec.bien_xe)+' ('+so+') đã được duyệt giá '+D.fmt(D.totals(st.lines).sau)+' đ.':
-      ['Hồ sơ '+clean(rec.bien_xe)+' ('+so+')','Giấy tờ chưa hợp lệ:',...bad.map(x=>'- '+x)].join('\n');
+    const returned=kind==='submitter'?[]:(st.lines||[]).filter(l=>l.returned);
+    if(kind!=='submitter'&&!bad.length&&!returned.length){tpToast('Không có giấy tờ chưa hợp lệ hoặc hạng mục đã trả lại để gửi.');return;}
+    const plate=clean(rec.bien_xe||rows.find(x=>x.so_hs===so)?.bien_xe||''),header='Hồ sơ'+(plate?' '+plate:'')+' ('+so+')';
+    let txt=kind==='submitter'?'Chào '+(i.nsd||'anh/chị')+',\n'+header+' đã được duyệt giá '+D.fmt(D.totals(st.lines).sau)+' đ.':
+      [header,...(bad.length?['Giấy tờ chưa hợp lệ:',...bad.map(x=>'- '+x)]:[]),...(returned.length?['Hạng mục duyệt giá trả lại:',...returned.map(l=>'- '+(clean(l.name)||'Hạng mục')+': '+(String(l.returnNote||'').trim()||'Chưa ghi lý do'))]:[])].join('\n');
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-rv-zs tp-dg-zs';
     const recipient=i.nsd||i.nsdPhone?'<div class="tp-dg-zperson"><span class="tp-dg-zavatar" aria-hidden="true">'+svg('<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-2a7.5 7.5 0 0 1 15 0v2"/>')+'</span><span class="tp-dg-zidentity"><small>Người làm hồ sơ</small><b>'+esc(i.nsd||'Chưa có tên')+'</b>'+(i.nsdPhone?'<span>'+esc(i.nsdPhone)+'</span>':'')+'</span></div>':'';
     const copyIcon=svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),shareIcon=svg('<path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'),chatIcon=svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h6M9 14h4"/>');
@@ -2833,10 +2835,11 @@
         /* b152: đưa tin vào khung chat của hồ sơ trên claim.tpax.vn (lệnh claim_chat, extension ở máy trung gian tự gửi) */
         if(cb.disabled)return;const msg=String(txt||'').trim();
         if(!msg){tpToast('Nội dung tin nhắn đang trống.');return;}
+        if(msg.length>3000){tpToast('Tin nhắn vượt 3.000 ký tự. Hãy rút gọn trước khi gửi vào chat hồ sơ.');return;}
         if(openSo!==so)return;
         const lb=cb.querySelector('span'),old=lb.textContent;cb.disabled=true;lb.textContent='Đang gửi vào chat…';
         try{
-          const w=await dgJob('claim_chat',{text:msg.slice(0,3000)},60);
+          const w=await dgJob('claim_chat',{text:msg},60);
           if(w.ok){tpToast('Đã gửi vào chat hồ sơ trên TPAX.');bg.remove();return;}
           tpToast(/chưa hỗ trợ|Duyệt giá này/.test(w.msg||'')?'Extension chưa có lệnh Gửi vào chat hồ sơ. Cần cập nhật extension theo docs/tpax-chat-ho-so.md.':(w.msg||'Chưa gửi được vào chat hồ sơ.'));
         }catch(err){tpToast(String(err?.message||err||'Chưa gửi được vào chat hồ sơ.'));}
