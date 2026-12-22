@@ -1953,3 +1953,14 @@ html.dark .tp-docup-footer [data-tg]{background:#28517b;border-color:#436e95}
 .tp-sy-fields input{box-sizing:border-box;width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--ws-line,#c8dce3);border-radius:10px;background:var(--ws-soft,#edf3f6);color:var(--ws-text,#173350);font:inherit;font-size:16px}
 .tp-sy-fields input:focus{outline:2px solid var(--app-teal,#387c89);outline-offset:0;background:var(--ws-surface,#fff)}
 .tp-sy-err{margin:8px 1px 0;color:#ac352d;font-size:12px;font-weight:600;line-height:1.4}
+/* Xem GCN điện tử chính gốc từ hệ thống, cùng tông xanh của app. */
+.tp-gcn-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:5px 8px;border:1px solid var(--ws-line,#c8dce3);border-radius:8px;background:var(--ws-soft,#edf3f6);color:var(--ws-accent-text,#276b76);font:750 10.5px/1.2 'Plus Jakarta Sans',sans-serif;white-space:nowrap;cursor:pointer}
+.tp-gcn-btn svg{width:14px;height:14px}
+.tp-gcn-bg{inset:auto 0 auto;top:var(--rp-picker-top,0px);height:var(--rp-picker-height,100dvh)}
+.tp-gcn-bg .tp-docup{width:min(460px,100%);max-height:calc(100% - 12px)}
+.tp-gcn-list{display:grid;gap:7px}.tp-gcn-list>small{font-size:11px;font-weight:650;color:var(--ws-muted,#587484)}
+.tp-gcn-list button{display:flex;align-items:center;gap:9px;min-width:0;padding:9px;border:1px solid var(--ws-line,#c8dce3);border-radius:11px;background:var(--ws-soft,#edf3f6);color:var(--ws-text,#173350);font:inherit;text-align:left;cursor:pointer}
+.tp-gcn-list button>i{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:9px;background:var(--ws-surface,#fff);color:var(--ws-accent-text,#276b76)}
+.tp-gcn-list button svg{width:16px;height:16px;flex:none}.tp-gcn-list button>span{flex:1;min-width:0;display:grid;gap:3px}
+.tp-gcn-list b{font-size:12px;overflow-wrap:anywhere}.tp-gcn-list button small{font-size:10.5px;color:var(--ws-muted,#587484)}
+.tp-gcn-retry{width:100%;margin-top:8px;padding:11px;border:0;border-radius:10px;background:#193358;color:#fff;font:750 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
