@@ -1668,13 +1668,36 @@ html.dark .tp-dg-view em.is-bad,html.dark .tp-dgd-stats .is-bad,html.dark .tp-dg
 .tp-dgd-reason>span{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .tp-dgd-reason button{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:-3px 0;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
 .tp-dgd-reason button svg{width:14px;height:14px}
-.tp-dgd-reason-sheet .tp-dg-return-heading h4{font-size:15px}
+/* Hộp lý do gọn theo nội dung, neo sát bàn phím thay vì kéo cao toàn viewport. */
+.tp-dgd-reason-sheet{align-items:flex-end;padding:0;box-sizing:border-box}
+.tp-dgd-reason-sheet .tp-dgd-reason-form,
+.tp-dgd-reason-sheet.is-keyboard .tp-dgd-reason-form{height:auto;max-height:calc(100% - max(12px,env(safe-area-inset-top,0px)));width:min(460px,100%);border-radius:22px 22px 0 0;padding:6px 0 max(10px,env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(14,40,65,.22)}
+.tp-dgd-reason-sheet.is-keyboard .tp-dgd-reason-form{padding:6px 0 8px}
+.tp-dgd-reason-sheet .tp-dgd-reason-form:before,
+.tp-dgd-reason-sheet.is-keyboard .tp-dgd-reason-form:before{display:block;width:32px;height:3px;margin:0 auto 7px}
+.tp-dgd-reason-sheet .tp-dg-return-form .dr-sheet-h{padding:2px 14px 9px;border-bottom:1px solid var(--ws-line,#d6e2e8)}
+.tp-dgd-reason-sheet .tp-dg-return-icon{width:33px;height:33px;border-radius:10px}
+.tp-dgd-reason-sheet .tp-dg-return-icon svg{width:17px;height:17px}
+.tp-dgd-reason-sheet .tp-dg-return-heading h4{font-size:14px;line-height:1.25;letter-spacing:-.2px}
+.tp-dgd-reason-sheet .tp-dg-return-heading small{font-size:11px}
+.tp-dgd-reason-sheet .tp-dg-return-body,
+.tp-dgd-reason-sheet.is-keyboard .tp-dg-return-body{flex:0 1 auto;gap:7px;padding:10px 14px 9px;min-height:0;scroll-padding:8px}
+.tp-dgd-reason-sheet .tp-dg-return-reason{border:0;padding:0;gap:6px;background:none}
 .tp-dgd-reason-sheet .tp-dg-return-label label{font-size:12px}
-.tp-dgd-reason-sheet .tp-dg-return-reason textarea{font-size:16px;line-height:1.4;min-height:82px}
-.tp-dgd-reason-sheet .tp-dg-return-reason textarea::placeholder{font-size:12px;color:var(--ws-muted,#587484)}
-.tp-dgd-reason-info{display:flex;align-items:flex-start;gap:6px;margin:0;padding:0 2px;color:var(--ws-muted,#587484);font-size:11px;line-height:1.4}
-.tp-dgd-reason-info svg{width:14px;height:14px;flex:none}
+.tp-dgd-reason-sheet .tp-dgd-reason-count{font-size:10px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ws-muted,#587484)}
+.tp-dgd-reason-sheet .tp-dg-return-reason textarea{font-size:16px;font-weight:500;line-height:1.4;height:76px;min-height:76px;max-height:120px;resize:none;padding:9px 10px;border:1px solid var(--ws-line,#c8dce3);border-radius:10px;background:var(--ws-soft,#edf3f6);box-shadow:none}
+.tp-dgd-reason-sheet .tp-dg-return-reason textarea:focus{border-color:var(--ws-accent-text,#39747e);outline:0;box-shadow:0 0 0 2px color-mix(in srgb,var(--ws-accent-text,#39747e) 16%,transparent);background:var(--ws-surface,#fff)}
+.tp-dgd-reason-sheet .tp-dg-return-reason textarea::placeholder{font-size:14px;color:var(--ws-muted,#587484)}
+.tp-dgd-reason-sheet .tp-dg-return-suggest{gap:4px}
+.tp-dgd-reason-sheet .tp-dg-return-suggest button{background:var(--ws-soft,#edf3f6);border-radius:8px;min-height:28px}
+.tp-dgd-reason-info{display:flex;align-items:flex-start;gap:5px;margin:0;padding:0 1px;color:var(--ws-muted,#587484);font-size:10.5px;line-height:1.4}
+.tp-dgd-reason-info svg{width:13px;height:13px;flex:none}
+.tp-dgd-reason-sheet .tp-dg-return-footer{padding:8px 14px 0;gap:8px}
+.tp-dgd-reason-sheet .tp-dg-return-footer button{min-height:42px;font-size:12.5px;border-radius:10px}
 .tp-dgd-reason-sheet [data-dgd-save]{background:#193358;color:#fff;border-color:#193358}
+.tp-dgd-reason-sheet [data-dgd-save]:disabled{opacity:.48}
+@media(max-width:350px){.tp-dgd-reason-sheet .tp-dg-return-form .dr-sheet-h,.tp-dgd-reason-sheet .tp-dg-return-body,.tp-dgd-reason-sheet .tp-dg-return-footer{padding-inline:11px}}
+@media(min-width:640px){.tp-dgd-reason-sheet:not(.is-keyboard){align-items:center}.tp-dgd-reason-sheet:not(.is-keyboard) .tp-dgd-reason-form{border-radius:20px}}
 html.dark .tp-dgd .tp-dgd-reason{background:#4b2e31;color:#ffbbb4;border-color:#78474b}
 html.dark .tp-dgd-reason-sheet [data-dgd-save]{background:#28517b;border-color:#436e95;color:#fff}
 
