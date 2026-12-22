@@ -13,7 +13,7 @@ Tab **Làm PASC** (khoá `pasc`) là tính năng khác và giữ nguyên.
 | # | Khung duyệt giá (extension) | Trên app | Cần extension |
 |---|---|---|---|
 | 1 | Đọc tờ trình đang chờ duyệt: hạng mục, tiền đề xuất / duyệt 3 cột V.tư, N.công, Sơn | Nút "Đọc tờ trình từ TPAX", "Tải lại" | `dg_load` |
-| 2 | Tổng đề xuất, tổng duyệt, chênh lệch (số và %), giảm giá, sau giảm, khấu hao | Thẻ đầu tab | — |
+| 2 | Tổng đề xuất, tổng duyệt, chênh lệch, giảm giá (theo cột), khấu hao, giảm trừ, khấu trừ miễn thường (số vụ × mức/vụ), thuế, số tiền bồi thường, đối chiếu số TPAX đang lưu | Thẻ đầu tab và khung tổng (b136) | — |
 | 3 | Lọc Tất cả / Phụ tùng / Nhân công / Sơn, chỉ dòng đã chỉnh | Có | — |
 | 4 | Sửa tiền duyệt từng cột, không vượt đề xuất (cắt ở cột đang gõ trước) | Có | — |
 | 5 | Giảm % từng cột (tỷ lệ riêng của dòng thắng tỷ lệ chung), gửi TPAX làm tròn 1 chữ số | Có | — |
@@ -28,7 +28,7 @@ Tab **Làm PASC** (khoá `pasc`) là tính năng khác và giữ nguyên.
 | 14 | Lưu phần đang duyệt, báo khi TPAX đổi giá ở dòng đã sửa (Giữ giá của tôi / Lấy giá mới) | Có (`tpax_catalog` k=`dgw:`+so_hs) | — |
 | 15 | Gửi Zalo tóm tắt + giấy tờ thiếu | Có | — |
 | 16 | Hoàn tất: bảng cũ/mới, xem trước, lưu theo nhóm, đọc lại đối chiếu | Có | `dg_save` |
-| 17 | Duyệt hồ sơ với ý kiến | Có (mặc định "Đồng ý phê duyệt") | `dg_approve` |
+| 17 | Duyệt hồ sơ với ý kiến, chọn loại duyệt (phương án / kèm bồi thường, bảo lãnh / bồi thường kèm bảo lãnh), gửi bảo lãnh sau khi duyệt | Có (b136) | `dg_approve`, `guarantee_send` |
 | 18 | Trả hồ sơ kèm lý do | Có | `dg_return` |
 
 Chưa làm vì bản mô tả bị cắt sau mục 7.6, không đủ chi tiết: "Duyệt nhanh theo barem", "Trả lại toàn bộ".
@@ -78,9 +78,31 @@ Không có tờ trình chờ duyệt thì `error` với câu "Hồ sơ không c�
 - Đọc lại và so theo khoá `hang_muc|lh_nv|so_id_doi_tuong`. Lệch thì `conflict` kèm tên dòng lệch.
 - Xong thì chạy lại phần đọc của `dg_load` để `dg:` khớp TPAX.
 
-### `dg_approve` — duyệt tờ trình
+### `dg_approve` — duyệt tờ trình, chọn loại duyệt ngay trên app (b136)
 
-`{"so_id":"…","bt":"…","y_kien":"Đồng ý phê duyệt"}`. Dừng nếu tờ trình đã duyệt. Điền `y_kien` vào ô ý kiến, rồi Duyệt (bấm `#btnDuyet`, hoặc endpoint sau khi đã bắt gói tin).
+```json
+{"so_id":"…","bt":"…","y_kien":"Đồng ý phê duyệt",
+ "loai_duyet":"pasc|pasc_bt_bl|bt_bl","loai_duyet_ten":"Duyệt phương án kèm bồi thường, bảo lãnh",
+ "loai_trinh":"pasc|pasc_bt_bl|bt_bl|","loai_trinh_ten":"Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh",
+ "expect":{"tong_duyet":4350000,"tien_bt":3415000}}
+```
+Người dùng không ngồi máy trung gian, nên app gửi luôn loại duyệt. Ba loại, đọc từ quá trình xử lý thật trên TPAX:
+
+| `loai_duyet` | Tờ trình tương ứng (dòng "Trình …" trong quá trình xử lý) | Kết quả thấy trên TPAX |
+|---|---|---|
+| `pasc` | Trình phê duyệt giá khắc phục tổn thất | "Duyệt phương án khắc phục tổn thất: số tiền", trạng thái Đã duyệt PASC |
+| `pasc_bt_bl` | Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh | "Duyệt bồi thường: số tiền", trạng thái Đã duyệt bảo lãnh |
+| `bt_bl` | Trình phê duyệt chi phí bồi thường kèm bảo lãnh | "Duyệt bồi thường: số tiền", trạng thái Đã duyệt bảo lãnh |
+
+App chỉ cho chọn loại nằm trong phạm vi đã trình (tờ trình kèm bồi thường, bảo lãnh thì chọn được đủ, hoặc chỉ duyệt phương án). Vai trò người duyệt
+đọc từ `ls_duyet.phe_duyet` ("Duyệt chính" / "Phối hợp/kiểm tra") và hiện cho người dùng.
+
+Extension phải: dừng nếu tờ trình đã duyệt; dừng nếu tổng duyệt hoặc tiền bồi thường TPAX khác `expect` (lệch quá 1 đ); chọn đúng loại duyệt trên màn phê duyệt TPAX
+(ô chọn / nút tương ứng; **chưa biết control và endpoint, cần bắt gói tin**); nếu TPAX không có loại được chọn cho tờ trình này thì `error` và không bấm gì;
+điền `y_kien` vào ô ý kiến (mã hiện tại không điền); rồi Duyệt. Trả về câu có loại duyệt và số tiền TPAX ghi nhận.
+
+Nếu người dùng tích "gửi bảo lãnh", app gửi tiếp lệnh `guarantee_send` (đã có trong danh sách lệnh từ b131) sau khi `dg_approve` xong:
+chạy đúng chức năng "Gửi bảo lãnh" của extension (Thông báo duyệt PASC + Bảo lãnh thanh toán cho cố vấn dịch vụ qua Zalo Web), bỏ đếm ngược vì đã xác nhận trên app.
 
 ### `dg_return` — trả hồ sơ
 
@@ -93,7 +115,9 @@ Thư mục: `D:\TPAX-Tro-ly-extension-v1.35.72\extension`.
 1. Trước khi sửa, bắt gói tin một lần Duyệt và một lần Từ chối tờ trình trên claim.tpax.vn (người dùng tự bấm, trên hồ sơ thử), ghi lại endpoint và tham số vào báo cáo. Không bấm thay người dùng.
 2. Thêm `dg_load`, `dg_save`, `dg_approve`, `dg_return` vào bộ nhận lệnh `tpax_jobs` theo mục "Lệnh cho extension" ở trên. Dùng lại đúng các hàm của Khung duyệt giá
    (đọc dữ liệu, previewDuyet, saveDuyet, rejectOnTpax); không viết lại công thức.
-3. `dg_approve` phải điền ô ý kiến bằng `y_kien` trước khi bấm Duyệt.
+3. `dg_approve` phải điền ô ý kiến bằng `y_kien` và chọn đúng loại duyệt `loai_duyet` trước khi bấm Duyệt. Khi bắt gói tin, bắt cả màn chọn loại duyệt
+   trên một tờ trình "kèm bồi thường, bảo lãnh" để biết control và tham số của từng loại.
+4. Thêm `guarantee_send` (chạy chức năng Gửi bảo lãnh sẵn có, không đếm ngược).
 
 Ràng buộc bắt buộc:
 - KHÔNG sửa, đăng ký lại hay gỡ `gia-han-phien.js`, và không đụng dòng đăng ký của nó trong `manifest.json`.
