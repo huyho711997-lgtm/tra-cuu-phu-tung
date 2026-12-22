@@ -62,33 +62,44 @@
     }
     return {waiting:true,message:'Máy trung gian chưa trả PDF. Kiểm tra lại yêu cầu này, không tạo lệnh trùng.'};
   }
-  // Keep only explicitly requested PDFs, in RAM, for the currently open claim.
-  // Concurrent callers share one request, even if its sheet was dismissed.
-  function sessionCache({now=Date.now,ttl=5*60000}={}){
-    let scope='',generation=0;const entries=new Map(),jobs=new Map(),requests=new Map();
-    function drop(type){const v=entries.get(type);if(v)clearTimeout(v.timer);entries.delete(type);}
-    function clear(){generation++;for(const k of entries.keys())drop(k);jobs.clear();requests.clear();scope='';}
-    function select(owner,so){const next=owner+'|'+so;if(scope!==next){clear();scope=next;}return generation;}
-    function get(type){const v=entries.get(type);if(!v)return null;if(now()-v.at>=ttl){drop(type);return null;}return v.docs;}
+  // A short, bounded RAM cache belongs to this signed-in user, keyed by exact claim and document type.
+  // Leaving a detail cancels only its own pending read jobs; completed PDFs remain reusable for 5 minutes.
+  function sessionCache({now=Date.now,ttl=5*60000,maxBytes=12*1024*1024}={}){
+    let ownerScope='',currentSo='',generation=0,totalBytes=0;const entries=new Map(),jobs=new Map(),requests=new Map();
+    const keyOf=type=>currentSo+'|'+type;
+    function drop(key){const v=entries.get(key);if(v){clearTimeout(v.timer);totalBytes-=v.size;entries.delete(key);}}
+    function cancel(client,req){
+      if(!client||!req)return;
+      // Never interrupt a running TPAX operation, or alter another job. The relay expires abandoned ciphertext.
+      try{Promise.resolve(client.from('tpax_jobs').update({status:'error',changes:{},result:'Đã đóng hồ sơ trước khi đọc PDF.',done_at:new Date().toISOString()}).eq('id',req.id).eq('kind',KIND).eq('so_hs',req.so).eq('status','pending')).catch(()=>{});}catch(_){}
+    }
+    function leave(){generation++;for(const v of requests.values())cancel(v.client,v.req);jobs.clear();requests.clear();currentSo='';}
+    function clear(){leave();for(const key of entries.keys())drop(key);ownerScope='';}
+    function select(owner,so){if(ownerScope!==owner){clear();ownerScope=owner;}if(currentSo!==so){leave();currentSo=so;}return generation;}
+    function get(type){const key=keyOf(type),v=entries.get(key);if(!v)return null;if(now()-v.at>=ttl){drop(key);return null;}return v.docs;}
     function load(client,owner,so,type,{onStatus=()=>{},refresh=false}={}){
-      const gen=select(owner,so);if(refresh)drop(type);
+      const gen=select(owner,so),key=keyOf(type);if(refresh)drop(key);
       const cached=get(type);if(cached)return Promise.resolve({docs:cached,cached:true});
       const existing=jobs.get(type);if(existing){existing.listeners.add(onStatus);onStatus(existing.status);return existing.promise;}
       const state={status:'pending',listeners:new Set([onStatus]),promise:null};
       const active=()=>generation===gen;
       const publish=s=>{if(state.status===s)return;state.status=s;for(const fn of state.listeners)try{fn(s);}catch(_){}};
       state.promise=(async()=>{
-        let req=requests.get(type);
-        if(!req||now()-req.at>TTL){req=await create(client,so,type);if(!active())return {closed:true};requests.set(type,req);}
+        let req=requests.get(type)?.req;
+        if(!req||now()-req.at>TTL){req=await create(client,so,type);if(!active()){cancel(client,req);return {closed:true};}requests.set(type,{client,req});}
         const result=await poll(client,req,{active,onStatus:publish});
         if(!active())return {closed:true};
         if(result.failed||result.docs)requests.delete(type);
-        if(result.docs){drop(type);const record={docs:result.docs,at:now(),timer:null};record.timer=setTimeout(()=>{if(entries.get(type)===record)drop(type);},ttl);record.timer.unref?.();entries.set(type,record);}
+        if(result.docs){
+          const size=result.docs.reduce((n,d)=>n+d.buffer.byteLength,0);
+          drop(key);while(entries.size&&(totalBytes+size>maxBytes||entries.size>=6))drop(entries.keys().next().value);
+          if(size<=maxBytes){const record={docs:result.docs,size,at:now(),timer:null};record.timer=setTimeout(()=>{if(entries.get(key)===record)drop(key);},ttl);record.timer.unref?.();entries.set(key,record);totalBytes+=size;}
+        }
         return result;
       })().finally(()=>{if(jobs.get(type)===state)jobs.delete(type);state.listeners.clear();});
       jobs.set(type,state);return state.promise;
     }
-    return {select,get,load,clear};
+    return {select,get,load,clear,leave};
   }
   const api={KIND,TTL,TYPES,matches,supplemented,create,decrypt,poll,sessionCache};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxGcn=api;
