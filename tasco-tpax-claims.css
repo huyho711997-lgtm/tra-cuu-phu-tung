@@ -1226,12 +1226,16 @@ html.dark .tp-rv-act{background:linear-gradient(to top,var(--ws-bg,#0f1a24) 78%,
 @media(max-width:420px){.rm-dtabs[style*="--n:6"] .rm-ti{width:18px;height:18px}.rm-dtabs[style*="--n:6"] .rm-ti svg{width:17px;height:17px}}
 @media(max-width:350px){.rm-dtabs[style*="--n:6"] .rm-ti{display:none}.rm-dtabs[style*="--n:6"] button{min-height:44px}}
 .tp-dg-wide{width:100%;justify-content:center;margin-top:8px}
-.tp-dg-rl{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:2px 8px;border:0;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}.tp-dg-rl svg{width:13px;height:13px}
-.tp-dg-sub{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+/* Bỏ hero duyệt giá; thao tác tải lại nằm gọn cạnh bộ lọc, số vụ trong khung tổng. */
+.tp-dg-kho-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.tp-dg-kho-head>span{font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ws-muted,#587484)}
+.tp-dg-rl{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:4px 9px;border:1px solid var(--ws-line,#d6e2e8);border-radius:9px;background:var(--ws-soft,#edf3f6);color:var(--ws-text,#173350);font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+.tp-dg-rl svg{width:13px;height:13px;flex:none}.tp-dg-rl:disabled{opacity:.6;cursor:default}
+.tp-dg-totalarea{display:grid;min-width:0;gap:7px}.tp-dg-vu-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tp-dg-vu-row .tp-dg-chip{font-size:11px;min-height:34px}
 .tp-dg-chip{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid #d6e2e8;border-radius:99px;background:#fff;color:#2b3f4c;font:inherit;font-size:12.5px;cursor:pointer}.tp-dg-chip.is-txt{cursor:default;background:#f3f7f9}.tp-dg-chip:disabled{opacity:.7;cursor:default}
 /* Bộ lọc nguồn giá riêng: phân biệt với bộ lọc hạng mục, không ép nhãn vào hàng nút. */
 .tp-dg-kho{display:grid;gap:7px;padding:10px 11px;margin:0 0 12px;border:1px solid var(--ws-line,#d6e2e8);border-radius:16px;background:var(--ws-surface,#fff)}
-.tp-dg-kho>span{font-family:inherit;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ws-muted,#587484);text-align:left}
+
 .tp-dg-kho-tabs{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1.35fr);gap:4px;padding:3px;border-radius:11px;background:var(--ws-soft,#edf3f6)}
 .tp-dg-kho-tabs button{display:grid;place-items:center;box-sizing:border-box;min-width:0;min-height:38px;padding:5px 3px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ws-muted,#587484);font:inherit;font-size:11.5px;font-weight:750;line-height:1.2;text-align:center;cursor:pointer}
 .tp-dg-kho-tabs button[aria-pressed=true]{background:var(--ws-surface,#fff);border-color:var(--ws-line,#d6e2e8);color:var(--ws-text,#173350);box-shadow:0 2px 5px rgba(20,48,79,.10)}
