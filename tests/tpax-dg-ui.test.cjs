@@ -13,19 +13,19 @@ function fixture({pa='S',locked=false,approved=false,kho='',manual=false,photos=
   l.ok=locked;D.setColRate(l,'son',10);if(manual)D.setDiscount(l,45000);if(pa==='T')D.setKh(l,20);
   const st={loaded:true,v,c:{...D.caseOf(v),approved},lines,kho,f:'all',onlyCh:false,conf:[],vuEdit:[],wh:new Map()};
   const listeners={};const bg={innerHTML:'',addEventListener:(k,fn)=>listeners[k]=fn,remove(){}};
-  let dirty=0;const opened=[];
+  let dirty=0;const opened=[],viewOptions=[];
   const ctx={openSo:v.so_hs,dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
     document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
     dgWarehouse(){},dgDirty(){dirty++},dgPaint(){},swipeClose(){},tpToast(){},
     DGI:{repair:'<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/></svg>',replace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M20 17H4"/></svg>',ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×',imgs:'<svg/>',edit:'<svg/>'},
     TI:{ho_so:'<svg/>',duyet:'<svg/>'},esc:String,clean:String,ago:()=>'',ph:{so:v.so_hs,list:photos},
     phBtn:(x,i,k)=>'<button class="tp-ph-'+k+'" data-ph-open="'+x.bt+'"><span>'+x.bt+'</span></button>',
-    phOpen:(bt,ids)=>opened.push([bt,Array.from(ids)])};
+    phOpen:(bt,ids,options)=>{opened.push([bt,Array.from(ids)]);viewOptions.push(options);}};
   vm.createContext(ctx);vm.runInContext(take('  const phCtx=b=>','  async function phFullFor(')+take('  function dgHtml(rec){','  function dgPaint()')+take('  function dgOpen(id){','  function dgZalo('),ctx);
   ctx.dgOpen(l.id);
   const change=(attr,dataset,value)=>listeners.change({target:{matches:s=>s==='['+attr+']',dataset,value}});
   const click=(attr,dataset)=>listeners.click({target:{closest:s=>s==='['+attr+']'?{dataset}:null}});
-  return {l,bg,ctx,st,change,click,listeners,opened,dirty:()=>dirty};
+  return {l,bg,ctx,st,change,click,listeners,opened,viewOptions,dirty:()=>dirty};
 }
 test('3 dòng chi phí, ô giảm và khấu hao; số duyệt/giảm còn nguyên',()=>{
   const {bg,l,change,click,dirty}=fixture();
@@ -120,6 +120,26 @@ test('gallery đếm đúng ảnh hạng mục, mở đúng nhóm và giữ vị
   await f.listeners.click({target:{closest:s=>s==='[data-ph-open]'?photo:null}});
   assert.deepEqual(f.opened,[['3',['1','2','3','4','5','6']]]);
   await f.click('data-dg-pa',{dgPa:'T'});assert.equal(strip.scrollLeft,87);
+});
+test('đối chiếu ảnh hiển thị tỷ lệ giảm thực tế dưới tiền giảm giá',async()=>{
+  const cases=[
+    {a:{vt:0,nc:0,son:700000,x:0},rates:[0,0,15],value:'105.000',percent:'15%'},
+    {a:{vt:200000,nc:300000,son:500000,x:0},rates:[0,25,10],value:'125.000',percent:'12,5%'},
+    {a:{vt:0,nc:0,son:700000,x:0},manual:105000,value:'105.000',percent:'15%'},
+    {a:{vt:0,nc:0,son:0,x:0},rates:[10,15,20],value:'0',percent:'0%'},
+    {a:{vt:0,nc:0,son:700000,x:0},rates:[0,0,0],value:'0',percent:'0%'},
+  ];
+  for(const c of cases){
+    const f=fixture({photos:[{bt:1,ma_file:'HM1',loai:'TT'}]});
+    f.l.a={...c.a};
+    if(c.manual!==undefined)D.setDiscount(f.l,c.manual);
+    else D.COLS.forEach((k,i)=>D.setColRate(f.l,k,c.rates[i]));
+    const photo={dataset:{phOpen:'1'},closest:()=>({querySelectorAll:()=>[{dataset:{phOpen:'1'}}]})};
+    await f.listeners.click({target:{closest:s=>s==='[data-ph-open]'?photo:null}});
+    const info=f.viewOptions[0].info(),r=info.rows.find(x=>x.l==='Giảm giá');
+    assert.equal(r.v,c.value);assert.equal(r.n,c.percent);assert.equal(info.cols,3);assert.equal(f.dirty(),0);
+    assert.equal(info.rows.find(x=>x.l==='Còn lại').v,D.fmt(D.remain(f.l)));
+  }
 });
 test('bỏ khối tổng quan đầu tab, giữ Tải lại và số vụ cạnh khung tổng cuối danh sách',()=>{
   const f=fixture();
