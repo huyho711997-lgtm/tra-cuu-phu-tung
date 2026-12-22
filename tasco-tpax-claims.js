@@ -1303,6 +1303,7 @@
       item('data-all-open aria-label="Xem tất cả ảnh trên Drive"',I.imgs,'Xem tất cả ảnh')+
       item('data-up-open aria-label="Đẩy ảnh lên Drive"',I.up,'Đẩy ảnh lên Drive')+
       item('data-go-tab="bo_sung" data-bs-head aria-label="Bổ sung thông tin hồ sơ" aria-pressed="false"',TI.bo_sung,'Bổ sung thông tin','<em data-cnt="bo_sung" hidden></em>')+
+      (typeof syMenuItem==='function'?syMenuItem(item):'')+
       '<div class="tp-head-divider" aria-hidden="true"></div>'+item('data-an-settings aria-label="Cài đặt mô hình AI đọc ảnh"',I.gear,'Cài đặt AI đọc ảnh')+'</div></div>';
   }
   function tpHeadMenuSet(el,on,focus=false){
@@ -2594,20 +2595,29 @@
   const syGet=so=>{const st=dgGet(so);return st.sy||(st.sy={rev:null,code:'',payload:null,base:null,pulled:false,busy:false,pending:false,state:'',msg:'',at:'',t:0,cf:0,got:0});};
   async function syUser(){const S=SY();if(!S)return null;if(!syA.checked){try{syA.u=await S.user();}catch(_){syA.u=null;}syA.checked=true;}return syA.u;}
   const syHm=iso=>{const d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';};
+  /* b158: đăng nhập / đăng xuất nằm trong menu dấu 3 chấm của hồ sơ; trong tab chỉ hiện khi đồng bộ lỗi */
+  function syMenuItem(item){
+    if(!SY())return '';
+    const u=syA.u,label=u?'Đồng bộ máy tính':'Đăng nhập đồng bộ máy tính';
+    return item('data-sy-menu aria-label="'+(u?'Tài khoản đồng bộ máy tính, bấm để đăng xuất':'Đăng nhập tài khoản đồng bộ của extension')+'"',DGI.sync,'<span data-sy-menu-label>'+label+'</span><small class="tp-sy-menu-sub" data-sy-menu-sub'+(u?'':' hidden')+'>'+esc(u?syMenuSub():'')+'</small>');
+  }
+  function syMenuSub(){const y=openSo&&dgS[openSo]&&dgS[openSo].sy;return (syA.u?.email||'')+(y&&y.at?' · đồng bộ '+syHm(y.at):'');}
+  function syMenuPaint(){
+    const el=dEl()?.querySelector('[data-sy-menu]');if(!el)return;
+    const u=syA.u,l=el.querySelector('[data-sy-menu-label]'),sb=el.querySelector('[data-sy-menu-sub]');
+    if(l)l.textContent=u?'Đồng bộ máy tính':'Đăng nhập đồng bộ máy tính';
+    if(sb){sb.textContent=u?syMenuSub():'';sb.hidden=!u;}
+    el.setAttribute('aria-label',u?'Tài khoản đồng bộ máy tính, bấm để đăng xuất':'Đăng nhập tài khoản đồng bộ của extension');
+  }
   function syBarHtml(so){
     if(!SY())return '';
-    const y=syGet(so),u=syA.u;
-    let cls='info',title='Đồng bộ với máy tính',text,btn;
-    if(!syA.checked){text='Đang kiểm tra tài khoản đồng bộ…';btn='';syUser().then(()=>syPaint(so));}
-    else if(!u){text='Đăng nhập tài khoản đồng bộ của extension để thấy và tiếp tục phần đã duyệt trên máy tính.';btn='<button type="button" class="tp-sy-btn is-main" data-sy-act="login">Đăng nhập</button>';}
-    else if(y.busy){cls='wait';text='Đang đồng bộ…';btn='';}
-    else if(y.state==='err'){cls='err';text=y.msg||'Chưa đồng bộ được.';btn='<button type="button" class="tp-sy-btn" data-sy-act="sync">'+DGI.sync+'Thử lại</button>';}
-    else{cls=y.at?'ok':'info';text=(y.at?'Đã đồng bộ lúc '+syHm(y.at):'Chưa đồng bộ hồ sơ này')+(y.got?' · lấy '+y.got+' mục từ máy tính':'')+' · '+(u.email||'');btn='<button type="button" class="tp-sy-btn" data-sy-act="sync" aria-label="Đồng bộ lại">'+DGI.sync+'Đồng bộ</button>';}
-    const out=u&&!y.busy?'<button type="button" class="tp-sy-out" data-sy-act="logout">Đăng xuất</button>':'';
-    return '<section class="tp-dg-notices tp-sy-wrap" data-sy-bar aria-label="Đồng bộ với máy tính"><div class="tp-dg-note is-'+cls+' tp-sy" role="status"><span class="tp-dg-note-icon">'+(cls==='ok'?DGI.ok:cls==='err'?DGI.warn:DGI.sync)+'</span><div class="tp-dg-note-copy"><b>'+title+'</b><small>'+esc(text)+'</small>'+out+'</div>'+btn+'</div></section>';
+    if(!syA.checked){syUser().then(()=>{syMenuPaint();syPaint(so);});return '<section data-sy-bar hidden></section>';}
+    const y=syGet(so);
+    if(!syA.u||y.state!=='err'||y.busy)return '<section data-sy-bar hidden></section>';
+    return '<section class="tp-dg-notices tp-sy-wrap" data-sy-bar aria-label="Đồng bộ với máy tính"><div class="tp-dg-note is-err tp-sy" role="status"><span class="tp-dg-note-icon">'+DGI.warn+'</span><div class="tp-dg-note-copy"><b>Chưa đồng bộ được với máy tính</b><small>'+esc(y.msg||'')+'</small></div><button type="button" class="tp-sy-btn" data-sy-act="sync">'+DGI.sync+'Thử lại</button></div></section>';
   }
-  function syPaint(so){if(so!==openSo)return;const el=dEl()?.querySelector('[data-dg] [data-sy-bar]');if(el)el.outerHTML=syBarHtml(so);}
-  function syQueue(so){const y=syGet(so);if(!syA.u)return;clearTimeout(y.t);y.t=setTimeout(()=>syPush(so),1200);}
+  function syPaint(so){syMenuPaint();if(so!==openSo)return;const el=dEl()?.querySelector('[data-dg] [data-sy-bar]');if(el)el.outerHTML=syBarHtml(so);}
+  function syQueue(so){const y=syGet(so);if(!syA.u)return;clearTimeout(y.t);y.pend=true;y.t=setTimeout(()=>{y.pend=false;syPush(so);},500);}
   async function syPull(so){
     const S=SY(),D=DG(),st=dgGet(so),y=syGet(so);if(!S||!D||!st.v)return;
     if(y.busy){y.pending=true;return;}
@@ -2620,11 +2630,12 @@
         const res=S.pullApply({rows:st.lines,marks:st.docs,payload:row.payload,base:y.base,D,req:dgReq(),remoteAt:row.updated_at,localAt:st.wAt});
         y.payload=row.payload;y.rev=row.revision;y.code=row.claim_code||so;y.base=res.base;
         y.got=res.applied+res.docsApplied;keep=!!(res.kept||res.docsKept);
+        if(y.got&&y.seen&&openSo===so)tpToast('Đã cập nhật '+y.got+' mục vừa duyệt trên máy tính.');y.seen=true;
         if(res.applied){changed=true;dgDirty(so);}
         if(res.docsApplied){st.docs=res.marks;changed=true;dgDocDirty(so);}
       }
       y.pulled=true;y.state='ok';y.msg='';y.at=new Date().toISOString();
-    }catch(e){y.state='err';y.msg='Chưa đồng bộ được: '+(e.message||e);}
+    }catch(e){y.state='err';y.msg=e.message||String(e);}
     y.busy=false;
     if(changed&&openSo===so)dgPaint();else syPaint(so);
     if(y.state==='ok'&&(keep||y.pending)){y.pending=false;syPush(so);}
@@ -2644,7 +2655,7 @@
         y.cf++;if(y.cf>3){y.cf=0;throw Error('máy tính đang ghi cùng hồ sơ, bấm Đồng bộ để thử lại.');}
         again=true;
       }else{y.cf=0;y.payload=b.payload;y.rev=r.row.revision;y.base=S.baseOf(b.payload,dgReq());y.state='ok';y.msg='';y.at=new Date().toISOString();y.got=0;}
-    }catch(e){y.state='err';y.msg='Chưa đồng bộ được: '+(e.message||e);}
+    }catch(e){y.state='err';y.msg=e.message||String(e);}
     y.busy=false;
     if(again)return syPull(so);
     syPaint(so);
@@ -2655,9 +2666,9 @@
     if(a==='login')return syLogin();
     if(a==='sync'){syGet(so).state='';return syPull(so);}
     if(a==='logout'){
-      if(!await askDel({title:'Đăng xuất đồng bộ?',text:'App ngừng đồng bộ phần duyệt với máy tính cho tới khi đăng nhập lại. Phần đã duyệt vẫn còn trên app và trên máy tính.',ok:'Đăng xuất'}))return;
+      if(!await askDel({title:'Đăng xuất đồng bộ máy tính?',text:'Đang đồng bộ bằng '+(syA.u?.email||'tài khoản extension')+'. Đăng xuất thì app ngừng đồng bộ phần duyệt với máy tính cho tới khi đăng nhập lại; phần đã duyệt vẫn còn ở cả hai nơi.',ok:'Đăng xuất'}))return;
       try{await S.signOut();}catch(_){}
-      syA.u=null;syA.checked=true;Object.values(dgS).forEach(st=>{if(st.sy){clearTimeout(st.sy.t);st.sy=null;}});syPaint(so);
+      syA.u=null;syA.checked=true;Object.values(dgS).forEach(st=>{if(st.sy){clearTimeout(st.sy.t);st.sy=null;}});syPaint(so);tpToast('Đã đăng xuất đồng bộ máy tính.');
     }
   }
   function syLogin(){
@@ -2678,7 +2689,7 @@
       e.preventDefault();if(closed||go.disabled)return;
       if(!em.value.trim()||!pw.value){err.textContent='Nhập email và mật khẩu.';err.hidden=false;return;}
       go.disabled=true;err.hidden=true;go.lastChild.textContent='Đang đăng nhập…';
-      try{const u=await S.signIn(em.value,pw.value);pw.value='';syA.u=u;syA.checked=true;close();const so=openSo;if(so){syGet(so).state='';syPull(so);}}
+      try{const u=await S.signIn(em.value,pw.value);pw.value='';syA.u=u;syA.checked=true;close();syMenuPaint();tpToast('Đã đăng nhập đồng bộ máy tính. Phần duyệt sẽ tự đồng bộ.');const so=openSo;if(so&&dgS[so]&&dgS[so].v){syGet(so).state='';syPull(so);}}
       catch(x){pw.value='';err.textContent=x.message||String(x);err.hidden=false;go.disabled=false;go.lastChild.textContent='Đăng nhập';pw.focus();}
     });
     document.addEventListener('keydown',key,true);
@@ -2686,7 +2697,21 @@
     swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
   }
   /* quay lại app (vừa duyệt trên máy tính): kéo bản mới của hồ sơ đang mở */
-  if(typeof document!=='undefined'&&typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!openSo)return;const st=dgS[openSo];if(st&&st.v&&syA.u)syPull(openSo);});
+  /* b158: tự đồng bộ khi máy tính vừa duyệt. Bảng chưa bật Realtime (không nằm trong publication supabase_realtime) nên
+     khi đang mở tab Duyệt giá, cứ 6 giây hỏi revision của hồ sơ (một dòng, hai cột); khác bản đang có thì kéo về.
+     Không kéo khi đang mở bảng sửa hạng mục / form, đang gõ, đang có lần ghi chờ, hoặc app chạy nền. Quay lại app thì kéo ngay. */
+  const SY_POLL=6000;
+  async function syTick(force){
+    const so=openSo,S=SY();if(!so||!S||!syA.u||(typeof document!=='undefined'&&document.visibilityState==='hidden'))return;
+    const st=dgS[so];if(!st||!st.v||(!force&&dvTab!=='duyet'))return;
+    const y=syGet(so);if(y.busy||y.pend||!y.pulled)return;
+    if(document.querySelector('.tp-dg-ds,.dr-sheet-bg')||document.activeElement&&document.activeElement.matches&&document.activeElement.matches('input,textarea'))return;
+    try{const m=await S.fetchMeta(y.code||so);if(openSo!==so||y.busy)return;if((m?m.revision:null)!==y.rev)syPull(so);}catch(_){}
+  }
+  if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syTick(true);});
+    setInterval(()=>syTick(false),SY_POLL);
+  }
   function dgHtml(rec){
     const D=DG();if(!D)return '<p class="tp-hint">Đang tải Duyệt giá…</p>';
     if(!rec)return '<div class="dr-skel"><i></i><i></i></div>';
@@ -3148,6 +3173,7 @@
     st.lines.forEach(D.resetLine);dgDirty(so);dgPaint();
   }
   function dgHandle(e){
+    if(e.target.closest('[data-sy-menu]')){syAct(syA.u?'logout':'login');return true;}
     if(!e.target.closest('[data-dg]')&&!e.target.closest('[data-dg-dock]'))return false;
     if(e.target.closest('[data-dg-fetch]')){dgFetch();return true;}
     {const b=e.target.closest('[data-sy-act]');if(b){syAct(b.dataset.syAct);return true;}}
