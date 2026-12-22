@@ -1659,14 +1659,13 @@ html.dark .tp-dg-view em.is-bad,html.dark .tp-dgd-stats .is-bad,html.dark .tp-dg
 @media(max-width:350px){.tp-view-status-layout .tp-view-status-row .viewer-gesture-hint{font-size:9px}.tp-view-status-layout .tp-view-status-row button.tp-vp{padding-inline:6px;font-size:10px}.cloud-photo-viewer.tp-view-status-layout .tp-view-status-row{gap:5px;padding-inline:8px}}
 @media(orientation:landscape) and (max-height:540px) and (min-width:600px){.cloud-photo-viewer.tp-view-status-layout{grid-template-areas:'head tools' 'stage tools' 'status tools' 'film tools';grid-template-rows:auto minmax(0,1fr) auto 56px}.cloud-photo-viewer.tp-view-status-layout.is-immersive{grid-template-rows:0 minmax(0,1fr) 0 0}}
 /* Một cụm công cụ đồng nhất trên header TPAX. */
-.tp-detail .tp-dhdr .rb-sh-r{display:flex;align-items:center;flex:none;gap:3px;padding:3px;border:1px solid var(--ws-line,#d6e2e8);border-radius:13px;background:var(--ws-soft,#edf3f6)}
-.tp-detail .tp-dhdr .rb-sh-r .rb-ic{display:grid;place-items:center;width:35px;height:36px;padding:0;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ws-text,#173350);box-shadow:none}
-.tp-detail .tp-dhdr .rb-sh-r .rb-ic svg{width:17px;height:17px}
+.tp-detail .tp-dhdr .rb-sh-r{display:flex;align-items:center;flex:none;gap:0;padding:2px;border:1px solid var(--ws-line,#d6e2e8);border-radius:11px;background:var(--ws-soft,#edf3f6)}
+.tp-detail .tp-dhdr .rb-sh-r .rb-ic{display:grid;place-items:center;flex:none;width:30px;height:32px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ws-text,#173350);box-shadow:none}
+.tp-detail .tp-dhdr .rb-sh-r .rb-ic svg{width:16px;height:16px}
 .tp-detail .tp-dhdr .rb-sh-r .tp-rmnew{background:#dcefeb;border-color:#c4dfdc;color:#1b6870}
 .tp-detail .tp-dhdr .rb-sh-r .rb-ic:active{transform:scale(.95);background:var(--ws-line,#d6e2e8)}
 .tp-detail .tp-dhdr .rb-sh-r .rb-ic:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:1px}
 html.dark .tp-detail .tp-dhdr .rb-sh-r .tp-rmnew{background:#23474b;border-color:#365e60;color:#b2ece5}
-@media(max-width:350px){.tp-detail .tp-dhdr .rb-sh-r{gap:2px;padding:2px;border-radius:11px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:31px;height:35px;border-radius:8px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic svg{width:16px;height:16px}}
 
 /* Lý do chưa hợp lệ: chỉ đọc dưới ảnh, nhập bằng form riêng khi cần. */
 .tp-dgd .tp-dgd-reason{display:flex;align-items:flex-start;gap:6px;min-width:0;padding:7px 8px;border:1px solid #efd3d0;border-radius:9px;background:#fff3f1;color:#9e4137;font-size:11.5px;font-weight:600;line-height:1.4}
@@ -1702,8 +1701,6 @@ html.dark .tp-dgd-reason-sheet [data-dgd-save]{background:#28517b;border-color:#
 @media(prefers-reduced-motion:reduce){.tp-detail .tp-load-overlay,.tp-load-track i,.tp-load-orbit i{animation:none!important}}
 
 /* Bổ sung ở cụm công cụ đầu hồ sơ; năm tab chính đủ rộng và giữ icon. */
-.tp-detail .tp-dhdr .rb-sh-r{gap:2px;padding:3px}
-.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:34px;height:36px}
 .tp-detail .tp-dhdr .rb-sh-r .tp-bs-head{position:relative}
 .tp-detail .tp-dhdr .rb-sh-r .tp-bs-head.is-on{border-color:#b7d7da;background:#dcefeb;color:#1b6870}
 .tp-detail .tp-bs-head em{position:absolute;right:0;top:0;display:grid;place-items:center;min-width:14px;height:14px;padding:0 3px;border-radius:99px;background:#193358;color:#fff;font:750 8.5px/1 'Plus Jakarta Sans',sans-serif;font-style:normal;pointer-events:none;box-shadow:0 0 0 1px var(--ws-surface,#fff)}
@@ -1716,8 +1713,8 @@ html.dark .tp-detail .tp-dhdr .rb-sh-r .tp-bs-head.is-on{background:#23474b;bord
 .tp-detail .tp-tabs-five .rm-ti svg{width:17px;height:17px}
 .tp-detail .tp-tabs-five button em{position:absolute;left:auto;right:3px;top:2px;min-width:15px;height:15px;padding:0 4px;font-size:9.5px}
 .tp-detail .tp-tabs-five button em[hidden]{display:none}
-@media(max-width:380px){.tp-detail .tp-dhdr{gap:5px;padding-inline:10px}.tp-detail .tp-dhdr .rb-sh-r{gap:1px;padding:2px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:32px;height:35px}.tp-detail .tp-dhdr .rb-sh-t h3{font-size:15px;padding-inline:6px}}
-@media(max-width:350px){.tp-detail .tp-dhdr{gap:4px;padding-inline:8px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:28px;height:34px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic svg{width:15px;height:15px}.tp-detail .tp-dhdr>.rb-ic{width:30px;height:36px}.tp-detail .tp-dhdr .rb-sh-t h3{font-size:14px;padding-inline:5px}.tp-detail .tp-tabs-five button{font-size:10.5px;min-height:48px}}
+@media(max-width:380px){.tp-detail .tp-dhdr{gap:5px;padding-inline:10px}.tp-detail .tp-dhdr .rb-sh-t h3{font-size:15px;padding-inline:6px}}
+@media(max-width:350px){.tp-detail .tp-dhdr{gap:4px;padding-inline:8px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:28px;height:32px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic svg{width:15px;height:15px}.tp-detail .tp-dhdr>.rb-ic{width:30px;height:36px}.tp-detail .tp-dhdr .rb-sh-t h3{font-size:14px;padding-inline:5px}.tp-detail .tp-tabs-five button{font-size:10.5px;min-height:48px}}
 
 /* Animation tải: toàn bộ màn hình mờ, thẻ trung tâm dùng màu TASCO. */
 .tp-detail .tp-load-overlay{position:fixed;inset:0;z-index:30;background:rgba(10,26,48,.38);-webkit-backdrop-filter:blur(7px) saturate(.75);backdrop-filter:blur(7px) saturate(.75);animation:tpLoadShade .22s ease .14s both}
