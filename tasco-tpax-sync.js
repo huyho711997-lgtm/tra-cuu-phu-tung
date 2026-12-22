@@ -1,4 +1,4 @@
-/* b157: Đồng bộ lịch sử duyệt (giá từng hạng mục + đánh giá giấy tờ) giữa app điện thoại và extension TPAX trên máy tính.
+/* b157 (b158: tự đồng bộ, đăng nhập trong menu 3 chấm): Đồng bộ lịch sử duyệt (giá từng hạng mục + đánh giá giấy tờ) giữa app điện thoại và extension TPAX trên máy tính.
    Extension lưu vào dự án Supabase riêng của nó (gocjdqcxckxqibpylwcj), bảng public.tpax_review_sync:
      (user_id uuid, claim_code text, payload jsonb, revision bigint, updated_at timestamptz), khoá chính (user_id, claim_code),
      RLS: mỗi tài khoản chỉ đọc / thêm / sửa dòng của mình; không có quyền xoá.
@@ -216,6 +216,13 @@
     if(r.error)throw Error(r.error.message||'Không đọc được bản đồng bộ.');
     return (r.data&&r.data[0])||null;
   }
+  /* Chỉ revision + updated_at (dò thay đổi định kỳ, rất nhẹ); null = chưa có dòng */
+  async function fetchMeta(code){
+    const c=await client();
+    const r=await c.from(TABLE).select('revision,updated_at').eq('claim_code',code).maybeSingle();
+    if(r.error)throw Error(r.error.message||'Không đọc được bản đồng bộ.');
+    return r.data||null;
+  }
   /* Ghi: chưa có dòng -> thêm (revision 1); có -> sửa có điều kiện revision cũ, revision + 1. Trả {ok, row} hoặc {conflict:true}. */
   async function saveRow(code,payload,rev){
     const c=await client(),u=await user();if(!u)throw Error('Chưa đăng nhập tài khoản đồng bộ.');
@@ -230,5 +237,5 @@
     return {ok:true,row:r.data[0]};
   }
   return {URL,KEY,TABLE,STORE,fold,key,paTxt,paCode,c4,fromExt,fromRow,sig,matchLines,applyToRow,writeExt,newExt,newId,DOC_CANON,docMatch,docAgg,docSig,pullApply,buildPayload,baseOf,
-    client,setClient,user,signIn,signOut,fetchRow,saveRow,authMsg};
+    client,setClient,user,signIn,signOut,fetchRow,fetchMeta,saveRow,authMsg};
 });
