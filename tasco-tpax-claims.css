@@ -1941,3 +1941,15 @@ html.dark .tp-docup-footer [data-tg]{background:#28517b;border-color:#436e95}
 .cloud-photo-viewer .viewer-pa.is-sua{color:#a9ded8;background:#183b42;border-color:#326169}
 .cloud-photo-viewer .viewer-pa.is-none{color:#b5c6d8;background:#1b2b40;border-color:#3b4e63}
 @media(max-width:360px){.cloud-photo-viewer .viewer-meta{gap:4px 5px}.cloud-photo-viewer .viewer-pa{font-size:10px;padding:3px 5px}.cloud-photo-viewer .viewer-pa svg{width:11px;height:11px}}
+
+/* b157: đồng bộ lịch sử duyệt với extension trên máy tính */
+.tp-sy-wrap{margin-top:2px}
+.tp-sy .tp-dg-note-copy small{overflow-wrap:anywhere}
+.tp-sy-btn{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 11px;border:1px solid var(--ws-line,#d6e2e8);border-radius:99px;background:var(--ws-surface,#fff);color:var(--ws-accent-text,#39747e);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.tp-sy-btn svg{width:14px;height:14px}
+.tp-sy-btn.is-main{border-color:transparent;background:var(--app-teal,#387c89);color:#fff}
+.tp-sy-out{margin-top:3px;padding:0;border:0;background:none;color:var(--ws-muted,#587484);font:inherit;font-size:11px;font-weight:600;text-decoration:underline;cursor:pointer}
+.tp-sy-fields label{font-size:12px;font-weight:700;color:var(--ws-text,#173350)}
+.tp-sy-fields input{box-sizing:border-box;width:100%;min-height:42px;padding:9px 11px;border:1px solid var(--ws-line,#c8dce3);border-radius:10px;background:var(--ws-soft,#edf3f6);color:var(--ws-text,#173350);font:inherit;font-size:16px}
+.tp-sy-fields input:focus{outline:2px solid var(--app-teal,#387c89);outline-offset:0;background:var(--ws-surface,#fff)}
+.tp-sy-err{margin:8px 1px 0;color:#ac352d;font-size:12px;font-weight:600;line-height:1.4}

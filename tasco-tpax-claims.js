@@ -2525,19 +2525,21 @@
       st.v=a.data?a.data.v:null;
       if(st.v){
         st.c=D.caseOf(st.v);st.lines=D.toRows(st.v);
-        const w=b.data&&b.data.v||{};st.vuEdit=Array.isArray(w.vuEdit)?w.vuEdit:[];
+        const w=b.data&&b.data.v||{};st.vuEdit=Array.isArray(w.vuEdit)?w.vuEdit:[];st.wAt=w.at||'';
         st.conf=D.applyWork(st.lines,w.work||{});
         st.lines.forEach(l=>{if(!st.conf.some(x=>x.id===l.id))D.useWork(l);});
       }else{st.c=null;st.lines=[];}
     }catch(e){st.msg='⚠ Không đọc được dữ liệu duyệt giá: '+(e.message||e);st.mk='err';}
     st.loaded=true;st.wh=new Map();if(openSo===so)dgPaint();
+    if(st.v)syPull(so);
   }
   /* Nguồn TPAX đã đổi ở dòng bạn đã sửa: giữ giá của bạn hay lấy giá mới (conflictDialog) */
   function dgConflict(keep){const so=openSo,st=dgGet(so),D=DG();st.lines.forEach(l=>{if(keep)D.useWork(l);else delete l._work;});st.conf=[];dgDirty(so);dgPaint();}
   function dgDirty(so){const st=dgGet(so);clearTimeout(st.t);st.t=setTimeout(()=>dgStore(so),700);}
   async function dgStore(so){
     const st=dgGet(so);if(!st.v)return;
-    try{const r=await client.from('tpax_catalog').upsert({k:'dgw:'+so,v:{at:new Date().toISOString(),bt:st.c?.bt||'',work:DG().workOf(st.lines),vuEdit:st.vuEdit}},{onConflict:'k'});if(r.error)throw r.error;}
+    syQueue(so);
+    try{const at=new Date().toISOString();const r=await client.from('tpax_catalog').upsert({k:'dgw:'+so,v:{at,bt:st.c?.bt||'',work:DG().workOf(st.lines),vuEdit:st.vuEdit}},{onConflict:'k'});if(r.error)throw r.error;st.wAt=at;}
     catch(e){if(openSo===so){st.msg='⚠ Chưa lưu được phần đang duyệt: '+(e.message||e);st.mk='err';dgPaint();}}
   }
   async function dgFetch(){
@@ -2548,6 +2550,108 @@
     if(openSo===so)dgPaint();
   }
   const dgLine=(so,id)=>dgGet(so).lines.find(l=>l.id===id);
+  /* ---------- b157: đồng bộ lịch sử duyệt với extension trên máy tính ----------
+     Extension lưu phần duyệt giá từng hạng mục và đánh giá giấy tờ vào dự án Supabase riêng của nó (bảng tpax_review_sync,
+     theo tài khoản email + mật khẩu). App đăng nhập tài khoản đó bằng client riêng (tasco-tpax-sync.js), kéo về khi mở hồ sơ /
+     quay lại app / bấm Đồng bộ, đẩy lên sau mỗi lần sửa (ghi có điều kiện revision, giữ nguyên định dạng và id dòng của extension). */
+  const SY=()=>root.TascoTpaxSync;
+  const syA={u:null,checked:false};
+  const syGet=so=>{const st=dgGet(so);return st.sy||(st.sy={rev:null,code:'',payload:null,base:null,pulled:false,busy:false,pending:false,state:'',msg:'',at:'',t:0,cf:0,got:0});};
+  async function syUser(){const S=SY();if(!S)return null;if(!syA.checked){try{syA.u=await S.user();}catch(_){syA.u=null;}syA.checked=true;}return syA.u;}
+  const syHm=iso=>{const d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';};
+  function syBarHtml(so){
+    if(!SY())return '';
+    const y=syGet(so),u=syA.u;
+    let cls='info',title='Đồng bộ với máy tính',text,btn;
+    if(!syA.checked){text='Đang kiểm tra tài khoản đồng bộ…';btn='';syUser().then(()=>syPaint(so));}
+    else if(!u){text='Đăng nhập tài khoản đồng bộ của extension để thấy và tiếp tục phần đã duyệt trên máy tính.';btn='<button type="button" class="tp-sy-btn is-main" data-sy-act="login">Đăng nhập</button>';}
+    else if(y.busy){cls='wait';text='Đang đồng bộ…';btn='';}
+    else if(y.state==='err'){cls='err';text=y.msg||'Chưa đồng bộ được.';btn='<button type="button" class="tp-sy-btn" data-sy-act="sync">'+DGI.sync+'Thử lại</button>';}
+    else{cls=y.at?'ok':'info';text=(y.at?'Đã đồng bộ lúc '+syHm(y.at):'Chưa đồng bộ hồ sơ này')+(y.got?' · lấy '+y.got+' mục từ máy tính':'')+' · '+(u.email||'');btn='<button type="button" class="tp-sy-btn" data-sy-act="sync" aria-label="Đồng bộ lại">'+DGI.sync+'Đồng bộ</button>';}
+    const out=u&&!y.busy?'<button type="button" class="tp-sy-out" data-sy-act="logout">Đăng xuất</button>':'';
+    return '<section class="tp-dg-notices tp-sy-wrap" data-sy-bar aria-label="Đồng bộ với máy tính"><div class="tp-dg-note is-'+cls+' tp-sy" role="status"><span class="tp-dg-note-icon">'+(cls==='ok'?DGI.ok:cls==='err'?DGI.warn:DGI.sync)+'</span><div class="tp-dg-note-copy"><b>'+title+'</b><small>'+esc(text)+'</small>'+out+'</div>'+btn+'</div></section>';
+  }
+  function syPaint(so){if(so!==openSo)return;const el=dEl()?.querySelector('[data-dg] [data-sy-bar]');if(el)el.outerHTML=syBarHtml(so);}
+  function syQueue(so){const y=syGet(so);if(!syA.u)return;clearTimeout(y.t);y.t=setTimeout(()=>syPush(so),1200);}
+  async function syPull(so){
+    const S=SY(),D=DG(),st=dgGet(so),y=syGet(so);if(!S||!D||!st.v)return;
+    if(y.busy){y.pending=true;return;}
+    const u=await syUser();if(!u){syPaint(so);return;}
+    y.busy=true;syPaint(so);let keep=false,changed=false;
+    try{
+      const row=await S.fetchRow(so);
+      if(!row){y.payload=null;y.rev=null;y.code=so;y.base={lines:{},docs:{}};y.got=0;keep=st.lines.some(l=>D.changed(l)||l.ok)||Object.values(st.docs||{}).some(x=>x&&x.m);}
+      else{
+        const res=S.pullApply({rows:st.lines,marks:st.docs,payload:row.payload,base:y.base,D,req:dgReq(),remoteAt:row.updated_at,localAt:st.wAt});
+        y.payload=row.payload;y.rev=row.revision;y.code=row.claim_code||so;y.base=res.base;
+        y.got=res.applied+res.docsApplied;keep=!!(res.kept||res.docsKept);
+        if(res.applied){changed=true;dgDirty(so);}
+        if(res.docsApplied){st.docs=res.marks;changed=true;dgDocDirty(so);}
+      }
+      y.pulled=true;y.state='ok';y.msg='';y.at=new Date().toISOString();
+    }catch(e){y.state='err';y.msg='Chưa đồng bộ được: '+(e.message||e);}
+    y.busy=false;
+    if(changed&&openSo===so)dgPaint();else syPaint(so);
+    if(y.state==='ok'&&(keep||y.pending)){y.pending=false;syPush(so);}
+  }
+  async function syPush(so){
+    const S=SY(),D=DG(),st=dgGet(so),y=syGet(so);if(!S||!D||!st.v||!syA.u)return;
+    if(y.busy){y.pending=true;return;}
+    if(!y.pulled)return syPull(so);
+    const b=S.buildPayload({so:y.code||so,rows:st.lines,marks:st.docs,prev:y.payload,base:y.base,D,req:dgReq()});
+    if(!b.changed)return;
+    y.busy=true;syPaint(so);
+    let again=false;
+    try{
+      const r=await S.saveRow(y.code||so,b.payload,y.payload?y.rev:null);
+      if(r.conflict){
+        /* máy tính vừa ghi cùng hồ sơ: kéo bản mới (giữ phần app đã đổi), rồi ghi lại; tối đa 3 lần */
+        y.cf++;if(y.cf>3){y.cf=0;throw Error('máy tính đang ghi cùng hồ sơ, bấm Đồng bộ để thử lại.');}
+        again=true;
+      }else{y.cf=0;y.payload=b.payload;y.rev=r.row.revision;y.base=S.baseOf(b.payload,dgReq());y.state='ok';y.msg='';y.at=new Date().toISOString();y.got=0;}
+    }catch(e){y.state='err';y.msg='Chưa đồng bộ được: '+(e.message||e);}
+    y.busy=false;
+    if(again)return syPull(so);
+    syPaint(so);
+    if(y.pending){y.pending=false;syQueue(so);}
+  }
+  async function syAct(a){
+    const so=openSo,S=SY();if(!S)return;
+    if(a==='login')return syLogin();
+    if(a==='sync'){syGet(so).state='';return syPull(so);}
+    if(a==='logout'){
+      if(!await askDel({title:'Đăng xuất đồng bộ?',text:'App ngừng đồng bộ phần duyệt với máy tính cho tới khi đăng nhập lại. Phần đã duyệt vẫn còn trên app và trên máy tính.',ok:'Đăng xuất'}))return;
+      try{await S.signOut();}catch(_){}
+      syA.u=null;syA.checked=true;Object.values(dgS).forEach(st=>{if(st.sy){clearTimeout(st.sy.t);st.sy=null;}});syPaint(so);
+    }
+  }
+  function syLogin(){
+    const S=SY();if(!S||document.querySelector('.tp-sy-sheet'))return;
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-return-sheet tp-dgd-reason-sheet tp-sy-sheet';
+    bg.innerHTML='<form class="dr-sheet tp-dg-return-form tp-dgd-reason-form" role="dialog" aria-modal="true" aria-labelledby="tp-sy-title"><div class="dr-sheet-h"><div class="tp-dg-return-heading"><span class="tp-dg-return-icon">'+DGI.sync+'</span><div><h4 id="tp-sy-title">Đồng bộ với máy tính</h4><small>Tài khoản đồng bộ của extension TPAX</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
+      '<div class="tp-dg-return-body"><section class="tp-dg-return-reason tp-sy-fields"><label for="tp-sy-email">Email</label><input class="tp-in" id="tp-sy-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" required>'+
+      '<label for="tp-sy-pw">Mật khẩu</label><input class="tp-in" id="tp-sy-pw" type="password" autocomplete="current-password" required></section>'+
+      '<p class="tp-sy-err" data-sy-err role="alert" hidden></p>'+
+      '<p class="tp-dgd-reason-info">'+DGI.shield+'<span>Dùng email và mật khẩu đang đăng nhập phần đồng bộ trên extension. App chỉ giữ phiên đăng nhập trên máy này, không lưu mật khẩu.</span></p></div>'+
+      '<div class="tp-dg-return-footer"><button type="button" data-x>Hủy</button><button type="submit" data-sy-go>'+DGI.ok+'Đăng nhập</button></div></form>';
+    const em=bg.querySelector('#tp-sy-email'),pw=bg.querySelector('#tp-sy-pw'),go=bg.querySelector('[data-sy-go]'),err=bg.querySelector('[data-sy-err]');
+    let closed=false,stopFit=()=>{};
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
+    const close=()=>{if(closed)return;closed=true;stopFit();document.removeEventListener('keydown',key,true);bg.remove();};
+    bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))close();});
+    bg.addEventListener('submit',async e=>{
+      e.preventDefault();if(closed||go.disabled)return;
+      if(!em.value.trim()||!pw.value){err.textContent='Nhập email và mật khẩu.';err.hidden=false;return;}
+      go.disabled=true;err.hidden=true;go.lastChild.textContent='Đang đăng nhập…';
+      try{const u=await S.signIn(em.value,pw.value);pw.value='';syA.u=u;syA.checked=true;close();const so=openSo;if(so){syGet(so).state='';syPull(so);}}
+      catch(x){pw.value='';err.textContent=x.message||String(x);err.hidden=false;go.disabled=false;go.lastChild.textContent='Đăng nhập';pw.focus();}
+    });
+    document.addEventListener('keydown',key,true);
+    document.body.appendChild(bg);stopFit=rpPickerViewport(bg);em.focus({preventScroll:true});
+    swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
+  }
+  /* quay lại app (vừa duyệt trên máy tính): kéo bản mới của hồ sơ đang mở */
+  if(typeof document!=='undefined'&&typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!openSo)return;const st=dgS[openSo];if(st&&st.v&&syA.u)syPull(openSo);});
   function dgHtml(rec){
     const D=DG();if(!D)return '<p class="tp-hint">Đang tải Duyệt giá…</p>';
     if(!rec)return '<div class="dr-skel"><i></i><i></i></div>';
@@ -2581,7 +2685,7 @@
     const act=ro?'<div class="tp-dg-dock" aria-label="Thao tác hồ sơ"><div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div></div>':
       '<div class="tp-dg-dock" aria-label="Thao tác duyệt giá">'+after+(st.retry&&!st.busy?'<button type="button" class="dt-btn is-main tp-dg-wide" data-dg-reapprove>'+DGI.shield+'Duyệt lại: '+esc(st.retry.label)+'</button>':'')+'<div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-reset'+dis+'>'+DGI.sync+'Reset giá</button><button type="button" class="dt-btn" data-dg-return'+dis+'>'+DGI.ret+'Trả hồ sơ</button><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div><button type="button" class="dt-btn is-main tp-dg-dock-done" data-dg-done'+dis+'>'+DGI.shield+(st.busy==='save'?'Đang lưu lên TPAX…':st.busy==='approve'?'Đang duyệt trên TPAX…':'Hoàn tất ('+t.ok+'/'+t.n+' đã duyệt)')+'</button></div>';
     const ds=dgDocs(so),seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(st.view==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Duyệt giấy tờ</span><em class="'+(ds.miss.length||ds.bad.length?'is-bad':ds.pending.length?'is-wait':'is-ok')+'">'+ds.reviewed+'/'+ds.n+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(st.view!=='giay')+'"><i aria-hidden="true">'+TI.duyet+'</i><span>Duyệt giá</span><em class="'+(t.ok===t.n?'is-ok':'is-wait')+'">'+t.ok+'/'+t.n+'</em></button></div>';
-    return notices+seg+(st.view==='giay'?dgDocsHtml(so,ro):sub+list)+act;
+    return notices+(typeof syBarHtml==='function'?syBarHtml(so):'')+seg+(st.view==='giay'?dgDocsHtml(so,ro):sub+list)+act;
   }
   /* b136: khung tổng chi tiết — từng khoản từ tổng đề xuất xuống số tiền bồi thường (đối chiếu số TPAX đang lưu) */
   function dgTotHtml(st,D){
@@ -2665,9 +2769,10 @@
     document.body.appendChild(bg);stopFit=rpPickerViewport(bg);sync();
     swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
   }
-  function dgDocDirty(so){const st=dgGet(so);clearTimeout(st.dt);st.dt=setTimeout(async()=>{try{const r=await client.from('tpax_catalog').upsert({k:'dgd:'+so,v:{at:new Date().toISOString(),marks:st.docs}},{onConflict:'k'});if(r.error)throw r.error;}catch(e){if(openSo===so){st.msg='⚠ Chưa lưu được đánh giá giấy tờ: '+(e.message||e);st.mk='err';dgPaint();}}},500);}
+  function dgDocDirty(so){const st=dgGet(so);clearTimeout(st.dt);st.dt=setTimeout(async()=>{syQueue(so);try{const r=await client.from('tpax_catalog').upsert({k:'dgd:'+so,v:{at:new Date().toISOString(),marks:st.docs}},{onConflict:'k'});if(r.error)throw r.error;}catch(e){if(openSo===so){st.msg='⚠ Chưa lưu được đánh giá giấy tờ: '+(e.message||e);st.mk='err';dgPaint();}}},500);}
   /* Giấy tờ cho Hoàn tất / Zalo: theo đánh giá trên app (thiếu, chưa hợp lệ kèm ghi chú) */
   function dgDocIssues(so){const ds=dgDocs(so);return {miss:ds.miss,bad:ds.bad,pending:ds.pending};}
+
   function dgPaint(){
     const box=dEl()?.querySelector('[data-dg]');if(!box)return;
     const a=document.activeElement,keepSwitch=!!(a&&box.contains(a)&&a.matches('[data-dg-onlych]'));if(a&&box.contains(a)&&a.matches('input')&&!keepSwitch)return;
@@ -3010,6 +3115,7 @@
   function dgHandle(e){
     if(!e.target.closest('[data-dg]')&&!e.target.closest('[data-dg-dock]'))return false;
     if(e.target.closest('[data-dg-fetch]')){dgFetch();return true;}
+    {const b=e.target.closest('[data-sy-act]');if(b){syAct(b.dataset.syAct);return true;}}
     {const v=e.target.closest('[data-dg-view]');if(v){dgGet(openSo).view=v.dataset.dgView;dgPaint();return true;}}
     {const m=e.target.closest('[data-dgd-m]');if(m){const st=dgGet(openSo),[k,val]=m.dataset.dgdM.split('|');if(st.c?.approved)return true;if(val==='bad'){dgDocReason(k);return true;}if(val==='ok'){st.docs=DG().setDocMark(st.docs,k,val);dgDocDirty(openSo);dgPaint();}return true;}}
     {const b=e.target.closest('[data-dgd-edit]');if(b){dgDocReason(b.dataset.dgdEdit);return true;}}

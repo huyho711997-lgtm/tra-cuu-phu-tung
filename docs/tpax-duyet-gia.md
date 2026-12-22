@@ -176,3 +176,22 @@ Thư mục: `D:\TPAX-Tro-ly-extension-v1.35.72\extension`. **Chỉ đọc, khôn
 7. Ghi chú những trường app cần mà `payload` không có (bản mô tả cũ nói thiếu `dk`, `kh`, `hm`, `noiSua`).
 
 Báo xong khi file đã ghi; trích số dòng mã cho từng mục.
+
+## Đồng bộ lịch sử duyệt với extension trên máy tính (b157)
+
+Phần duyệt giá từng hạng mục và đánh giá giấy tờ giờ đồng bộ hai chiều giữa app điện thoại và Khung duyệt giá của extension.
+
+- Nơi lưu: dự án Supabase riêng của extension (`gocjdqcxckxqibpylwcj`), bảng `public.tpax_review_sync`
+  `(user_id, claim_code, payload, revision, updated_at)`, khoá `(user_id, claim_code)`, RLS chỉ đọc/thêm/sửa dòng của chính tài khoản. App **không** sửa schema, RLS hay dữ liệu cũ.
+- Đăng nhập: tab Duyệt giá có thanh "Đồng bộ với máy tính" → Đăng nhập bằng đúng email + mật khẩu tài khoản đồng bộ của extension. Client Supabase riêng
+  (`storageKey: tasco_tpax_review_sync_auth`), không đụng phiên đăng nhập chính của app, không lưu mật khẩu.
+- Mã: `tasco-tpax-sync.js` (`TascoTpaxSync`, phần thuần + gọi Supabase), khối "b157" trong `tasco-tpax-claims.js`, test `tests/tpax-review-sync.test.cjs`.
+- Định dạng (đọc từ dữ liệu thật 22/12/2026): `claim_code` = số hồ sơ TPAX; payload `{version:1,key,tpax,pasc,returnReason,lines,docs,reviewHistory?,priceChanges?,returnHistory?}`;
+  dòng `{id,name,sub,pa,p,a,q,sourceA,d,d0,dr,src,ok,returned,returnNote?}` (tiền `{x,nc,vt,son}`, `pa` = "Thay thế"/"Sửa chữa");
+  giấy tờ là **mảng** `{id:'img:<tên bỏ dấu>',name,kind,st:'ok'|'bad'|'',note}`.
+- Ghép dòng: id dòng extension là chuỗi ngẫu nhiên, app ghép theo tên + mức độ (trùng thì theo thứ tự), rồi chỉ theo tên; giữ nguyên id.
+  Giấy tờ: một mục app (vd Bằng lái xe) ứng với mọi giấy tờ extension cùng loại (mặt trước/sau, ảnh/pdf); có "chưa hợp lệ" ở một mặt thì app hiện chưa hợp lệ.
+- Kéo về: khi mở hồ sơ, khi quay lại app, khi bấm Đồng bộ. Mục app chưa đổi lấy bản máy tính; cả hai cùng đổi thì bên sửa sau thắng.
+- Đẩy lên: 1,2 giây sau mỗi lần sửa; chỉ ghi mục app đã đổi, giữ mọi khoá khác (lịch sử duyệt, thay đổi giá...), không thêm trường lạ;
+  `PATCH ... revision=eq.<cũ>` với `revision+1`, xung đột thì kéo lại rồi ghi lại (tối đa 3 lần). Hồ sơ chưa có trên máy tính: app tạo dòng mới đúng định dạng.
+- Chưa đồng bộ: số vụ, ghi chú lý do trả hồ sơ (`returnReason`), lịch sử duyệt (`reviewHistory`), nhật ký đổi giá (`priceChanges`) — app chỉ giữ nguyên các phần này.
