@@ -269,7 +269,23 @@
     if(/ban cu, chua ho tro|chua ho tro lenh/.test(f))return 'Extension trên máy trung gian chưa có lệnh này. Cần cập nhật extension rồi thử lại.';
     return t||'Máy trung gian không trả lời.';
   }
+  /* ---------- b138: Duyệt giấy tờ (tab "Duyệt giấy tờ" của Khung duyệt giá) ----------
+     9 giấy tờ bắt buộc (giay-to-bat-buoc.js), mỗi giấy tờ: có / chưa có trên TPAX (ảnh tài liệu khớp theo tên đã bỏ dấu),
+     người duyệt đánh dấu Hợp lệ / Chưa hợp lệ kèm ghi chú. Extension chỉ lưu đánh giá này ở bản lưu của mình (không gọi API ghi TPAX);
+     app lưu ở tpax_catalog k='dgd:'+so_hs. Kết quả dùng cho cảnh báo khi Hoàn tất và tin Zalo. */
+  const DOC_NOTES={gplx:['Chưa có bằng lái VNeID']};
+  function docState(req,have,marks){
+    const rows=(req||[]).map(q=>{const m=(marks&&marks[q.k])||{};const n=num(have&&have[q.k]);
+      return {k:q.k,l:q.l,have:n,mark:m.m==='ok'||m.m==='bad'?m.m:'',note:String(m.note||'').trim(),notes:DOC_NOTES[q.k]||[]};});
+    const miss=rows.filter(r=>!r.have).map(r=>r.l);
+    const bad=rows.filter(r=>r.mark==='bad').map(r=>r.l+(r.note?': '+r.note:''));
+    const pending=rows.filter(r=>r.have&&!r.mark).map(r=>r.l);
+    const ok=rows.filter(r=>r.mark==='ok').length;
+    return {rows,miss,bad,pending,ok,reviewed:rows.filter(r=>r.mark).length,n:rows.length};
+  }
+  function setDocMark(marks,k,m){const o={...(marks||{})};const cur=o[k]||{};o[k]={...cur,m:cur.m===m?'':m,at:new Date().toISOString()};return o;}
+  function setDocNote(marks,k,note){const o={...(marks||{})};o[k]={...(o[k]||{}),note:String(note||'').trim().slice(0,200),at:new Date().toISOString()};return o;}
   const APPROVE_TEXT='Đồng ý phê duyệt';
   const KINDS=['dg_load','dg_save','dg_approve','dg_return'];
-  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,jobMsg,savedSomething,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,applyWarehouse,khFilter,summaryText};
+  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,DOC_NOTES,docState,setDocMark,setDocNote,jobMsg,savedSomething,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,applyWarehouse,khFilter,summaryText};
 });

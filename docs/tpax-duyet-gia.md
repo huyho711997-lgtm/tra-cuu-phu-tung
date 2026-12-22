@@ -135,3 +135,20 @@ Ràng buộc bắt buộc:
 - Chỉ máy trung gian đã chọn trong `tpax_relay` nhận lệnh. Không ghi khoá hay mật khẩu vào log.
 - Tăng số phiên bản trong `manifest.json`. Kiểm tra cú pháp bằng `node --check` từng tệp JS đã sửa và `JSON.parse` manifest trước khi báo xong.
 - Xong thì nhắc người dùng: `brave://extensions` bấm Tải lại ở extension TPAX, rồi F5 tab claim.tpax.vn.
+
+## Duyệt giấy tờ (b138)
+
+Khung duyệt giá của extension có ba tab: Thông tin hồ sơ, **Duyệt giấy tờ**, Duyệt giá. App đã có Duyệt giá; b138 thêm Duyệt giấy tờ
+ngay trong tab Duyệt giá (công tắc "Duyệt giá / Duyệt giấy tờ").
+
+- Danh sách: 9 giấy tờ bắt buộc của `giay-to-bat-buoc.js` (bằng lái, đăng kiểm, đăng ký, số khung, tem đăng kiểm, báo giá, giấy chứng nhận bảo hiểm,
+  thông báo tai nạn, biên bản giám định), nhận theo tên tài liệu đã bỏ dấu, dùng chung danh sách với tab Giấy tờ của app.
+- Mỗi giấy tờ: có / chưa có trên TPAX kèm ảnh (bấm để xem), nút Hợp lệ / Chưa hợp lệ (bấm lại để bỏ), ô ghi chú. Bằng lái có ghi chú nhanh
+  "Chưa có bằng lái VNeID" (lựa chọn người dùng đã thêm ở extension).
+- Lưu: `tpax_catalog` k=`dgd:`+so_hs. Theo bản mô tả, extension chỉ lưu đánh giá giấy tờ ở bản lưu của nó (cục bộ + bảng `tpax_review_sync`
+  trên Supabase riêng của extension), **không có API ghi TPAX** cho phần này, nên app cũng không gửi lệnh nào lên máy trung gian.
+- Dùng ở: cảnh báo khi Hoàn tất (giấy tờ chưa có, chưa hợp lệ kèm ghi chú) và tin Gửi Zalo.
+
+Cần đọc thêm từ mã extension nếu muốn khớp 100%: bản mô tả bị cắt ở mục 8 (`docIssueDialog`: các lựa chọn khi còn giấy tờ chưa ổn),
+`doc-groups.js` (gộp ảnh + PDF cùng tên), danh sách ghi chú nhanh của tab Duyệt giấy tờ (nếu có), và extension có đồng bộ hai chiều với app
+được không (bảng `tpax_review_sync` nằm ở Supabase khác, app không đọc được).

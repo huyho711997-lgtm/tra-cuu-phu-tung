@@ -193,3 +193,18 @@ test('b137: câu lỗi của máy trung gian nói đúng sự thật, không đ�
   assert.equal(D.savedSomething('Không có gì khác với TPAX, không cần lưu.'),false);
   assert.equal(D.savedSomething('Đã lưu 2 nhóm, đọc lại khớp.'),true);
 });
+
+test('b138: duyệt giấy tờ — chưa có, chưa hợp lệ kèm ghi chú, chưa soát; bấm lại để bỏ dấu',()=>{
+  const REQ=[{k:'gplx',l:'Bằng lái xe'},{k:'bg',l:'Báo giá'},{k:'tem',l:'Tem đăng kiểm'}];
+  let m={};
+  m=D.setDocMark(m,'gplx','bad');m=D.setDocNote(m,'gplx','Chưa có bằng lái VNeID');
+  m=D.setDocMark(m,'bg','ok');
+  let s=D.docState(REQ,{gplx:2,bg:1},m);
+  assert.deepEqual(s.miss,['Tem đăng kiểm']);
+  assert.deepEqual(s.bad,['Bằng lái xe: Chưa có bằng lái VNeID']);
+  assert.deepEqual(s.pending,[]);assert.equal(s.ok,1);assert.equal(s.reviewed,2);
+  assert.deepEqual(s.rows[0].notes,['Chưa có bằng lái VNeID']);
+  m=D.setDocMark(m,'bg','ok');
+  s=D.docState(REQ,{gplx:2,bg:1},m);
+  assert.deepEqual(s.pending,['Báo giá']);assert.equal(s.ok,0);
+});

@@ -1501,3 +1501,17 @@ html.dark .tp-dg-ffooter .is-main{background:#28517b;border-color:#436e95}
 .tp-dg-return-sheet.is-keyboard .tp-dg-return-body{flex:1 1 auto}
 html.dark .tp-dg-return-icon{background:#4b2e31;color:#ffb1aa}
 html.dark .tp-dg-return-note{background:#4b2e31;color:#ffbbb4}
+/* b138: Duyệt giá / Duyệt giấy tờ */
+.tp-dg-view{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:#eaf2f5}
+.tp-dg-view button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:0;border-radius:11px;background:transparent;color:#4b5f6c;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.tp-dg-view button[aria-selected="true"]{background:#fff;color:var(--app-navy,#183056);box-shadow:0 2px 6px -3px rgba(20,48,79,.45)}
+.tp-dg-view em{font-style:normal;font-size:11px;padding:2px 7px;border-radius:99px;background:#e1e9ee}.tp-dg-view em.is-bad{background:#fde2e2;color:#b23b3b}.tp-dg-view em.is-wait{background:#fff1d6;color:#8a5a00}.tp-dg-view em.is-ok{background:#dcf3e6;color:#1f7a4a}
+.tp-dgd-r{display:grid;gap:8px;padding:12px;margin:0 0 8px;border:1px solid #e1e9ee;border-radius:14px;background:#fff}
+.tp-dgd-r.is-ok{border-color:#a9dcc0;background:#f6fcf8}.tp-dgd-r.is-bad{border-color:#f1b4b4;background:#fff7f7}.tp-dgd-r.is-no{border-style:dashed}
+.tp-dgd-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.tp-dgd-h b{font-size:14px}
+.tp-dgd-act{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tp-dgd-b{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;border:1px solid #d6e2e8;border-radius:11px;background:#fff;font:inherit;font-size:13px;font-weight:700;color:#2b3f4c;cursor:pointer}.tp-dgd-b svg{width:15px;height:15px}
+.tp-dgd-b.is-ok[aria-pressed="true"]{background:#1f9d5b;border-color:#1f9d5b;color:#fff}.tp-dgd-b.is-bad[aria-pressed="true"]{background:#d64545;border-color:#d64545;color:#fff}
+.tp-dgd-b:disabled{opacity:.6;cursor:default}
+.tp-dgd-note{display:grid;gap:3px;font-size:12px;color:#5b6b73}.tp-dgd-note input{width:100%}
+.tp-dgd-q{display:flex;flex-wrap:wrap;gap:6px}.tp-dgd-q button{padding:5px 10px;border:1px solid #d6e2e8;border-radius:99px;background:#f6f9fb;font:inherit;font-size:12px;cursor:pointer}
