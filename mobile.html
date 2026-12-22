@@ -17672,7 +17672,8 @@ window.TascoPhotoViewer=(()=>{
       overlay.style.setProperty('--viewer-height',(viewport?.height||innerHeight)+'px');
       overlay.style.left=(viewport?.offsetLeft||0)+'px';overlay.style.top=(viewport?.offsetTop||0)+'px';overlay.style.right='auto';
     }
-    function bounds(){const turned=rotation%180!==0;return {x:Math.max(0,((turned?baseHeight:baseWidth)*zoom-stage.clientWidth)/2),y:Math.max(0,((turned?baseWidth:baseHeight)*zoom-stage.clientHeight)/2)};}
+    function bounds(){const turned=rotation%180!==0,w=(turned?baseHeight:baseWidth)*zoom,h=(turned?baseWidth:baseHeight)*zoom;   /* kéo tự do: cho phép đưa mép ảnh vào sâu trong khung (thêm 35% mỗi chiều) để xem được cả phần bị khung đối chiếu che */
+      return {x:Math.max(0,(w-stage.clientWidth)/2)+stage.clientWidth*.35,y:Math.max(0,(h-stage.clientHeight)/2)+stage.clientHeight*.35};}
     function constrain(){const limit=bounds();x=clamp(x,-limit.x,limit.x);y=clamp(y,-limit.y,limit.y);if(zoom<=1.001){x=0;y=0;}}
     function render(){
       image.style.transform=markup.style.transform=`translate3d(${x}px,${y}px,0) rotate(${rotation}deg) scale(${zoom})${flipped?' scaleX(-1)':''}`;
@@ -32748,11 +32749,11 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=143-dg-compact-1">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=144-pan-free-1">
 <script src="tasco-remote-push.js?v=7"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=4"></script>
-<script src="tasco-tpax-claims.js?v=143-dg-compact-1"></script>
+<script src="tasco-tpax-claims.js?v=144-pan-free-1"></script>
 </body>
 </html>
 
