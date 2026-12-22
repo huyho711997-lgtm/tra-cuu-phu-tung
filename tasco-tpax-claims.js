@@ -2361,7 +2361,9 @@
     const show=st.lines.filter(l=>(st.f==='all'||D.num(l.p[st.f])||D.num(l.a[st.f]))&&(!st.onlyCh||D.changed(l)));
     const card=l=>{
       const dsc=D.discount(l),kh=D.khAmt(l),w=ins.get(l.id)||[],pct=D.sum(l.a)?Math.round(dsc*1000/D.sum(l.a))/10:0;
-      return '<li class="tp-dg-c'+(l.ok?' is-ok':'')+(l.returned?' is-ret':'')+(D.changed(l)?' is-ch':'')+'"><button type="button" data-dg-open="'+esc(l.id)+'"><i class="tp-dg-ci">'+(l.returned?DGI.ret:l.ok?DGI.ok:l.stt)+'</i><span class="tp-dg-cm"><b>'+esc(l.name||'—')+'</b><small>'+[l.pa?(l.pa==='T'?'Thay thế':'Sửa chữa')+(l.paEdit?' (đã đổi)':''):'',l.sub].filter(Boolean).map(esc).join(' · ')+'</small>'+
+      const pa=l.pa==='T'?'<span class="tp-dg-tag is-thay">Thay thế</span>':l.pa==='S'?'<span class="tp-dg-tag is-sua">Sửa chữa</span>':'';
+      const meta=pa||l.sub?'<span class="tp-dg-meta">'+pa+(l.paEdit&&pa?'<span class="tp-dg-pa-ed">Đã đổi</span>':'')+(l.sub?'<span class="tp-dg-severity">'+esc(l.sub)+'</span>':'')+'</span>':'';
+      return '<li class="tp-dg-c'+(l.ok?' is-ok':'')+(l.returned?' is-ret':'')+(D.changed(l)?' is-ch':'')+'"><button type="button" data-dg-open="'+esc(l.id)+'"><i class="tp-dg-ci">'+(l.returned?DGI.ret:l.ok?DGI.ok:l.stt)+'</i><span class="tp-dg-cm"><b>'+esc(l.name||'—')+'</b>'+meta+
         (w.length?'<small class="tp-dg-cw">'+DGI.warn+esc(w[0])+(w.length>1?' +'+(w.length-1):'')+'</small>':'')+'</span><span class="tp-dg-cv"><b>'+D.fmt(D.sum(l.a))+'</b>'+(dsc?'<small>giảm '+D.fmt(dsc)+(pct?' ('+pct+'%)':'')+'</small>':'')+(kh?'<small>KH '+D.fmt(kh)+'</small>':'')+(D.sum(l.a)!==D.sum(l.p)?'<small class="tp-dg-dx">ĐX '+D.fmt(D.sum(l.p))+'</small>':'')+'</span></button></li>';
     };
     const tot='<dl class="tp-rv-tot"><div><dt>V.tư</dt><dd>'+D.fmt(t.by.vt)+'</dd></div><div><dt>N.công</dt><dd>'+D.fmt(t.by.nc)+'</dd></div><div><dt>Sơn</dt><dd>'+D.fmt(t.by.son)+'</dd></div><div><dt>Giảm giá</dt><dd>− '+D.fmt(t.giam)+'</dd></div>'+(t.kh?'<div><dt>Khấu hao (ước tính)</dt><dd>'+D.fmt(t.kh)+'</dd></div>':'')+'<div class="is-sum"><dt>Sau giảm giá</dt><dd>'+D.fmt(t.sau)+' đ</dd></div></dl>';
