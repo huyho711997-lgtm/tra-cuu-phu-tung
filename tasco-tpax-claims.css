@@ -681,15 +681,22 @@ button.tp-vp:not(:disabled):active{transform:scale(.96)}
 .tp-pick-done{width:100%;height:48px;border:0;border-radius:15px;font:800 14px/1 'Plus Jakarta Sans',sans-serif;color:#fff;background:linear-gradient(135deg,#1b5873,#0e3249);box-shadow:0 10px 18px -10px rgba(14,50,73,.85);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 .tp-pick-done:active{transform:scale(.97)}
 
-/* ===== b94: tạo nhanh hồ sơ Giám định từ xa từ hồ sơ TPAX ===== */
-.tp-rmnew{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 2px;padding:11px 12px 11px 11px;box-sizing:border-box;border:1px solid transparent;border-radius:18px;text-align:left;cursor:pointer;font-family:inherit;color:#12394a;background:linear-gradient(#fbfefe,#f1f9fa) padding-box,linear-gradient(135deg,#bfe0e5,#e3f3ef 55%,#bfe0e5) border-box;box-shadow:0 8px 20px -16px rgba(18,57,74,.55);-webkit-tap-highlight-color:transparent;transition:transform .12s}
-.tp-rmnew:active{transform:scale(.98)}
-.tp-rmnew-i{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;color:#a9f0e3;background:linear-gradient(135deg,#1b5873,#0e3249);box-shadow:0 6px 12px -6px rgba(14,50,73,.7)}
-.tp-rmnew-i svg{width:20px;height:20px}
-.tp-rmnew-t{flex:1;min-width:0;display:grid;gap:2px}
-.tp-rmnew-t b{font:800 13.5px/1.25 'Plus Jakarta Sans',sans-serif;letter-spacing:-.01em}
-.tp-rmnew-t small{font-size:11px;line-height:1.4;color:#6b8c98}
-.tp-rmnew .tp-rmnew-c{flex:none;width:18px;height:18px;color:#5d7f8c}
+/* ===== Tạo nhanh Giám định từ xa ngay trên header hồ sơ TPAX ===== */
+.tp-detail .tp-dhdr .tp-rmnew{background:#17455b;color:#c3f2ec;border-color:#17455b}
+.tp-detail .tp-dhdr .tp-rmnew:active{transform:scale(.95)}
+.tp-detail .tp-dhdr .rb-sh-t small{white-space:nowrap}
+@media(max-width:430px){
+  .tp-detail .tp-dhdr{gap:8px;padding-inline:12px}
+  .tp-detail .tp-dhdr .rb-sh-r{gap:6px}
+  .tp-detail .tp-dhdr .rb-ic{width:37px;height:40px;border-radius:12px;padding:0}
+  .tp-detail .tp-dhdr .rb-sh-t h3{font-size:16px;padding:3px 8px}
+}
+@media(max-width:350px){
+  .tp-detail .tp-dhdr{gap:5px;padding-inline:10px}
+  .tp-detail .tp-dhdr .rb-sh-r{gap:4px}
+  .tp-detail .tp-dhdr .rb-ic{width:33px}
+  .tp-detail .tp-dhdr .rb-sh-t h3{font-size:14px;padding:3px 6px}
+}
 /* b98: thẻ báo nổi "AI đã đọc xong hồ sơ TPAX" (hiện ở mọi màn hình trong app) */
 .tp-aib{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:2147483600;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 8px 10px 12px;border-radius:22px;background:linear-gradient(135deg,#213468 0%,#183056 100%);color:#fff;box-shadow:0 18px 44px -14px rgba(10,22,48,.62),0 0 0 1px rgba(255,255,255,.08) inset;font-family:'Plus Jakarta Sans',sans-serif;transform:translate3d(0,calc(-100% - 24px),0) scale(.96);opacity:0;transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .3s ease}
 .tp-aib.is-in{transform:none;opacity:1}
