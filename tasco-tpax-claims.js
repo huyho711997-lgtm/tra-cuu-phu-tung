@@ -1804,30 +1804,43 @@
     if(!imgs.length){alert('Chỉ đẩy được ảnh (JPG/PNG). PDF hãy dùng nút + (lưu vào app).');return;}
     const blobs=[];for(const f of imgs)blobs.push(await tpShrink(f));
     const urls=blobs.map(b=>URL.createObjectURL(b));
-    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view';
-    bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Đẩy lên TPAX</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb"><div class="tp-ph-g">'+urls.map(u=>'<span class="tp-ph-i"><img alt="" src="'+u+'"></span>').join('')+'</div><p class="tp-hint">Đẩy <b>'+blobs.length+' ảnh</b> vào mục <b>'+esc(q.l)+'</b> của hồ sơ <b>'+esc(so)+'</b> trên TPAX. Máy trung gian sẽ tự tìm đúng mục và tải lên TPAX.</p><p class="tp-ph-m" data-tm></p><div class="tp-ck-x" data-tb hidden><button type="button" class="tp-ck-v" data-tc>Hủy</button><button type="button" class="dt-btn" data-tg>Đẩy lên TPAX</button></div></div></div>';
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-docup-bg';
+    const plate=recBySo[so]?.bien_xe||rows.find(x=>x.so_hs===so)?.bien_xe||'';
+    bg.innerHTML='<div class="dr-sheet tp-docup" role="dialog" aria-modal="true" aria-labelledby="tp-docup-title"><div class="dr-sheet-h"><div class="tp-docup-heading"><span class="tp-docup-brand" aria-hidden="true">'+I.up+'</span><div><h4 id="tp-docup-title">Đẩy lên TPAX</h4><small>Đồng bộ ảnh giấy tờ</small></div></div><button type="button" data-x aria-label="Đóng" hidden>'+I.x+'</button></div>'+
+      '<div class="tp-docup-body"><div class="tp-docup-preview'+(blobs.length===1?' is-single':'')+'"><div class="tp-docup-target"><div><small>Mục tải lên</small><b>'+esc(q.l)+'</b></div><span>'+blobs.length+' ảnh</span><p>'+(plate?'<strong>'+esc(plate)+'</strong> · ':'')+esc(so)+'</p></div>'+
+      '<div class="tp-docup-photos" aria-label="Ảnh đã chọn">'+urls.map((u,i)=>'<img alt="Ảnh '+(i+1)+'" src="'+esc(u)+'">').join('')+'</div></div>'+
+      '<div class="tp-docup-status" data-ts role="status" aria-live="polite" aria-atomic="true"><span class="tp-docup-state-icon" data-ti aria-hidden="true"></span><div><b data-tt></b><small data-tm></small></div><span class="tp-docup-step" data-tn></span></div><div class="tp-docup-track" data-track aria-hidden="true"><i></i></div></div>'+
+      '<div class="tp-docup-footer" data-tb hidden><button type="button" data-tc>Đóng</button><button type="button" data-tg>'+I.up+' Thử lại</button></div></div>';
     document.body.appendChild(bg);
-    const tm=bg.querySelector('[data-tm]'),go=bg.querySelector('[data-tg]'),cn=bg.querySelector('[data-tc]');let busy=false;
-    const shut=()=>{urls.forEach(u=>URL.revokeObjectURL(u));bg.remove();};
+    const stop=rpPickerViewport(bg),tm=bg.querySelector('[data-tm]'),tt=bg.querySelector('[data-tt]'),ti=bg.querySelector('[data-ti]'),tn=bg.querySelector('[data-tn]'),ts=bg.querySelector('[data-ts]'),track=bg.querySelector('[data-track]'),go=bg.querySelector('[data-tg]'),cn=bg.querySelector('[data-tc]'),foot=bg.querySelector('[data-tb]'),close=bg.querySelector('[data-x]');
+    let busy=false,closed=false;
+    const state=(type,title,message,step)=>{
+      ts.dataset.state=type;tt.textContent=title;tm.textContent=message;tn.textContent=step||'';tn.hidden=!step;
+      ti.innerHTML=type==='done'?I.check:type==='error'?svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/>'):'<i class="tp-docup-spin"></i>';
+      track.hidden=type!=='busy';track.classList.toggle('is-relay',step==='2/2');
+      foot.hidden=close.hidden=type!=='error';go.disabled=cn.disabled=type!=='error';
+    };
+    const shut=()=>{if(closed)return;closed=true;urls.forEach(u=>URL.revokeObjectURL(u));bg.remove();stop();};
     bg.addEventListener('click',e=>{if(busy)return;if(e.target===bg||e.target.closest('[data-x]')||e.target.closest('[data-tc]'))shut();});
     const run=async()=>{
-      if(busy)return;busy=true;go.disabled=true;cn.disabled=true;bg.querySelector('[data-tb]').hidden=true;
+      if(busy||closed)return;busy=true;
       try{
-        tm.textContent='⏳ Đang gửi ảnh lên kho tạm…';
+        state('busy','Đang gửi ảnh','Chuẩn bị ảnh cho máy trung gian…','1/2');
         const dir='up/'+so.replace(/[^A-Za-z0-9_-]/g,'_')+'/',stamp=Date.now(),paths=[];
         for(let i=0;i<blobs.length;i++){
+          tm.textContent='Đang gửi ảnh '+(i+1)+'/'+blobs.length+' lên kho tạm…';
           const p=dir+stamp+'_'+i+'.jpg',r=await client.storage.from('tpax-cache').upload(p,blobs[i],{contentType:'image/jpeg',upsert:false});
           if(r.error)throw Error(/row-level|policy|permission|not allowed/i.test(r.error.message||'')?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':(r.error.message||'Không gửi được ảnh.'));
           paths.push(p);
         }
-        tm.textContent='⏳ Chờ máy trung gian tải lên TPAX…';
+        state('busy','Đang tải lên TPAX','Chờ máy trung gian đưa ảnh vào đúng mục…','2/2');
         const j=await client.from('tpax_jobs').insert({kind:'doc_upload',so_hs:so,changes:{k,ma:'TPAX/GTTL/'+ma,label:q.l,paths}}).select('id').single();
         if(j.error)throw Error(/row-level|policy/i.test(j.error.message||'')?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':j.error.message);
         const w=await phWait(j.data.id,160,1500);
         if(!w.ok)throw Error(w.msg);
-        tm.textContent='✓ '+(w.msg||'Đã tải lên')+' Đang đọc lại danh sách để xác nhận…';
-        setTimeout(()=>{if(bg.isConnected)shut();if(openSo===so){ph.busy=false;phStart();}},1400);
-      }catch(e){busy=false;cn.disabled=false;go.disabled=false;go.textContent='Thử lại';bg.querySelector('[data-tb]').hidden=false;tm.textContent='⚠ '+(e.message||'Không đẩy được.')+' (Trước khi thử lại, hãy xem TPAX đã có ảnh chưa để tránh tải trùng.)';}
+        state('done','Đã tải lên TPAX',(w.msg?w.msg+' · ':'')+'Đang đọc lại danh sách để xác nhận…');
+        setTimeout(()=>{shut();if(openSo===so){ph.busy=false;phStart();}},1400);
+      }catch(e){busy=false;state('error','Chưa xác nhận tải xong',(e.message||'Không đẩy được.')+' Kiểm tra ảnh trên TPAX trước khi thử lại để tránh tải trùng.');}
     };
     go.addEventListener('click',run);run();
   }
