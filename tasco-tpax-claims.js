@@ -2746,7 +2746,8 @@
       const cn={vt:'Vật tư',nc:'Nhân công',son:'Sơn'},R=(a,v,s,n)=>({l:a,v:v||'',s:v?(s||'ok'):'miss',n:n||''});
       const rows=[R('Phương án',l.pa==='T'?'Thay thế':l.pa==='S'?'Sửa chữa':'',l.paEdit?'warn':'ok',l.paEdit?'Đổi từ '+(l.pa0==='T'?'Thay thế':l.pa0==='S'?'Sửa chữa':'chưa có'):'')];
       D.COLS.forEach(c=>rows.push(R(cn[c]||D.COL_L[c],D.fmt(l.a[c]),'ok','ĐX '+D.fmt(l.p[c]))));
-      rows.push(R('Giảm giá',D.fmt(dsc)));
+      const total=D.sum(l.a),pct=total>0?D.tlOf(dsc/total):0;
+      rows.push(R('Giảm giá',D.fmt(dsc),'ok',pct.toLocaleString('vi-VN',{maximumFractionDigits:1})+'%'));
       if(l.pa==='T')rows.push(R('Khấu hao',D.tlOf(l.kh)+'% · '+D.fmt(kh)));
       rows.push(R('Còn lại',D.fmt(D.remain(l)),'ok','ĐX '+D.fmt(D.sum(l.p))));
       return {title:(l.name||'Hạng mục')+' · '+(i+1)+'/'+o.length,cols:3,tag:l.returned?'Đã trả lại':l.ok?'Đã duyệt':'Chờ duyệt',tagCls:l.returned?'warn':l.ok?'ok':'',rows,note:w.length?'⚠ '+w.join(' · '):'',
