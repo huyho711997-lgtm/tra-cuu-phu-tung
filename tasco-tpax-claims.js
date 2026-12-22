@@ -266,12 +266,14 @@
     }).data?.subscription;
     gcnCache.select(owner,so);return owner;
   }
-  // A review of this exact claim's documents is an explicit entry point.
-  // Prepare only TB/BB that TPAX reports as already supplied; never load other claims or hidden files.
+  // Prepare only already-supplied, PDF-only candidates in the selected dossier.
+  // A fresh photo list is required for early loading; never read PDFs of other claims.
   async function gcnPrefetch(so){
     const G=root.TascoTpaxGcn,rec=recBySo[so],el=dEl();
-    const active=()=>!!el&&dEl()===el&&openSo===so&&!document.hidden&&(dvTab==='ho_so'||(dvTab==='duyet'&&dgGet(so).view==='giay'));
+    const active=()=>!!el&&dEl()===el&&openSo===so&&!document.hidden;
     if(!G||!active()||!rec||ph.so!==so||!Array.isArray(ph.pdfAbsent))return;
+    const reviewing=dvTab==='ho_so'||(dvTab==='duyet'&&dgGet(so).view==='giay');
+    if(!reviewing&&(!ph.listAt||Date.now()-ph.listAt>AN_DOC_AGE))return;
     const types=['tb','bb'].filter(k=>G.supplemented(rec,k)&&ph.pdfAbsent.includes(k)&&!gcnPreloads.has(k));if(!types.length)return;
     for(const k of types)gcnPreloads.add(k);
     try{
@@ -1373,7 +1375,7 @@
     document.body.appendChild(el);document.documentElement.classList.add('rb-lock');
     inApply();paintFiles(so);loadExtra(so);phLoad(so);
   }
-  function closeDetail(){gcnSheetClose?.();gcnCache?.clear();gcnPreloads.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';}
+  function closeDetail(){gcnSheetClose?.();gcnCache?.leave();gcnPreloads.clear();dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';}
   function pick(kind){
     const multi=kind!=='gdv',title=multi?'Trạng thái':'Giám định viên';
     const opts=kind==='gdv'?[...new Set(rows.map(r=>r.gdv).filter(Boolean))].sort().map(v=>[v,gname(v),rows.filter(r=>r.gdv===v).length]):[...new Set(rows.map(r=>r.trang_thai).filter(Boolean))].sort().map(v=>[v,v,rows.filter(r=>r.trang_thai===v).length]);
@@ -3360,7 +3362,7 @@
     const clear=$('[data-tp-q-clear]');clear.addEventListener('pointerdown',e=>{if(document.activeElement===$('[data-tp-q]'))e.preventDefault();});clear.addEventListener('click',clearSearch);
   }
   function open(){/* Chỉ admin: nút đã ẩn với tài khoản khác, đây là lớp chặn thứ hai (dữ liệu còn bị RLS chặn ở máy chủ). */const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){try{root.toast&&root.toast('Hồ sơ TPAX chỉ dành cho quản trị viên.');}catch(_){}return;}client=getClient?getClient():null;if(!client)return;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();}
-  function close(){closeDetail();clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
+  function close(){closeDetail();gcnCache?.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
   /* ---------- b108: Đẩy hồ sơ Giám định từ xa đã xong lên hồ sơ TPAX liên kết ----------
      Dùng lại đúng đường đẩy của tab Bổ sung: ảnh giấy tờ -> kho tạm tpax-cache -> lệnh doc_upload; thông tin -> lệnh accident_edit.
      Không gọi AI: hạng mục từ xa đã mang tên theo TPAX nên ghép theo tên; thông tin lấy từ phần giấy tờ đã đọc / nhập tay của hồ sơ từ xa.

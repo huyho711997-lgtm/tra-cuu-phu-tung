@@ -70,6 +70,7 @@ test('mở lại PDF trong cùng hồ sơ dùng RAM; yêu cầu đang chạy dù
  assert.equal(a,b);release();assert.equal((await a).docs.length,1);
  assert.equal((await cache.load(client,'user',code,'gcn')).cached,true);
  assert.equal(inserts,1);assert.equal(fetches,1);
+ cache.leave();cache.select('user',code+'1');assert.equal(cache.get('gcn'),null);cache.select('user',code);assert.equal((await cache.load(client,'user',code,'gcn')).cached,true);assert.equal(inserts,1);
  await cache.load(client,'user',code,'gcn',{refresh:true});assert.equal(inserts,2);
  now+=5001;assert.equal(cache.get('gcn'),null);
  await cache.load(client,'user',code,'gcn');assert.equal(inserts,3);
@@ -95,10 +96,17 @@ test('PDF lane: tái dùng đúng tab hồ sơ đã chuẩn bị, hồ sơ khác
   assert.match(await run('bb',code2),/Mở phiên/);assert.equal(created,2);assert.equal(opened,2);assert.deepEqual(removed,[1]);
  }finally{delete global.chrome;}
 });
-test('chỉ chuẩn bị đúng BB/TB của hồ sơ đang duyệt, không mở viewer tự động',()=>{
+test('chỉ chuẩn bị đúng BB/TB của hồ sơ đang mở, không mở viewer tự động',()=>{
  const js=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8'),f=js.slice(js.indexOf('  async function gcnPrefetch'),js.indexOf('  function gcnOpen'));
- assert.match(f,/dvTab==='ho_so'\|\|\(dvTab==='duyet'&&dgGet\(so\).view==='giay'\)/);
+ assert.match(f,/const active=\(\)=>!!el&&dEl\(\)===el&&openSo===so&&!document.hidden/);
+ assert.match(f,/!reviewing&&\(!ph.listAt/);
  assert.match(f,/\['tb','bb'\].filter\(k=>G.supplemented\(rec,k\)/);
  assert.match(f,/ph.pdfAbsent.includes\(k\)/);assert.match(js,/ph.pdfAbsent=at\?\['tb','bb'\].filter\(k=>!meta.some/);
  assert.match(f,/gcnCache.load\(client,owner,so,k\)/);assert.doesNotMatch(f,/openPrivatePdf/);
+});
+test('rời hồ sơ chỉ hủy yêu cầu đọc đang pending bằng đúng job, không chạm job running',async()=>{
+ let release;const gate=new Promise(r=>release=r),writes=[];
+ const client={from(){return {insert(){return this;},select(){return this;},async single(){await gate;return {data:{id}};},update(v){writes.push({v,eq:[]});this.w=writes.at(-1);return this;},eq(k,v){this.w?.eq.push([k,v]);return this;},async maybeSingle(){throw Error('Không được đọc sau khi rời hồ sơ');}};}};
+ const cache=G.sessionCache(),p=cache.load(client,'user',code,'gcn');cache.leave();release();
+ assert((await p).closed);assert.equal(writes.length,1);assert.deepEqual(writes[0].eq,[['id',id],['kind','contract_pdf'],['so_hs',code],['status','pending']]);assert.equal(writes[0].v.status,'error');assert.deepEqual(writes[0].v.changes,{});
 });
