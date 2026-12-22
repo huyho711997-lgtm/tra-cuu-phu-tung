@@ -32,7 +32,7 @@ Trả về:
 ```json
 { "uploadUrl": "https://api.cloudinary.com/v1_1/<cloud>/image/upload", "token": "<24 ký tự hex>", "expiresAt": "…",
   "items": [ { "bt": 123, "fields": { "api_key": "…", "overwrite": "true", "public_id": "tpax/<token>/123",
-      "signature": "…", "timestamp": 1766330000, "transformation": "c_limit,h_2000,w_2000,q_80", "type": "authenticated" } } ] }
+      "signature": "…", "timestamp": 1766330000, "transformation": "c_limit,h_2600,w_2600,q_90", "type": "authenticated" } } ] }
 ```
 Tối đa 400 `bt` một lần. Chữ ký dùng được khoảng 1 giờ; Cloudinary báo "Stale request" thì xin chữ ký lại.
 
@@ -43,7 +43,7 @@ Tối đa 400 `bt` một lần. Chữ ký dùng được khoảng 1 giờ; Cloud
    để tải ảnh gốc: lấy từ dòng `tpax_photos` (`so_hs`, `bt`) hoặc từ danh sách ảnh TPAX như `photos_full` đang làm.
 3. Gọi `sign-upload` (mỗi lần ≤ 400 `bt`).
 4. Với từng ảnh, **song song tối đa 3**:
-   - Tải ảnh gốc từ TPAX bằng **đúng hàm `photos_full` (ảnh gốc) đang dùng**. Không thu nhỏ: Cloudinary tự thu về ≤ 2000px khi nhận.
+   - Tải ảnh gốc từ TPAX bằng **đúng hàm `photos_full` (ảnh gốc) đang dùng**. Không thu nhỏ: Cloudinary tự thu về ≤ 2600px (q90) khi nhận.
      Chỉ khi ảnh gốc > 9 MB thì thu về cạnh dài 2400px, JPEG 0.85 trước khi gửi.
    - `POST` `multipart/form-data` tới `uploadUrl`: trường `file` (Blob ảnh) **cộng đúng nguyên văn mọi trường trong `fields`**
      (không thêm, bớt, đổi giá trị; sai một trường là chữ ký hỏng).
