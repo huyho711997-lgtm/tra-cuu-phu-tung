@@ -1,7 +1,7 @@
 /* Read-only system document PDF relay. Private key and plaintext exist only in this app session. */
 (function(root){
   const KIND='contract_pdf',TTL=10*60000,MAX=6*1024*1024;
-  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const bytes=s=>{if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(s);const raw=atob(s),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;};
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const TYPES={gcn:'Giấy chứng nhận bảo hiểm',tb:'Thông báo tai nạn',bb:'Biên bản giám định'};
   const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
@@ -53,7 +53,8 @@
         let docs;
         try{docs=await decrypt(req,f.data?.changes?.envelope);}
         catch(_){return {failed:true,message:'Bản PDF đã hết hạn hoặc không xác thực được. Hãy lấy lại tài liệu.'};}
-        await client.from('tpax_jobs').update({changes:{}}).eq('id',req.id).eq('kind',KIND).eq('so_hs',req.so).eq('status','done');
+        // The relay also expires old ciphertext. Do not block the viewer on this acknowledgement.
+        Promise.resolve(client.from('tpax_jobs').update({changes:{}}).eq('id',req.id).eq('kind',KIND).eq('so_hs',req.so).eq('status','done')).catch(()=>{});
         return {docs};
       }
       if(['error','conflict'].includes(row.status))return {failed:true,message:row.result||'Máy trung gian chưa lấy được PDF.'};
@@ -61,6 +62,34 @@
     }
     return {waiting:true,message:'Máy trung gian chưa trả PDF. Kiểm tra lại yêu cầu này, không tạo lệnh trùng.'};
   }
-  const api={KIND,TTL,TYPES,matches,supplemented,create,decrypt,poll};
+  // Keep only explicitly requested PDFs, in RAM, for the currently open claim.
+  // Concurrent callers share one request, even if its sheet was dismissed.
+  function sessionCache({now=Date.now,ttl=5*60000}={}){
+    let scope='',generation=0;const entries=new Map(),jobs=new Map(),requests=new Map();
+    function drop(type){const v=entries.get(type);if(v)clearTimeout(v.timer);entries.delete(type);}
+    function clear(){generation++;for(const k of entries.keys())drop(k);jobs.clear();requests.clear();scope='';}
+    function select(owner,so){const next=owner+'|'+so;if(scope!==next){clear();scope=next;}return generation;}
+    function get(type){const v=entries.get(type);if(!v)return null;if(now()-v.at>=ttl){drop(type);return null;}return v.docs;}
+    function load(client,owner,so,type,{onStatus=()=>{},refresh=false}={}){
+      const gen=select(owner,so);if(refresh)drop(type);
+      const cached=get(type);if(cached)return Promise.resolve({docs:cached,cached:true});
+      const existing=jobs.get(type);if(existing){existing.listeners.add(onStatus);onStatus(existing.status);return existing.promise;}
+      const state={status:'pending',listeners:new Set([onStatus]),promise:null};
+      const active=()=>generation===gen;
+      const publish=s=>{if(state.status===s)return;state.status=s;for(const fn of state.listeners)try{fn(s);}catch(_){}};
+      state.promise=(async()=>{
+        let req=requests.get(type);
+        if(!req||now()-req.at>TTL){req=await create(client,so,type);if(!active())return {closed:true};requests.set(type,req);}
+        const result=await poll(client,req,{active,onStatus:publish});
+        if(!active())return {closed:true};
+        if(result.failed||result.docs)requests.delete(type);
+        if(result.docs){drop(type);const record={docs:result.docs,at:now(),timer:null};record.timer=setTimeout(()=>{if(entries.get(type)===record)drop(type);},ttl);record.timer.unref?.();entries.set(type,record);}
+        return result;
+      })().finally(()=>{if(jobs.get(type)===state)jobs.delete(type);state.listeners.clear();});
+      jobs.set(type,state);return state.promise;
+    }
+    return {select,get,load,clear};
+  }
+  const api={KIND,TTL,TYPES,matches,supplemented,create,decrypt,poll,sessionCache};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxGcn=api;
 })(typeof self!=='undefined'?self:globalThis);

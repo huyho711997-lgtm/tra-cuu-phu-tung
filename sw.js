@@ -7,10 +7,10 @@
  */
 importScripts('./tasco-case-notice.js?v=case-card-8');
 importScripts('./tasco-notice-handoff.js?v=1');
-const CACHE_VERSION = 'v212';
+const CACHE_VERSION = 'v213';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
-const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=10', './tasco-home-highlights.js?v=9', './tasco-case-inbox.css?v=4', './tasco-case-inbox.js?v=6', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-remote-push.js?v=7', './tasco-tpax-review.js?v=2', './tasco-tpax-dg.js?v=4', './tasco-tpax-sync.js?v=3', './tasco-tpax-gcn.js?v=2', './tasco-tpax-items.js?v=2', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
+const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=10', './tasco-home-highlights.js?v=9', './tasco-case-inbox.css?v=4', './tasco-case-inbox.js?v=6', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-remote-push.js?v=7', './tasco-tpax-review.js?v=2', './tasco-tpax-dg.js?v=4', './tasco-tpax-sync.js?v=3', './tasco-tpax-gcn.js?v=3-pdf-fast', './tasco-tpax-items.js?v=2', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
 const CDN_HOSTS = new Set([
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',

@@ -5009,7 +5009,13 @@ window.TascoForms=(()=>{
     }));
     return scripts.get(url);
   }
-  async function pdfLib(){
+  let pdfLibReady=null;
+  function pdfLib(){
+    if(!pdfLibReady)pdfLibReady=loadPdfLib().catch(e=>{pdfLibReady=null;throw e;});
+    return pdfLibReady;
+  }
+  function preparePrivatePdf(){pdfLib().catch(()=>{});}
+  async function loadPdfLib(){
     await loadScript(LIBS.pdf);const lib=window.pdfjsLib;
     if(!lib.GlobalWorkerOptions.workerSrc){
       const code=await (await fetch(LIBS.worker)).text();
@@ -5512,7 +5518,7 @@ window.TascoForms=(()=>{
     items[next]?.focus({preventScroll:true});
   });
 
-  return {configure:value=>{options=value;},setUser,onNavigate,onShow,openSettings,openViewer,openPrivatePdf,closeViewer,refresh,status:()=>({connected:Boolean(config),folder:config?.folderName||''})};
+  return {configure:value=>{options=value;},setUser,onNavigate,onShow,openSettings,openViewer,openPrivatePdf,preparePrivatePdf,closeViewer,refresh,status:()=>({connected:Boolean(config),folder:config?.folderName||''})};
 })();
 </script>
 
@@ -32767,8 +32773,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=4"></script>
 <script src="tasco-tpax-sync.js?v=3"></script>
-<script src="tasco-tpax-gcn.js?v=2"></script>
-<script src="tasco-tpax-claims.js?v=159-sync-live"></script>
+<script src="tasco-tpax-gcn.js?v=3-pdf-fast"></script>
+<script src="tasco-tpax-claims.js?v=160-pdf-fast"></script>
 </body>
 </html>
 

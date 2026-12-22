@@ -252,40 +252,50 @@
     return html+note;
   }
   // PDF gốc hệ thống: không lấy ảnh chụp thay PDF, mỗi loại có yêu cầu riêng.
-  const gcnRequests=new Map(),gcnCreating=new Map(),pdfVerified=new Map();
+  let gcnCache=null,gcnSheetClose=null,gcnAuth=null,gcnOwner='';const pdfVerified=new Map();
   function gcnOpen(type='gcn'){
     const so=openSo,G=root.TascoTpaxGcn,F=root.TascoForms;if(!so||document.querySelector('.tp-gcn-bg'))return;
     if(!G||!F?.openPrivatePdf)return tpToast('Hãy cập nhật app để xem PDF hệ thống.');
     if(!Object.prototype.hasOwnProperty.call(G.TYPES,type))return;const label=G.TYPES[type],key=so+'|'+type;
-    for(const [k,v] of gcnRequests)if(Date.now()-v.at>G.TTL)gcnRequests.delete(k);
+    gcnCache=gcnCache||G.sessionCache();
+    F.preparePrivatePdf?.(); // Load the static viewer library while TPAX retrieves the requested file.
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-gcn-bg';
     const plate=rows.find(r=>r.so_hs===so)?.bien_xe||'';
     bg.innerHTML='<div class="dr-sheet tp-docup" role="dialog" aria-modal="true" aria-label="'+esc(label)+'"><div class="dr-sheet-h"><div class="tp-docup-heading"><span class="tp-docup-brand">'+TI.hop_dong+'</span><div><h4>'+esc(label)+'</h4><small>PDF gốc từ TPAX</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-docup-body"><div class="tp-docup-target"><div><small>Hồ sơ</small><b>'+esc(plate||so)+'</b></div><span>PDF</span><p>'+esc(so)+'</p></div><div data-gcn-content></div></div></div>';
     document.body.appendChild(bg);const stop=rpPickerViewport(bg),box=bg.querySelector('[data-gcn-content]');let busy=false,closed=false,docs=[];
-    const close=()=>{if(closed)return;closed=true;docs=[];bg.remove();stop();};
+    const close=()=>{if(closed)return;closed=true;docs=[];bg.remove();stop();if(gcnSheetClose===close)gcnSheetClose=null;};
+    gcnSheetClose=close;
     const active=()=>!closed&&openSo===so;
     const status=(title,sub,retry=false)=>{if(!active())return;box.innerHTML='<div class="tp-docup-status" data-state="'+(retry?'error':'busy')+'" role="status"><span class="tp-docup-state-icon">'+(retry?DGI.warn:'<i class="tp-docup-spin"></i>')+'</span><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div></div>'+(retry?'<button type="button" class="tp-gcn-retry" data-gcn-retry>Kiểm tra lại</button>':'');};
-    const run=async()=>{
-      if(busy||!active())return;busy=true;
-      let req=gcnRequests.get(key);
+    const run=async(refresh=false)=>{
+      if(busy||!active())return;busy=true;docs=[];
+      const started=Date.now();let phase='pending',ticker=0;
+      const progress=()=>status(phase==='done'?'Đang mở PDF gốc':phase==='running'?'Đang đọc PDF từ TPAX':'Đang chờ máy trung gian','Đang lấy bản gốc · '+Math.floor((Date.now()-started)/1000)+' giây');
       try{
-        if(!req||Date.now()-req.at>G.TTL){
-          status('Đang gửi yêu cầu','Máy trung gian lấy '+label.toLowerCase()+' từ TPAX…');
-          if(!gcnCreating.has(key))gcnCreating.set(key,G.create(client,so,type).then(x=>{gcnRequests.set(key,x);return x;}).finally(()=>gcnCreating.delete(key)));
-          req=await gcnCreating.get(key);
-        }
-        const r=await G.poll(client,req,{active,onStatus:s=>status(s==='running'?'Đang đọc PDF từ TPAX':'Đang chờ máy trung gian','Chỉ đọc tài liệu gốc, không thay đổi hồ sơ.')});
-        if(r.closed)return;
-        if(r.failed){gcnRequests.delete(key);status('Chưa lấy được PDF',r.message,true);return;}
+        status('Đang kiểm tra tài liệu','Chuẩn bị mở PDF gốc…');
+        const ses=(await client.auth.getSession()).data?.session;
+        if(!active())return;
+        if(!ses?.user?.id){gcnCache.clear();return status('Phiên đăng nhập đã hết','Hãy đăng nhập lại để xem PDF.',true);}
+        const owner=ses.user.id;
+        gcnOwner=owner;
+        if(!gcnAuth)gcnAuth=client.auth.onAuthStateChange((event,session)=>{
+          if(event==='SIGNED_OUT'||session?.user?.id!==gcnOwner){gcnCache?.clear();gcnSheetClose?.();F.closeViewer?.();}
+        }).data?.subscription;
+        gcnCache.select(owner,so);
+        if(refresh||!gcnCache.get(type)){progress();ticker=setInterval(progress,1000);}
+        const r=await gcnCache.load(client,owner,so,type,{refresh,onStatus:s=>{phase=s;progress();}});
+        clearInterval(ticker);
+        if(!active()||r.closed)return;
+        if(r.failed){status('Chưa lấy được PDF',r.message,true);return;}
         if(r.waiting){status('Chưa nhận được PDF',r.message,true);return;}
-        docs=r.docs||[];gcnRequests.delete(key);if(!active())return;
-        if(type!=='gcn'){pdfVerified.set(key,{n:docs.length,at:Date.now()});ckPaint();}
-        box.innerHTML='<div class="tp-gcn-list"><small>'+docs.length+' tài liệu PDF từ hệ thống</small>'+docs.map((d,i)=>'<button type="button" data-gcn-file="'+i+'"><i>'+TI.hop_dong+'</i><span><b>'+esc(d.name)+'</b><small>PDF gốc · '+Math.ceil(d.buffer.byteLength/1024)+' KB</small></span>'+I.chev+'</button>').join('')+'</div>';
-        if(docs.length===1)F.openPrivatePdf(docs[0].name,docs[0].buffer,req.id+'-0');
+        docs=r.docs||[];
+        if(type!=='gcn'&&!r.cached){pdfVerified.set(key,{n:docs.length,at:Date.now()});ckPaint();}
+        box.innerHTML='<div class="tp-gcn-list"><small>'+docs.length+' tài liệu PDF từ hệ thống'+(r.cached?' · Đã tải':'')+'</small>'+docs.map((d,i)=>'<button type="button" data-gcn-file="'+i+'"><i>'+TI.hop_dong+'</i><span><b>'+esc(d.name)+'</b><small>PDF gốc · '+Math.ceil(d.buffer.byteLength/1024)+' KB</small></span>'+I.chev+'</button>').join('')+'<button type="button" data-gcn-refresh><span><b>Tải bản mới từ TPAX</b><small>Dùng khi tài liệu vừa được cập nhật</small></span>'+I.chev+'</button></div>';
+        if(docs.length===1)F.openPrivatePdf(docs[0].name,docs[0].buffer,key+'-0');
       }catch(e){status('Chưa mở được PDF',e.message||'Không lấy được tài liệu.',true);}
-      finally{busy=false;}
+      finally{clearInterval(ticker);busy=false;}
     };
-    bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))return close();if(e.target.closest('[data-gcn-retry]'))return run();const b=e.target.closest('[data-gcn-file]');if(b&&active()){const i=Number(b.dataset.gcnFile),d=docs[i];if(d)F.openPrivatePdf(d.name,d.buffer,key+'-'+i);}});
+    bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))return close();if(e.target.closest('[data-gcn-retry]'))return run();if(e.target.closest('[data-gcn-refresh]'))return run(true);const b=e.target.closest('[data-gcn-file]');if(b&&active()){const i=Number(b.dataset.gcnFile),d=docs[i];if(d)F.openPrivatePdf(d.name,d.buffer,key+'-'+i);}});
     run();
   }
   /* ---------- Sửa thông tin tai nạn từ app -> hàng đợi tpax_jobs -> extension tự lưu lên TPAX ---------- */
@@ -1336,7 +1346,7 @@
     document.body.appendChild(el);document.documentElement.classList.add('rb-lock');
     inApply();paintFiles(so);loadExtra(so);phLoad(so);
   }
-  function closeDetail(){dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';}
+  function closeDetail(){gcnSheetClose?.();gcnCache?.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';}
   function pick(kind){
     const multi=kind!=='gdv',title=multi?'Trạng thái':'Giám định viên';
     const opts=kind==='gdv'?[...new Set(rows.map(r=>r.gdv).filter(Boolean))].sort().map(v=>[v,gname(v),rows.filter(r=>r.gdv===v).length]):[...new Set(rows.map(r=>r.trang_thai).filter(Boolean))].sort().map(v=>[v,v,rows.filter(r=>r.trang_thai===v).length]);

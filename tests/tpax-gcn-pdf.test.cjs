@@ -59,3 +59,27 @@ test('TPAX báo đã bổ sung: tính sự hiện diện riêng, không tự đ�
  vm.createContext(ctx);vm.runInContext(js.slice(js.indexOf('  const dgReq='),js.indexOf('  /* Mở bản nháp lý do;')),ctx);
  const h=ctx.dgDocsHtml(code,false);assert.match(h,/data-gcn-pdf="tb"/);assert.match(h,/data-gcn-pdf="bb"/);assert.match(h,/TPAX đã bổ sung tài liệu/);assert.doesNotMatch(h,/Chưa có ảnh trên TPAX|1 ảnh trên TPAX/);assert.match(h,/Thiếu người tham gia/);assert.equal(ctx.dgDocs(code).miss.length,0);assert.equal(ctx.dgDocs(code).ok,0);
 });
+test('mở lại PDF trong cùng hồ sơ dùng RAM; yêu cầu đang chạy dùng chung; tải mới lấy lại bản gốc',async()=>{
+ const {pub,req}=await fixture();
+ let inserts=0,fetches=0,release;
+ const gate=new Promise(r=>release=r);
+ let envelope;
+ const client={from(){return {insert(v){this.payload=v;inserts++;return this;},select(fields){this.fields=fields;return this;},eq(){return this;},update(){return this;},async single(){await gate;envelope=await R.seal(this.payload.changes.publicKey,docs,this.payload.so_hs,id,'gcn');return {data:{id}};},async maybeSingle(){if(this.fields==='status,result')return {data:{status:'done'}};fetches++;return {data:{changes:{envelope}}};}};}};
+ let now=Date.now();const cache=G.sessionCache({now:()=>now,ttl:5000});
+ const a=cache.load(client,'user',code,'gcn'),b=cache.load(client,'user',code,'gcn');
+ assert.equal(a,b);release();assert.equal((await a).docs.length,1);
+ assert.equal((await cache.load(client,'user',code,'gcn')).cached,true);
+ assert.equal(inserts,1);assert.equal(fetches,1);
+ await cache.load(client,'user',code,'gcn',{refresh:true});assert.equal(inserts,2);
+ now+=5001;assert.equal(cache.get('gcn'),null);
+ await cache.load(client,'user',code,'gcn');assert.equal(inserts,3);
+ cache.select('other-user',code);assert.equal(cache.get('gcn'),null);
+ await cache.load(client,'other-user',code,'gcn');assert.equal(inserts,4);
+ cache.clear();assert.equal(cache.get('gcn'),null);
+});
+test('đóng hồ sơ trong lúc lấy PDF không nạp lại bản rõ vào cache',async()=>{
+ let release;const gate=new Promise(r=>release=r);let reads=0;
+ const client={from(){return {insert(){return this;},select(){return this;},async single(){await gate;return {data:{id}};},eq(){return this;},async maybeSingle(){reads++;return {data:{status:'done'}};}};}};
+ const cache=G.sessionCache(),p=cache.load(client,'user',code,'gcn');cache.clear();release();
+ assert((await p).closed);assert.equal(reads,0);assert.equal(cache.get('gcn'),null);
+});
