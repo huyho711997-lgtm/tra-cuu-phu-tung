@@ -1563,3 +1563,21 @@ html.dark #tpaxPage .tp-compact-filters .tp-waiting-quick[aria-pressed=true]{bac
 #tpaxPage .dr-st{max-width:42%;padding:4px 7px;font-size:9.5px}
 #tpaxPage .dr-chev{width:13px;height:13px}
 @media(max-width:350px){.tasco-workspace #tpaxPage .rc-panel,#tpaxPage .rc-panel{margin-inline:9px;padding-inline:8px}#tpaxPage .tp-compact-filters{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr) minmax(0,1.02fr)}#tpaxPage .tp-compact-filters .dr-pick>svg{display:none}#tpaxPage .tp-compact-filters .dr-pick{padding-inline:6px}}
+
+/* Duyệt giá: dock ngoài vùng cuộn, sát đáy và không che dòng cuối. */
+.tp-detail .tp-dg-dock-slot{flex:none;z-index:5;box-sizing:border-box;margin:0;padding:7px 13px max(7px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--ws-line,#d6e2e8);background:var(--ws-surface,#fff);box-shadow:0 -5px 15px -12px rgba(19,52,78,.4)}
+.tp-detail .tp-dg-dock-slot[hidden]{display:none}
+.tp-dg-dock{display:grid;gap:6px;min-width:0}
+.tp-dg-dock-tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.tp-dg-dock .dt-btn{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:38px;box-sizing:border-box;padding:5px 4px;border:1px solid var(--ws-line,#c8dce3);border-radius:10px;background:var(--ws-bg,#edf5f7);color:var(--ws-text,#173350);font:inherit;font-size:11.5px;font-weight:750;text-align:center;line-height:1.2;white-space:nowrap;cursor:pointer}
+.tp-dg-dock .dt-btn svg{width:15px;height:15px;flex:none}
+.tp-dg-dock .dt-btn[data-dg-return]{color:#aa4038}
+.tp-dg-dock .dt-btn.is-main{background:#193358;color:#fff;border-color:#193358;min-height:41px;font-size:13px}
+.tp-dg-dock .tp-dg-dock-done{width:100%}
+.tp-dg-dock .dt-btn:disabled{opacity:.5;cursor:default}
+.tp-dg-dock .dt-btn:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:1px}
+.tp-dg-dock .tp-rv-after{padding:7px 9px;border-radius:9px;font-size:12px}
+.tp-dg-dock .tp-rv-after p{margin-bottom:5px;font-size:12px}
+@media(max-width:350px){.tp-detail .tp-dg-dock-slot{padding-inline:9px}.tp-dg-dock-tools{gap:5px}.tp-dg-dock .dt-btn{font-size:11px;gap:3px}.tp-dg-dock .dt-btn svg{width:13px;height:13px}.tp-dg-dock .dt-btn.is-main{font-size:12px}}
+html.dark .tp-dg-dock .dt-btn[data-dg-return]{color:#ffb1aa}
+html.dark .tp-dg-dock .dt-btn.is-main{background:#28517b;border-color:#436e95}

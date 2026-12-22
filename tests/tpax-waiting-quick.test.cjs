@@ -66,3 +66,20 @@ test('xóa nhanh chỉ từ khóa, giữ bộ lọc và cập nhật nút kể c
   ctx.q='bien 2';ctx.paint();ctx.quickWaiting();assert.equal($('[data-tp-q-clear]').hidden,true);
   assert.match(src,/data-tp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden/);
 });
+
+test('loại Chờ duyệt DNTT khỏi số đếm và kết quả nhanh, vẫn chọn thủ công được',()=>{
+  const {ctx,$,bg,rows,ids}=fixture();
+  rows.push({trang_thai:'Chờ duyệt DNTT',gdv:'huy.hq',so_hs:'9',_s:'bien 9'},
+    {trang_thai:'CHỜ DUYỆT  DNTT',gdv:'khac',so_hs:'10',_s:'bien 10'},
+    {trang_thai:'Đang chờ duyệt DNTT',gdv:'khac',so_hs:'11',_s:'bien 11'});
+  ctx.quickWaiting();
+  assert.deepEqual(ids(),['0','1','2','3']);
+  assert.equal($('[data-tp-waiting]').querySelector('[data-tp-wait-count]').textContent,4);
+  assert.match($('[data-tp-waiting]')['aria-label'],/trừ DNTT/);
+  ctx.pick('st');
+  assert.match(bg.innerHTML,/aria-selected="false" data-v="Chờ duyệt DNTT"/);
+  bg.click({target:{closest:s=>s==='[data-v]'?{dataset:{v:'Chờ duyệt DNTT'}}:null}});
+  assert.equal(ctx.pendingOnly,false);assert.deepEqual(ids(),['0','1','2','3','9']);
+  ctx.pick('st');bg.click({target:{closest:s=>s==='[data-v]'?{dataset:{v:''}}:null}});
+  assert.ok(ids().includes('9'));assert.ok(ids().includes('10'));assert.ok(ids().includes('11'));
+});
