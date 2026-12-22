@@ -49,7 +49,7 @@
       const nsl=ns.get(k)||[];const noi=nsl.length===1&&(nsl[0].chinh_hang==='C'||nsl[0].chinh_hang==='K')?nsl[0].chinh_hang:'';
       return {id:k+'#'+n,key:k,n,stt:num(h.stt)||i+1,hm:String(h.hang_muc||''),lh_nv:String(h.lh_nv||''),sdt:String(h.so_id_doi_tuong??''),
         name:clean(h.ten_hang_muc||h.ten),sub:clean(h.muc_do_ten),pa:h.thay_the_sc==='T'?'T':h.thay_the_sc==='S'?'S':'',pa0:h.thay_the_sc==='T'?'T':h.thay_the_sc==='S'?'S':'',
-        p,a,q,sourceA:{...a},d:d0,d0,dk,dk0:{...dk},dkOff:false,kh,kh0:kh,khEdit:false,noiSua:noi,
+        p,a,q,sourceA:{...a},d:d0,d0,dk,dk0:{...dk},dkOff:false,kh,kh0:kh,khEdit:false,noiSua:noi,ch:h.chinh_hang==='C'||h.chinh_hang==='K'?h.chinh_hang:'',sl:Math.max(1,Math.round(num(h.so_luong))||1),
         bt:c.bt??'',bt_bao_gia:c.bt_bao_gia??'',ok:false,returned:false,returnNote:'',paEdit:false};
     });
     /* giảm giá TPAX đang lưu khác số tính theo tỷ lệ (làm tròn, giảm gõ tay trên TPAX): giữ đúng số TPAX bằng tỷ lệ đều */
@@ -188,6 +188,35 @@
     const latest=list.filter(x=>Number.isFinite(x.t)).sort((a,b)=>b.t-a.t)[0]||list[0];
     return {median:med(use.map(x=>x.p)),latest:latest.p,latestAt:Number.isFinite(latest.t)?new Date(latest.t).toISOString():'',old:Number.isFinite(latest.t)&&t0-latest.t>183*864e5,n:list.length};
   }
+  /* b160: tra kho tự động cho từng hạng mục, như Khung duyệt giá của extension.
+     rows: các báo giá cùng tên hạng mục (không phân biệt hoa thường), cùng hãng + dòng xe, năm sản xuất ±2.
+     o.nam: năm sản xuất của xe; o.ch: 'C' chính hãng / 'K' không chính hãng; o.strict: người dùng đã chọn lọc nguồn
+     (khi lọc theo loại hàng của chính hạng mục thì không có mẫu cùng loại vẫn dùng mọi loại).
+     Ưu tiên đúng năm, không có mới nới ±1 rồi ±2 năm; 50 báo giá mới nhất; trung vị như warehouseStats. */
+  const whKind=v=>{const f=fold(v);return /khong|ngoai/.test(f)?'K':/chinh/.test(f)?'C':'';};
+  function whPick(rows,o){
+    o=o||{};
+    let list=(rows||[]).filter(r=>num(r&&r.gia_duyet)>0).map(r=>({r,k:whKind(r.chinh_hang),y:num(r.nam_sx),t:r.ngay_bao_gia?new Date(r.ngay_bao_gia).getTime():0}));
+    let kind='';
+    if(o.ch==='C'||o.ch==='K'){const same=list.filter(x=>x.k===o.ch);if(o.strict||same.length){list=same;kind=o.ch;}}
+    let span=null;const nam=num(o.nam);
+    if(nam){for(const d of [0,1,2]){const s=list.filter(x=>x.y&&Math.abs(x.y-nam)<=d);if(s.length){list=s;span=d;break;}}if(span===null)list=[];}
+    list.sort((a,b)=>(b.t||0)-(a.t||0));
+    const st=warehouseStats(list.slice(0,50).map(x=>x.r),o.now);
+    return st?{...st,kind,span,nam}:null;
+  }
+  /* So tiền V.tư đang duyệt với giá kho (trung vị × số lượng). Cao hơn quá 5% (và từ 10.000 đ) thì đánh dấu. */
+  function whCompare(l,s){
+    if(!l||!s||!s.median||!num(l.p&&l.p.vt))return null;
+    const ref=Math.round(s.median*Math.max(1,num(l.sl)||1)),vt=num(l.a&&l.a.vt),over=vt-ref;
+    return {ref,vt,over,high:over>ref*0.05&&over>=10000};
+  }
+  /* Các dòng chưa duyệt / chưa trả lại có V.tư cao hơn giá kho: để áp giá kho một lần (hỏi trước) */
+  function whHigh(lines,statOf){
+    const out=[];(lines||[]).forEach(l=>{if(l.ok||l.returned)return;const c=whCompare(l,statOf(l));if(c&&c.high)out.push({l,ref:c.ref,over:c.over});});
+    return {list:out,over:out.reduce((a,x)=>a+x.over,0)};
+  }
+  const whYears=s=>!s||!s.nam?'':s.span?'năm '+(s.nam-s.span)+'–'+(s.nam+s.span):'năm '+s.nam;
   /* Áp giá kho: chỉ đổi cột V.tư, không làm tổng dòng vượt đề xuất */
   function applyWarehouse(l,price){const room=sum(l.p)-(num(l.a.nc)+num(l.a.son)+num(l.a.x));const v=Math.max(0,Math.min(Math.round(num(price)),room));l.a.vt=v;refresh(l);return v;}
   const khFilter=v=>v==='C'?'Chính hãng':v==='K'?'Không chính hãng':'';
@@ -287,5 +316,5 @@
   function setDocNote(marks,k,note){const o={...(marks||{})};o[k]={...(o[k]||{}),note:String(note||'').trim().slice(0,200),at:new Date().toISOString()};return o;}
   const APPROVE_TEXT='Đồng ý phê duyệt';
   const KINDS=['dg_load','dg_save','dg_approve','dg_return'];
-  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,DOC_NOTES,docState,setDocMark,setDocNote,jobMsg,savedSomething,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,applyWarehouse,khFilter,summaryText};
+  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,DOC_NOTES,docState,setDocMark,setDocNote,jobMsg,savedSomething,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,applyWarehouse,khFilter,summaryText,whKind,whPick,whCompare,whHigh,whYears};
 });

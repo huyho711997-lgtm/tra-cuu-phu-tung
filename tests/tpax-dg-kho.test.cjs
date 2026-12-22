@@ -1,0 +1,89 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const D=require('../tasco-tpax-dg.js');
+
+const NOW='2026-12-22T00:00:00Z';
+const r=(gia,nam,ch,ngay)=>({gia_duyet:gia,nam_sx:nam,chinh_hang:ch,ngay_bao_gia:ngay||'2026-11-01T00:00:00Z'});
+const CH='Chính hãng',KCH='Không chính hãng';
+
+test('b160 whPick ưu tiên đúng năm, đúng loại hàng của hạng mục', ()=>{
+  const rows=[r(1300000,2020,KCH),r(1500000,2020,KCH),r(2500000,2020,CH),r(1100000,2019,KCH)];
+  const s=D.whPick(rows,{nam:2020,ch:'K',now:NOW});
+  assert.equal(s.kind,'K');assert.equal(s.span,0);assert.equal(s.n,2);assert.equal(s.median,1400000);
+  assert.equal(D.whYears(s),'năm 2020');
+});
+
+test('b160 whPick nới năm ±1 rồi ±2 khi đúng năm không có mẫu', ()=>{
+  const rows=[r(1800000,2018,KCH),r(2000000,2022,KCH),r(1600000,2017,KCH)];
+  const s=D.whPick(rows,{nam:2020,ch:'K',now:NOW});
+  assert.equal(s.span,2);assert.equal(s.n,2);assert.equal(D.whYears(s),'năm 2018–2022');
+  assert.equal(D.whPick([r(1000000,2015,KCH)],{nam:2020,now:NOW}),null);
+});
+
+test('b160 whPick: loại hàng của hạng mục không có mẫu thì dùng mọi nguồn; bộ lọc người dùng chọn thì giữ chặt', ()=>{
+  const rows=[r(2500000,2020,CH),r(2600000,2020,CH)];
+  const loose=D.whPick(rows,{nam:2020,ch:'K',now:NOW});
+  assert.equal(loose.kind,'');assert.equal(loose.n,2);
+  assert.equal(D.whPick(rows,{nam:2020,ch:'K',strict:true,now:NOW}),null);
+  assert.equal(D.whKind('Không ch��nh hãng'),'K');
+});
+
+test('b160 whPick lấy 50 báo giá mới nhất', ()=>{
+  const rows=[];for(let i=0;i<60;i++)rows.push(r(i<10?9000000:1000000,2020,KCH,new Date(Date.UTC(2026,0,1+i)).toISOString()));
+  const s=D.whPick(rows,{nam:2020,now:NOW});
+  assert.equal(s.n,50);assert.equal(s.median,1000000);
+});
+
+test('b160 toRows giữ loại hàng và số lượng của hạng mục; whCompare nhân số lượng', ()=>{
+  const v={so_hs:'X',hang_muc:[{stt:1,hang_muc:'H1',ten_hang_muc:'Cản trước',lh_nv:'VCX_MAIN',so_id_doi_tuong:'1',thay_the_sc:'T',chinh_hang:'K',so_luong:'2',
+    tien_vtu_dx:3000000,tien_nhan_cong_dx:0,tien_khac_dx:0,tien_vtu_duyet:3000000,tien_nhan_cong_duyet:0,tien_khac_duyet:0,tien_giam_gia:0,tien_gd:3000000}],bang_gia:{vcx:{}}};
+  const l=D.toRows(v)[0];
+  assert.equal(l.ch,'K');assert.equal(l.sl,2);
+  const c=D.whCompare(l,{median:1200000});
+  assert.deepEqual(c,{ref:2400000,vt:3000000,over:600000,high:true});
+  assert.equal(D.whCompare(l,{median:1480000}).high,false);
+  const hi=D.whHigh([l],()=>({median:1200000}));
+  assert.equal(hi.list.length,1);assert.equal(hi.over,600000);
+  l.ok=true;assert.equal(D.whHigh([l],()=>({median:1200000})).list.length,0);
+  D.applyWarehouse(l,2400000);assert.equal(l.a.vt,2400000);
+});
+
+test('b160 tab Duyệt giá tự tra kho khi mở, theo khoá hãng/dòng xe, năm ±2, có nút áp giá kho', ()=>{
+  const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  assert.match(src,/if\(rec&&st\.loaded&&st\.v&&dvTab==='duyet'\)dgWarehouse\(openSo\);/);
+  assert.match(src,/eq\('_kgpt_ai_brand_key',v\.hang\)\.eq\('_kgpt_ai_model_key',v\.hieu\)\.ilike\('ten_phu_tung'/);
+  assert.match(src,/gte\('nam_sx',v\.nam-2\)\.lte\('nam_sx',v\.nam\+2\)/);
+  assert.match(src,/data-dg-whall/);
+  assert.match(src,/dgWhApplyAll\(\)/);
+});
+
+test('b160 tra kho nền: mỗi hạng mục có V.tư tra một lần theo khoá hãng, dòng xe, năm ±2; áp giá kho hỏi trước', async ()=>{
+  const vm=require('node:vm');
+  const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  const take=(a,b)=>{const i=src.indexOf(a);assert.ok(i>=0,a);const j=src.indexOf(b,i);assert.ok(j>i,b);return src.slice(i,j);};
+  const v={so_hs:'S1',hang_muc:[
+    {stt:1,hang_muc:'H1',ten_hang_muc:'Cản trước',lh_nv:'VCX_MAIN',so_id_doi_tuong:'1',thay_the_sc:'T',chinh_hang:'K',so_luong:'1',tien_vtu_dx:2000000,tien_vtu_duyet:2000000,tien_nhan_cong_dx:0,tien_nhan_cong_duyet:0,tien_khac_dx:0,tien_khac_duyet:0},
+    {stt:2,hang_muc:'H2',ten_hang_muc:'Sơn cản',lh_nv:'VCX_MAIN',so_id_doi_tuong:'1',thay_the_sc:'S',tien_vtu_dx:0,tien_vtu_duyet:0,tien_nhan_cong_dx:0,tien_nhan_cong_duyet:0,tien_khac_dx:500000,tien_khac_duyet:500000}],bang_gia:{vcx:{}}};
+  const st={v,c:{...D.caseOf(v),approved:false},lines:D.toRows(v),kho:'',wh:new Map()};
+  const calls=[];
+  const q={filters:[],select(){return this;},eq(k,x){this.filters.push(['eq',k,x]);return this;},ilike(k,x){this.filters.push(['ilike',k,x]);return this;},gte(k,x){this.filters.push(['gte',k,x]);return this;},lte(k,x){this.filters.push(['lte',k,x]);return this;},order(){return this;},
+    async limit(){calls.push(this.filters);return {data:[r(1500000,2020,KCH),r(1500000,2020,KCH),r(1600000,2021,KCH)]};}};
+  let painted=0,asked=0,dirty=0;
+  const ctx={openSo:'S1',dvTab:'duyet',DG:()=>D,dgGet:()=>st,recBySo:{S1:{}},root:{TascoTpaxReview:{info:()=>({hang:'Hyundai',hieu:'Grand  i10',nam:2020})}},
+    client:{from:t=>{assert.equal(t,'lich_su_bao_gia');return Object.create(q,{filters:{value:[],writable:true}});}},
+    setTimeout:(f)=>{f();return 1;},clearTimeout(){},document:{querySelector:()=>null},dgPaint(){painted++},dgDirty(){dirty++},
+    askDel:async()=>{asked++;return true;}};
+  vm.createContext(ctx);
+  vm.runInContext(take('  /* b160: tra kho tự động (như','  /* b160: dòng tóm tắt')+take('  /* Giá kho cho dòng có V.tư (b160)','  /* Màn chi tiết một hạng mục:')+';this.api={dgWarehouse,dgWh,dgWhApplyAll};',ctx);
+  ctx.api.dgWarehouse('S1');ctx.api.dgWarehouse('S1');
+  await new Promise(res=>setImmediate(res));
+  assert.equal(calls.length,1,'chỉ hạng mục có V.tư, không tra trùng');
+  assert.deepEqual(calls[0].slice(0,2),[['eq','_kgpt_ai_brand_key','HYUNDAI'],['eq','_kgpt_ai_model_key','GRAND I10']]);
+  assert.deepEqual(calls[0].slice(3),[['gte','nam_sx',2018],['lte','nam_sx',2022]]);
+  const s=ctx.api.dgWh('S1',st.lines[0]);
+  assert.equal(s.median,1500000);assert.equal(s.kind,'K');assert.ok(painted>=1);
+  await ctx.api.dgWhApplyAll();
+  assert.equal(asked,1);assert.equal(dirty,1);assert.equal(st.lines[0].a.vt,1500000);
+});
