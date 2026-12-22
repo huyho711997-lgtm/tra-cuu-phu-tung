@@ -195,3 +195,14 @@ Phần duyệt giá từng hạng mục và đánh giá giấy tờ giờ đồn
 - Đẩy lên: khoảng 1 giây sau mỗi lần sửa; chỉ ghi mục app đã đổi, giữ mọi khoá khác (lịch sử duyệt, thay đổi giá...), không thêm trường lạ;
   `PATCH ... revision=eq.<cũ>` với `revision+1`, xung đột thì kéo lại rồi ghi lại (tối đa 3 lần). Hồ sơ chưa có trên máy tính: app tạo dòng mới đúng định dạng.
 - Chưa đồng bộ: số vụ, ghi chú lý do trả hồ sơ (`returnReason`), lịch sử duyệt (`reviewHistory`), nhật ký đổi giá (`priceChanges`) — app chỉ giữ nguyên các phần này.
+
+## Tra kho giá tự động (b160)
+
+- Mở tab Duyệt giá là app tự tra kho giá cho mọi hạng mục có V.tư, chạy nền 4 hạng mục cùng lúc, mỗi hạng mục một lần cho đến khi tải lại tờ trình.
+- Cách khớp: tên hạng mục không phân biệt hoa thường, hãng + dòng xe theo khoá `_kgpt_ai_brand_key` / `_kgpt_ai_model_key` (chữ hoa, gộp khoảng trắng), năm sản xuất ±2.
+  Trước b160 app so đúng chữ hoa thường và đúng tên dòng xe nên nhiều hạng mục báo "chưa có giá" dù kho có (ví dụ "Cản trước" và "CẢN TRƯỚC").
+- Chọn mẫu: theo loại hàng của chính hạng mục (Chính hãng / Không chính hãng trên tờ trình), không có mẫu cùng loại thì dùng mọi loại. Bộ lọc nguồn bấm tay thì lọc chặt.
+  Ưu tiên đúng năm sản xuất, không có mới nới ±1 rồi ±2 năm (ghi rõ trên màn hình). 50 báo giá mới nhất, trung vị bỏ giá lệch >50% như cũ.
+- Giá kho của dòng = trung vị × số lượng. V.tư đang duyệt cao hơn quá 5% (và từ 10.000 đ) thì đánh dấu màu cam trên danh sách.
+- Dòng tóm tắt trên danh sách: số hạng mục đã tra, có giá, cao hơn giá kho và tổng chênh. Nút "Áp giá kho" đổi V.tư các dòng đó về giá kho, hỏi trước, chỉ dòng chưa duyệt / chưa trả lại, chưa ghi TPAX cho đến khi Hoàn tất.
+- Chưa đối chiếu với mã `kho-gia-cloud.js` của extension về: có nới năm không, có tự áp giá không, ngưỡng "cao hơn kho". Nếu cần giống hệt, nhờ phiên trên máy trung gian đọc (chỉ đọc) và ghi lại các điểm này.
