@@ -2156,12 +2156,19 @@
     if(!a)return '<p class="tp-rv-ref" data-rv-ref="'+esc(l.id)+'" hidden></p>';
     return '<p class="tp-rv-ref" data-rv-ref="'+esc(l.id)+'"><span>Kho giá <b>'+R.fmt(a.price)+'</b> · '+a.n+'/'+a.total+' báo giá'+(a.min!==a.max?' · '+R.fmt(a.min)+'–'+R.fmt(a.max):'')+'</span><button type="button" data-rv-use="'+esc(l.id)+'|'+a.price+'">Dùng</button></p>';
   }
+  function rvSummaryHtml(rec,st,i,t,R){
+    const s=st.s,n=s?.lines?.length||0,car=[i.hang,i.hieu,i.nam].filter(Boolean).join(' ');
+    const label=!st.loaded?'Đang tải':n?n+' dòng báo giá':'Chưa có báo giá';
+    const metric=(l,v,cls='')=>'<div class="'+cls+'"><dt>'+l+'</dt><dd>'+R.fmt(v)+'</dd></div>';
+    const amounts=n?'<dl class="tp-rv-summary-values" aria-label="Tổng tiền PASC">'+metric('Gara trình',t.trinh)+metric(t.gg?'Duyệt sau giảm':'Duyệt',t.sau,'is-main')+metric('Chênh lệch',t.chenh,t.chenh?'is-diff':'')+'</dl>':'';
+    const source=n?'<p class="tp-rv-summary-src">'+esc((s.src==='AI'?'AI đọc báo giá':s.src==='TPAX'?'Lấy từ TPAX':'Nhập trên app')+(s.at?' · '+ago(s.at):'')+(st.pushed&&st.pushed===R.stamp(s)?' · đã lưu lên TPAX':''))+'</p>':'';
+    return '<section class="tp-rv-summary" aria-label="Tổng quan Làm PASC"><div class="tp-rv-summary-head"><span class="tp-rv-summary-icon">'+RVI.shield+'</span><div class="tp-rv-summary-title"><b>Làm PASC</b><small>'+esc([i.gara||rec.gara,car].filter(Boolean).join(' · '))+'</small></div><em class="tp-rv-summary-tag'+(n?' is-ready':'')+'">'+label+'</em></div>'+amounts+source+'</section>';
+  }
   function rvHtml(rec){
     const R=RV();if(!R)return '<p class="tp-hint">Đang tải PASC…</p>';
     if(!rec)return '<div class="dr-skel"><i></i><i></i></div>';
     const so=openSo,st=rvGet(so),s=st.s,i=R.info(rec),t=R.totals(s),bg=rvBgPhotos().length,dis=st.busy?' disabled':'';
-    const car=[i.hang,i.hieu,i.nam].filter(Boolean).join(' ');
-    const hero='<section class="tp-rv-hero"><div class="tp-rv-ht"><span class="tp-rv-hi">'+RVI.shield+'</span><div><b>Làm PASC</b><small>'+esc([i.gara||rec.gara,car].filter(Boolean).join(' · '))+'</small></div></div><div class="tp-rv-hs"><span><b>'+R.fmt(t.trinh)+'</b>Gara trình</span><span><b>'+R.fmt(t.sau)+'</b>Duyệt'+(t.gg?' (sau giảm)':'')+'</span><span><b>'+R.fmt(t.chenh)+'</b>Chênh lệch</span></div>'+(s?'<p class="tp-rv-src">'+esc((s.src==='AI'?'AI đọc báo giá':s.src==='TPAX'?'Lấy từ TPAX':'Nhập trên app')+(s.at?' · '+ago(s.at):'')+(st.pushed&&st.pushed===R.stamp(s)?' · đã lưu lên TPAX':''))+'</p>':'')+'</section>';
+    const hero=rvSummaryHtml(rec,st,i,t,R);
     const msg=st.msg?'<p class="tp-rv-msg is-'+esc(st.mk)+'" role="status">'+esc(st.msg)+'</p>':'';
     const src='<div class="tp-rv-srcb"><button type="button" class="dt-btn" data-rv-ai'+dis+'>'+RVI.ai+(st.busy==='ai'?'AI đang đọc…':'AI đọc báo giá'+(bg?' ('+bg+' ảnh)':''))+'</button><button type="button" class="dt-btn" data-rv-pick'+dis+'>'+RVI.cam+'Chọn ảnh báo giá</button><input type="file" accept="image/*" multiple data-rv-file hidden><button type="button" class="dt-btn" data-rv-get'+dis+'>'+RVI.dl+(st.busy==='get'?'Đang lấy…':'Lấy từ TPAX')+'</button></div>';
     if(!st.loaded)return hero+'<div class="dr-skel"><i></i><i></i></div>';

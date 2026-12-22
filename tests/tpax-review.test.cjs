@@ -132,3 +132,16 @@ test('app: tab Làm PASC, nạp file, lệnh có trong migration',()=>{
   for(const k of R.KINDS.concat(['tt_photo','photos_cloud','doc_upload']))assert.ok(mig.includes("'"+k+"'"),k);
   assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('./tasco-tpax-review.js?v='));
 });
+test('tổng quan PASC gọn: không có dòng thì không hiển thị ba số 0, có dữ liệu giữ đúng tiền',()=>{
+  const vm=require('node:vm'),src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  const ctx={RVI:{shield:'<svg/>'},esc:String,ago:()=>''};vm.createContext(ctx);
+  vm.runInContext(src.slice(src.indexOf('  function rvSummaryHtml('),src.indexOf('  function rvHtml(')),ctx);
+  const record=rec(),info=R.info(record);
+  let st={loaded:true,s:null},h=ctx.rvSummaryHtml(record,st,info,R.totals(null),R);
+  assert.match(h,/Chưa có báo giá/);assert.doesNotMatch(h,/tp-rv-summary-values|<dd>/);
+  st.loaded=false;assert.match(ctx.rvSummaryHtml(record,st,info,R.totals(null),R),/Đang tải/);
+  const s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,don_gia:2000000,tien:2000000}]},record,{src:'AI'});
+  s.lines[0].duyet=1700000;st={loaded:true,s};const t=R.totals(s);h=ctx.rvSummaryHtml(record,st,info,t,R);
+  assert.match(h,/1 dòng báo giá/);assert.match(h,/AI đọc báo giá/);
+  for(const n of [t.trinh,t.sau,t.chenh])assert.ok(h.includes('<dd>'+R.fmt(n)+'</dd>'));
+});
