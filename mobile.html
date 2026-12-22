@@ -17742,7 +17742,7 @@ window.TascoPhotoViewer=(()=>{
       docbox.hidden=!d;overlay.classList.toggle('has-doc',!!d);if(!d){docbox.replaceChildren();return;}
       const warn=d.rows.filter(r=>r.s==='warn').length;
       docbox.classList.toggle('is-collapsed',!docOpen);
-      docbox.innerHTML=`<button type="button" class="viewer-doc-head" data-viewer-action="doc-toggle" aria-expanded="${docOpen}"><span class="viewer-doc-ic">${glyph('info')}</span><span class="viewer-doc-t"><small>ĐỐI CHIẾU</small><b>${escape(d.title)}</b></span>${warn?`<em class="viewer-doc-warn">${warn} lưu ý</em>`:''}<span class="viewer-doc-chev">${glyph('left')}</span></button><div class="viewer-doc-body"><dl>${d.rows.map(r=>`<div class="is-${escape(r.s||'ok')}${(r.v||'').length>24?' is-wide':''}"><dt>${escape(r.l)}</dt><dd>${r.v?escape(r.v):'Chưa có trên hồ sơ'}${r.n?`<small>${escape(r.n)}</small>`:''}</dd></div>`).join('')}</dl>${d.note?`<p>${escape(d.note)}</p>`:''}</div>`;
+      docbox.innerHTML=`<button type="button" class="viewer-doc-head" data-viewer-action="doc-toggle" aria-expanded="${docOpen}"><span class="viewer-doc-ic">${glyph('info')}</span><span class="viewer-doc-t"><small>ĐỐI CHIẾU</small><b>${escape(d.title)}</b></span>${warn?`<em class="viewer-doc-warn">${warn} lưu ý</em>`:''}<span class="viewer-doc-chev">${glyph('left')}</span></button><div class="viewer-doc-body"><dl>${d.rows.map(r=>`<div class="is-${escape(r.s||'ok')}${(r.v||'').length>24?' is-wide':''}"><dt>${escape(r.l)}</dt><dd>${r.v?escape(r.v):'Chưa có trên hồ sơ'}${r.n?`<small>${escape(r.n)}</small>`:''}</dd></div>`).join('')}</dl>${d.note?`<p>${escape(d.note)}</p>`:''}</div>${d.actions?.length?`<div class="viewer-doc-act">${d.actions.map(a=>`<button type="button" class="${escape(a.cls||'')}" data-viewer-action="doc-act" data-act="${escape(a.k)}"${a.off?' disabled':''}>${escape(a.label)}</button>`).join('')}</div>`:''}`;
       bindScrollArea(docbox.querySelector('.viewer-doc-body'),'y');
       if(naturalWidth)fit();
     }
@@ -17973,7 +17973,7 @@ window.TascoPhotoViewer=(()=>{
       const thumb=event.target.closest('[data-viewer-index]');if(thumb){show(Number(thumb.dataset.viewerIndex));return;}
       const button=event.target.closest('[data-viewer-action]');if(!button||button.disabled)return;
       const action=button.dataset.viewerAction;
-      if(action==='close')close();if(action==='previous')move(-1);if(action==='next')move(1);if(action==='zoom-out')zoomAt(zoom/1.5);if(action==='zoom-in')zoomAt(zoom*1.5);if(action==='fit')reset();if(action==='rotate')rotate(90);if(action==='rotate-left')rotate(-90);if(action==='flip')flip();if(action==='info')setInfo(info.hidden);if(action==='close-info')setInfo(false);if(action==='download')download();if(action==='delete')options.remove?.(current().id);if(action==='reload')show(index);if(action==='mark')editMarks();if(action==='doc-toggle'){docOpen=!docOpen;paintDoc();}if(action==='marks-toggle'){marksOn=!marksOn;paintMarks();}if(action==='marks-save')saveMarked();if(action==='load-more')additional();
+      if(action==='close')close();if(action==='previous')move(-1);if(action==='next')move(1);if(action==='zoom-out')zoomAt(zoom/1.5);if(action==='zoom-in')zoomAt(zoom*1.5);if(action==='fit')reset();if(action==='rotate')rotate(90);if(action==='rotate-left')rotate(-90);if(action==='flip')flip();if(action==='info')setInfo(info.hidden);if(action==='close-info')setInfo(false);if(action==='download')download();if(action==='delete')options.remove?.(current().id);if(action==='reload')show(index);if(action==='mark')editMarks();if(action==='doc-toggle'){docOpen=!docOpen;paintDoc();}if(action==='doc-act')options.onDocAction?.(button.dataset.act,{close});if(action==='marks-toggle'){marksOn=!marksOn;paintMarks();}if(action==='marks-save')saveMarked();if(action==='load-more')additional();
     },{signal});
     overlay.addEventListener('error',event=>{const node=event.target;if(node.matches?.('.viewer-film-thumb img')&&node.dataset.original&&!node.dataset.fallback){node.dataset.fallback='true';node.src=node.dataset.original;}},{capture:true,signal});
     backdrop.addEventListener('click',()=>setInfo(false),{signal});
@@ -32748,11 +32748,11 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=141-header-compact-1">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=142-dg-viewer-header-1">
 <script src="tasco-remote-push.js?v=7"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=4"></script>
-<script src="tasco-tpax-claims.js?v=141-load-lock-1"></script>
+<script src="tasco-tpax-claims.js?v=142-dg-viewer-1"></script>
 </body>
 </html>
 
