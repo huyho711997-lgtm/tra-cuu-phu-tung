@@ -121,3 +121,16 @@ test('gallery đếm đúng ảnh hạng mục, mở đúng nhóm và giữ vị
   assert.deepEqual(f.opened,[['3',['1','2','3','4','5','6']]]);
   await f.click('data-dg-pa',{dgPa:'T'});assert.equal(strip.scrollLeft,87);
 });
+test('bỏ khối tổng quan đầu tab, giữ Tải lại và số vụ cạnh khung tổng cuối danh sách',()=>{
+  const f=fixture();
+  f.st.c.vu=[{lh_nv:'VCX',sdt:'TEST',so_vu:1,tien_mien_thuong:500000}];
+  const html=f.ctx.dgHtml({gara:'Gara mẫu'});
+  assert.doesNotMatch(html,/tp-dg-hero|tp-rv-hero|tp-dg-sub/);
+  assert.match(html,/<section class="tp-dg-kho"[^>]+><div class="tp-dg-kho-head"><span>Giá kho<\/span><button[^>]*data-dg-fetch/);
+  assert.equal((html.match(/data-dg-fetch/g)||[]).length,1);
+  assert.ok(html.indexOf('tp-dg-ls')<html.indexOf('data-dg-vu'));
+  assert.match(html,/data-dg-vu="VCX\|TEST">Số vụ <b>1<\/b> · khấu trừ 500\.000\/vụ/);
+  assert.match(html,/Số tiền bồi thường/);
+  f.st.c.approved=true;assert.match(f.ctx.dgHtml({}),/data-dg-vu="VCX\|TEST" disabled/);
+  f.st.busy='load';assert.match(f.ctx.dgHtml({}),/data-dg-fetch title="Tải lại tờ trình từ TPAX" aria-label="Tải lại tờ trình từ TPAX" disabled/);
+});
