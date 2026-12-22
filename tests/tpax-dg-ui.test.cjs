@@ -134,3 +134,28 @@ test('bỏ khối tổng quan đầu tab, giữ Tải lại và số vụ cạnh
   f.st.c.approved=true;assert.match(f.ctx.dgHtml({}),/data-dg-vu="VCX\|TEST" disabled/);
   f.st.busy='load';assert.match(f.ctx.dgHtml({}),/data-dg-fetch title="Tải lại tờ trình từ TPAX" aria-label="Tải lại tờ trình từ TPAX" disabled/);
 });
+test('cụm trạng thái đã duyệt, đã đọc và xung đột cùng một thẻ; thao tác giữ nguyên',()=>{
+  const f=fixture({approved:true});
+  f.st.msg='✓ Đã đọc 5 hạng mục từ tờ trình TPAX.';f.st.mk='ok';
+  f.st.c.ngay_duyet='22/12/2026';f.st.c.nsd_duyet='Người mẫu';
+  f.st.conf=[{name:'Ốp cửa sau phải'}];
+  const h=f.ctx.dgHtml({});
+  assert.match(h,/aria-label="Trạng thái tờ trình"/);
+  assert.match(h,/Tờ trình đã được duyệt<\/b><small>22\/12\/2026 · Người mẫu/);
+  assert.match(h,/tp-dg-note-tag">Chỉ xem/);
+  assert.match(h,/role="status"[\s\S]*?Đã đọc 5 hạng mục/);
+  assert.doesNotMatch(h,/✓ Đã đọc|tp-rv-warn|tp-rv-msg/);
+  assert.match(h,/TPAX đã đổi 1 hạng mục/);
+  assert.match(h,/<li>Ốp cửa sau phải<\/li>/);
+  assert.equal((h.match(/data-dg-conf=/g)||[]).length,2);
+  assert.match(h,/data-dg-conf="new">[\s\S]*?Lấy giá mới/);
+  assert.match(h,/data-dg-conf="keep">[\s\S]*?Giữ giá của tôi/);
+  assert.doesNotMatch(h,/data-dg-done/);
+  f.st.conf=Array.from({length:8},(_,i)=>({name:'Hạng mục '+i}));
+  assert.match(f.ctx.dgHtml({}),/\+2 hạng mục khác/);
+  f.st.conf=[];f.st.msg='';f.st.c.approved=false;
+  assert.doesNotMatch(f.ctx.dgHtml({}),/tp-dg-notices/);
+  f.st.v=null;f.st.msg='⚠ Không đọc được';f.st.mk='err';
+  assert.match(f.ctx.dgHtml({}),/tp-dg-note is-err[\s\S]*?Không đọc được/);
+  assert.match(f.ctx.dgHtml({}),/Đọc tờ trình từ TPAX/);
+});
