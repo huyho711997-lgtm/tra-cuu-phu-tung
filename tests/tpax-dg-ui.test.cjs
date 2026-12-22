@@ -232,7 +232,7 @@ test('thanh thao tác nằm ngoài vùng cuộn, đổi tab ẩn đúng và nút
   const dock={hidden:true,firstElementChild:null,replaceChildren(...nodes){this.firstElementChild=nodes[0]||null;}};
   const body={scrollTop:42,scrollTo(){this.scrollTop=0}};
   const el={querySelector:s=>s==='[data-dg]'?box:s==='[data-dg-dock]'?dock:s==='.rb-body'?body:null,querySelectorAll:()=>[]};
-  let called=0;Object.assign(f.ctx,{dEl:()=>el,recBySo:{[f.ctx.openSo]:{}},dvTab:'duyet',dgReturn:()=>called++});
+  let called=0;Object.assign(f.ctx,{dEl:()=>el,recBySo:{[f.ctx.openSo]:{}},dvTab:'duyet',gcnPrefetch:()=>{},dgReturn:()=>called++});
   vm.runInContext(take('  function dgPaint(){','  /* Giá kho cho dòng')+take('  function setTab(k){','  function openDetail(')+take('  function dgHandle(e){','  /* ---------- khung trang'),f.ctx);
   f.ctx.dgPaint();assert.equal(dock.firstElementChild,actions);assert.equal(dock.hidden,false);assert.equal(body.scrollTop,42);
   assert.match(box.innerHTML,/tp-dg-dock-tools[\s\S]*?data-dg-reset[\s\S]*?data-dg-return[\s\S]*?data-dg-zalo[\s\S]*?data-dg-done/);

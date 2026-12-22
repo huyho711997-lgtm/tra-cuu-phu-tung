@@ -50,8 +50,10 @@
     const cert=n=>{const v=norm(n);return type==='tb'?/\bthong bao tai nan\b/.test(v):type==='bb'?/\bbien ban giam dinh\b/.test(v)&&!/\bhien truong\b/.test(v):/\bgiay chung nhan\b|\bgcn\b/.test(v);};
     const label=type==='tb'?'Thông báo tai nạn':type==='bb'?'Biên bản giám định':'Giấy chứng nhận điện tử';
     const link=document.querySelector('#divToanBoThongTinHoSo a,#divToanBoThongTinHoSo button');
-    if(!link)return {error:'Không thấy mục Xem toàn bộ thông tin hồ sơ.'};
-    link.click();
+    if(!shown(document.querySelector('#modalXemToanBoThongTinHoSo'))){
+      if(!link)return {error:'Không thấy mục Xem toàn bộ thông tin hồ sơ.'};
+      link.click();
+    }
     const modal=await wait(()=>{const m=document.querySelector('#modalXemToanBoThongTinHoSo');return shown(m)?m:null;},12000);
     if(!modal)return {error:'Không mở được thông tin hồ sơ TPAX.'};
     const overview=await wait(()=>modal.querySelector('#execOverviewContent [data-case-tab="files"]')||find(modal,/^ho so giay to\s*\/\s*hinh anh$/));
@@ -102,28 +104,57 @@
     for(const e of entries){const data=await capture(e.el);if(!data)return {error:'TPAX chưa trả PDF hợp lệ: '+label+'.'};len+=data.length;if(len>8*1024*1024)return {error:'Tổng dung lượng PDF vượt 6 MB.'};docs.push({name:e.name,data});}
     return {docs};
   }
+  // Only reuse the private tab created by this relay, never the user's TPAX tab.
+  // The PDF lane is serial, so capture hooks cannot overlap.
+  let warm=null;
+  const ready=()=>document.readyState!=='loading'&&typeof rowClick==='function'&&typeof layDieuKienTimKiem==='function'&&typeof _approvedService!=='undefined';
+  async function evict(){const w=warm;warm=null;if(w){clearTimeout(w.timer);await chrome.tabs.remove(w.id).catch(()=>{});}}
   async function run(job,tabs,{request,auth},patchJob){
-    const code=String(job.so_hs||''),id=String(job.id||''),type=job.changes?.documentType||'gcn';
+    const started=Date.now(),code=String(job.so_hs||''),id=String(job.id||''),type=job.changes?.documentType||'gcn';
     if(!['gcn','tb','bb'].includes(type))throw Error('Loại PDF không hợp lệ.');
     if(!/^TPAX\/[A-Z0-9-]+\/\d{4}\/\d+$/.test(code)||!id)throw Error('Mã hồ sơ không hợp lệ.');
     if(!(Date.now()-Date.parse(job.created_at)<TTL))throw Error('Yêu cầu xem PDF đã hết hạn; hãy mở lại trên app.');
     const cl=await request('/rest/v1/tpax_claims?so_hs=eq.'+encodeURIComponent(code)+'&select=so_id',{headers:auth});
     const soId=String(cl?.[0]?.so_id||'');if(!soId)throw Error('Không xác định được đúng hồ sơ TPAX.');
     if(!tabs?.length)throw Error('Máy trung gian chưa mở TPAX.');
-    const tab=await chrome.tabs.create({url:'https://claim.tpax.vn/Manager/Approved?so_hs='+encodeURIComponent(code),active:false});
-    const execute=async(func,world,args=[])=> (await chrome.scripting.executeScript({target:{tabId:tab.id},world,func,args}))?.[0]?.result;
+    const url='https://claim.tpax.vn/Manager/Approved?so_hs='+encodeURIComponent(code);
+    const isApproved=value=>{try{const u=new URL(value);return u.origin==='https://claim.tpax.vn'&&u.pathname.toLowerCase()==='/manager/approved';}catch(_){return false;}};
+    const execute=async(tabId,func,world,args=[])=> (await chrome.scripting.executeScript({target:{tabId},world,func,args}))?.[0]?.result;
+    let reused=false,tabId=null,ok=false;
+    if(warm&&warm.code===code&&warm.soId===soId&&Date.now()<warm.until){
+      clearTimeout(warm.timer);
+      try{const tab=await chrome.tabs.get(warm.id);if(!tab.active&&isApproved(tab.url)&&await execute(tab.id,sameCase,'MAIN',[code,soId])){tabId=tab.id;reused=true;warm=null;}}catch(_){}
+    }
+    if(tabId==null){
+      await evict();
+      const tab=await chrome.tabs.create({url,active:false});tabId=tab.id;
+    }
+    const begin=Date.now();let nav=0,open=0,read=0;
     try{
-      for(let i=0;i<60;i++){if((await chrome.tabs.get(tab.id)).status==='complete')break;await sleep(500);}
-      const opened=await execute(openCase,'MAIN',[code,soId]);if(!opened?.ok)throw Error(opened?.error||'TPAX chưa mở hồ sơ.');
-      if(!await execute(sameCase,'MAIN',[code,soId]))throw Error('Hồ sơ đã thay đổi, không đọc tài liệu.');
-      const result=await execute(readCerts,'ISOLATED',[type]);
+      if(!reused){
+        // Start once the TPAX functions are available; don't wait for unrelated page images/assets.
+        for(let i=0;i<120;i++){
+          const t=await chrome.tabs.get(tabId);
+          if(isApproved(t.url)){try{if(await execute(tabId,ready,'MAIN'))break;}catch(_){}if(t.status==='complete')break;}else if(t.status==='complete'&&t.url&&t.url!=='about:blank')break;
+          await sleep(250);
+        }
+        nav=Date.now()-begin;
+        const opened=await execute(tabId,openCase,'MAIN',[code,soId]);if(!opened?.ok)throw Error(opened?.error||'TPAX chưa mở hồ sơ.');
+      }
+      open=Date.now()-begin-nav;
+      if(!await execute(tabId,sameCase,'MAIN',[code,soId]))throw Error('Hồ sơ đã thay đổi, không đọc tài liệu.');
+      const t=Date.now(),result=await execute(tabId,readCerts,'ISOLATED',[type]);read=Date.now()-t;
       if(!result?.docs?.length)throw Error(result?.error||'Chưa nhận được PDF từ TPAX.');
-      if(!await execute(sameCase,'MAIN',[code,soId]))throw Error('Hồ sơ đã thay đổi, không chuyển tài liệu.');
+      if(!await execute(tabId,sameCase,'MAIN',[code,soId]))throw Error('Hồ sơ đã thay đổi, không chuyển tài liệu.');
       const envelope=await seal(job.changes?.publicKey,result.docs,code,id,type);
-      // The requester's ephemeral private key never leaves app memory; no clear PDF written to disk/db.
       await patchJob(id,{changes:{envelope}});
-      return 'Đã lấy '+envelope.docs.length+' '+(type==='gcn'?'giấy chứng nhận PDF':type==='tb'?'Thông báo tai nạn PDF':'Biên bản giám định PDF')+' từ TPAX.';
-    }finally{await chrome.tabs.remove(tab.id).catch(()=>{});}
+      ok=true;
+      const sec=n=>(n/1000).toFixed(1);
+      return 'Đã lấy '+envelope.docs.length+' '+(type==='gcn'?'giấy chứng nhận PDF':type==='tb'?'Thông báo tai nạn PDF':'Biên bản giám định PDF')+' từ TPAX. '+(reused?'Phiên nhanh':'Mở phiên')+' · trang '+sec(nav)+'s, hồ sơ '+sec(open)+'s, PDF '+sec(read)+'s, tổng '+sec(Date.now()-started)+'s.';
+    }finally{
+      if(ok){const record={id:tabId,code,soId,until:Date.now()+45000,timer:null};record.timer=setTimeout(()=>{if(warm===record)evict();},45000);record.timer.unref?.();warm=record;}
+      else await chrome.tabs.remove(tabId).catch(()=>{});
+    }
   }
   let lastPrune=0;
   async function prune(request,auth){

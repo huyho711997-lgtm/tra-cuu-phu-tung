@@ -83,3 +83,21 @@ test('đóng hồ sơ trong lúc lấy PDF không nạp lại bản rõ vào cac
  const cache=G.sessionCache(),p=cache.load(client,'user',code,'gcn');cache.clear();release();
  assert((await p).closed);assert.equal(reads,0);assert.equal(cache.get('gcn'),null);
 });
+test('PDF lane: tái dùng đúng tab hồ sơ đã chuẩn bị, hồ sơ khác phải mở tab mới',async()=>{
+ const f=await fixture(),code2=code+'1';let created=0,opened=0,removed=[],activeCase='',envelopes=[];
+ const tabs=new Map();
+ global.chrome={tabs:{async create({url}){const tab={id:++created,url,status:'loading',active:false};tabs.set(tab.id,tab);return tab;},async get(id){return tabs.get(id);},async remove(id){removed.push(id);tabs.delete(id);}},scripting:{async executeScript({target,func,args}){let result;switch(func.name){case 'ready':result=true;break;case 'openCase':opened++;activeCase=args[0];result={ok:true};break;case 'sameCase':result=activeCase===args[0];break;case 'readCerts':result={docs:[{name:args[0]==='bb'?'Biên bản giám định':'Thông báo tai nạn',data:btoa(raw)}]};break;default:throw Error(func.name);}return [{result}];}}};
+ const run=(type,so)=>R.run({id,so_hs:so,created_at:new Date().toISOString(),changes:{publicKey:f.pub,documentType:type}},[{id:99}],{request:async()=>[{so_id:'123'}],auth:{}},async(_,p)=>envelopes.push(p.changes.envelope));
+ try{
+  assert.match(await run('bb',code),/Mở phiên/);assert.equal(created,1);assert.equal(opened,1);
+  assert.match(await run('tb',code),/Phiên nhanh/);assert.equal(created,1);assert.equal(opened,1);
+  assert.equal((await G.decrypt({...f.req,type:'tb'},envelopes[1]))[0].name,'Thông báo tai nạn');
+  assert.match(await run('bb',code2),/Mở phiên/);assert.equal(created,2);assert.equal(opened,2);assert.deepEqual(removed,[1]);
+ }finally{delete global.chrome;}
+});
+test('chỉ chuẩn bị đúng BB/TB của hồ sơ đang duyệt, không mở viewer tự động',()=>{
+ const js=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8'),f=js.slice(js.indexOf('  async function gcnPrefetch'),js.indexOf('  function gcnOpen'));
+ assert.match(f,/dvTab==='ho_so'\|\|\(dvTab==='duyet'&&dgGet\(so\).view==='giay'\)/);
+ assert.match(f,/\['tb','bb'\].filter\(k=>G.supplemented\(rec,k\)/);
+ assert.match(f,/gcnCache.load\(client,owner,so,k\)/);assert.doesNotMatch(f,/openPrivatePdf/);
+});
