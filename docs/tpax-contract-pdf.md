@@ -1,0 +1,24 @@
+# Xem giấy chứng nhận bảo hiểm PDF gốc trên app
+
+Nút **Xem GCN PDF** trong mục Hợp đồng bảo hiểm chỉ đọc khi người dùng bấm. Không dùng ảnh chụp trong nhóm giấy tờ, không gửi tài liệu qua Zalo/Drive; không sửa hợp đồng hoặc hồ sơ TPAX.
+
+## Máy trung gian
+
+Nguồn đã xác định qua extension: `docs-full.js` → "Xem toàn bộ thông tin hồ sơ" → "Hồ sơ giấy tờ/hình ảnh" → "Thông tin tài liệu hợp đồng" (giao diện mới: "Tài liệu cấp đơn", filter 4 và `data-case-hop-dong`). `page-hook.js` bắt blob PDF từ TPAX. Lệnh chỉ lấy dòng tên GCN / giấy chứng nhận, xác nhận đúng mã hồ sơ và `so_id` trước/sau khi đọc; mở tab riêng ở nền, đóng tab riêng sau khi hoàn thành. Không thao tác duyệt/lưu/gửi. Khi không có PDF, không dựng ảnh thay thế.
+
+Trong thư mục repository:
+```
+node tools/tpax-gcn-pdf/install-relay.cjs "D:\TPAX-Tro-ly-extension-v1.35.72\extension"
+```
+Script kiểm tra cú pháp và neo chính xác, sao lưu 2 file hiện hữu, tăng phiên bản và không tự reload. Không sửa `gia-han-phien.js`, không thay đổi host permissions. Nếu đã sửa đồng thời hoặc nguồn khác, dừng thay vì ghi đè. Khi hàng đợi không có việc, reload extension đang dùng trong Brave. Mở lại TPAX nếu cần.
+
+## Lệnh và tính riêng tư
+
+`tpax_jobs.kind='contract_pdf'`, `changes.publicKey` là RSA public JWK của phiên xem; private key không rời bộ nhớ app. Extension mã hóa từng PDF bằng AES-GCM và mã hóa khóa AES bằng RSA-OAEP. Ràng buộc mã hồ sơ, job ID, tên và thứ tự tài liệu vào authenticated data. Kết quả `changes.envelope` chỉ chứa bản mã. App giải mã trong bộ nhớ, kiểm tra chữ ký định dạng %PDF-, rồi xóa nội dung bản mã từ job; khi người dùng thoát sớm, worker xóa bản mã quá 10 phút trên lệnh đã kết thúc. Không lưu PDF rõ vào kho ảnh hoặc Drive. Giới hạn 6 PDF, tổng 6 MB; lỗi được báo rõ.
+
+Migration chỉ bổ sung kind, giữ nguyên allowlist hiện hữu và RLS admin-only. Job quá 10 phút không được thực hiện. Sau 120 giây chưa xong, app cho kiểm tra tiếp job cũ (không tự tạo lệnh trùng). Trình xem tài liệu nhận bản PDF cục bộ thay cho Drive, không có nút chia sẻ liên kết.
+
+## Kiểm thử
+
+`node --test tests/tpax-gcn-pdf.test.cjs` (dữ liệu giả, không đặt lệnh thật).
+Cần kiểm tra máy trung gian giao tiếp được, mở một hồ sơ có GCN điện tử và xác nhận đúng PDF; thử trường hợp thiếu PDF và phiên TPAX hết hạn. Không nhấn Duyệt/Trả/Lưu trong kiểm thử.

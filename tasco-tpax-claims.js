@@ -247,9 +247,44 @@
       return '';
     };
     const row=(l,v)=>'<div><dt>'+l+'</dt><dd>'+(v?esc(v):'<span class="tp-na">—</span>')+'</dd></div>';
-    const html=HD.map(([title,fields])=>'<section class="rb-sec rm-dv-sec"><h4><span>'+title+'</span></h4><dl class="rm-dv-info">'+fields.map(([l,keys,rx,kind])=>row(l,get(keys,rx,kind))).join('')+'</dl></section>').join('');
+    const html=HD.map(([title,fields])=>'<section class="rb-sec rm-dv-sec"><h4><span>'+title+'</span>'+(title==='Hợp đồng bảo hiểm'?'<button type="button" class="tp-gcn-btn" data-gcn-pdf>'+TI.hop_dong+'<span>Xem GCN PDF</span></button>':'')+'</h4><dl class="rm-dv-info">'+fields.map(([l,keys,rx,kind])=>row(l,get(keys,rx,kind))).join('')+'</dl></section>').join('');
     const note=rec?.detail?'':'<p class="tp-hint">Chi tiết hợp đồng đầy đủ sẽ có sau khi extension đồng bộ xong (vài phút).</p>';
     return html+note;
+  }
+  // Giấy chứng nhận điện tử gốc; chỉ đọc khi người dùng bấm, không lấy ảnh chụp thay PDF.
+  const gcnRequests=new Map(),gcnCreating=new Map();
+  function gcnOpen(){
+    const so=openSo,G=root.TascoTpaxGcn,F=root.TascoForms;if(!so||document.querySelector('.tp-gcn-bg'))return;
+    if(!G||!F?.openPrivatePdf)return tpToast('Hãy cập nhật app để xem PDF giấy chứng nhận.');
+    for(const [k,v] of gcnRequests)if(Date.now()-v.at>G.TTL)gcnRequests.delete(k);
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-gcn-bg';
+    const plate=rows.find(r=>r.so_hs===so)?.bien_xe||'';
+    bg.innerHTML='<div class="dr-sheet tp-docup" role="dialog" aria-modal="true" aria-label="Giấy chứng nhận bảo hiểm"><div class="dr-sheet-h"><div class="tp-docup-heading"><span class="tp-docup-brand">'+TI.hop_dong+'</span><div><h4>Giấy chứng nhận bảo hiểm</h4><small>PDF gốc từ TPAX</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-docup-body"><div class="tp-docup-target"><div><small>Hồ sơ</small><b>'+esc(plate||so)+'</b></div><span>PDF</span><p>'+esc(so)+'</p></div><div data-gcn-content></div></div></div>';
+    document.body.appendChild(bg);const stop=rpPickerViewport(bg),box=bg.querySelector('[data-gcn-content]');let busy=false,closed=false,docs=[];
+    const close=()=>{if(closed)return;closed=true;docs=[];bg.remove();stop();};
+    const active=()=>!closed&&openSo===so;
+    const status=(title,sub,retry=false)=>{if(!active())return;box.innerHTML='<div class="tp-docup-status" data-state="'+(retry?'error':'busy')+'" role="status"><span class="tp-docup-state-icon">'+(retry?DGI.warn:'<i class="tp-docup-spin"></i>')+'</span><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div></div>'+(retry?'<button type="button" class="tp-gcn-retry" data-gcn-retry>Kiểm tra lại</button>':'');};
+    const run=async()=>{
+      if(busy||!active())return;busy=true;
+      let req=gcnRequests.get(so);
+      try{
+        if(!req||Date.now()-req.at>G.TTL){
+          status('Đang gửi yêu cầu','Máy trung gian lấy giấy chứng nhận từ TPAX…');
+          if(!gcnCreating.has(so))gcnCreating.set(so,G.create(client,so).then(x=>{gcnRequests.set(so,x);return x;}).finally(()=>gcnCreating.delete(so)));
+          req=await gcnCreating.get(so);
+        }
+        const r=await G.poll(client,req,{active,onStatus:s=>status(s==='running'?'Đang đọc PDF từ TPAX':'Đang chờ máy trung gian','Chỉ đọc tài liệu gốc, không thay đổi hồ sơ.')});
+        if(r.closed)return;
+        if(r.failed){gcnRequests.delete(so);status('Chưa lấy được PDF',r.message,true);return;}
+        if(r.waiting){status('Chưa nhận được PDF',r.message,true);return;}
+        docs=r.docs||[];gcnRequests.delete(so);if(!active())return;
+        box.innerHTML='<div class="tp-gcn-list"><small>'+docs.length+' tài liệu PDF từ hệ thống</small>'+docs.map((d,i)=>'<button type="button" data-gcn-file="'+i+'"><i>'+TI.hop_dong+'</i><span><b>'+esc(d.name)+'</b><small>PDF gốc · '+Math.ceil(d.buffer.byteLength/1024)+' KB</small></span>'+I.chev+'</button>').join('')+'</div>';
+        if(docs.length===1)F.openPrivatePdf(docs[0].name,docs[0].buffer,req.id+'-0');
+      }catch(e){status('Chưa mở được PDF',e.message||'Không lấy được tài liệu.',true);}
+      finally{busy=false;}
+    };
+    bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))return close();if(e.target.closest('[data-gcn-retry]'))return run();const b=e.target.closest('[data-gcn-file]');if(b&&active()){const i=Number(b.dataset.gcnFile),d=docs[i];if(d)F.openPrivatePdf(d.name,d.buffer,so+'-'+i);}});
+    run();
   }
   /* ---------- Sửa thông tin tai nạn từ app -> hàng đợi tpax_jobs -> extension tự lưu lên TPAX ---------- */
   const EDIT={'Giờ xảy ra':['gio_xr','time',1],'Ngày xảy ra':['ngay_xr','date',1],'Địa điểm xảy ra':['dia_diem','text',1],'Nguyên nhân':['nguyen_nhan','text',1],'Hậu quả':['hau_qua','text',1],'Tên lái xe':['ten_lxe','text',0],'Điện thoại':['dthoai_lxe','tel',0],'Email':['email_lxe','email',0],'Số GPLX':['gplx_so','text',0],'Hạng GPLX':['gplx_hang','text',0],'Ngày cấp GPLX':['gplx_hieu_luc','date',0],'Ngày hết hạn GPLX':['gplx_het_han','date',0],'Số đăng kiểm':['dangkiem_so','text',0],'Đăng kiểm từ ngày':['dangkiem_hieu_luc','date',0],'Đến ngày':['dangkiem_het_han','date',0]};
@@ -3140,6 +3175,7 @@
     {const iv=e.target.closest('[data-in-view]');if(iv){inView=iv.dataset.inView;inApply();return;}}
     if(dgHandle(e))return;
     {const sc=e.target.closest('[data-so-copy]');if(sc)return soCopy(sc.dataset.soCopy);}
+    if(e.target.closest('[data-gcn-pdf]'))return gcnOpen();
     if(e.target.closest('[data-ph-load]'))return phStart();
     {const tp=e.target.closest('[data-ck-tp]');if(tp){tp.parentElement.querySelector('input[data-tpup]').click();return;}}
     {const po=e.target.closest('[data-ph-open]');if(po)return phOpen(po.dataset.phOpen,phCtx(po));}

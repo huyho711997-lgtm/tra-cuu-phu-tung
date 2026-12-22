@@ -5094,7 +5094,7 @@ window.TascoForms=(()=>{
 
   /* PDF: dựng từng trang bằng PDF.js, chỉ vẽ các trang đang gần màn hình */
   async function runPdf(st,buffer){
-    const lib=await pdfLib(),pdf=await lib.getDocument({data:new Uint8Array(buffer.slice(0))}).promise;if(st.destroyed){try{pdf.destroy();}catch(_){}return;}  // PDF.js chuyển (detach) buffer sang worker → đưa bản sao để giữ st.buffer nguyên vẹn cho ký số MySign
+    const lib=await pdfLib(),pdf=await lib.getDocument({data:new Uint8Array(buffer.slice(0)),isEvalSupported:false}).promise;if(st.destroyed){try{pdf.destroy();}catch(_){}return;}  // PDF.js chuyển (detach) buffer sang worker → đưa bản sao để giữ st.buffer nguyên vẹn cho ký số MySign
     st.pdf=pdf;st.total=pdf.numPages;st.pageObjs=[];
     for(let i=1;i<=st.total;i+=24){
       const batch=await Promise.all(Array.from({length:Math.min(24,st.total-i+1)},(_,k)=>pdf.getPage(i+k)));
@@ -5325,13 +5325,13 @@ window.TascoForms=(()=>{
     catch(_){window.prompt('Sao chép liên kết tải để gửi qua Zalo:',url);}
   }
 
-  function openViewer(file){
+  function openViewer(file,privateBuffer=null){
     if(viewer&&viewer.st&&viewer.st.file&&viewer.st.file.id===file.id&&!viewer.st.destroyed)return;   // chạm đúp: không mở chồng
     const reuse=viewer&&viewer.pushed;   // đang có trình xem khác: dùng lại mục lịch sử, không đẩy thêm mục mồ côi
     closeViewer(true);
     const kind=kindOf(file),focus=document.activeElement,overflow=document.body.style.overflow,overlay=document.createElement('div');
     overlay.className='fm-viewer';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','fmViewerTitle');
-    overlay.innerHTML=`<header class="fm-viewer-bar"><button type="button" class="fm-vbtn" data-fmv="close" aria-label="Đóng biểu mẫu">${icon('back')}</button><div class="fm-viewer-title"><small>BIỂU MẪU · ${KIND_LABEL[kind]}<span data-fmv-meta></span></small><strong id="fmViewerTitle">${esc(displayName(file.name))}</strong></div><button type="button" class="fm-vbtn" data-fmv="share" aria-label="Chia sẻ nhanh qua Zalo" title="Chia sẻ nhanh qua Zalo">${icon('share')}</button><a class="fm-vbtn" data-fmv="download" href="${esc(downloadUrl(file))}" download rel="noopener" aria-label="Tải về ${esc(file.name)}">${icon('download')}</a></header><div class="fm-tools" hidden role="toolbar" aria-label="Công cụ xem tài liệu"><button type="button" class="fm-tbtn" data-fmv="sheet" aria-label="Danh sách trang">${icon('grid')}</button><div class="fm-pager" role="group" aria-label="Chuyển trang"><button type="button" data-fmv="prev" aria-label="Trang trước">${icon('left')}</button><label><input type="text" inputmode="numeric" value="1" aria-label="Số trang hiện tại"><span>/ <b data-fmv-total>1</b></span></label><button type="button" data-fmv="next" aria-label="Trang sau">${icon('chevron')}</button></div><div class="fm-zoom" role="group" aria-label="Thu phóng"><button type="button" data-fmv="zout" aria-label="Thu nhỏ">${icon('minus')}</button><button type="button" data-fmv="fit" aria-label="Về vừa khít chiều rộng">100%</button><button type="button" data-fmv="zin" aria-label="Phóng to">${icon('plus')}</button></div></div><div class="fm-viewer-stage"><div class="fm-scroll" tabindex="0" aria-label="Nội dung biểu mẫu"><div class="fm-doc"></div></div><div class="fm-viewer-loading" role="status"><span class="fm-spinner"></span><span data-fmv-status>Đang tải biểu mẫu…</span><div class="fm-progress" hidden><i></i></div></div><div class="fm-pill" aria-hidden="true"></div><div class="fm-sheet" hidden><div class="fm-sheet-panel" role="dialog" aria-label="Danh sách trang"><div class="fm-sheet-head"><strong>Các trang</strong><button type="button" class="fm-tbtn" data-fmv="sheet-close" aria-label="Đóng danh sách trang">${icon('close')}</button></div><div class="fm-thumbs"></div></div></div><div class="fm-viewer-hint" hidden><span></span><div class="fm-viewer-hint-actions"><a href="${esc(downloadUrl(file))}" download rel="noopener">${icon('download')}Tải về</a></div></div></div>`;
+    overlay.innerHTML=`<header class="fm-viewer-bar"><button type="button" class="fm-vbtn" data-fmv="close" aria-label="Đóng biểu mẫu">${icon('back')}</button><div class="fm-viewer-title"><small>${privateBuffer?'TPAX · PDF GỐC':'BIỂU MẪU · '+KIND_LABEL[kind]}<span data-fmv-meta></span></small><strong id="fmViewerTitle">${esc(displayName(file.name))}</strong></div>${privateBuffer?'':`<button type="button" class="fm-vbtn" data-fmv="share" aria-label="Chia sẻ nhanh qua Zalo" title="Chia sẻ nhanh qua Zalo">${icon('share')}</button><a class="fm-vbtn" data-fmv="download" href="${esc(downloadUrl(file))}" download rel="noopener" aria-label="Tải về ${esc(file.name)}">${icon('download')}</a>`}</header><div class="fm-tools" hidden role="toolbar" aria-label="Công cụ xem tài liệu"><button type="button" class="fm-tbtn" data-fmv="sheet" aria-label="Danh sách trang">${icon('grid')}</button><div class="fm-pager" role="group" aria-label="Chuyển trang"><button type="button" data-fmv="prev" aria-label="Trang trước">${icon('left')}</button><label><input type="text" inputmode="numeric" value="1" aria-label="Số trang hiện tại"><span>/ <b data-fmv-total>1</b></span></label><button type="button" data-fmv="next" aria-label="Trang sau">${icon('chevron')}</button></div><div class="fm-zoom" role="group" aria-label="Thu phóng"><button type="button" data-fmv="zout" aria-label="Thu nhỏ">${icon('minus')}</button><button type="button" data-fmv="fit" aria-label="Về vừa khít chiều rộng">100%</button><button type="button" data-fmv="zin" aria-label="Phóng to">${icon('plus')}</button></div></div><div class="fm-viewer-stage"><div class="fm-scroll" tabindex="0" aria-label="Nội dung biểu mẫu"><div class="fm-doc"></div></div><div class="fm-viewer-loading" role="status"><span class="fm-spinner"></span><span data-fmv-status>Đang tải biểu mẫu…</span><div class="fm-progress" hidden><i></i></div></div><div class="fm-pill" aria-hidden="true"></div><div class="fm-sheet" hidden><div class="fm-sheet-panel" role="dialog" aria-label="Danh sách trang"><div class="fm-sheet-head"><strong>Các trang</strong><button type="button" class="fm-tbtn" data-fmv="sheet-close" aria-label="Đóng danh sách trang">${icon('close')}</button></div><div class="fm-thumbs"></div></div></div><div class="fm-viewer-hint" hidden><span></span>${privateBuffer?'':`<div class="fm-viewer-hint-actions"><a href="${esc(downloadUrl(file))}" download rel="noopener">${icon('download')}Tải về</a></div>`}</div></div>`;
     const st={file,mode:viewerKind(file),overlay,scroll:overlay.querySelector('.fm-scroll'),doc:overlay.querySelector('.fm-doc'),controller:new AbortController(),zoom:1,total:0,current:1,destroyed:false,pageEls:[],cleanup:[]};
     overlay.addEventListener('click',event=>{
       const node=event.target.closest('[data-fmv],[data-fmv-page]');if(!node||!st.total&&!['close','share'].includes(node.dataset.fmv))return;
@@ -5368,7 +5368,14 @@ window.TascoForms=(()=>{
     window.__tascoViewerBusy=true;
     viewer={overlay,timer:0,focus,overflow,pushed:true,st};
     overlay.querySelector('[data-fmv=close]').focus({preventScroll:true});
-    startViewer(st);
+    if(privateBuffer){
+      setStatus(st,'Đang dựng PDF gốc…');
+      showPdfPages(st,privateBuffer).catch(()=>{if(!st.destroyed){q(st,'.fm-viewer-loading .fm-spinner').hidden=true;setStatus(st,'Chưa mở được PDF. Đóng và thử lại.');}});
+    }else startViewer(st);
+  }
+  function openPrivatePdf(name,buffer,id){
+    if(!(buffer instanceof ArrayBuffer)||!buffer.byteLength)throw Error('Tệp PDF rỗng.');
+    openViewer({id:'tpax-pdf:'+id,name:String(name||'Giấy chứng nhận điện tử').replace(/\.pdf$/i,'')+'.pdf',mimeType:'application/pdf',size:buffer.byteLength},buffer);
   }
   function closeViewer(silent=false){
     if(!viewer)return;
@@ -5505,7 +5512,7 @@ window.TascoForms=(()=>{
     items[next]?.focus({preventScroll:true});
   });
 
-  return {configure:value=>{options=value;},setUser,onNavigate,onShow,openSettings,openViewer,closeViewer,refresh,status:()=>({connected:Boolean(config),folder:config?.folderName||''})};
+  return {configure:value=>{options=value;},setUser,onNavigate,onShow,openSettings,openViewer,openPrivatePdf,closeViewer,refresh,status:()=>({connected:Boolean(config),folder:config?.folderName||''})};
 })();
 </script>
 
@@ -32755,12 +32762,13 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=157-review-sync">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=157-gcn-pdf-1">
 <script src="tasco-remote-push.js?v=7"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=4"></script>
 <script src="tasco-tpax-sync.js?v=1"></script>
-<script src="tasco-tpax-claims.js?v=157-review-sync"></script>
+<script src="tasco-tpax-gcn.js?v=1"></script>
+<script src="tasco-tpax-claims.js?v=157-gcn-pdf-1"></script>
 </body>
 </html>
 
