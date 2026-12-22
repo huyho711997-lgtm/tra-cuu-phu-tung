@@ -227,7 +227,7 @@ test('Duyệt giấy tờ trước Duyệt giá, ảnh và thao tác từng th�
   const f=fixture({photos:[{bt:1,loai:'TL',key:'gplx'},{bt:2,loai:'CPL',key:'gplx'},{bt:3,loai:'TL',key:'dk'},{bt:4,loai:'TT',key:'dk'}]});
   f.st.view='giay';f.st.docs={};
   const req=[{k:'gplx',l:'Bằng lái xe'},{k:'dk',l:'Đăng kiểm xe'},{k:'bh',l:'Giấy chứng nhận bảo hiểm'}];let writes=0;
-  Object.assign(f.ctx,{REQ:req,reqOf:x=>req.find(r=>r.k===x.key),dgDocDirty:()=>writes++});
+  Object.assign(f.ctx,{REQ:req,REQ_ALL:req,reqOf:x=>req.find(r=>r.k===x.key),docOf:x=>req.find(r=>r.k===x.key),xOf:()=>null,isDocPh:x=>x.loai==='TL'||x.loai==='CPL',dgDocDirty:()=>writes++});
   let h=f.ctx.dgHtml({});assert.ok(h.indexOf('data-dg-view="giay"')<h.indexOf('data-dg-view="gia"'));
   assert.match(h,/data-dg-view="giay" aria-selected="true"/);
   assert.match(h,/aria-valuenow="0"/);assert.match(h,/0\/3<\/b> đã soát/);
