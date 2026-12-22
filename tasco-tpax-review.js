@@ -1,246 +1,216 @@
-/* Màn duyệt hồ sơ bồi thường trên app (b131), giữ đúng các chức năng của "Màn hình duyệt hồ sơ" trên extension TPAX.
-   Phần thuần, không đụng DOM/mạng (test được bằng Node): 9 giấy tờ bắt buộc, đánh giá hợp lệ + ghi chú nhanh, kiểm tra
-   Thông tin tai nạn / Đánh giá tổn thất khớp giấy tờ, bảng duyệt giá, gán nơi sửa hàng loạt, tin Zalo, điều kiện Hoàn tất.
-   Nguồn dữ liệu: dòng tpax_claims (detail do extension đồng bộ mỗi 5 phút, ton_that) + khung duyệt giá (tpax_catalog k=price:<số hồ sơ>). */
+/* Khung duyệt giá trên app (b132), theo đúng Khung duyệt giá của extension TPAX:
+   từng dòng báo giá gara (không gộp theo hạng mục), tên gara báo + hạng mục hệ thống đang ghép, loại tiền (phụ tùng / nhân công / sơn),
+   tiền trình và tiền duyệt, khấu hao % cho phụ tùng thay mới, nơi sửa (chính hãng / không chính hãng), giảm giá, tổng,
+   hạng mục ghép theo hạng mục phụ thì mức độ "Chưa xác định", tham khảo kho giá, tin Gửi Zalo, Hoàn tất "Đồng ý phê duyệt".
+   Phần thuần, không đụng DOM/mạng (test được bằng Node). Khung lưu ở tpax_catalog k='price:'+so_hs, v={at,src,gara,gg,lines:[…]}. */
 (function(root,factory){
   const m=factory();
   if(typeof module==='object'&&module.exports)module.exports=m;
   else root.TascoTpaxReview=m;
 })(typeof self!=='undefined'?self:this,function(){
   'use strict';
-  const plain=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/\s+/g,' ').trim();
+  const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const clean=v=>String(v??'').replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
-  const num=v=>{if(v==null||v==='')return null;const n=typeof v==='number'?v:Number(String(v).replace(/[^\d.-]/g,''));return Number.isFinite(n)?n:null;};
-  const fmt=n=>n==null?'—':Math.round(n).toLocaleString('vi-VN');
+  const num=v=>{if(v==null||v==='')return null;if(typeof v==='number')return Number.isFinite(v)?v:null;
+    let t=String(v).trim().replace(/\s|đ|vnd|vnđ/gi,'');
+    if(/^\d{1,3}([.,]\d{3})+$/.test(t))t=t.replace(/[.,]/g,'');else t=t.replace(/,/g,'.');
+    const n=Number(t.replace(/[^\d.-]/g,''));return t&&Number.isFinite(n)?n:null;};
+  const fmt=n=>n==null||!Number.isFinite(n)?'—':Math.round(n).toLocaleString('vi-VN');
+  const LOAI={PT:'Phụ tùng',NC:'Nhân công',SON:'Sơn'};
+  const APPROVE_TEXT='Đồng ý phê duyệt';
 
-  /* 9 giấy tờ bắt buộc, cùng danh sách và thứ tự với tab "Duyệt giấy tờ" của extension (giay-to-bat-buoc.js).
-     ma: mã mục "Hồ sơ giấy tờ" TPAX/GTTL/xx (mặt sau xx-1 gộp chung). */
-  const REQ=[
-    {k:'gplx',ma:'03',l:'Bằng lái xe'},
-    {k:'dk',ma:'05',l:'Đăng kiểm xe'},
-    {k:'dkx',ma:'04',l:'Đăng ký xe'},
-    {k:'sk',ma:'15',l:'Số khung'},
-    {k:'tem',ma:'17',l:'Tem đăng kiểm'},
-    {k:'bg',ma:'19',l:'Báo giá'},
-    {k:'gcn',ma:'06',l:'Giấy chứng nhận bảo hiểm'},
-    {k:'tb',ma:'01',l:'Thông báo tai nạn'},
-    {k:'bb',ma:'14',l:'Biên bản giám định'}
-  ];
-  /* Ghi chú nhanh (chạm là điền). "Chưa có bằng lái VNeID" là lựa chọn người dùng yêu cầu thêm ở extension (14/12). */
-  const NOTES={
-    _:['Ảnh mờ, cần chụp lại','Thiếu mặt sau','Không đúng xe trong hồ sơ','Ảnh bị cắt, không đủ thông tin'],
-    gplx:['Chưa có bằng lái VNeID','Bằng lái hết hạn','Hạng bằng không phù hợp loại xe','Thiếu mặt sau','Ảnh mờ, cần chụp lại'],
-    dk:['Đăng kiểm hết hạn','Thiếu mặt sau','Ảnh mờ, cần chụp lại'],
-    dkx:['Thiếu mặt sau','Biển số không khớp hồ sơ','Ảnh mờ, cần chụp lại'],
-    sk:['Số khung không khớp đăng ký','Ảnh mờ, không đọc được số'],
-    tem:['Tem hết hạn','Ảnh mờ, không đọc được số tem'],
-    bg:['Báo giá chưa có dấu gara','Báo giá chưa đủ hạng mục','Báo giá không rõ đơn giá'],
-    gcn:['GCN hết hiệu lực','GCN không đúng xe'],
-    tb:['Thiếu chữ ký','Thông tin chưa khớp hồ sơ'],
-    bb:['Thiếu chữ ký','Thông tin chưa khớp hồ sơ']
-  };
-  const notesFor=k=>NOTES[k]||NOTES._;
-  const baseMa=ma=>{const m=/GTTL\/(\d+)/.exec(String(ma||''));return m?m[1]:'';};
-  const yes=v=>v===1||v==='1'||v===true;
-  const no=v=>v===0||v==='0'||v===false;
-
-  /* Trạng thái từng giấy tờ bắt buộc theo detail.ho_so_giay_to (trang_thai D = đã bổ sung, C = chưa, K = không yêu cầu;
-     hop_le 1/0/null) và đánh giá đang làm dở trên app (rv.docs[k] = {st:'ok'|'bad'|'', note}). */
-  function docs(rec,rv){
-    const list=Array.isArray(rec?.detail?.ho_so_giay_to)?rec.detail.ho_so_giay_to:[];
-    const r=rv&&rv.docs||{};
-    return REQ.map(q=>{
-      const rows=list.filter(x=>x&&x.trang_thai_xoa!=='C'&&baseMa(x.ma_hs)===q.ma);
-      const got=rows.filter(x=>x.trang_thai==='D');
-      const tp=got.some(x=>no(x.hop_le))?'bad':got.length&&got.every(x=>yes(x.hop_le))?'ok':'';
-      const tpNote=got.map(x=>clean(x.ghi_chu)).filter(Boolean).join('; ');
-      const mine=r[q.k]||{};
-      const st=mine.st!==undefined&&mine.st!==null?mine.st:tp;
-      const note=mine.note!==undefined?String(mine.note||''):tpNote;
-      const have=got.length>0;
-      const state=!have?'miss':st==='bad'?'bad':st==='ok'?'ok':'have';
-      return {k:q.k,ma:q.ma,l:q.l,have,state,st,note,tp,tpNote,rows:got.map(x=>({ma:x.ma_hs,ten:clean(x.ten),hop_le:x.hop_le,ghi_chu:clean(x.ghi_chu),ngay:x.ngay_bs||''})),changed:(mine.st!==undefined&&(mine.st||'')!==(tp||''))||(mine.note!==undefined&&String(mine.note||'')!==tpNote)};
+  /* Loại tiền của một dòng báo giá theo chữ gara ghi */
+  function loaiOf(name,hint){
+    const h=fold(hint);
+    if(/^(nc|nhan cong|cong|tien cong)$/.test(h))return 'NC';
+    if(/^(son|tien son)$/.test(h))return 'SON';
+    if(/^(pt|phu tung|vat tu|tien phu tung)$/.test(h))return 'PT';
+    const k=fold(name);
+    if(/^(son|tien son)\b|\bson (lai|moi|phu|dam|ca|toan|nguyen)\b|\bson$/.test(k))return 'SON';
+    if(/^(cong|nhan cong|tien cong|go|han|thao lap|thao|lap|nan|uon|can chinh|chinh|sua|phuc hoi|lam|ve sinh|kiem tra)\b/.test(k))return 'NC';
+    return 'PT';
+  }
+  /* Bỏ các chữ chỉ loại công việc để còn tên bộ phận (dùng khi ghép hạng mục) */
+  const STRIP=/^(tien )?(son lai|son moi|son phu|son dam|son|nhan cong|tien cong|cong|go nan|go|han|thao lap|thao|lap|nan|uon|can chinh|chinh|sua chua|sua|phuc hoi|lam|thay moi|thay the|thay|ve sinh|kiem tra)\b\s*/;
+  function partName(name){let k=fold(name),prev='';while(k!==prev){prev=k;k=k.replace(STRIP,'').trim();}return k.replace(/\b(cai|chiec|bo|cum)\b\s*/g,'').replace(/\s+/g,' ').trim();}
+  const tokens=s=>s.split(' ').filter(w=>w&&!['ben','va','cho','xe','o','to'].includes(w));
+  const pick=(h,phu)=>({hang_muc:h.hang_muc||'',ten_hm:clean(h.ten),so_id_doi_tuong:String(h.so_id_doi_tuong??''),lh_nv:h.lh_nv||'',phu,muc_do_ten:phu?'Chưa xác định':clean(h.muc_do_ten)});
+  /* Ghép một dòng báo giá với hạng mục hệ thống (ton_that).
+     Khớp tên bộ phận (hoặc qua tên TPAX quen gọi) = hạng mục chính.
+     Chỉ khớp một phần (dòng là chi tiết phụ của hạng mục, ví dụ "Ốp cản trước", "Pát cản trước") = hạng mục phụ -> mức độ "Chưa xác định".
+     canon: hàm đổi tên quen gọi -> tên TPAX (TascoTpaxItems.canon), có thể bỏ trống. */
+  function match(name,items,canon){
+    const list=(Array.isArray(items)?items:[]).filter(h=>h&&clean(h.ten));
+    const p=partName(name);if(!p||!list.length)return null;
+    let cn='';try{cn=canon?partName(canon(p)||''):'';}catch(_){}
+    const keyOf=h=>partName(h.ten);
+    const hit=list.find(h=>keyOf(h)===p)||(cn&&list.find(h=>keyOf(h)===cn));
+    if(hit)return pick(hit,false);
+    const pt=tokens(p);let best=null,bs=0;
+    list.forEach(h=>{
+      const ht=tokens(keyOf(h));if(!ht.length)return;
+      if(ht.some(w=>!pt.includes(w)))return;       // mọi chữ của hạng mục phải có trong dòng báo giá
+      const s=ht.length/Math.max(pt.length,1);
+      if(s>bs){bs=s;best=h;}
     });
-  }
-  /* Giấy tờ khác đã bổ sung trên TPAX (ngoài 9 mục bắt buộc), để người duyệt xem đủ */
-  function otherDocs(rec){
-    const req=new Set(REQ.map(q=>q.ma)),list=Array.isArray(rec?.detail?.ho_so_giay_to)?rec.detail.ho_so_giay_to:[];
-    const seen=new Map();
-    list.forEach(x=>{if(!x||x.trang_thai!=='D'||req.has(baseMa(x.ma_hs)))return;const t=clean(x.ten);if(t&&!seen.has(t))seen.set(t,{ma:x.ma_hs,ten:t,hop_le:x.hop_le});});
-    return [...seen.values()];
+    return best&&bs>=0.34?pick(best,true):null;
   }
 
-  /* ---------- ngày ---------- */
-  function parseDate(s){
-    s=String(s??'').trim();if(!s)return null;
-    let m=/^(\d{4})(\d{2})(\d{2})$/.exec(s);if(m)return mk(+m[1],+m[2],+m[3]);
-    m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s);if(m)return mk(+m[1],+m[2],+m[3]);
-    m=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);if(m)return mk(+m[3],+m[2],+m[1]);
-    return null;
+  /* ---------- AI đọc báo giá: đúng từng dòng, không gộp ---------- */
+  const PROMPT='Bạn là chuyên viên duyệt giá bồi thường bảo hiểm xe ô tô. Ảnh là BÁO GIÁ / DỰ TOÁN SỬA CHỮA của gara (có thể nhiều trang). '+
+    'Hãy chép lại ĐÚNG TỪNG DÒNG của bảng báo giá theo thứ tự, KHÔNG gộp, KHÔNG bỏ dòng, KHÔNG tự thêm dòng. '+
+    'Mỗi dòng: tên hạng mục đúng như gara ghi; loại tiền: PT (phụ tùng/vật tư thay mới), NC (nhân công: gò, hàn, tháo lắp, sửa, phục hồi), SON (sơn); '+
+    'số lượng; đơn giá; thành tiền (số nguyên VNĐ, không dấu chấm). Nếu một dòng có tiền phụ tùng, nhân công, sơn ở các cột riêng thì tách thành nhiều dòng cùng tên, mỗi dòng một loại. '+
+    'Không đọc được số thì để null. Bỏ qua dòng tổng cộng, thuế, chiết khấu. Ghi tên gara ở đầu báo giá nếu có. '+
+    'Chỉ trả về JSON đúng dạng: {"gara":"","lines":[{"ten":"","loai":"PT","sl":1,"don_gia":0,"tien":0}]}';
+  function parseAi(text){
+    let t=String(text||'').trim();
+    const m=/```(?:json)?\s*([\s\S]*?)```/.exec(t);if(m)t=m[1];
+    const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw Error('AI không trả về bảng báo giá đọc được.');
+    let o;try{o=JSON.parse(t.slice(a,b+1));}catch(_){throw Error('AI trả kết quả không đúng định dạng, hãy đọc lại.');}
+    const arr=Array.isArray(o.lines)?o.lines:[];
+    const lines=arr.map(x=>{
+      const ten=clean(x&&(x.ten||x.ten_bg||x.name));if(!ten)return null;
+      if(/^(tong|cong tien|thue|vat|chiet khau|giam gia|thanh toan)\b/.test(fold(ten)))return null;
+      const sl=num(x.sl??x.so_luong)||1,dg=num(x.don_gia??x.gia),tien=num(x.tien??x.thanh_tien)??(dg!=null?dg*sl:null);
+      return {ten,loai:loaiOf(ten,x.loai),sl,don_gia:dg??(tien!=null?Math.round(tien/sl):null),tien};
+    }).filter(Boolean);
+    if(!lines.length)throw Error('AI không thấy dòng báo giá nào trong ảnh.');
+    return {gara:clean(o.gara),lines};
   }
-  function mk(y,mo,d){if(y<1990||y>2200||mo<1||mo>12||d<1||d>31)return null;const t=Date.UTC(y,mo-1,d);return t;}
-  /* "17/12/2025 - 17/12/2030" hoặc "14:11 20/12/2025 - 14:11 20/12/2026" */
-  function parseRange(s){
-    const p=String(s??'').split(/\s+-\s+/);if(p.length<2)return null;
-    const a=parseDate(p[0]),b=parseDate(p.slice(1).join(' - '));
-    return a||b?{from:a,to:b}:null;
+  let seq=0;const newId=()=>'L'+Date.now().toString(36)+(seq++).toString(36);
+  /* Dựng khung duyệt giá từ các dòng báo giá: ghép hạng mục, mặc định tiền duyệt = tiền trình, nơi sửa theo hạng mục */
+  function build(read,rec,opt){
+    const o=opt||{},items=Array.isArray(rec?.ton_that)?rec.ton_that:[];
+    const lines=(read.lines||[]).map(x=>{
+      const mt=match(x.ten,items,o.canon);
+      const h=mt&&items.find(i=>i.hang_muc===mt.hang_muc&&String(i.so_id_doi_tuong??'')===mt.so_id_doi_tuong);
+      return {id:newId(),ten_bg:x.ten,loai:x.loai||loaiOf(x.ten),sl:x.sl||1,don_gia:x.don_gia??null,tien:x.tien??null,
+        hang_muc:mt?mt.hang_muc:'',ten_hm:mt?mt.ten_hm:'',so_id_doi_tuong:mt?mt.so_id_doi_tuong:'',lh_nv:mt?mt.lh_nv:'',phu:mt?mt.phu:false,
+        muc_do_ten:mt?mt.muc_do_ten:'Chưa xác định',duyet:x.tien??null,kh:0,ch:h&&h.chinh_hang?h.chinh_hang:'',ghi_chu:'',ai:!!o.ai};
+    });
+    return {at:o.at||new Date().toISOString(),src:o.src||'AI',gara:read.gara||clean(rec?.gara),gg:ggDefault(rec),lines};
   }
-  const dmy=t=>{if(t==null)return '';const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear();};
+  /* Khung đã lưu (do app hoặc extension ghi) -> dạng chuẩn */
+  function sheet(v){
+    if(!v||!Array.isArray(v.lines))return null;
+    const lines=v.lines.map((x,i)=>{
+      const sl=num(x.sl??x.so_luong)||1,dg=num(x.don_gia??x.gia_bg),tien=num(x.tien??x.tien_bg)??(dg!=null?dg*sl:null);
+      return {id:String(x.id??('S'+(x.stt??i+1))),ten_bg:clean(x.ten_bg||x.ten),loai:LOAI[x.loai]?x.loai:loaiOf(x.ten_bg||x.ten,x.loai_ten||x.loai),
+        sl,don_gia:dg,tien,hang_muc:clean(x.hang_muc),ten_hm:clean(x.ten_hm),so_id_doi_tuong:String(x.so_id_doi_tuong??''),lh_nv:clean(x.lh_nv),
+        phu:!!x.phu,muc_do_ten:clean(x.muc_do_ten)||'Chưa xác định',duyet:num(x.duyet??x.gia_duyet),kh:num(x.kh??x.khau_hao_pt)||0,
+        ch:x.ch||x.chinh_hang||'',ghi_chu:clean(x.ghi_chu),ai:!!x.ai};
+    });
+    return {at:v.at||'',src:clean(v.src)||'app',gara:clean(v.gara),gg:num(v.gg)??0,lines,tpax:v.tpax||''};
+  }
+  /* Khấu hao chỉ áp cho phụ tùng (thay mới) */
+  const khOn=l=>l.loai==='PT';
+  function lineAfter(l){const d=l.duyet;if(d==null)return null;return Math.round(d*(1-(khOn(l)?Math.max(0,Math.min(100,l.kh||0)):0)/100));}
+  function totals(s){
+    const t={trinh:0,duyet:0,kh:0,by:{PT:{trinh:0,duyet:0},NC:{trinh:0,duyet:0},SON:{trinh:0,duyet:0}},empty:0,unmatched:0,phu:0,cut:0,n:0};
+    (s?.lines||[]).forEach(l=>{
+      t.n++;const tr=l.tien||0,b=t.by[l.loai]||(t.by[l.loai]={trinh:0,duyet:0});
+      t.trinh+=tr;b.trinh+=tr;
+      if(l.duyet==null)t.empty++;else{const af=lineAfter(l);t.duyet+=af;b.duyet+=af;t.kh+=l.duyet-af;if(af<tr)t.cut++;}
+      if(!l.hang_muc)t.unmatched++;else if(l.phu)t.phu++;
+    });
+    const gg=Math.max(0,Math.min(100,s?.gg||0));
+    t.giam=Math.round(t.duyet*gg/100);t.sau=t.duyet-t.giam;t.chenh=t.trinh-t.sau;t.gg=gg;
+    return t;
+  }
+  /* % giảm giá TPAX đang áp (tiền giảm giá / giá duyệt của bảng đánh giá thiệt hại) */
+  function ggDefault(rec){
+    const tt=Array.isArray(rec?.ton_that)?rec.ton_that:[];
+    const d=tt.reduce((a,h)=>a+(num(h.gia_duyet)||0),0),g=tt.reduce((a,h)=>a+(num(h.tien_giam_gia)||0),0);
+    return d>0&&g>0?Math.round(g*1000/d)/10:0;
+  }
+  /* Gán nơi sửa hàng loạt: đổi trên mọi dòng + các dòng tt_edit cho hạng mục hệ thống đang khác */
+  function bulkCh(s,rec,val){
+    if((val!=='C'&&val!=='K')||!s)return {lines:0,rows:[]};
+    let n=0;s.lines.forEach(l=>{if(l.ch!==val){l.ch=val;n++;}});
+    const tt=Array.isArray(rec?.ton_that)?rec.ton_that:[];
+    const rows=tt.filter(h=>h&&h.hang_muc&&(h.chinh_hang||'')!==val).map(h=>({hang_muc:h.hang_muc,so_id_doi_tuong:String(h.so_id_doi_tuong??''),lh_nv:h.lh_nv,patch:{chinh_hang:val},before:{chinh_hang:h.chinh_hang||''}}));
+    return {lines:n,rows};
+  }
+  /* Lệnh price_save: từng dòng + gộp theo hạng mục hệ thống (phụ tùng / nhân công / sơn, trình và duyệt sau khấu hao) */
+  function saveRows(s){
+    const lines=(s?.lines||[]).map((l,i)=>({id:l.id,stt:i+1,ten_bg:l.ten_bg,loai:l.loai,sl:l.sl,don_gia:l.don_gia,tien:l.tien,hang_muc:l.hang_muc,ten_hm:l.ten_hm,so_id_doi_tuong:l.so_id_doi_tuong,lh_nv:l.lh_nv,phu:!!l.phu,muc_do_ten:l.muc_do_ten,duyet:l.duyet,kh:khOn(l)?(l.kh||0):0,duyet_sau_kh:lineAfter(l),chinh_hang:l.ch||'',ghi_chu:l.ghi_chu||''}));
+    const g=new Map();
+    lines.forEach(l=>{if(!l.hang_muc)return;const k=l.hang_muc+'|'+l.so_id_doi_tuong;
+      if(!g.has(k))g.set(k,{hang_muc:l.hang_muc,ten_hm:l.ten_hm,so_id_doi_tuong:l.so_id_doi_tuong,lh_nv:l.lh_nv,chinh_hang:'',PT:{trinh:0,duyet:0},NC:{trinh:0,duyet:0},SON:{trinh:0,duyet:0},kh:0});
+      const r=g.get(k);r[l.loai].trinh+=l.tien||0;r[l.loai].duyet+=l.duyet_sau_kh||0;if(l.loai==='PT'&&l.kh)r.kh=Math.max(r.kh,l.kh);if(l.chinh_hang)r.chinh_hang=l.chinh_hang;});
+    const t=totals(s);
+    return {lines,items:[...g.values()],giam_gia_pt:t.gg,tong_trinh:t.trinh,tong_duyet:t.duyet,tien_giam:t.giam,tong_sau:t.sau,unmatched:lines.filter(l=>!l.hang_muc).map(l=>l.ten_bg)};
+  }
+  function stamp(s){return JSON.stringify((s?.lines||[]).map(l=>[l.ten_bg,l.loai,l.sl,l.tien,l.hang_muc,l.duyet,l.kh,l.ch]))+'|'+(s?.gg||0);}
 
-  /* Giá trị đầu tiên có trong các nguồn (vụ tổn thất, ho_so, dòng danh sách) */
-  function pick(rec,keys){
-    const d=rec?.detail||{},vu=(Array.isArray(d.ds_vu_tt)&&d.ds_vu_tt[0])||{},srcs=[vu,d.ho_so||{},rec?.data||{}];
-    for(const s of srcs)for(const k of keys){const v=s[k];if(v!=null&&v!==''&&typeof v!=='object'&&clean(v))return clean(v);}
-    return '';
+  /* ---------- tham khảo kho giá (lich_su_bao_gia) ----------
+     Cùng loại hàng (chính hãng / không), báo giá mới nặng hơn (nửa trọng số sau 60 ngày), gom mức giá gần nhau (≤5%),
+     chọn cụm nặng nhất -> mức giá thường duyệt. Cùng cách tra kho giá của app. */
+  function refAdvice(rows,ch,now){
+    const t0=now?new Date(now).getTime():Date.now();
+    const kind=v=>/khong|ngoai/.test(fold(v))?'K':/chinh hang/.test(fold(v))?'C':'';
+    let list=(rows||[]).map(r=>({p:num(r.gia_duyet),k:kind(r.chinh_hang),t:r.ngay_bao_gia?new Date(r.ngay_bao_gia).getTime():NaN})).filter(x=>x.p>0);
+    if(ch==='C'||ch==='K'){const same=list.filter(x=>x.k===ch);if(same.length)list=same;}
+    if(!list.length)return null;
+    list.forEach(x=>{const age=Number.isFinite(x.t)?Math.max(0,(t0-x.t)/864e5):730;x.w=Math.pow(0.5,age/60);});
+    list.sort((a,b)=>a.p-b.p);
+    const cl=[];list.forEach(x=>{const c=cl[cl.length-1];if(c&&x.p<=c.base*1.05){c.items.push(x);c.w+=x.w;}else cl.push({base:x.p,items:[x],w:x.w});});
+    cl.sort((a,b)=>b.w-a.w||b.items.length-a.items.length);
+    const best=cl[0].items.map(x=>x.p).sort((a,b)=>a-b),mid=best.length>>1;
+    const price=best.length%2?best[mid]:Math.round((best[mid-1]+best[mid])/2);
+    const all=list.map(x=>x.p);
+    return {price,n:cl[0].items.length,total:list.length,min:Math.min(...all),max:Math.max(...all)};
+  }
+
+  /* ---------- giấy tờ: chỉ để Gửi Zalo và cảnh báo trước khi Hoàn tất, như Khung duyệt giá của extension ---------- */
+  const REQ=[['03','Bằng lái xe'],['05','Đăng kiểm xe'],['04','Đăng ký xe'],['15','Số khung'],['17','Tem đăng kiểm'],['19','Báo giá'],['06','Giấy chứng nhận bảo hiểm'],['01','Thông báo tai nạn'],['14','Biên bản giám định']];
+  function docIssues(rec){
+    const list=Array.isArray(rec?.detail?.ho_so_giay_to)?rec.detail.ho_so_giay_to:[];
+    const base=ma=>{const m=/GTTL\/(\d+)/.exec(String(ma||''));return m?m[1]:'';};
+    const miss=[],bad=[];
+    if(!rec?.detail)return {miss,bad,known:false};
+    REQ.forEach(([ma,l])=>{
+      const got=list.filter(x=>x&&x.trang_thai==='D'&&x.trang_thai_xoa!=='C'&&base(x.ma_hs)===ma);
+      if(!got.length)miss.push(l);
+      else if(got.some(x=>x.hop_le===0||x.hop_le==='0')){const n=got.map(x=>clean(x.ghi_chu)).filter(Boolean);bad.push(l+(n.length?': '+n.join('; '):''));}
+    });
+    return {miss,bad,known:true};
   }
   function info(rec){
-    const g=k=>pick(rec,k);
-    const tnDate=parseDate(g(['ngay_xr','ngay_xay_ra','ngay_tn']))??parseDate(rec?.ngay_tai_nan);
-    const gplxR=parseRange(g(['thoi_han_gplx']))||{from:parseDate(g(['gplx_hieu_luc','gplx_ngay_cap'])),to:parseDate(g(['gplx_het_han','gplx_den']))};
-    const dkR=parseRange(g(['thoi_han_dangkiem']))||{from:parseDate(g(['dangkiem_hieu_luc','dang_kiem_tu'])),to:parseDate(g(['dangkiem_het_han','dang_kiem_den']))};
-    const gcnR=parseRange(g(['hieu_luc','hieu_luc_gcn','thoi_han_bh']));
-    return {
-      tnDate,gplxSo:g(['gplx_so','so_gplx']),gplxHang:g(['gplx_hang','hang_gplx']),gplx:gplxR,
-      dkSo:g(['dangkiem_so','so_dang_kiem']),dk:dkR,gcn:gcnR,
-      laiXe:g(['ten_lxe','ten_lai_xe']),diaDiem:g(['dia_diem','dia_diem_xr']),nguyenNhan:g(['nguyen_nhan']),
-      bienXe:clean(rec?.bien_xe)||g(['bien_xe']),
-      nsd:g(['ten_nsd']),nsdMail:g(['nsd']),nsdPhone:g(['dthoai_nsd']),
-      gara:clean(rec?.gara)||g(['ten_gara'])
-    };
+    const h=rec?.detail?.ho_so||{},g=k=>clean(h[k]);
+    return {bien:clean(rec?.bien_xe),gara:clean(rec?.gara)||g('ten_gara'),hang:g('hang_xe_ten')||g('ten_hang_xe'),hieu:g('hieu_xe_ten')||g('ten_hieu_xe'),nam:num(h.nam_sx),nsd:g('ten_nsd'),nsdPhone:g('dthoai_nsd')};
   }
-
-  /* ---------- kiểm tra hồ sơ (Thông tin tai nạn + Đánh giá tổn thất phải khớp giấy tờ) ----------
-     Mỗi mục: {lv:'bad'|'warn', g:'docs'|'tn'|'tt', t:câu báo, tab:tab app để sửa}. Chỉ những quy tắc chắc chắn đúng;
-     phần đối chiếu nội dung ảnh giấy tờ do AI làm (tab Bổ sung) và theo QUY-TAC-DUYET-HO-SO.md của extension. */
-  function checks(rec,rv){
-    const out=[],add=(lv,g,t,tab)=>out.push({lv,g,t,tab:tab||''});
-    const ds=docs(rec,rv);
-    ds.forEach(d=>{
-      if(d.state==='miss')add('bad','docs',d.l+': chưa có trên TPAX.','duyet');
-      else if(d.state==='bad')add('bad','docs',d.l+': chưa hợp lệ'+(d.note?' ('+d.note+')':'')+'.','duyet');
-    });
-    if(!rec?.detail){add('warn','tn','Chưa có chi tiết hồ sơ từ TPAX, extension sẽ đồng bộ sau vài phút.','tai_nan');return out;}
-    const i=info(rec),tn=i.tnDate,when=tn!=null?' ('+dmy(tn)+')':'';
-    if(tn==null)add('bad','tn','Chưa có ngày xảy ra tai nạn.','tai_nan');
-    if(!i.diaDiem)add('warn','tn','Chưa có địa điểm xảy ra.','tai_nan');
-    if(!i.nguyenNhan)add('warn','tn','Chưa có nguyên nhân tai nạn.','tai_nan');
-    if(!i.gplxSo)add('bad','tn','Thông tin tai nạn chưa có số GPLX.','tai_nan');
-    if(!i.gplx.to&&!i.gplx.from)add('warn','tn','Chưa có thời hạn GPLX.','tai_nan');
-    else if(tn!=null){
-      if(i.gplx.to!=null&&i.gplx.to<tn)add('bad','tn','GPLX hết hạn '+dmy(i.gplx.to)+', trước ngày tai nạn'+when+'.','tai_nan');
-      if(i.gplx.from!=null&&i.gplx.from>tn)add('bad','tn','GPLX cấp ngày '+dmy(i.gplx.from)+', sau ngày tai nạn'+when+'.','tai_nan');
+  /* Tin "Gửi Zalo" của Khung duyệt giá: dòng điều chỉnh / chưa duyệt + giấy tờ thiếu, chưa hợp lệ */
+  function zaloMsg(rec,s){
+    const i=info(rec),t=totals(s),d=docIssues(rec),L=[];
+    L.push('Hồ sơ '+i.bien+(rec?.so_hs?' ('+rec.so_hs+')':'')+(i.gara?' - '+i.gara:''));
+    if(s&&s.lines.length){
+      L.push('Duyệt giá: trình '+fmt(t.trinh)+' đ, duyệt '+fmt(t.sau)+' đ'+(t.gg?' (đã giảm giá '+t.gg+'%)':'')+'.');
+      const cut=s.lines.filter(l=>l.duyet!=null&&lineAfter(l)<(l.tien||0));
+      if(cut.length){L.push('Điều chỉnh:');cut.forEach(l=>L.push('- '+l.ten_bg+': '+fmt(l.tien)+' -> '+fmt(lineAfter(l))+(khOn(l)&&l.kh?' (khấu hao '+l.kh+'%)':'')+(l.ghi_chu?'. '+l.ghi_chu:'')));}
+      const nil=s.lines.filter(l=>l.duyet==null);if(nil.length){L.push('Chưa duyệt:');nil.forEach(l=>L.push('- '+l.ten_bg));}
     }
-    if(!i.dkSo)add('bad','tn','Thông tin tai nạn chưa có số đăng kiểm (số seri tem kiểm định).','tai_nan');
-    if(!i.dk.to&&!i.dk.from)add('warn','tn','Chưa có thời hạn đăng kiểm.','tai_nan');
-    else if(tn!=null){
-      if(i.dk.to!=null&&i.dk.to<tn)add('bad','tn','Đăng kiểm hết hạn '+dmy(i.dk.to)+', trước ngày tai nạn'+when+'.','tai_nan');
-      if(i.dk.from!=null&&i.dk.from>tn)add('bad','tn','Đăng kiểm từ ngày '+dmy(i.dk.from)+', sau ngày tai nạn'+when+'.','tai_nan');
-    }
-    if(i.gcn&&tn!=null){
-      if((i.gcn.from!=null&&tn<i.gcn.from)||(i.gcn.to!=null&&tn>i.gcn.to))add('bad','tn','Ngày tai nạn'+when+' nằm ngoài hiệu lực bảo hiểm '+(i.gcn.from!=null?dmy(i.gcn.from):'?')+' - '+(i.gcn.to!=null?dmy(i.gcn.to):'?')+'.','tai_nan');
-    }
-    const tt=Array.isArray(rec.ton_that)?rec.ton_that:null;
-    if(tt&&!tt.length)add('bad','tt','Chưa có hạng mục đánh giá tổn thất.','dg');
-    (tt||[]).forEach(h=>{
-      const ten=clean(h.ten)||'Hạng mục';
-      if(/chua xac dinh/.test(plain(h.muc_do_ten))||!clean(h.muc_do))add('warn','tt',ten+': mức độ tổn thất chưa xác định.','dg');
-      if(!clean(h.thay_the_sc))add('warn','tt',ten+': chưa chọn sửa chữa hay thay thế.','dg');
-      if(!clean(h.chinh_hang))add('warn','tt',ten+': chưa chọn nơi sửa (chính hãng / không chính hãng).','dg');
-    });
-    return out;
-  }
-
-  /* ---------- duyệt giá ----------
-     lines: hạng mục Đánh giá thiệt hại (ton_that) kèm giá. quote: khung duyệt giá (báo giá gara từng dòng) nếu extension đã gửi. */
-  function price(rec){
-    const tt=Array.isArray(rec?.ton_that)?rec.ton_that:[];
-    const lines=tt.map((h,ix)=>({ix,ten:clean(h.ten)||'—',dt:clean(h.ten_doi_tuong),pa:clean(h.thay_the_sc_ten),k:h.thay_the_sc==='T'?'thay':h.thay_the_sc==='S'?'sua':'khac',
-      ch:h.chinh_hang||'',chTen:clean(h.chinh_hang_ten),md:clean(h.muc_do_ten),sl:num(h.so_luong)??1,
-      gd:num(h.gia_giam_dinh),dx:num(h.gia_duyet_dx),duyet:num(h.gia_duyet),giam:num(h.tien_giam_gia)}));
-    const sum=k=>lines.reduce((a,x)=>a+(x[k]||0),0);
-    const total={duyet:sum('duyet'),dx:sum('dx'),gd:sum('gd'),giam:sum('giam')};
-    total.sau=total.duyet-total.giam;
-    const ch={C:lines.filter(x=>x.ch==='C').length,K:lines.filter(x=>x.ch==='K').length};
-    return {lines,total,ch};
-  }
-  /* Khung duyệt giá do extension gửi (tpax_catalog k='price:'+so_hs, v={at,src,lines:[…]}) */
-  function quote(v){
-    if(!v||!Array.isArray(v.lines))return null;
-    const lines=v.lines.map((x,i)=>({
-      id:String(x.id??x.stt??i+1),stt:num(x.stt)??i+1,ten:clean(x.ten_bg||x.ten),hm:clean(x.ten_hm||x.hang_muc_ten),hmMa:clean(x.hang_muc),
-      loai:clean(x.loai_ten||x.loai),sl:num(x.so_luong)??1,gia:num(x.gia_bg??x.don_gia),tien:num(x.tien_bg??x.thanh_tien),
-      kh:num(x.khau_hao_pt),khOn:x.khau_hao!==false&&(x.thay_the_sc==='T'||/thay|phu tung|phụ tùng/i.test(String(x.loai_ten||x.loai||''))),
-      duyet:num(x.gia_duyet),ch:x.chinh_hang||'',md:clean(x.muc_do_ten),ai:!!x.ai,note:clean(x.ghi_chu)}));
-    return {at:v.at||'',src:clean(v.src),gara:clean(v.gara),lines};
-  }
-  /* Thành tiền duyệt sau khấu hao (khấu hao chỉ áp cho phụ tùng thay mới) */
-  function afterKh(l,khPct){const base=l.duyet??l.tien??((l.gia||0)*(l.sl||1));const k=khPct??l.kh;return base==null?null:Math.round(base*(1-(l.khOn&&k?k:0)/100));}
-  /* Các dòng khung duyệt giá người dùng đã sửa (% khấu hao) để gửi lệnh price_save */
-  function quoteDiff(q,edits){
-    if(!q)return [];
-    return q.lines.filter(l=>l.khOn&&edits&&edits[l.id]!==undefined&&(num(edits[l.id])||0)!==(l.kh||0)).map(l=>({id:l.id,stt:l.stt,ten_bg:l.ten,hang_muc:l.hmMa,khau_hao_pt:Math.max(0,Math.min(100,num(edits[l.id])||0))}));
-  }
-  /* Gán nơi sửa hàng loạt: các dòng tt_edit cần gửi (chỉ dòng đang khác) */
-  function bulkPlan(rec,val){
-    if(val!=='C'&&val!=='K')return [];
-    const tt=Array.isArray(rec?.ton_that)?rec.ton_that:[];
-    return tt.filter(h=>h&&h.hang_muc&&(h.chinh_hang||'')!==val).map(h=>({hang_muc:h.hang_muc,so_id_doi_tuong:String(h.so_id_doi_tuong??''),lh_nv:h.lh_nv,patch:{chinh_hang:val},before:{chinh_hang:h.chinh_hang||''}}));
-  }
-
-  /* ---------- Zalo ---------- */
-  function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
-  const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
-  /* Tin gom giấy tờ thiếu / chưa hợp lệ (nút "Gửi Zalo" của Khung duyệt giá) */
-  function zaloMsg(rec,rv,opt){
-    const o=opt||{},i=info(rec),ds=docs(rec,rv);
-    const miss=ds.filter(d=>d.state==='miss'),bad=ds.filter(d=>d.state==='bad');
-    const L=[];
-    L.push('Hồ sơ '+(i.bienXe||rec?.bien_xe||'')+(rec?.so_hs?' ('+rec.so_hs+')':'')+(i.gara?' - '+i.gara:''));
-    if(!miss.length&&!bad.length&&!(o.extra||'').trim()){L.push('Giấy tờ đã đủ và hợp lệ.');return L.join('\n');}
-    if(miss.length){L.push('Còn thiếu:');miss.forEach(d=>L.push('- '+d.l+(d.note?': '+d.note:'')));}
-    if(bad.length){L.push('Chưa hợp lệ:');bad.forEach(d=>L.push('- '+d.l+(d.note?': '+d.note:'')));}
-    if((o.extra||'').trim())L.push(String(o.extra).trim());
-    L.push('Nhờ bổ sung giúp để hoàn thiện hồ sơ. Cảm ơn!');
+    if(d.miss.length){L.push('Giấy tờ còn thiếu:');d.miss.forEach(x=>L.push('- '+x));}
+    if(d.bad.length){L.push('Giấy tờ chưa hợp lệ:');d.bad.forEach(x=>L.push('- '+x));}
+    if(d.miss.length||d.bad.length)L.push('Nhờ bổ sung giúp để hoàn thiện hồ sơ. Cảm ơn!');
     return L.join('\n');
   }
-  /* Tin báo người trình sau khi duyệt (nút "Gửi người trình qua Zalo") */
-  function submitterMsg(rec,opt){
-    const o=opt||{},i=info(rec),p=price(rec);
-    return ['Chào '+(i.nsd||'anh/chị')+',','Hồ sơ '+(i.bienXe||'')+(rec?.so_hs?' ('+rec.so_hs+')':'')+' đã được duyệt'+(p.total.duyet?' với số tiền '+fmt(o.amount??p.total.sau)+' đ':'')+'.',o.note?String(o.note):'',''].filter((x,ix,a)=>x||ix===a.length-1).join('\n').trim();
+  function submitterMsg(rec,s){
+    const i=info(rec),t=totals(s);
+    return 'Chào '+(i.nsd||'anh/chị')+',\nHồ sơ '+i.bien+(rec?.so_hs?' ('+rec.so_hs+')':'')+' đã được duyệt giá'+(s&&s.lines.length?' '+fmt(t.sau)+' đ':'')+'.';
   }
-
-  /* ---------- Hoàn tất ----------
-     Trước khi tự điền "Đồng ý phê duyệt" và bấm Duyệt hồ sơ, cảnh báo nếu còn giấy tờ thiếu / chưa hợp lệ (như extension). */
-  const APPROVE_TEXT='Đồng ý phê duyệt';
-  function gate(rec,rv){
-    const ds=docs(rec,rv),c=checks(rec,rv);
-    const warn=[...ds.filter(d=>d.state==='miss').map(d=>d.l+' chưa có'),...ds.filter(d=>d.state==='bad').map(d=>d.l+' chưa hợp lệ')];
-    const other=c.filter(x=>x.lv==='bad'&&x.g!=='docs').map(x=>x.t.replace(/\.$/,''));
-    return {ok:!warn.length&&!other.length,warn,other};
+  /* Trước khi Hoàn tất: cảnh báo giấy tờ thiếu/chưa hợp lệ và dòng giá chưa xong */
+  function gate(rec,s){
+    const d=docIssues(rec),t=totals(s),warn=[],price=[];
+    d.miss.forEach(x=>warn.push(x+' chưa có'));d.bad.forEach(x=>warn.push(x.split(':')[0]+' chưa hợp lệ'));
+    if(!s||!s.lines.length)price.push('Khung duyệt giá chưa có dòng nào');
+    else{if(t.empty)price.push(t.empty+' dòng chưa nhập tiền duyệt');if(t.unmatched)price.push(t.unmatched+' dòng chưa ghép hạng mục hệ thống');}
+    return {ok:!warn.length&&!price.length,warn,price,total:t};
   }
-  /* Hồ sơ đang ở bước nào thì Hoàn tất / Gửi bảo lãnh có nghĩa (theo mã trạng thái TPAX/TTHS/xx) */
-  function stage(rec){
-    const ma=String(rec?.ma_trang_thai||'').split('/').pop(),t=plain(rec?.trang_thai);
-    const n=Number(ma)||0;
-    return {
-      approvable:/cho duyet|da giam dinh chi tiet/.test(t)||[5,6,8,10,12].includes(n),
-      guarantee:/da duyet (hsbt|bao lanh)/.test(t)||[9,11].includes(n),
-      closed:/huy|ke toan duyet|da boi thuong/.test(t)||[14,17].includes(n)
-    };
-  }
-  /* Lệnh doc_review gửi máy trung gian: chỉ các giấy tờ đã đổi so với TPAX */
-  function reviewRows(rec,rv){
-    return docs(rec,rv).filter(d=>d.changed&&d.have).map(d=>({k:d.k,ma:'TPAX/GTTL/'+d.ma,label:d.l,hop_le:d.st==='ok'?1:d.st==='bad'?0:null,ghi_chu:d.note||''}));
-  }
-  /* Quá trình xử lý (mới nhất trước) */
-  function timeline(rec){
-    const q=Array.isArray(rec?.detail?.qua_trinh_xu_ly)?rec.detail.qua_trinh_xu_ly:[];
-    return q.map(x=>({nd:clean(x.nd),ten:clean(x.ten)||clean(x.nsd),ngay:clean(x.ngay)})).filter(x=>x.nd);
-  }
-  function payees(rec){
-    const th=Array.isArray(rec?.detail?.thu_huong)?rec.detail.thu_huong:[];
-    return th.map(x=>({ten:clean(x.ten),tien:num(x.tien),pttt:x.pttt==='CK'?'Chuyển khoản':x.pttt==='TM'?'Tiền mặt':clean(x.pttt),nh:clean(x.ten_ngan_hang),loai:clean(x.loai_hthi)}));
-  }
-  const KINDS=['doc_review','claim_approve','price_get','price_save','guarantee_send'];
-  return {REQ,NOTES,notesFor,KINDS,APPROVE_TEXT,docs,otherDocs,parseDate,parseRange,dmy,info,checks,price,quote,afterKh,quoteDiff,bulkPlan,zaloPhone,zaloLink,zaloMsg,submitterMsg,gate,stage,reviewRows,timeline,payees,fmt};
+  function closed(rec){const t=fold(rec?.trang_thai),n=Number(String(rec?.ma_trang_thai||'').split('/').pop())||0;return /huy|ke toan duyet|da boi thuong/.test(t)||[14,17].includes(n);}
+  function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
+  const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
+  const KINDS=['price_get','price_save','claim_approve'];
+  return {LOAI,APPROVE_TEXT,PROMPT,KINDS,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });

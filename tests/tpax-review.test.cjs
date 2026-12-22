@@ -5,128 +5,130 @@ const path=require('node:path');
 const R=require('../tasco-tpax-review.js');
 
 const doc=(ma,tt,extra)=>Object.assign({ma_hs:'TPAX/GTTL/'+ma,ten:'x',trang_thai:tt,hop_le:null,ghi_chu:null,trang_thai_xoa:'K'},extra||{});
-const rec=(over)=>Object.assign({
-  so_hs:'TPAX/XCG-01/2026/0007884',bien_xe:'93C15668',gara:'Gara Quang Minh',trang_thai:'Chờ duyệt PASC',ma_trang_thai:'TPAX/TTHS/06',
-  detail:{
-    ho_so:{ngay_xr:'16/12/2026 16:00',gplx_so:'660901798060',thoi_han_gplx:'17/12/2025 - 17/12/2030',dangkiem_so:'VB-0894786',thoi_han_dangkiem:'13/07/2026 - 12/07/2027',
-      hieu_luc:'14:11 20/12/2025 - 14:11 20/12/2026',ten_nsd:'Huỳnh Văn Phúc',dthoai_nsd:'0961532432',dia_diem:'Buôn Ma Thuột',nguyen_nhan:'Va chạm'},
-    ds_vu_tt:[{}],
-    ho_so_giay_to:['01','03','03-1','04','05','06','14','15','17','19'].map(m=>doc(m,'D')).concat([doc('02','C'),doc('41','D',{ten:'Thanh lý hợp đồng'})]),
-    qua_trinh_xu_ly:[{nd:'Duyệt bồi thường: 4,805,000',ten:'Hồ Quang Huy',ngay:'18/12/2026 14:55'}],
-    thu_huong:[{ten:'CONG TY QUANG MINH',tien:4850000,pttt:'CK',ten_ngan_hang:'MB',loai_hthi:'Thụ hưởng'}]
-  },
-  ton_that:[
-    {ten:'Ca lăng',hang_muc:'TPAX/HMTT/XCG/0027',so_id_doi_tuong:20261223023719,lh_nv:'VCX_MAIN',muc_do:'TPAX/MĐTT/04',muc_do_ten:'Xước',thay_the_sc:'S',thay_the_sc_ten:'Sửa chữa',chinh_hang:'K',chinh_hang_ten:'Không chính hãng',gia_duyet:400000,gia_duyet_dx:400000,gia_giam_dinh:0,tien_giam_gia:40000,so_luong:1},
-    {ten:'Cản trước',hang_muc:'TPAX/HMTT/XCG/0497',so_id_doi_tuong:20261223023719,lh_nv:'VCX_MAIN',muc_do:'TPAX/MĐTT/04',muc_do_ten:'Xước',thay_the_sc:'T',thay_the_sc_ten:'Thay thế',chinh_hang:'C',chinh_hang_ten:'Chính hãng',gia_duyet:700000,gia_duyet_dx:750000,gia_giam_dinh:0,tien_giam_gia:70000,so_luong:1}
-  ]},over||{});
+const TT=[
+  {ten:'Cản trước',hang_muc:'TPAX/HMTT/XCG/0497',so_id_doi_tuong:20261223023719,lh_nv:'VCX_MAIN',muc_do_ten:'Vỡ',chinh_hang:'K',gia_duyet:700000,tien_giam_gia:70000},
+  {ten:'Đèn pha trái',hang_muc:'TPAX/HMTT/XCG/0101',so_id_doi_tuong:20261223023719,lh_nv:'VCX_MAIN',muc_do_ten:'Vỡ',chinh_hang:'C',gia_duyet:300000,tien_giam_gia:30000},
+  {ten:'Ca lăng',hang_muc:'TPAX/HMTT/XCG/0027',so_id_doi_tuong:20261223023719,lh_nv:'VCX_MAIN',muc_do_ten:'Xước',chinh_hang:'K',gia_duyet:0,tien_giam_gia:0}];
+const rec=over=>Object.assign({so_hs:'TPAX/XCG-01/2026/0007884',bien_xe:'93C15668',gara:'Gara Quang Minh',trang_thai:'Chờ duyệt PASC',ma_trang_thai:'TPAX/TTHS/06',
+  detail:{ho_so:{ten_nsd:'Huỳnh Văn Phúc',dthoai_nsd:'0961532432',hang_xe_ten:'FORD',hieu_xe_ten:'RANGER',nam_sx:2022},
+    ho_so_giay_to:['01','03','04','05','06','14','15','17','19'].map(m=>doc(m,'D'))},ton_that:JSON.parse(JSON.stringify(TT))},over||{});
 
-test('9 giấy tờ bắt buộc theo đúng danh sách extension, mặt sau gộp chung',()=>{
-  assert.deepEqual(R.REQ.map(q=>q.l),['Bằng lái xe','Đăng kiểm xe','Đăng ký xe','Số khung','Tem đăng kiểm','Báo giá','Giấy chứng nhận bảo hiểm','Thông báo tai nạn','Biên bản giám định']);
-  const ds=R.docs(rec());
-  assert.ok(ds.every(d=>d.have));
-  assert.equal(ds.find(d=>d.k==='gplx').rows.length,2);
-  assert.ok(R.notesFor('gplx').includes('Chưa có bằng lái VNeID'));
+test('loại tiền và tên bộ phận của dòng báo giá',()=>{
+  assert.equal(R.loaiOf('Cản trước'),'PT');
+  assert.equal(R.loaiOf('Sơn cản trước'),'SON');
+  assert.equal(R.loaiOf('Gò hàn cản trước'),'NC');
+  assert.equal(R.loaiOf('Tháo lắp đèn pha'),'NC');
+  assert.equal(R.loaiOf('Cản trước','Nhân công'),'NC');
+  assert.equal(R.partName('Sơn lại cản trước'),'can truoc');
+  assert.equal(R.partName('Công tháo lắp đèn pha trái'),'den pha trai');
 });
 
-test('giấy tờ chưa bổ sung báo "Chưa có", hợp lệ/không hợp lệ theo TPAX và theo đánh giá trên app',()=>{
-  const r=rec();r.detail.ho_so_giay_to=r.detail.ho_so_giay_to.filter(x=>!/GTTL\/17$/.test(x.ma_hs)).concat([doc('17','C')]);
-  r.detail.ho_so_giay_to.find(x=>x.ma_hs==='TPAX/GTTL/19').hop_le='0';
-  let ds=R.docs(r);
-  assert.equal(ds.find(d=>d.k==='tem').state,'miss');
-  assert.equal(ds.find(d=>d.k==='bg').state,'bad');
-  assert.equal(ds.find(d=>d.k==='gplx').state,'have');
-  const rv={docs:{gplx:{st:'bad',note:'Chưa có bằng lái VNeID'},bg:{st:'ok'}}};
-  ds=R.docs(r,rv);
-  assert.equal(ds.find(d=>d.k==='gplx').state,'bad');
-  assert.equal(ds.find(d=>d.k==='bg').state,'ok');
-  const rows=R.reviewRows(r,rv);
-  assert.deepEqual(rows.map(x=>[x.k,x.hop_le,x.ghi_chu]),[['gplx',0,'Chưa có bằng lái VNeID'],['bg',1,'']]);
-  assert.equal(rows[0].ma,'TPAX/GTTL/03');
-  /* giấy tờ chưa có thì không gửi đánh giá */
-  assert.equal(R.reviewRows(r,{docs:{tem:{st:'ok'}}}).length,0);
+test('ghép hạng mục: đúng tên là hạng mục chính; chi tiết phụ là hạng mục phụ, mức độ Chưa xác định',()=>{
+  const m1=R.match('Sơn cản trước',TT);
+  assert.equal(m1.ten_hm,'Cản trước');assert.equal(m1.phu,false);assert.equal(m1.muc_do_ten,'Vỡ');
+  const m2=R.match('Ốp cản trước',TT);
+  assert.equal(m2.ten_hm,'Cản trước');assert.equal(m2.phu,true);assert.equal(m2.muc_do_ten,'Chưa xác định');
+  const m3=R.match('Pát bắt đèn pha trái',TT);
+  assert.equal(m3.ten_hm,'Đèn pha trái');assert.equal(m3.phu,true);
+  assert.equal(R.match('Gương chiếu hậu phải',TT),null);
+  /* tên quen gọi qua danh mục TPAX */
+  assert.equal(R.match('Mặt ca lăng',TT,n=>n==='mat ca lang'?'Ca lăng':null).ten_hm,'Ca lăng');
 });
 
-test('kiểm tra: hồ sơ đủ thì không có lỗi; GPLX / đăng kiểm hết hạn, ngoài hiệu lực bảo hiểm bị báo',()=>{
-  assert.deepEqual(R.checks(rec()).filter(x=>x.lv==='bad'),[]);
-  const r=rec();Object.assign(r.detail.ho_so,{thoi_han_gplx:'01/01/2015 - 01/01/2025',thoi_han_dangkiem:'13/07/2025 - 12/12/2026',hieu_luc:'14:11 20/12/2026 - 14:11 20/12/2027'});
-  const bad=R.checks(r).filter(x=>x.lv==='bad').map(x=>x.t);
-  assert.ok(bad.some(t=>/GPLX hết hạn 01\/01\/2025/.test(t)),bad.join('|'));
-  assert.ok(bad.some(t=>/Đăng kiểm hết hạn 12\/12\/2026/.test(t)));
-  assert.ok(bad.some(t=>/ngoài hiệu lực bảo hiểm/.test(t)));
+test('AI đọc báo giá: giữ đúng từng dòng, bỏ dòng tổng, đọc số kiểu 1.200.000',()=>{
+  const r=R.parseAi('```json\n{"gara":"Gara Quang Minh","lines":[{"ten":"Cản trước","loai":"PT","sl":1,"don_gia":"2.000.000","tien":"2.000.000"},{"ten":"Sơn cản trước","loai":"SON","sl":1,"tien":800000},{"ten":"Gò hàn cản trước","sl":1,"tien":300000},{"ten":"Ốp cản trước","loai":"PT","sl":2,"don_gia":150000},{"ten":"Tổng cộng","tien":3400000}]}\n```');
+  assert.equal(r.gara,'Gara Quang Minh');
+  assert.deepEqual(r.lines.map(x=>[x.ten,x.loai,x.sl,x.tien]),[['Cản trước','PT',1,2000000],['Sơn cản trước','SON',1,800000],['Gò hàn cản trước','NC',1,300000],['Ốp cản trước','PT',2,300000]]);
+  assert.throws(()=>R.parseAi('không đọc được'),/AI không trả/);
+  assert.throws(()=>R.parseAi('{"lines":[]}'),/không thấy dòng/);
 });
 
-test('kiểm tra: thiếu số GPLX, số đăng kiểm, hạng mục chưa xác định / chưa có',()=>{
-  const r=rec();delete r.detail.ho_so.gplx_so;delete r.detail.ho_so.dangkiem_so;r.ton_that[0].muc_do_ten='Chưa xác định';
-  const c=R.checks(r);
-  assert.ok(c.some(x=>x.lv==='bad'&&/chưa có số GPLX/.test(x.t)));
-  assert.ok(c.some(x=>x.lv==='bad'&&/số đăng kiểm/.test(x.t)));
-  assert.ok(c.some(x=>x.g==='tt'&&/Ca lăng: mức độ/.test(x.t)));
-  assert.ok(R.checks(rec({ton_that:[]})).some(x=>/Chưa có hạng mục/.test(x.t)));
-  assert.ok(R.checks(rec({detail:null})).some(x=>/Chưa có chi tiết/.test(x.t)));
+test('dựng khung: ghép hạng mục, duyệt mặc định = trình, nơi sửa theo hạng mục, giảm giá theo TPAX',()=>{
+  const s=R.build({gara:'',lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:2000000},{ten:'Ốp cản trước',loai:'PT',sl:1,tien:300000},{ten:'Gương phải',loai:'PT',sl:1,tien:900000}]},rec());
+  assert.equal(s.lines.length,3);
+  assert.equal(s.gara,'Gara Quang Minh');
+  assert.equal(s.gg,10);
+  assert.deepEqual(s.lines.map(l=>[l.ten_hm,l.phu,l.muc_do_ten,l.duyet,l.ch]),[['Cản trước',false,'Vỡ',2000000,'K'],['Cản trước',true,'Chưa xác định',300000,'K'],['',false,'Chưa xác định',900000,'']]);
 });
 
-test('duyệt giá: tổng, giảm giá, đếm nơi sửa; gán hàng loạt chỉ gửi dòng đang khác',()=>{
-  const p=R.price(rec());
-  assert.equal(p.total.duyet,1100000);assert.equal(p.total.giam,110000);assert.equal(p.total.sau,990000);
-  assert.deepEqual(p.ch,{C:1,K:1});
-  const rows=R.bulkPlan(rec(),'C');
-  assert.equal(rows.length,1);
-  assert.deepEqual(rows[0],{hang_muc:'TPAX/HMTT/XCG/0027',so_id_doi_tuong:'20261223023719',lh_nv:'VCX_MAIN',patch:{chinh_hang:'C'},before:{chinh_hang:'K'}});
-  assert.equal(R.bulkPlan(rec(),'X').length,0);
+test('tổng: khấu hao chỉ phụ tùng, giảm giá, chênh lệch, dòng trống / chưa ghép',()=>{
+  const s=R.sheet({gg:10,lines:[
+    {id:'a',ten_bg:'Cản trước',loai:'PT',tien:2000000,duyet:1800000,kh:20,hang_muc:'X'},
+    {id:'b',ten_bg:'Sơn cản trước',loai:'SON',tien:800000,duyet:600000,kh:20,hang_muc:'X'},
+    {id:'c',ten_bg:'Gò cản',loai:'NC',tien:300000,duyet:null,hang_muc:''}]});
+  const t=R.totals(s);
+  assert.equal(R.lineAfter(s.lines[0]),1440000);
+  assert.equal(R.lineAfter(s.lines[1]),600000);
+  assert.equal(t.trinh,3100000);assert.equal(t.duyet,2040000);assert.equal(t.kh,360000);
+  assert.equal(t.giam,204000);assert.equal(t.sau,1836000);assert.equal(t.chenh,1264000);
+  assert.equal(t.empty,1);assert.equal(t.unmatched,1);
+  assert.deepEqual(t.by.SON,{trinh:800000,duyet:600000});
 });
 
-test('khung duyệt giá: khấu hao chỉ áp phụ tùng thay mới, chỉ gửi dòng đã sửa',()=>{
-  const q=R.quote({at:'2026-12-22T04:00:00Z',src:'TPAX',lines:[
-    {stt:1,ten_bg:'Cản trước',hang_muc:'TPAX/HMTT/XCG/0497',ten_hm:'Cản trước',loai_ten:'Phụ tùng',thay_the_sc:'T',so_luong:1,tien_bg:2000000,gia_duyet:1800000,khau_hao_pt:0},
-    {stt:2,ten_bg:'Sơn cản',loai_ten:'Sơn',so_luong:1,tien_bg:500000,gia_duyet:450000}]});
-  assert.equal(q.lines.length,2);
-  assert.equal(q.lines[0].khOn,true);assert.equal(q.lines[1].khOn,false);
-  assert.equal(R.afterKh(q.lines[0],20),1440000);
-  assert.equal(R.afterKh(q.lines[1],20),450000);
-  assert.deepEqual(R.quoteDiff(q,{'1':20,'2':0}),[{id:'1',stt:1,ten_bg:'Cản trước',hang_muc:'TPAX/HMTT/XCG/0497',khau_hao_pt:20}]);
-  assert.deepEqual(R.quoteDiff(q,{'1':150}).map(x=>x.khau_hao_pt),[100]);
-  assert.equal(R.quote(null),null);
+test('lệnh price_save: từng dòng + gộp theo hạng mục (phụ tùng / nhân công / sơn)',()=>{
+  const s=R.sheet({gg:10,lines:[
+    {id:'a',ten_bg:'Cản trước',loai:'PT',tien:2000000,duyet:1800000,kh:20,hang_muc:'TPAX/HMTT/XCG/0497',so_id_doi_tuong:'1',ch:'K'},
+    {id:'b',ten_bg:'Sơn cản trước',loai:'SON',tien:800000,duyet:600000,hang_muc:'TPAX/HMTT/XCG/0497',so_id_doi_tuong:'1'},
+    {id:'c',ten_bg:'Ốp lạ',loai:'PT',tien:100000,duyet:100000}]});
+  const r=R.saveRows(s);
+  assert.equal(r.lines.length,3);assert.equal(r.lines[0].duyet_sau_kh,1440000);assert.equal(r.lines[1].kh,0);
+  assert.equal(r.items.length,1);
+  assert.deepEqual([r.items[0].PT,r.items[0].SON,r.items[0].kh,r.items[0].chinh_hang],[{trinh:2000000,duyet:1440000},{trinh:800000,duyet:600000},20,'K']);
+  assert.deepEqual(r.unmatched,['Ốp lạ']);
+  assert.equal(r.giam_gia_pt,10);assert.equal(r.tong_sau,R.totals(s).sau);
 });
 
-test('tin Zalo gom giấy tờ thiếu và chưa hợp lệ kèm ghi chú; link Zalo theo SĐT người trình',()=>{
-  const r=rec();r.detail.ho_so_giay_to=r.detail.ho_so_giay_to.filter(x=>!/GTTL\/06$/.test(x.ma_hs));
-  const m=R.zaloMsg(r,{docs:{gplx:{st:'bad',note:'Chưa có bằng lái VNeID'}}});
+test('gán nơi sửa hàng loạt: đổi mọi dòng, chỉ gửi tt_edit cho hạng mục đang khác',()=>{
+  const s=R.sheet({lines:[{ten_bg:'A',ch:'K'},{ten_bg:'B',ch:'C'}]});
+  const r=R.bulkCh(s,rec(),'C');
+  assert.equal(r.lines,1);assert.ok(s.lines.every(l=>l.ch==='C'));
+  assert.deepEqual(r.rows.map(x=>x.hang_muc),['TPAX/HMTT/XCG/0497','TPAX/HMTT/XCG/0027']);
+  assert.deepEqual(r.rows[0].patch,{chinh_hang:'C'});
+});
+
+test('kho giá tham khảo: cùng loại hàng, cụm giá lặp lại nhiều và mới',()=>{
+  const now='2026-12-22T00:00:00Z',d=n=>new Date(Date.parse(now)-n*864e5).toISOString();
+  const rows=[{gia_duyet:1400000,chinh_hang:'Không chính hãng',ngay_bao_gia:d(10)},{gia_duyet:1420000,chinh_hang:'Không chính hãng',ngay_bao_gia:d(20)},{gia_duyet:1380000,chinh_hang:'Không chính hãng',ngay_bao_gia:d(30)},
+    {gia_duyet:2500000,chinh_hang:'Không chính hãng',ngay_bao_gia:d(400)},{gia_duyet:4200000,chinh_hang:'Chính hãng',ngay_bao_gia:d(5)}];
+  const a=R.refAdvice(rows,'K',now);
+  assert.equal(a.price,1400000);assert.equal(a.n,3);assert.equal(a.total,4);assert.equal(a.max,2500000);
+  assert.equal(R.refAdvice(rows,'C',now).price,4200000);
+  assert.equal(R.refAdvice([],'K',now),null);
+});
+
+test('tin Gửi Zalo gom dòng điều chỉnh, dòng chưa duyệt, giấy tờ thiếu / chưa hợp lệ',()=>{
+  const r=rec();r.detail.ho_so_giay_to=r.detail.ho_so_giay_to.filter(x=>!/GTTL\/17$/.test(x.ma_hs));r.detail.ho_so_giay_to[0].hop_le='0';r.detail.ho_so_giay_to[0].ghi_chu='Thiếu chữ ký';
+  const s=R.sheet({gg:10,lines:[{ten_bg:'Cản trước',loai:'PT',tien:2000000,duyet:1800000,kh:20,ghi_chu:'Không chính hãng'},{ten_bg:'Ốp cản',loai:'PT',tien:300000,duyet:null},{ten_bg:'Sơn',loai:'SON',tien:500000,duyet:500000}]});
+  const m=R.zaloMsg(r,s);
   assert.match(m,/^Hồ sơ 93C15668 \(TPAX\/XCG-01\/2026\/0007884\) - Gara Quang Minh/);
-  assert.match(m,/Còn thiếu:\n- Giấy chứng nhận bảo hiểm/);
-  assert.match(m,/Chưa hợp lệ:\n- Bằng lái xe: Chưa có bằng lái VNeID/);
-  assert.match(R.zaloMsg(rec()),/Giấy tờ đã đủ và hợp lệ/);
-  assert.equal(R.zaloLink('0961 532 432'),'https://zalo.me/0961532432');
+  assert.match(m,/Duyệt giá: trình 2\.800\.000 đ, duyệt 1\.746\.000 đ \(đã giảm giá 10%\)\./);
+  assert.match(m,/Điều chỉnh:\n- Cản trước: 2\.000\.000 -> 1\.440\.000 \(khấu hao 20%\)\. Không chính hãng/);
+  assert.match(m,/Chưa duyệt:\n- Ốp cản/);
+  assert.match(m,/Giấy tờ còn thiếu:\n- Tem đăng kiểm/);
+  assert.match(m,/Giấy tờ chưa hợp lệ:\n- Thông báo tai nạn: Thiếu chữ ký/);
   assert.equal(R.zaloLink('+84961532432'),'https://zalo.me/0961532432');
-  assert.equal(R.zaloLink('abc'),'');
-  assert.match(R.submitterMsg(rec()),/Chào Huỳnh Văn Phúc,\nHồ sơ 93C15668 .* đã được duyệt với số tiền 990\.000 đ\./);
+  assert.match(R.submitterMsg(rec(),s),/Chào Huỳnh Văn Phúc,\nHồ sơ 93C15668 .* đã được duyệt giá 1\.746\.000 đ\./);
 });
 
-test('Hoàn tất: cảnh báo khi còn giấy tờ chưa hợp lệ; giai đoạn gửi bảo lãnh',()=>{
-  assert.equal(R.gate(rec()).ok,true);
-  const g=R.gate(rec(),{docs:{bg:{st:'bad'}}});
-  assert.equal(g.ok,false);assert.deepEqual(g.warn,['Báo giá chưa hợp lệ']);
+test('Hoàn tất: cảnh báo giấy tờ và dòng giá chưa xong; ý kiến mặc định',()=>{
+  const ok=R.sheet({lines:[{ten_bg:'Cản trước',loai:'PT',tien:1,duyet:1,hang_muc:'X'}]});
+  assert.equal(R.gate(rec(),ok).ok,true);
+  const g=R.gate(rec(),R.sheet({lines:[{ten_bg:'A',tien:1,duyet:null}]}));
+  assert.deepEqual(g.price,['1 dòng chưa nhập tiền duyệt','1 dòng chưa ghép hạng mục hệ thống']);
+  assert.deepEqual(R.gate(rec(),null).price,['Khung duyệt giá chưa có dòng nào']);
   assert.equal(R.APPROVE_TEXT,'Đồng ý phê duyệt');
-  assert.equal(R.stage(rec({trang_thai:'Đã duyệt bảo lãnh',ma_trang_thai:'TPAX/TTHS/11'})).guarantee,true);
-  assert.equal(R.stage(rec()).guarantee,false);
-  assert.equal(R.stage(rec({trang_thai:'HSBT hủy',ma_trang_thai:'TPAX/TTHS/17'})).closed,true);
+  assert.equal(R.closed(rec({trang_thai:'HSBT hủy',ma_trang_thai:'TPAX/TTHS/17'})),true);
 });
 
-test('quá trình xử lý, thụ hưởng, giấy tờ khác',()=>{
-  assert.deepEqual(R.timeline(rec())[0],{nd:'Duyệt bồi thường: 4,805,000',ten:'Hồ Quang Huy',ngay:'18/12/2026 14:55'});
-  assert.equal(R.payees(rec())[0].pttt,'Chuyển khoản');
-  assert.deepEqual(R.otherDocs(rec()).map(x=>x.ten),['Thanh lý hợp đồng']);
-});
-
-test('app: tab Duyệt, nạp file, lệnh mới có trong migration',()=>{
+test('app: tab Duyệt giá, nạp file, lệnh có trong migration',()=>{
   const root=path.join(__dirname,'..');
   const html=fs.readFileSync(path.join(root,'mobile.html'),'utf8');
   const i=html.indexOf('tasco-tpax-review.js?v='),j=html.indexOf('tasco-tpax-claims.js?v=');
   assert.ok(i>0&&i<j);
   const js=fs.readFileSync(path.join(root,'tasco-tpax-claims.js'),'utf8');
-  assert.ok(js.includes("['duyet','Duyệt']")&&js.includes('data-dp="duyet"')&&js.includes('if(rvHandle(e))return;'));
+  assert.ok(js.includes("['duyet','Duyệt giá']")&&js.includes('data-dp="duyet"')&&js.includes('if(rvHandle(e))return;'));
   for(const k of R.KINDS)assert.ok(js.includes("'"+k+"'"),k);
   const mig=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>/review/.test(f)).map(f=>fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8')).join('\n');
   for(const k of R.KINDS.concat(['tt_photo','photos_cloud','doc_upload']))assert.ok(mig.includes("'"+k+"'"),k);
-  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-  assert.ok(sw.includes('./tasco-tpax-review.js?v='));
+  assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('./tasco-tpax-review.js?v='));
 });
