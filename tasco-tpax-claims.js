@@ -1970,6 +1970,15 @@
     if(!f)throw Error('Chưa nhận được ảnh gốc.');
     return f;
   }
+  function phViewerStatusRow(ov,pill){
+    const stage=ov.querySelector('.viewer-stage'),fit=ov.querySelector('.viewer-fit'),hint=ov.querySelector('.viewer-gesture-hint');
+    if(!stage||!fit){ov.appendChild(pill);return false;}
+    const row=document.createElement('div');row.className='tp-view-status-row';row.setAttribute('aria-label','Trạng thái ảnh và mức phóng to');
+    ov.classList.add('tp-view-status-layout');stage.after(row);
+    if(hint){hint.title=hint.textContent;hint.textContent='Vuốt · Chạm đúp';row.appendChild(hint);}
+    row.append(pill,fit);
+    return true;
+  }
   function phOpen(bt,ctx){
     if(!window.TascoPhotoViewer)return phOpenLegacy(bt);
     const so=openSo;
@@ -1980,10 +1989,10 @@
     // Xem bằng ảnh 720px (đủ đọc giấy tờ). Ảnh còn mờ: xin làm nét ảnh đang xem + ảnh kế bên. Ảnh gốc chỉ tải khi bấm nút "Xem ảnh gốc".
     const pill=document.createElement('button');pill.type='button';pill.className='tp-vp';pill.setAttribute('aria-live','polite');
     pill.innerHTML='<span class="tp-vp-r" aria-hidden="true"></span><span class="tp-vp-t"></span><i class="tp-vp-b" aria-hidden="true"></i>';
-    ov.appendChild(pill);const pt=pill.querySelector('.tp-vp-t');
+    const inStatusRow=phViewerStatusRow(ov,pill),pt=pill.querySelector('.tp-vp-t');
     const cur=()=>items.find(i=>i.id===ov.dataset.photoId)||items.find(i=>i.id==='tpax-'+bt);
     const busyFull=new Set(),wantMed=new Set(),medBusy=new Set();let errMsg='';
-    const pillSet=()=>{const it=cur();if(!it)return;const b=busyFull.has(it.id),m=medBusy.has(it.id);pt.textContent=errMsg||(it.full?(it.cloud?'Ảnh nét từ Cloudinary':'Đang xem ảnh gốc'):(b?'Đang làm nét ảnh gốc…':(m?'Đang làm nét…':'Xem ảnh gốc')));pill.classList.toggle('is-done',!!it.full);pill.classList.toggle('is-busy',(b||m)&&!it.full);pill.disabled=b||!!it.full;pill.style.setProperty('--p',it.full?'100%':'0%');};
+    const pillSet=()=>{const it=cur();if(!it)return;const b=busyFull.has(it.id),m=medBusy.has(it.id);pt.textContent=errMsg||(it.full?(it.cloud?'Ảnh nét từ Cloudinary':'Đang xem ảnh gốc'):(b?'Đang làm nét ảnh gốc…':(m?'Đang làm nét…':'Xem ảnh gốc')));pill.title=pt.textContent;pill.classList.toggle('is-done',!!it.full);pill.classList.toggle('is-busy',(b||m)&&!it.full);pill.disabled=b||!!it.full;pill.style.setProperty('--p',it.full?'100%':'0%');};
     const showUrl=(it,u)=>{it.url=u;if(ov.isConnected&&ov.dataset.photoId===it.id){const im=ov.querySelector('.viewer-image');if(im)im.src=u;}};
     const apply=(it,u)=>{it.full=1;showUrl(it,u);pillSet();};
     const rowOf=it=>ph.list.find(r=>String(r.bt)===String(it.bt));
@@ -2021,7 +2030,7 @@
       finally{busyFull.delete(it.id);pillSet();}
     });
     let lastId='';
-    let medT=0;const place=()=>{const st=ov.querySelector('.viewer-stage');if(!st)return;const o=ov.getBoundingClientRect(),r=st.getBoundingClientRect();pill.style.bottom=Math.max(8,o.bottom-r.bottom+56)+'px';pill.style.right=Math.max(8,o.right-r.right+12)+'px';};
+    let medT=0;const place=()=>{if(inStatusRow)return;const st=ov.querySelector('.viewer-stage');if(!st)return;const o=ov.getBoundingClientRect(),r=st.getBoundingClientRect();pill.style.bottom=Math.max(8,o.bottom-r.bottom+56)+'px';pill.style.right=Math.max(8,o.right-r.right+12)+'px';};
     const iv=setInterval(()=>{if(!ov.isConnected){clearInterval(iv);return;}place();if(ov.dataset.photoId!==lastId){lastId=ov.dataset.photoId;errMsg='';pillSet();const at=lastId;clearTimeout(medT);medT=setTimeout(()=>{if(ov.isConnected&&ov.dataset.photoId===at)askMedium();},600);}},400);   /* xem tới ảnh nào làm nét ảnh đó; lướt nhanh qua thì bỏ qua (chỉ làm nét ảnh dừng lại ≥0,6 giây) */
     pillSet();place();askMedium();
   }

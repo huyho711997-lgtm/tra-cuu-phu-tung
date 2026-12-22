@@ -100,3 +100,13 @@ test('máy chủ chưa có hàm Cloudinary: quay về làm nét theo lô, không
   await until(()=>T.cl.fb&&!T.sh.on&&T.ph.list.every(x=>x.thumb===SHARP));
   assert.equal(sv.jobs.filter(j=>j.kind==='photos_cloud').length,0);
 });
+test('nhãn chất lượng TPAX nằm cùng hàng nút zoom gốc, không đè lên stage',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  const row={children:[],setAttribute(k,v){this[k]=v;},appendChild(node){this.children.push(node);},append(...nodes){this.children.push(...nodes);}};
+  const fit={dataset:{viewerAction:'fit'},textContent:'100%'},hint={textContent:'Vuốt chuyển ảnh · Chạm hai lần để zoom'},pill={};
+  const stage={after(n){this.next=n;}},ov={classList:{add(c){ov.cls=c;}},querySelector:s=>s==='.viewer-stage'?stage:s==='.viewer-fit'?fit:s==='.viewer-gesture-hint'?hint:null,appendChild(n){this.fallback=n;}};
+  const ctx={document:{createElement:()=>row}};vm.createContext(ctx);vm.runInContext(source.slice(source.indexOf('  function phViewerStatusRow('),source.indexOf('  function phOpen(bt,ctx)')),ctx);
+  assert.equal(ctx.phViewerStatusRow(ov,pill),true);assert.equal(ov.cls,'tp-view-status-layout');assert.equal(stage.next,row);
+  assert.deepEqual(row.children,[hint,pill,fit]);assert.equal(fit.dataset.viewerAction,'fit');assert.equal(hint.title,'Vuốt chuyển ảnh · Chạm hai lần để zoom');
+  ov.querySelector=()=>null;assert.equal(ctx.phViewerStatusRow(ov,pill),false);assert.equal(ov.fallback,pill);
+});
