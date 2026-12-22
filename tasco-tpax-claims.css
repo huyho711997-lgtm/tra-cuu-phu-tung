@@ -1682,3 +1682,18 @@ html.dark .tp-detail .tp-dhdr .rb-sh-r .tp-rmnew{background:#23474b;border-color
 .tp-dgd-reason-sheet [data-dgd-save]{background:#193358;color:#fff;border-color:#193358}
 html.dark .tp-dgd .tp-dgd-reason{background:#4b2e31;color:#ffbbb4;border-color:#78474b}
 html.dark .tp-dgd-reason-sheet [data-dgd-save]{background:#28517b;border-color:#436e95;color:#fff}
+
+/* Trạng thái tải TPAX: nổi giữa màn hình, không chiếm dòng và không chặn thao tác. */
+.tp-detail .tp-load-overlay{position:absolute;inset:0;z-index:15;display:grid;place-items:center;pointer-events:none;padding:16px;box-sizing:border-box;animation:tpLoadAppear .22s ease .16s both}
+.tp-detail .tp-load-overlay[hidden]{display:none!important}
+.tp-load-card{display:grid;justify-items:center;gap:5px;min-width:0;width:min(210px,100%);box-sizing:border-box;padding:17px 14px 14px;border:1px solid var(--ws-line,#c8dce3);border-radius:19px;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);box-shadow:0 12px 35px rgba(19,48,80,.2);text-align:center;font-family:'Plus Jakarta Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+.tp-load-orbit{display:grid;place-items:center;position:relative;width:48px;height:48px;margin-bottom:3px;border-radius:50%;background:var(--ws-soft,#edf3f6);color:var(--ws-accent-text,#39747e)}
+.tp-load-orbit i{position:absolute;inset:0;border:2px solid var(--ws-line,#d6e2e8);border-top-color:#398990;border-right-color:#398990;border-radius:50%;animation:tpEdSpin .9s linear infinite}
+.tp-load-orbit svg{width:21px;height:21px}
+.tp-load-card b{font-size:14px;line-height:1.3;font-weight:800;overflow-wrap:anywhere}
+.tp-load-card small{font-size:11px;font-weight:550;color:var(--ws-muted,#587484)}
+.tp-load-track{display:block;position:relative;width:96px;height:3px;overflow:hidden;margin-top:6px;border-radius:99px;background:var(--ws-line,#d6e2e8)}
+.tp-load-track i{display:block;width:42%;height:100%;border-radius:99px;background:linear-gradient(90deg,#81d0ce,#398990);animation:tpLoadSweep 1.1s ease-in-out infinite alternate}
+@keyframes tpLoadAppear{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+@keyframes tpLoadSweep{from{transform:translateX(0)}to{transform:translateX(140%)}}
+@media(prefers-reduced-motion:reduce){.tp-detail .tp-load-overlay,.tp-load-track i,.tp-load-orbit i{animation:none!important}}

@@ -32,3 +32,31 @@ test('nút vẫn mở form điền sẵn, không tự lưu',async()=>{
   await ctx.remoteNew();
   assert.deepEqual(calls,[['create',{bienSo:'48A30764',gara:'Gara mẫu'}],['close'],['go','remote']]);
 });
+test('animation giữa màn hình chỉ hiện trong khi các lượt tải đang chạy, không bị lượt cũ ảnh hưởng',()=>{
+  const title={textContent:''},box={hidden:true,querySelector:()=>title},el={querySelector:()=>box};
+  const ctx={openSo:'A',dEl:()=>el};vm.createContext(ctx);vm.runInContext(take('  function tpLoadBegin(','  async function loadExtra('),ctx);
+  const a=ctx.tpLoadBegin('A','Đang tải hồ sơ'),b=ctx.tpLoadBegin('A','Đang tải ảnh');
+  assert.equal(box.hidden,false);assert.equal(title.textContent,'Đang tải hồ sơ');
+  const old=ctx.tpLoadBegin('B','Không được hiện');old();assert.equal(title.textContent,'Đang tải hồ sơ');
+  a();assert.equal(box.hidden,false);assert.equal(title.textContent,'Đang tải ảnh');
+  b();assert.equal(box.hidden,true);b();assert.equal(box.hidden,true);
+  assert.match(source,/class="tp-load-overlay" data-tp-load role="status" aria-live="polite" hidden/);
+  assert.match(take('  async function loadExtra(','  let dvTab='),/finally\{stop\(\);\}/);
+  assert.match(take('  async function phLoad(','  \/\* b130:'),/finally\{stop\(\);\}/);
+  assert.match(take('  async function phStart(','  \/\* Trình xem ảnh dùng chung'),/finally\{stop\(\);\}/);
+});
+test('chỉ đọc lịch sử sửa tai nạn, không lấy kết quả đồng bộ ảnh làm banner',async()=>{
+  const rows=[{kind:'photos_list',status:'done',result:'Đã lấy 94 ảnh',created_at:new Date().toISOString()},{kind:'accident_edit',status:'done',result:'Đã sửa',created_at:new Date().toISOString()}],messages=[],watch=[],filters={};
+  const query={select(){return this},eq(k,v){filters[k]=v;return this},order(){return this},limit(){return Promise.resolve({data:rows.filter(x=>x.kind===filters.kind).slice(0,1)})}};
+  const ctx={client:{from(){return query}},openSo:'A',edState:{},edMsg:(...a)=>messages.push(a),edWatch:(...a)=>watch.push(a)};
+  vm.createContext(ctx);vm.runInContext(take('  async function edLast(','  /* ---------- tab Tổn thất'),ctx);
+  await ctx.edLast('A');assert.equal(filters.kind,'accident_edit');assert.equal(messages.length,0);
+  rows[1].status='error';rows[1].result='Lỗi kiểm thử';await ctx.edLast('A');assert.equal(messages[0][1],'err');
+  rows[1].status='pending';rows[1].id='job';await ctx.edLast('A');assert.equal(watch[0][0],'job');
+});
+test('sửa thành công chỉ báo tạm, lỗi giữ lại',()=>{
+  const el={textContent:'',hidden:false,className:''},toast=[];
+  const ctx={openSo:'A',edState:{},tpToast:v=>toast.push(v),dEl:()=>({querySelectorAll:()=>[el]})};vm.createContext(ctx);vm.runInContext(take('  function edMsg(','  function edPaint('),ctx);
+  ctx.edMsg('Kỹ thuật thành công','ok');assert.equal(el.hidden,true);assert.equal(ctx.edState.txt,'');assert.equal(toast.length,1);
+  ctx.edMsg('Không ghi được','err');assert.equal(el.hidden,false);assert.equal(el.textContent,'Không ghi được');assert.match(el.className,/is-err/);
+});
