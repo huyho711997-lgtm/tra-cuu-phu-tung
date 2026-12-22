@@ -17743,7 +17743,7 @@ window.TascoPhotoViewer=(()=>{
       docbox.hidden=!d;overlay.classList.toggle('has-doc',!!d);if(!d){docbox.replaceChildren();return;}
       const warn=d.rows.filter(r=>r.s==='warn').length;
       docbox.classList.toggle('is-collapsed',!docOpen);docbox.classList.toggle('cols3',d.cols===3);
-      docbox.innerHTML=`<button type="button" class="viewer-doc-head" data-viewer-action="doc-toggle" aria-expanded="${docOpen}"><span class="viewer-doc-ic">${glyph('info')}</span><span class="viewer-doc-t"><small>ĐỐI CHIẾU</small><b>${escape(d.title)}</b></span>${d.tag?`<em class="viewer-doc-tag is-${escape(d.tagCls||'')}">${escape(d.tag)}</em>`:''}${warn?`<em class="viewer-doc-warn">${warn} lưu ý</em>`:''}<span class="viewer-doc-chev">${glyph('left')}</span></button><div class="viewer-doc-body"><dl>${d.rows.map(r=>`<div class="is-${escape(r.s||'ok')}${(r.v||'').length>24?' is-wide':''}"><dt>${escape(r.l)}</dt><dd>${r.v?escape(r.v):'Chưa có trên hồ sơ'}${r.n?`<small>${escape(r.n)}</small>`:''}</dd></div>`).join('')}</dl>${d.note?`<p>${escape(d.note)}</p>`:''}</div>${d.actions?.length?`<div class="viewer-doc-act">${d.actions.map(a=>`<button type="button" class="${escape(a.cls||'')}" data-viewer-action="doc-act" data-act="${escape(a.k)}"${a.off?' disabled':''}>${escape(a.label)}</button>`).join('')}</div>`:''}`;
+      docbox.innerHTML=`<button type="button" class="viewer-doc-head" data-viewer-action="doc-toggle" aria-expanded="${docOpen}"><span class="viewer-doc-ic">${glyph('info')}</span><span class="viewer-doc-t"><small>ĐỐI CHIẾU</small><b>${escape(d.title)}</b></span>${d.tag?`<em class="viewer-doc-tag is-${escape(d.tagCls||'')}">${escape(d.tag)}</em>`:''}${warn?`<em class="viewer-doc-warn">${warn} lưu ý</em>`:''}<span class="viewer-doc-chev">${glyph('left')}</span></button><div class="viewer-doc-body"><dl>${d.rows.map(r=>`<div class="is-${escape(r.s||'ok')}${!d.paired&&(r.v||'').length>24?' is-wide':''}"><dt>${escape(r.l)}</dt><dd>${r.v?escape(r.v):'Chưa có trên hồ sơ'}${r.n?`<small>${escape(r.n)}</small>`:''}</dd></div>`).join('')}</dl>${d.note?`<p>${escape(d.note)}</p>`:''}</div>${d.actions?.length?`<div class="viewer-doc-act">${d.actions.map(a=>`<button type="button" class="${escape(a.cls||'')}" data-viewer-action="doc-act" data-act="${escape(a.k)}"${a.off?' disabled':''}>${escape(a.label)}</button>`).join('')}</div>`:''}`;
       bindScrollArea(docbox.querySelector('.viewer-doc-body'),'y');
       if(naturalWidth)fit();
     }
@@ -32753,7 +32753,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-remote-push.js?v=7"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=4"></script>
-<script src="tasco-tpax-claims.js?v=144-pan-free-1"></script>
+<script src="tasco-tpax-claims.js?v=144-doc-compact-1"></script>
 </body>
 </html>
 

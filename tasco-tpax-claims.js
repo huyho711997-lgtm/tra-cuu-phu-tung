@@ -2027,19 +2027,25 @@
     const expN=(v)=>exp(v)==='warn'?'Hết hạn trước ngày tai nạn':'';
     let rowsOut=[],note='';
     switch(q.k){
-      case 'gplx':rowsOut=[R('Họ tên lái xe',cur.ten_lxe),R('Số GPLX',cur.gplx_so),R('Hạng',cur.gplx_hang),R('Ngày cấp',cur.gplx_hieu_luc),R('Có giá trị đến',cur.gplx_het_han,exp(cur.gplx_het_han),expN(cur.gplx_het_han)),R('Ngày tai nạn',dcGet(rec,['ngay_xr','ngay_xay_ra'])||(isNaN(xr)?'':new Date(xr).toLocaleDateString('vi-VN')))];note='So họ tên, số, hạng và ngày hết hạn với ảnh. GPLX tích hợp VNeID/VNeTraffic cần thể hiện điểm GPLX.';break;
+      case 'gplx':{
+        const no=cur.gplx_so,rank=cur.gplx_hang;
+        const rankText=rank?(/^hạng\s/i.test(rank)?rank:'Hạng '+rank):'Chưa có hạng';
+        const license=no||rank?(no||'Chưa có số GPLX')+' - '+rankText:'';
+        rowsOut=[R('Họ tên lái xe',cur.ten_lxe),R('Số GPLX - hạng',license,no&&rank?'ok':'miss'),R('Ngày cấp',cur.gplx_hieu_luc),R('Có giá trị đến',cur.gplx_het_han,exp(cur.gplx_het_han),expN(cur.gplx_het_han))];
+        note='So họ tên, số, hạng và ngày hết hạn với ảnh. GPLX tích hợp VNeID/VNeTraffic cần thể hiện điểm GPLX.';break;
+      }
       case 'dk':rowsOut=[R('Biển số',plate),R('Chủ xe',owner),R('Số khung',frame),R('Số máy',engine),R('Nhãn hiệu / loại',[brand,type].filter(Boolean).join(' · ')),R('Hiệu lực đến',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];break;
       case 'tem':rowsOut=[R('Biển số',plate),R('Số seri tem',cur.dangkiem_so),R('Có hiệu lực từ',cur.dangkiem_hieu_luc),R('Đến ngày',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];note='“Số đăng kiểm” là số seri in trên tem kiểm định, không phải số phiếu.';break;
       case 'dkx':rowsOut=[R('Biển số',plate),R('Chủ xe',owner),R('Số khung',frame),R('Số máy',engine),R('Nhãn hiệu',brand),R('Loại xe',type)];break;
-      case 'sk':rowsOut=[R('Số khung',frame),R('Số máy',engine),R('Biển số',plate)];break;
+      case 'sk':rowsOut=[R('Số khung',frame),R('Số máy',engine)];break;
       case 'bg':rowsOut=[R('Biển số',plate),R('Gara',hs.gara),R('Khách hàng',owner),R('Ước tổn thất',hs.so_tien!=null&&hs.so_tien!==''?money(hs.so_tien):'')];break;
-      case 'gcn':rowsOut=[R('Số GCN',hs.gcn),R('Số hợp đồng',hs.so_hd),R('Loại hình',hs.lh_nv),R('Biển số',plate),R('Chủ xe',owner),R('Đơn vị xử lý',hs.don_vi_xu_ly)];break;
+      case 'gcn':rowsOut=[R('Số GCN',hs.gcn),R('Loại hình',hs.lh_nv),R('Biển số',plate),R('Chủ xe',owner)];break;
       case 'tb':rowsOut=[R('Biển số',plate),R('Ngày xảy ra',dcGet(rec,['ngay_xr','ngay_xay_ra','ngay_tn'])),R('Giờ xảy ra',dcGet(rec,['gio_xr','gio_xay_ra','gio_tn'])),R('Địa điểm',cur.dia_diem),R('Nguyên nhân',cur.nguyen_nhan),R('Lái xe',cur.ten_lxe),R('Điện thoại',cur.dthoai_lxe)];break;
       case 'bb':rowsOut=[R('Số hồ sơ',so),R('Biển số',plate),R('Gara',hs.gara),R('Ngày mở',dmy(hs.ngay_mo)),R('Ngày tai nạn',dmy(hs.ngay_tai_nan)),R('Giám định viên',gname(hs.gdv))];break;
       default:return null;
     }
     if(!rec){note='Đang tải dữ liệu hồ sơ…';}
-    return {title:q.l,rows:rowsOut,note};
+    return {title:q.l,rows:rowsOut,note,paired:q.k==='gplx'||q.k==='gcn'||q.k==='sk'};
   }
   function phOpen(bt,ctx,extra){
     if(!window.TascoPhotoViewer)return phOpenLegacy(bt);
