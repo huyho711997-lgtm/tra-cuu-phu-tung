@@ -110,3 +110,19 @@ test('nhãn chất lượng TPAX nằm cùng hàng nút zoom gốc, không đè 
   assert.deepEqual(row.children,[hint,pill,fit]);assert.equal(fit.dataset.viewerAction,'fit');assert.equal(hint.title,'Vuốt chuyển ảnh · Chạm hai lần để zoom');
   ov.querySelector=()=>null;assert.equal(ctx.phViewerStatusRow(ov,pill),false);assert.equal(ov.fallback,pill);
 });
+
+test('đối chiếu GPLX, Số khung và GCN gọn; giữ cảnh báo hết hạn và ô thiếu dữ liệu',()=>{
+  const so='TPAX/TEST',row={bt:1,k:'gplx'},hs={so_hs:so,bien_xe:'47A00000',ten_kh:'CHỦ XE MẪU',ngay_tai_nan:'2026-12-20',gcn:'SAMPLE',so_hd:'HOP-DONG-MAU',lh_nv:'VCX',don_vi_xu_ly:'Đơn vị mẫu'};
+  const cur={ten_lxe:'NGƯỜI LÁI XE MẪU CÓ HỌ TÊN DÀI',gplx_so:'000000000001',gplx_hang:'C1',gplx_hieu_luc:'01/01/2021',gplx_het_han:'01/01/2026'};
+  const rec={detail:{ho_so:{so_khung:'FRAME000000000000',so_may:'ENGINE00000'}}};
+  const ctx={ph:{list:[row]},reqOf:r=>({k:r.k,l:r.k}),recBySo:{[so]:rec},rows:[hs],tnCur:()=>cur,tnVal:String};
+  vm.createContext(ctx);const source=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');vm.runInContext(source.slice(source.indexOf('  const dcGet='),source.indexOf('  function phOpen(bt,ctx')),ctx);
+  const info=()=>JSON.parse(JSON.stringify(ctx.phDocInfo(so,{bt:1})));
+  let d=info();assert.equal(d.paired,true);assert.deepEqual(d.rows.map(r=>r.l),['Họ tên lái xe','Số GPLX - hạng','Ngày cấp','Có giá trị đến']);assert.equal(d.rows[1].v,'000000000001 - Hạng C1');assert.equal(d.rows[3].s,'warn');assert.match(d.rows[3].n,/Hết hạn trước ngày tai nạn/);
+  cur.gplx_hang='';d=info();assert.equal(d.rows[1].s,'miss');assert.match(d.rows[1].v,/Chưa có hạng/);
+  cur.gplx_so='';assert.equal(info().rows[1].v,'');cur.gplx_hang='C';assert.match(info().rows[1].v,/Chưa có số GPLX - Hạng C/);
+  row.k='sk';d=info();assert.deepEqual(d.rows.map(r=>r.l),['Số khung','Số máy']);assert.equal(d.paired,true);
+  row.k='gcn';d=info();assert.deepEqual(d.rows.map(r=>r.l),['Số GCN','Loại hình','Biển số','Chủ xe']);assert.equal(d.paired,true);
+  row.k='dkx';d=info();assert.equal(d.paired,false);assert.ok(d.rows.some(r=>r.l==='Biển số'));
+  const mobile=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');assert.ok(mobile.includes("!d.paired&&(r.v||'').length>24?' is-wide':''"));
+});
