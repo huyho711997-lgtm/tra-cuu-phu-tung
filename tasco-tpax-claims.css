@@ -1139,7 +1139,7 @@ html.dark .tp-sh-m{color:#7fd0d8}html.dark .tp-sh-m.is-err{color:#f0b46a}
 /* b130: ảnh hồ sơ từ Cloudinary: ảnh thu nhỏ làm nền trong lúc ảnh nét đang tải */
 .tp-ph-i.is-cl,.tp-ph-s.is-cl{background-size:cover;background-position:center}
 /* b132: tab Duyệt giá (Khung duyệt giá trên app) */
-@media(max-width:420px){.tp-detail .rm-dtabs[style*="--n:5"] .rm-ti{display:none}}
+@media(max-width:420px){.tp-detail .rm-dtabs[style*="--n:5"] .rm-ti{display:none}.tp-detail .tp-tabs-five[style*="--n:6"] .rm-ti{display:none!important}.tp-detail .tp-tabs-five[style*="--n:6"] button{min-height:40px}}
 .tp-rv-hero{margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#25407a,var(--app-navy,#183056));color:#fff;box-shadow:0 14px 26px -18px rgba(20,48,79,.9)}
 .tp-rv-ht{display:flex;align-items:center;gap:10px}.tp-rv-ht b{display:block;font-size:16px;font-weight:800}.tp-rv-ht small{display:block;margin-top:2px;font-size:12px;opacity:.85}
 .tp-rv-hi{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.16)}.tp-rv-hi svg{width:22px;height:22px}
@@ -1710,7 +1710,9 @@ html.dark .tp-dgd-reason-sheet [data-dgd-save]{background:#28517b;border-color:#
 .tp-detail .tp-bs-head em{position:absolute;right:0;top:0;display:grid;place-items:center;min-width:14px;height:14px;padding:0 3px;border-radius:99px;background:#193358;color:#fff;font:750 8.5px/1 'Plus Jakarta Sans',sans-serif;font-style:normal;pointer-events:none;box-shadow:0 0 0 1px var(--ws-surface,#fff)}
 .tp-detail .tp-bs-head em[hidden]{display:none}
 html.dark .tp-detail .tp-dhdr .rb-sh-r .tp-bs-head.is-on{background:#23474b;border-color:#365e60;color:#b2ece5}
-.tp-detail .tp-tabs-five{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:3px}
+.tp-detail .tp-tabs-five{grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:3px;padding:3px}
+.tp-detail .tp-tabs-five[style*="--n:6"] button{font-size:10.5px;letter-spacing:-.02em;padding-inline:1px}
+.tp-detail .tp-tabs-five[style*="--n:6"] button em{right:1px}
 .tp-detail .tp-tabs-five button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:51px;min-width:0;padding:5px 2px;font-size:11px;font-weight:750;line-height:1.2}
 .tp-detail .tp-tabs-five button span{white-space:normal;text-align:center}
 .tp-detail .tp-tabs-five .rm-ti{display:grid!important;place-items:center;width:18px;height:18px}

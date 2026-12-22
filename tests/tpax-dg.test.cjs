@@ -134,7 +134,7 @@ test('app: tab Duyệt giá riêng, Làm PASC giữ nguyên, lệnh có trong mi
   const i=html.indexOf('tasco-tpax-dg.js?v='),j=html.indexOf('tasco-tpax-claims.js?v=');
   assert.ok(i>0&&i<j);
   const js=fs.readFileSync(path.join(root,'tasco-tpax-claims.js'),'utf8');
-  assert.ok(js.includes("['pasc','Làm PASC'],['duyet','Duyệt giá']")&&js.includes('data-dp="duyet"')&&js.includes('style="--n:5"'));
+  assert.ok(js.includes("['pasc','Làm PASC'],['duyet','Duyệt giá']")&&js.includes('data-dp="duyet"')&&js.includes('style="--n:6"'));
   assert.ok(js.includes('if(dgHandle(e))return;')&&js.includes('if(rvHandle(e))return;'));
   for(const k of D.KINDS)assert.ok(js.includes("'"+k+"'"),k);
   const mig=fs.readFileSync(path.join(root,'supabase/migrations/20261222120000_tpax_jobs_kind_dg.sql'),'utf8');
