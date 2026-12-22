@@ -134,13 +134,13 @@ test('app: tab Duyệt giá riêng, Làm PASC giữ nguyên, lệnh có trong mi
   const i=html.indexOf('tasco-tpax-dg.js?v='),j=html.indexOf('tasco-tpax-claims.js?v=');
   assert.ok(i>0&&i<j);
   const js=fs.readFileSync(path.join(root,'tasco-tpax-claims.js'),'utf8');
-  assert.ok(js.includes("['pasc','Làm PASC'],['duyet','Duyệt giá']")&&js.includes('data-dp="duyet"')&&js.includes('style="--n:6"'));
+  assert.ok(js.includes("['pasc','Làm PASC'],['duyet','Duyệt giá']")&&js.includes('data-dp="duyet"')&&js.includes('style="--n:5"'));
   assert.ok(js.includes('if(dgHandle(e))return;')&&js.includes('if(rvHandle(e))return;'));
   for(const k of D.KINDS)assert.ok(js.includes("'"+k+"'"),k);
   const mig=fs.readFileSync(path.join(root,'supabase/migrations/20261222120000_tpax_jobs_kind_dg.sql'),'utf8');
   for(const k of D.KINDS.concat(['price_get','price_save','claim_approve','tt_edit','doc_review','guarantee_send']))assert.ok(mig.includes("'"+k+"'"),k);
   assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('./tasco-tpax-dg.js?v='));
-  assert.ok(fs.readFileSync(path.join(root,'tasco-tpax-claims.css'),'utf8').includes('--n:6'));
+  assert.ok(fs.readFileSync(path.join(root,'tasco-tpax-claims.css'),'utf8').includes('.tp-tabs-five'));
 });
 
 /* b136: khung tổng chi tiết, đối chiếu số thật của tờ trình 47B23593 (4.350.000 − 435.000 − 500.000 = 3.415.000) */

@@ -1697,3 +1697,21 @@ html.dark .tp-dgd-reason-sheet [data-dgd-save]{background:#28517b;border-color:#
 @keyframes tpLoadAppear{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
 @keyframes tpLoadSweep{from{transform:translateX(0)}to{transform:translateX(140%)}}
 @media(prefers-reduced-motion:reduce){.tp-detail .tp-load-overlay,.tp-load-track i,.tp-load-orbit i{animation:none!important}}
+
+/* Bổ sung ở cụm công cụ đầu hồ sơ; năm tab chính đủ rộng và giữ icon. */
+.tp-detail .tp-dhdr .rb-sh-r{gap:2px;padding:3px}
+.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:34px;height:36px}
+.tp-detail .tp-dhdr .rb-sh-r .tp-bs-head{position:relative}
+.tp-detail .tp-dhdr .rb-sh-r .tp-bs-head.is-on{border-color:#b7d7da;background:#dcefeb;color:#1b6870}
+.tp-detail .tp-bs-head em{position:absolute;right:0;top:0;display:grid;place-items:center;min-width:14px;height:14px;padding:0 3px;border-radius:99px;background:#193358;color:#fff;font:750 8.5px/1 'Plus Jakarta Sans',sans-serif;font-style:normal;pointer-events:none;box-shadow:0 0 0 1px var(--ws-surface,#fff)}
+.tp-detail .tp-bs-head em[hidden]{display:none}
+html.dark .tp-detail .tp-dhdr .rb-sh-r .tp-bs-head.is-on{background:#23474b;border-color:#365e60;color:#b2ece5}
+.tp-detail .tp-tabs-five{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:3px}
+.tp-detail .tp-tabs-five button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:51px;min-width:0;padding:5px 2px;font-size:11px;font-weight:750;line-height:1.2}
+.tp-detail .tp-tabs-five button span{white-space:normal;text-align:center}
+.tp-detail .tp-tabs-five .rm-ti{display:grid!important;place-items:center;width:18px;height:18px}
+.tp-detail .tp-tabs-five .rm-ti svg{width:17px;height:17px}
+.tp-detail .tp-tabs-five button em{position:absolute;left:auto;right:3px;top:2px;min-width:15px;height:15px;padding:0 4px;font-size:9.5px}
+.tp-detail .tp-tabs-five button em[hidden]{display:none}
+@media(max-width:380px){.tp-detail .tp-dhdr{gap:5px;padding-inline:10px}.tp-detail .tp-dhdr .rb-sh-r{gap:1px;padding:2px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:32px;height:35px}.tp-detail .tp-dhdr .rb-sh-t h3{font-size:15px;padding-inline:6px}}
+@media(max-width:350px){.tp-detail .tp-dhdr{gap:4px;padding-inline:8px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:28px;height:34px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic svg{width:15px;height:15px}.tp-detail .tp-dhdr>.rb-ic{width:30px;height:36px}.tp-detail .tp-dhdr .rb-sh-t h3{font-size:14px;padding-inline:5px}.tp-detail .tp-tabs-five button{font-size:10.5px;min-height:48px}}
