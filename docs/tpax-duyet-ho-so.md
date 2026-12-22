@@ -95,6 +95,7 @@ Thư mục: `D:\TPAX-Tro-ly-extension-v1.35.72\extension` (bản I: cập nhật
 Thêm 5 loại lệnh `doc_review`, `claim_approve`, `price_get`, `price_save`, `guarantee_send` vào bộ nhận lệnh `tpax_jobs`
 theo đúng mục "Lệnh mới cho extension" của tài liệu này
 (`https://github.com/huyho711997-lgtm/tra-cuu-phu-tung/blob/main/docs/tpax-duyet-ho-so.md`).
+Kiểm tra thêm: lệnh có sẵn `tt_edit` phải xử lý được `changes.rows` nhiều dòng trong một lệnh (app dùng cho Gán Chính hãng / Không chính hãng hàng loạt); nếu đang chỉ lấy dòng đầu thì sửa cho chạy hết các dòng.
 Dùng lại đúng các hàm extension đang dùng cho Duyệt giấy tờ, Khung duyệt giá, Hoàn tất, AI đọc báo giá, Gửi bảo lãnh; không viết lại logic TPAX.
 
 Ràng buộc bắt buộc:
