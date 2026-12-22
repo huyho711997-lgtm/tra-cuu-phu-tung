@@ -2579,7 +2579,7 @@
         '<div class="tp-dgd-act" role="group" aria-label="Đánh giá '+esc(r.l)+'"><button type="button" class="tp-dgd-b is-ok" data-dgd-m="'+r.k+'|ok" aria-pressed="'+(r.mark==='ok')+'"'+dis+'>'+DGI.ok+'Hợp lệ</button><button type="button" class="tp-dgd-b is-bad" data-dgd-m="'+r.k+'|bad" aria-pressed="'+(r.mark==='bad')+'"'+dis+'>'+DGI.warn+'Chưa hợp lệ</button></div></article>';
     };
     return '<section class="tp-dgd" aria-label="Giấy tờ bắt buộc">'+sum+'<div class="tp-dgd-list">'+ds.rows.map(row).join('')+'</div>'+
-      '<p class="tp-dgd-footnote">'+DGI.shield+'<span>Đánh giá lưu trên app, không ghi lên TPAX. Giấy tờ thiếu hoặc chưa hợp lệ sẽ được nhắc khi Hoàn tất và đưa vào tin Zalo.</span></p></section>';
+      '<p class="tp-dgd-footnote">'+DGI.shield+'<span>Đánh giá lưu trên app, không ghi lên TPAX. Hoàn tất sẽ nhắc giấy tờ thiếu hoặc chưa hợp lệ. Tin Zalo chỉ gồm giấy tờ đã đánh dấu chưa hợp lệ.</span></p></section>';
   }
   /* Mở bản nháp lý do; chỉ đổi đánh giá khi người dùng bấm Lưu. */
   function dgDocReason(k){
@@ -2740,8 +2740,13 @@
   }
   function dgZalo(kind){
     const so=openSo,st=dgGet(so),rec=recBySo[so],D=DG(),RVm=root.TascoTpaxReview;if(!rec||document.querySelector('.tp-rv-zs'))return;
-    const docs=typeof dgDocIssues==='function'?dgDocIssues(so):null,i=RVm?RVm.info(rec):{},link=RVm?RVm.zaloLink(i.nsdPhone):'';
-    let txt=kind==='submitter'?'Chào '+(i.nsd||'anh/chị')+',\nHồ sơ '+clean(rec.bien_xe)+' ('+so+') đã được duyệt giá '+D.fmt(D.totals(st.lines).sau)+' đ.':D.summaryText(rec,st.c,st.lines,docs);
+    const i=RVm?RVm.info(rec):{},link=RVm?RVm.zaloLink(i.nsdPhone):'';
+    // Gửi Zalo thông thường chỉ phản hồi giấy tờ đã đánh dấu chưa hợp lệ.
+    // Không coi giấy tờ chưa soát/chưa có ảnh là chưa hợp lệ; giữ tin báo đã duyệt riêng.
+    const bad=kind==='submitter'?[]:dgDocIssues(so).bad;
+    if(kind!=='submitter'&&!bad.length){tpToast('Không có giấy tờ đã đánh dấu chưa hợp lệ để gửi Zalo.');return;}
+    let txt=kind==='submitter'?'Chào '+(i.nsd||'anh/chị')+',\nHồ sơ '+clean(rec.bien_xe)+' ('+so+') đã được duyệt giá '+D.fmt(D.totals(st.lines).sau)+' đ.':
+      ['Hồ sơ '+clean(rec.bien_xe)+' ('+so+')','Giấy tờ chưa hợp lệ:',...bad.map(x=>'- '+x)].join('\n');
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-rv-zs tp-dg-zs';
     const recipient=i.nsd||i.nsdPhone?'<div class="tp-dg-zperson"><span class="tp-dg-zavatar" aria-hidden="true">'+svg('<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-2a7.5 7.5 0 0 1 15 0v2"/>')+'</span><span class="tp-dg-zidentity"><small>Người làm hồ sơ</small><b>'+esc(i.nsd||'Chưa có tên')+'</b>'+(i.nsdPhone?'<span>'+esc(i.nsdPhone)+'</span>':'')+'</span></div>':'';
     const copyIcon=svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),shareIcon=svg('<path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
