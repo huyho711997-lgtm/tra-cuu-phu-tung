@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const D=require('../tasco-tpax-dg.js');
 const source=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8');
 const take=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
-function fixture({pa='S',locked=false,approved=false,kho='',manual=false}={}){
+function fixture({pa='S',locked=false,approved=false,kho='',manual=false,photos=[]}={}){
   const v={so_hs:'TPAX/TEST',hang_muc:[{stt:1,hang_muc:'HM1',ten_hang_muc:'Ốp cửa sau phải',thay_the_sc:pa,muc_do_ten:'Xước',
     tien_vtu_dx:pa==='T'?12345678:0,tien_vtu_duyet:pa==='T'?12000000:0,tien_nhan_cong_dx:0,tien_nhan_cong_duyet:0,tien_khac_dx:500000,tien_khac_duyet:450000}],
     bang_gia:{vcx:{pt_giam_gia_khac:10}},tinh_toan:{ls_duyet:{}}};
@@ -13,17 +13,19 @@ function fixture({pa='S',locked=false,approved=false,kho='',manual=false}={}){
   l.ok=locked;D.setColRate(l,'son',10);if(manual)D.setDiscount(l,45000);if(pa==='T')D.setKh(l,20);
   const st={loaded:true,v,c:{...D.caseOf(v),approved},lines,kho,f:'all',onlyCh:false,conf:[],vuEdit:[],wh:new Map()};
   const listeners={};const bg={innerHTML:'',addEventListener:(k,fn)=>listeners[k]=fn,remove(){}};
-  let dirty=0;
+  let dirty=0;const opened=[];
   const ctx={openSo:v.so_hs,dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
     document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
     dgWarehouse(){},dgDirty(){dirty++},dgPaint(){},swipeClose(){},tpToast(){},
-    DGI:{ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×'},
-    esc:String,clean:String,ago:()=>'',ph:{so:v.so_hs,list:[]}};
-  vm.createContext(ctx);vm.runInContext(take('  function dgHtml(rec){','  function dgPaint()')+take('  function dgOpen(id){','  function dgZalo('),ctx);
+    DGI:{repair:'<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/></svg>',replace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M20 17H4"/></svg>',ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×',imgs:'<svg/>'},
+    esc:String,clean:String,ago:()=>'',ph:{so:v.so_hs,list:photos},
+    phBtn:(x,i,k)=>'<button class="tp-ph-'+k+'" data-ph-open="'+x.bt+'"><span>'+x.bt+'</span></button>',
+    phOpen:(bt,ids)=>opened.push([bt,Array.from(ids)])};
+  vm.createContext(ctx);vm.runInContext(take('  const phCtx=b=>','  async function phFullFor(')+take('  function dgHtml(rec){','  function dgPaint()')+take('  function dgOpen(id){','  function dgZalo('),ctx);
   ctx.dgOpen(l.id);
   const change=(attr,dataset,value)=>listeners.change({target:{matches:s=>s==='['+attr+']',dataset,value}});
   const click=(attr,dataset)=>listeners.click({target:{closest:s=>s==='['+attr+']'?{dataset}:null}});
-  return {l,bg,ctx,st,change,click,dirty:()=>dirty};
+  return {l,bg,ctx,st,change,click,listeners,opened,dirty:()=>dirty};
 }
 test('3 dòng chi phí, ô giảm và khấu hao; số duyệt/giảm còn nguyên',()=>{
   const {bg,l,change,click,dirty}=fixture();
@@ -89,4 +91,33 @@ test('tag phương án phân biệt Sửa chữa, Thay thế; mức độ và đ
   D.togglePa(s.l);assert.match(card(s),/tp-dg-tag is-sua">Sửa chữa<\/span>/);assert.doesNotMatch(card(s),/tp-dg-pa-ed/);
   s.l.pa='';s.l.sub='<img>';s.ctx.esc=v=>String(v).replace(/</g,'&lt;').replace(/>/g,'&gt;');
   assert.doesNotMatch(card(s),/tp-dg-tag/);assert.match(card(s),/tp-dg-severity">&lt;img&gt;/);
+});
+test('hai lựa chọn phương án trực tiếp, không đổi khi bấm lại hoặc khi đã khóa',async()=>{
+  const s=fixture();
+  assert.match(s.bg.innerHTML,/data-dg-pa="S" aria-pressed="true"/);
+  assert.match(s.bg.innerHTML,/data-dg-pa="T" aria-pressed="false"/);
+  await s.click('data-dg-pa',{dgPa:'S'});assert.equal(s.dirty(),0);
+  await s.click('data-dg-pa',{dgPa:'T'});assert.equal(s.l.pa,'T');assert.equal(s.l.paEdit,true);
+  assert.match(s.bg.innerHTML,/data-dg-kh/);assert.match(s.bg.innerHTML,/data-dg-pa="T" aria-pressed="true"/);
+  await s.click('data-dg-pa',{dgPa:'S'});assert.equal(s.l.paEdit,false);assert.doesNotMatch(s.bg.innerHTML,/data-dg-kh/);
+  s.l.pa='';s.l.pa0='';s.bg._paint();
+  assert.match(s.bg.innerHTML,/data-dg-pa="S" aria-pressed="false"/);
+  await s.click('data-dg-pa',{dgPa:'S'});assert.equal(s.l.pa,'S');assert.equal(s.l.paEdit,true);
+  for(const f of [fixture({locked:true}),fixture({approved:true})]){
+    assert.match(f.bg.innerHTML,/data-dg-pa="T" aria-pressed="false" disabled/);
+    await f.click('data-dg-pa',{dgPa:'T'});assert.equal(f.l.pa,'S');assert.equal(f.dirty(),0);
+  }
+});
+test('gallery đếm đúng ảnh hạng mục, mở đúng nhóm và giữ vị trí khi chọn phương án',async()=>{
+  const img=(bt,ma_file='HM1',loai='TT')=>({bt,ma_file,loai});
+  const f=fixture({photos:[img(1),img(2),img(3),img(4),img(5),img(6),img(7,'OTHER'),img(8,'HM1','DK')]});
+  assert.match(f.bg.innerHTML,/tp-dg-media-count">6 ảnh/);
+  assert.equal((f.bg.innerHTML.match(/data-ph-open="/g)||[]).length,6);
+  assert.match(f.bg.innerHTML,/tp-ck-ph tp-dg-ph/);
+  const strip={scrollLeft:87,querySelectorAll:()=>Array.from({length:6},(_,i)=>({dataset:{phOpen:String(i+1)}}))};
+  f.bg.querySelector=()=>strip;
+  const photo={dataset:{phOpen:'3'},closest:()=>strip};
+  await f.listeners.click({target:{closest:s=>s==='[data-ph-open]'?photo:null}});
+  assert.deepEqual(f.opened,[['3',['1','2','3','4','5','6']]]);
+  await f.click('data-dg-pa',{dgPa:'T'});assert.equal(strip.scrollLeft,87);
 });

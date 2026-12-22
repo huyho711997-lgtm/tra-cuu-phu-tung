@@ -2298,7 +2298,7 @@
   const DG=()=>root.TascoTpaxDg;
   const dgS={};
   const dgGet=so=>dgS[so]||(dgS[so]={v:null,c:null,lines:[],loaded:false,busy:'',msg:'',mk:'',f:'all',onlyCh:false,kho:'',wh:new Map(),vuEdit:[],conf:[],auto:true,after:'',t:0});
-  const DGI={ok:svg('<path d="m5 12 5 5 9-10"/>'),ret:svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),lock:svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),warn:svg('<path d="M12 8v5m0 3.5h.01"/><circle cx="12" cy="12" r="9"/>'),sync:svg('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),zalo:svg('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/>'),shield:svg('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>')};
+  const DGI={repair:svg('<path d="M14.7 6.3a4.2 4.2 0 0 0-5.4 5.4L4 17a2.1 2.1 0 1 0 3 3l5.3-5.3a4.2 4.2 0 0 0 5.4-5.4l-3 3-3-3z"/>'),replace:svg('<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4 4m-4-4 4-4"/>'),ok:svg('<path d="m5 12 5 5 9-10"/>'),ret:svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),lock:svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),warn:svg('<path d="M12 8v5m0 3.5h.01"/><circle cx="12" cy="12" r="9"/>'),sync:svg('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),zalo:svg('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/>'),shield:svg('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>')};
   async function dgJob(kind,changes,tries){
     const r=await client.from('tpax_jobs').insert({kind,so_hs:openSo,changes:changes||{},before:{}}).select('id').single();
     if(r.error){
@@ -2410,6 +2410,11 @@
     const paint=()=>{
       const o=order(),i=o.findIndex(x=>x.id===l.id),lk=l.ok||ro,r=D.rates(l),dsc=D.discount(l),kh=D.khAmt(l),w=(D.insights(st.lines).get(l.id)||[]),qo=D.quickOn(l);
       const photos=ph.so===so?ph.list.filter(x=>x.loai==='TT'&&x.ma_file&&x.ma_file===l.hm):[];
+      const galleryScroll=bg._mediaId===l.id?bg.querySelector?.('.tp-dg-ph')?.scrollLeft||0:0;
+      const methods=[['S','Sửa chữa',DGI.repair],['T','Thay thế',DGI.replace]].map(([key,label,icon])=>'<button type="button" class="tp-dg-method is-'+(key==='S'?'sua':'thay')+'" data-dg-pa="'+key+'" aria-pressed="'+(l.pa===key)+'"'+(lk?' disabled':'')+'>'+icon+'<span>'+label+'</span>'+(l.pa===key?DGI.ok:'')+'</button>').join('');
+      const media='<section class="tp-dg-media" aria-label="Ảnh tổn thất và phương án"><div class="tp-dg-mediahead"><b>Ảnh tổn thất</b><span class="tp-dg-media-count">'+photos.length+' ảnh</span></div>'+
+        (photos.length?'<div class="tp-ck-ph tp-dg-ph" aria-label="Ảnh hạng mục, vuốt ngang để xem thêm">'+photos.map((x,j)=>phBtn(x,j,'s')).join('')+'</div>':'<div class="tp-dg-ph-empty">'+I.imgs+'<span>'+(D.num(l.p.vt)||D.num(l.p.son)?'Chưa thấy ảnh của hạng mục này trên app.':'Dòng nhân công, không cần ảnh.')+'</span></div>')+
+        '<div class="tp-dg-methodset"><div class="tp-dg-methodlabel"><b>Phương án</b>'+(lk?'<span>'+DGI.lock+'Đã khóa</span>':l.paEdit?'<span>Đã đổi từ '+(l.pa0==='T'?'Thay thế':l.pa0==='S'?'Sửa chữa':'chưa có phương án')+'</span>':'')+'</div><div class="tp-dg-methodopts" role="group" aria-label="Phương án sửa chữa hoặc thay thế">'+methods+'</div></div></section>';
       const wh=st.wh.get(l.id+'|'+st.kho);
       const colName={vt:'Vật tư',nc:'Nhân công',son:'Sơn'};
       const col=c=>{
@@ -2420,8 +2425,7 @@
           '<label class="tp-dg-percent"><input type="text" inputmode="decimal" aria-label="Phần trăm giảm '+name+'" data-dg-tl="'+c+'" value="'+(l.dkOff?D.tlOf(r[c]):D.tlOf(l.dk[c]))+'"'+(lk||l.dkOff?' disabled':'')+'><span aria-hidden="true">%</span></label></div>';
       };
       bg.innerHTML='<div class="dr-sheet tp-dg-sheet"><div class="dr-sheet-h"><h4>'+esc(l.name||'Hạng mục')+'<small>'+(i+1)+'/'+o.length+(l.sub?' · '+esc(l.sub):'')+(l.noiSua?' · '+(l.noiSua==='C'?'Chính hãng':'Không chính hãng'):'')+'</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb">'+
-        (photos.length?'<div class="tp-ck-ph tp-dg-ph">'+photos.map((x,j)=>phBtn(x,j,'s')).join('')+'</div>':'<p class="tp-hint">'+(D.num(l.p.vt)||D.num(l.p.son)?'Chưa thấy ảnh của hạng mục này trên app.':'Dòng nhân công, không cần ảnh.')+'</p>')+
-        '<div class="tp-dg-pa"><button type="button" class="tp-dg-chip" data-dg-pa'+(lk?' disabled':'')+'>'+(l.pa==='T'?'Thay thế':l.pa==='S'?'Sửa chữa':'Chưa có phương án')+' ⇄</button>'+(l.paEdit?'<small>Đã đổi từ '+(l.pa0==='T'?'Thay thế':'Sửa chữa')+'</small>':'')+'</div>'+
+        media+
         '<section class="tp-dg-cols" aria-label="Chi phí duyệt"><div class="tp-dg-gridhead"><span>Khoản mục</span><span>Duyệt (đ)</span><span>Giảm (%)</span></div>'+D.COLS.map(col).join('')+'</section>'+(D.num(l.a.x)?'<p class="tp-rv-w">'+DGI.warn+'Có '+D.fmt(l.a.x)+' đ chưa rõ cột, hãy chuyển vào V.tư / N.công / Sơn trước khi Hoàn tất.</p>':'')+
         '<section class="tp-dg-adjust" aria-label="Điều chỉnh giảm giá và khấu hao"><div class="tp-dg-q"><span>Giảm nhanh</span><div class="tp-dg-q-tabs">'+D.QUICK.map(p=>'<button type="button" data-dg-q="'+p+'" aria-pressed="'+(qo===p)+'"'+(lk?' disabled':'')+'>'+p+'%</button>').join('')+'</div></div>'+
         '<div class="tp-dg-fields'+(l.pa==='T'?' is-replace':'')+'"><label class="tp-dg-field tp-dg-discount"><span>Giảm giá (đ)</span><input class="tp-in" type="text" inputmode="numeric" data-dg-d value="'+D.fmt(dsc)+'"'+(lk?' disabled':'')+'></label>'+
@@ -2431,6 +2435,7 @@
         '<dl class="tp-rv-tot"><div><dt>Tổng duyệt dòng</dt><dd>'+D.fmt(D.sum(l.a))+'</dd></div><div><dt>Giảm giá</dt><dd>− '+D.fmt(dsc)+'</dd></div><div class="is-sum"><dt>Còn lại</dt><dd>'+D.fmt(D.remain(l))+' đ</dd></div><div><dt>Đề xuất</dt><dd>'+D.fmt(D.sum(l.p))+(D.sum(l.q)?' · báo giá '+D.fmt(D.sum(l.q)):'')+'</dd></div></dl>'+
         (w.length?'<p class="tp-rv-w">'+DGI.warn+esc(w.join(' · '))+'</p>':'')+(l.returned?'<p class="tp-rv-w">'+DGI.ret+'Đã trả lại'+(l.returnNote?': '+esc(l.returnNote):'')+'</p>':'')+
         (ro?'':'<div class="tp-dg-act"><button type="button" class="dt-btn" data-dg-lreset'+(lk?' disabled':'')+'>Reset</button><button type="button" class="dt-btn" data-dg-ret>'+(l.returned?'Bỏ trả lại':'Trả lại')+'</button>'+(l.ok?'<button type="button" class="dt-btn" data-dg-unlock>'+DGI.lock+'Mở khoá</button>':'<button type="button" class="dt-btn is-main" data-dg-ok>'+DGI.ok+'Duyệt</button>')+'<button type="button" class="dt-btn" data-dg-next>Tiếp theo</button></div>')+'</div></div>';
+      bg._mediaId=l.id;const strip=bg.querySelector?.('.tp-dg-ph');if(strip)strip.scrollLeft=galleryScroll;
     };
     bg._paint=paint;paint();document.body.appendChild(bg);dgWarehouse(so,l);
     const done=()=>{dgDirty(so);paint();};
@@ -2446,7 +2451,7 @@
       const po=e.target.closest('[data-ph-open]');if(po)return phOpen(po.dataset.phOpen,phCtx(po));
       if(e.target.closest('[data-dg-next]'))return next();
       if(ro)return;
-      if(e.target.closest('[data-dg-pa]')&&!l.ok){D.togglePa(l);return done();}
+      const method=e.target.closest('[data-dg-pa]');if(method){if(l.ok)return;const pa=method.dataset.dgPa;if((pa==='S'||pa==='T')&&pa!==l.pa){l.pa=pa;l.paEdit=l.pa!==l.pa0;return done();}return;}
       const q=e.target.closest('[data-dg-q]');if(q&&!l.ok){D.quick(l,Number(q.dataset.dgQ));return done();}
       const wh=e.target.closest('[data-dg-wh]');if(wh&&!l.ok){if(!await askDel({title:'Áp giá kho cho V.tư?',text:'Đổi tiền V.tư của "'+l.name+'" thành '+D.fmt(Number(wh.dataset.dgWh))+' đ (không vượt đề xuất).',ok:'Áp giá'}))return;D.applyWarehouse(l,Number(wh.dataset.dgWh));return done();}
       if(e.target.closest('[data-dg-lreset]')&&!l.ok){D.resetLine(l);return done();}
