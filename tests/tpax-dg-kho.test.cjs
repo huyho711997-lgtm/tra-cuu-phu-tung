@@ -110,3 +110,48 @@ test('chi tiết giá kho phân biệt 50 mẫu mới nhất và các kết qu�
   assert.equal(s.matches.length,60);assert.equal(s.matches.filter(x=>x.selected).length,50);
   assert.equal(s.matches[0].price,60);assert.equal(s.matches[49].selected,true);assert.equal(s.matches[50].selected,false);
 });
+
+const doc=(index,year,plate='48C-000.01',vin='ABCDEFGHIJKLM1234',confidence=.98)=>({index,type:'inspection',year,plate,vin,confidence});
+const ref={plate:'48C00001',vin:'ABCDEFGHIJKLM1234'};
+const parse=(docs,ident=ref)=>D.whInspectionYear(JSON.stringify({documents:docs}),ident,docs.length,NOW);
+test('năm SX lấy đúng ô trên đăng kiểm, phải khớp xe, không nhận ngày cấp hoặc năm tương lai',()=>{
+  assert.equal(parse([doc(1,'2024')]).year,2024);
+  assert.equal(parse([doc(1,2020,'48C00001','')]).year,2020);
+  assert.equal(parse([doc(1,2020,'',ref.vin)]).year,2020);
+  assert.equal(parse([doc(1,'12/11/2025')]).year,0);
+  assert.equal(parse([doc(1,'2027')]).year,0);
+  assert.equal(parse([doc(1,'2024','48C99999')]).reason,'mismatch');
+  assert.equal(parse([doc(1,'2024',ref.plate,'OTHERCHASSIS12345')]).reason,'mismatch');
+  assert.equal(parse([doc(1,'2024','','')]).year,0);
+  assert.equal(parse([doc(1,'2024',ref.plate,ref.vin,.55)]).reason,'uncertain');
+  assert.equal(parse([{...doc(1,'2024'),type:'other'}]).year,0);
+  assert.equal(parse([doc(1,'2024'),doc(2,'2025')]).reason,'conflict');
+  assert.equal(parse([doc(1,'2024'),doc(1,'2024')]).reason,'invalid');
+  assert.equal(parse([doc(1,'2024'),doc(2,'2019','48C99999','NOIDENTITY')]).year,2024);
+});
+test('không có năm TPAX: chỉ đọc đúng ảnh đăng kiểm và tra kho theo năm đã đối chiếu',async()=>{
+  const vm=require('node:vm');
+  const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  const take=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+  const v={so_hs:'SYNTHETIC',hang_muc:[{stt:1,hang_muc:'H1',ten_hang_muc:'Đèn hậu phải',lh_nv:'VCX_MAIN',so_id_doi_tuong:'1',thay_the_sc:'T',tien_vtu_dx:2000000,tien_vtu_duyet:2000000}],bang_gia:{vcx:{}}};
+  const st={v,c:{...D.caseOf(v)},lines:D.toRows(v),kho:'',wh:new Map(),view:'gia'},calls=[],imgs=[];
+  const q={filters:[],select(){return this},eq(k,x){this.filters.push(['eq',k,x]);return this},ilike(){return this},gte(k,x){this.filters.push(['gte',k,x]);return this},lte(k,x){this.filters.push(['lte',k,x]);return this},order(){return this},async limit(){calls.push(this.filters);return {data:[r(1000000,2024,CH),r(2000000,2023,CH)]}}};
+  let response=JSON.stringify({documents:[doc(1,'2024')]});
+  const ctx={openSo:'SYNTHETIC',DG:()=>D,dgGet:()=>st,recBySo:{SYNTHETIC:{bien_xe:ref.plate,detail:{ho_so:{so_khung:ref.vin}}}},
+    root:{TascoTpaxReview:{info:()=>({hang:'MITSUBISHI',hieu:'TRITON',nam:0})},tascoAiAllowed:()=>true,TascoAsk:{readVision:async opt=>{imgs.push(...opt.images);return {text:response}}}},
+    ph:{so:'SYNTHETIC',listAt:Date.now(),list:[{bt:1,loai:'TL',nhom_anh:'Đăng kiểm xe'},{bt:2,loai:'TL',nhom_anh:'Tem đăng kiểm'},{bt:3,loai:'TT',nhom_anh:'Đăng kiểm xe'},{bt:4,loai:'TL',nhom_anh:'Đăng ký xe'}]},
+    AN_DOC_AGE:1200000,reqOf:x=>({k:x.nhom_anh==='Đăng kiểm xe'?'dk':x.nhom_anh==='Tem đăng kiểm'?'tem':'dkx'}),
+    cloudOf:x=>({view:'synthetic-'+x.bt}),rvDataUrl:async s=>s,AbortController,Date,client:{from:()=>Object.create(q,{filters:{value:[],writable:true}})},
+    dgPaint(){},dgWhRepaint(){},dgDirty(){throw Error('Không được ghi đánh giá')},setTimeout,clearTimeout};
+  vm.createContext(ctx);
+  vm.runInContext(take('  /* b160: tra kho tự động (như','  /* b160: dòng tóm tắt')+take('  /* Giá kho cho dòng có V.tư (b160)','  let dgWhT=0')+';this.api={dgWarehouse,dgWh,dgYearRead,dgYearApply};',ctx);
+  ctx.api.dgWarehouse('SYNTHETIC');ctx.api.dgWarehouse('SYNTHETIC');
+  assert.equal(calls.length,0,'không tra mọi năm khi chưa đọc');
+  await new Promise(res=>setImmediate(res));await new Promise(res=>setImmediate(res));
+  assert.deepEqual(imgs,['synthetic-1']);assert.equal(st.whYear.year,2024);assert.equal(st.whYear.source,'inspection');
+  assert.equal(calls.length,1);assert.deepEqual(calls[0].slice(-2),[['gte','nam_sx',2022],['lte','nam_sx',2026]]);
+  assert.equal(ctx.api.dgWh('SYNTHETIC',st.lines[0]).median,1000000);
+  // Đọc lại không khớp: giữ năm đã đối chiếu trước, không thay dữ liệu TPAX.
+  response=JSON.stringify({documents:[doc(1,'2021','48C99999')]});
+  await ctx.api.dgYearRead('SYNTHETIC',true);assert.equal(st.whYear.year,2024);assert.match(st.whYear.note,/không khớp/);
+});
