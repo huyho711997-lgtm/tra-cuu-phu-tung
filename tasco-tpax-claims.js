@@ -3030,7 +3030,7 @@
   function onChange(e){if(rvInput(e)||dgInput(e))return;{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><div class="dr-search tp-search-clear" role="search">'+I.search+'<input type="search" data-tp-q aria-label="Tìm hồ sơ TPAX" placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"><button type="button" data-tp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden>'+I.x+'</button></div><div class="dr-filters tp-compact-filters" role="group" aria-label="Bộ lọc hồ sơ"><button type="button" class="dr-pick" data-pick="gdv" aria-label="Lọc giám định viên"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st" aria-label="Lọc trạng thái"><span></span>'+I.down+'</button><button type="button" class="tp-waiting-quick" data-tp-waiting aria-pressed="false" title="Chờ duyệt · Toàn bộ GĐV · Trừ DNTT" aria-label="Hồ sơ chờ duyệt, toàn bộ giám định viên, trừ DNTT"><span class="tp-waiting-icon" aria-hidden="true">'+svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</span><span class="tp-waiting-text"><b>Chờ duyệt</b></span><strong data-tp-wait-count>0</strong></button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b153</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="dr-live" data-tp-live><i></i><b></b></div><div class="dr-search tp-search-clear" role="search">'+I.search+'<input type="search" data-tp-q aria-label="Tìm hồ sơ TPAX" placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"><button type="button" data-tp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden>'+I.x+'</button></div><div class="dr-filters tp-compact-filters" role="group" aria-label="Bộ lọc hồ sơ"><button type="button" class="dr-pick" data-pick="gdv" aria-label="Lọc giám định viên"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st" aria-label="Lọc trạng thái"><span></span>'+I.down+'</button><button type="button" class="tp-waiting-quick" data-tp-waiting aria-pressed="false" title="Chờ duyệt · Toàn bộ GĐV · Trừ DNTT" aria-label="Hồ sơ chờ duyệt, toàn bộ giám định viên, trừ DNTT"><span class="tp-waiting-icon" aria-hidden="true">'+svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</span><span class="tp-waiting-text"><b>Chờ duyệt</b></span><strong data-tp-wait-count>0</strong></button></div><div class="dr-count" data-tp-count></div><div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b154</span></p></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
@@ -3425,7 +3425,53 @@
   }
   /* b112: chọn hạng mục TPAX cho tên garage đặt không có trong danh mục (danh mục học từ các hồ sơ đã đồng bộ, có mã) */
   // iOS có thể chỉ co vùng nhìn thấy, không đổi chiều cao layout khi mở bàn phím.
+  /* b154: khoá cuộn nền khi mở bảng nhập (lý do chưa hợp lệ, trả hồ sơ, chọn hạng mục). iOS Safari / PWA: body position:fixed giữ đúng
+     vị trí cuộn, khoá thêm vùng cuộn của màn hồ sơ (.rb-body), chặn kéo xuyên lớp mờ; đóng bảng thì trả đúng vị trí cũ. Đếm lồng nhau. */
+  let tpLock=null;
+  function tpScrollLock(){
+    const d=document,b=d.body;
+    if(tpLock){tpLock.n++;}else{
+      const y=root.scrollY||root.pageYOffset||0,x=root.scrollX||root.pageXOffset||0;
+      const keep=['position','top','left','right','width','overflow'].reduce((o,k)=>{o[k]=b.style[k];return o;},{});
+      const boxes=[...d.querySelectorAll('.rb-body,#tpaxPage')].map(el=>({el,ov:el.style.overflow,top:el.scrollTop}));
+      b.style.position='fixed';b.style.top=-y+'px';b.style.left=-x+'px';b.style.right='0';b.style.width='100%';b.style.overflow='hidden';
+      boxes.forEach(o=>{o.el.style.overflow='hidden';});
+      d.documentElement.classList.add('tp-scroll-locked');
+      tpLock={n:1,y,x,keep,boxes};
+    }
+    let done=false;
+    return ()=>{
+      if(done||!tpLock)return;done=true;
+      if(--tpLock.n>0)return;
+      const L=tpLock;tpLock=null;
+      Object.keys(L.keep).forEach(k=>{b.style[k]=L.keep[k];});
+      L.boxes.forEach(o=>{o.el.style.overflow=o.ov;o.el.scrollTop=o.top;});
+      d.documentElement.classList.remove('tp-scroll-locked');
+      root.scrollTo(L.x,L.y);
+    };
+  }
+  /* Chặn kéo trang nền qua lớp mờ: chỉ cho cuộn trong phần tử thật sự cuộn được bên trong bảng */
+  function tpTouchGuard(bg){
+    let y0=0;
+    const canScroll=(el,dy)=>{
+      for(let n=el;n&&n!==bg;n=n.parentElement){
+        const s=root.getComputedStyle?root.getComputedStyle(n):null;
+        if(!s||!/(auto|scroll)/.test(s.overflowY)||n.scrollHeight<=n.clientHeight+1)continue;
+        if(dy>0&&n.scrollTop<=0)return false;                                   // đang ở đỉnh, kéo xuống -> sẽ cuộn nền
+        if(dy<0&&n.scrollTop+n.clientHeight>=n.scrollHeight-1)return false;     // đang ở đáy, kéo lên -> sẽ cuộn nền
+        return true;
+      }
+      return false;
+    };
+    const start=e=>{y0=e.touches&&e.touches[0]?e.touches[0].clientY:0;};
+    const move=e=>{if(e.touches&&e.touches.length>1)return;const dy=(e.touches&&e.touches[0]?e.touches[0].clientY:0)-y0;if(!canScroll(e.target,dy)&&e.cancelable)e.preventDefault();};
+    bg.addEventListener('touchstart',start,{passive:true});
+    bg.addEventListener('touchmove',move,{passive:false});
+    return ()=>{bg.removeEventListener('touchstart',start);bg.removeEventListener('touchmove',move);};
+  }
   function rpPickerViewport(bg){
+    const unlock=tpScrollLock(),unguard=tpTouchGuard(bg);
+    bg.classList.add('tp-lock-bg');
     const viewport=root.visualViewport;
     let layoutWidth=root.innerWidth, fullHeight=root.innerHeight, frame=0;
     const fit=()=>{
@@ -3447,6 +3493,7 @@
       viewport?.removeEventListener('resize',schedule);
       viewport?.removeEventListener('scroll',schedule);
       root.removeEventListener('resize',schedule);
+      unguard();unlock();
     };
   }
   function rpPickItem(m,i){

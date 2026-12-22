@@ -1868,3 +1868,9 @@ html.dark .tp-detail .tp-head-trigger[aria-expanded=true]{background:#23474b;bor
 html.dark .tp-head-item em{background:#23474b;color:#b2ece5}
 @keyframes tpHeadMenuIn{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.tp-detail .tp-head-menu{animation:none}}
+
+/* b154: bảng nhập mở là cả màn hình mờ, chỉ bảng sáng; nền không cuộn (khoá ở tpScrollLock) */
+.dr-sheet-bg.tp-lock-bg{background:rgba(9,22,40,.55);box-shadow:0 0 0 100vmax rgba(9,22,40,.55);overscroll-behavior:contain;touch-action:none}
+.dr-sheet-bg.tp-lock-bg .dr-sheet{touch-action:pan-y;overscroll-behavior:contain}
+.dr-sheet-bg.tp-lock-bg textarea,.dr-sheet-bg.tp-lock-bg input{touch-action:manipulation}
+html.tp-scroll-locked,html.tp-scroll-locked body{overscroll-behavior:none}
