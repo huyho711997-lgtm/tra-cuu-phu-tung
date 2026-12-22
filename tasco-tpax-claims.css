@@ -1293,3 +1293,11 @@ html.dark .tp-dg-delta.is-cut{color:#91dfb0}
 .tp-dg-tb{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:12.5px}.tp-dg-tb th,.tp-dg-tb td{padding:6px 4px;border-bottom:1px solid #e6edf1;text-align:right;vertical-align:top;font-variant-numeric:tabular-nums}.tp-dg-tb th:first-child,.tp-dg-tb td:first-child{text-align:left}.tp-dg-tb small{display:block;color:#6b7b85;font-size:11px}
 
 .tp-detail .tp-dg-list .tp-dg-listhead h4{justify-content:flex-start;gap:6px}
+
+/* b135: số hồ sơ TPAX trên thẻ đầu màn hồ sơ */
+.tp-hero .tp-hero-so{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin-top:6px;padding:4px 9px;border:1px solid rgba(255,255,255,.18);border-radius:99px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:11.5px;line-height:1.2;cursor:pointer;text-align:left}
+.tp-hero .tp-hero-so span{flex:none;font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.tp-hero .tp-hero-so b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.tp-hero .tp-hero-so svg{flex:none;width:13px;height:13px;opacity:.75}
+.tp-hero .tp-hero-so:active{background:rgba(255,255,255,.2)}
+.tp-hero .rb-hero-t{min-width:0}
