@@ -2453,12 +2453,44 @@
       const label=r.mark==='ok'?'Hợp lệ':r.mark==='bad'?'Chưa hợp lệ':r.have?'Chưa soát':'Chưa có';
       return '<article class="tp-dgd-r is-'+cls+'"><div class="tp-dgd-h"><span><b>'+esc(r.l)+'</b><small>'+ (r.have?r.have+' ảnh trên TPAX':'Chưa có ảnh trên TPAX')+'</small></span><em class="tp-dgd-status is-'+cls+'">'+(r.mark==='ok'?DGI.ok:r.mark==='bad'?DGI.warn:'')+label+'</em></div>'+
         (a.length?'<div class="tp-ck-ph tp-dgd-ph" aria-label="Ảnh '+esc(r.l)+'">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>':'')+
-        '<div class="tp-dgd-act" role="group" aria-label="Đánh giá '+esc(r.l)+'"><button type="button" class="tp-dgd-b is-ok" data-dgd-m="'+r.k+'|ok" aria-pressed="'+(r.mark==='ok')+'"'+dis+'>'+DGI.ok+'Hợp lệ</button><button type="button" class="tp-dgd-b is-bad" data-dgd-m="'+r.k+'|bad" aria-pressed="'+(r.mark==='bad')+'"'+dis+'>'+DGI.warn+'Chưa hợp lệ</button></div>'+
-        '<label class="tp-dgd-note"><span>Ghi chú</span><input type="text" class="tp-in" maxlength="200" data-dgd-note="'+r.k+'" value="'+esc(r.note)+'" placeholder="Nhập ghi chú…"'+dis+'></label>'+
-        (r.notes.length&&!ro?'<div class="tp-dgd-q" aria-label="Gợi ý ghi chú">'+r.notes.map(n=>'<button type="button" data-dgd-q="'+r.k+'|'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':'')+'</article>';
+        (r.mark==='bad'?'<div class="tp-dgd-reason">'+DGI.warn+'<span>'+esc(r.note||'Chưa nhập lý do')+'</span>'+(!ro?'<button type="button" data-dgd-edit="'+esc(r.k)+'" aria-label="Sửa lý do '+esc(r.l)+'">'+I.edit+'</button>':'')+'</div>':'')+
+        '<div class="tp-dgd-act" role="group" aria-label="Đánh giá '+esc(r.l)+'"><button type="button" class="tp-dgd-b is-ok" data-dgd-m="'+r.k+'|ok" aria-pressed="'+(r.mark==='ok')+'"'+dis+'>'+DGI.ok+'Hợp lệ</button><button type="button" class="tp-dgd-b is-bad" data-dgd-m="'+r.k+'|bad" aria-pressed="'+(r.mark==='bad')+'"'+dis+'>'+DGI.warn+'Chưa hợp lệ</button></div></article>';
     };
     return '<section class="tp-dgd" aria-label="Giấy tờ bắt buộc">'+sum+'<div class="tp-dgd-list">'+ds.rows.map(row).join('')+'</div>'+
       '<p class="tp-dgd-footnote">'+DGI.shield+'<span>Đánh giá lưu trên app, không ghi lên TPAX. Giấy tờ thiếu hoặc chưa hợp lệ sẽ được nhắc khi Hoàn tất và đưa vào tin Zalo.</span></p></section>';
+  }
+  /* Mở bản nháp lý do; chỉ đổi đánh giá khi người dùng bấm Lưu. */
+  function dgDocReason(k){
+    const so=openSo,st=dgGet(so),D=DG(),r=dgDocs(so).rows.find(x=>x.k===k);
+    if(!r||!st.c||st.c.approved||document.querySelector('.tp-dgd-reason-sheet'))return;
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-return-sheet tp-dgd-reason-sheet';
+    bg.innerHTML='<form class="dr-sheet tp-dg-return-form tp-dgd-reason-form" role="dialog" aria-modal="true" aria-labelledby="tp-dgd-reason-title"><div class="dr-sheet-h"><div class="tp-dg-return-heading"><span class="tp-dg-return-icon">'+DGI.warn+'</span><div><h4 id="tp-dgd-reason-title">Giấy tờ chưa hợp lệ</h4><small>'+esc(r.l)+'</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
+      '<div class="tp-dg-return-body"><section class="tp-dg-return-reason"><div class="tp-dg-return-label"><label for="tp-dgd-reason-text">Lý do chưa hợp lệ <em>*</em></label><small>Bắt buộc</small></div><textarea class="tp-in" id="tp-dgd-reason-text" data-dgd-reason-text maxlength="200" rows="3" required placeholder="Nhập lý do…">'+esc(r.note)+'</textarea>'+
+      (r.notes.length?'<div class="tp-dg-return-suggest"><span>Gợi ý lý do</span><div>'+r.notes.map((n,i)=>'<button type="button" data-dgd-suggestion="'+i+'">'+esc(n)+'</button>').join('')+'</div></div>':'')+
+      '</section><p class="tp-dgd-reason-info">'+DGI.shield+'<span>Ghi nhận trên app để đối chiếu khi hoàn tất hồ sơ.</span></p></div>'+
+      '<div class="tp-dg-return-footer"><button type="button" data-x>Hủy</button><button type="submit" data-dgd-save disabled>'+DGI.ok+'Lưu</button></div></form>';
+    const inp=bg.querySelector('[data-dgd-reason-text]'),save=bg.querySelector('[data-dgd-save]');
+    let closed=false,stopFit=()=>{};
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
+    const close=()=>{if(closed)return;closed=true;stopFit();document.removeEventListener('keydown',key,true);bg.remove();};
+    const sync=()=>{save.disabled=!inp.value.trim();};
+    inp.addEventListener('input',sync);
+    bg.addEventListener('click',e=>{
+      if(e.target===bg||e.target.closest('[data-x]'))return close();
+      const b=e.target.closest('[data-dgd-suggestion]');if(!b)return;
+      const n=r.notes[Number(b.dataset.dgdSuggestion)];if(n&&!inp.value.split('\n').includes(n))inp.value=[inp.value.trim(),n].filter(Boolean).join('\n').slice(0,200);sync();
+    });
+    bg.addEventListener('submit',e=>{
+      e.preventDefault();if(closed)return;
+      const why=inp.value.trim();if(!why)return sync();
+      if(openSo!==so||!st.c||st.c.approved){close();return;}
+      close();
+      if(st.docs?.[k]?.m!=='bad')st.docs=D.setDocMark(st.docs,k,'bad');
+      st.docs=D.setDocNote(st.docs,k,why);dgDocDirty(so);dgPaint();
+    });
+    document.addEventListener('keydown',key,true);
+    document.body.appendChild(bg);stopFit=rpPickerViewport(bg);sync();
+    swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
   }
   function dgDocDirty(so){const st=dgGet(so);clearTimeout(st.dt);st.dt=setTimeout(async()=>{try{const r=await client.from('tpax_catalog').upsert({k:'dgd:'+so,v:{at:new Date().toISOString(),marks:st.docs}},{onConflict:'k'});if(r.error)throw r.error;}catch(e){if(openSo===so){st.msg='⚠ Chưa lưu được đánh giá giấy tờ: '+(e.message||e);st.mk='err';dgPaint();}}},500);}
   /* Giấy tờ cho Hoàn tất / Zalo: theo đánh giá trên app (thiếu, chưa hợp lệ kèm ghi chú) */
@@ -2709,8 +2741,8 @@
     if(!e.target.closest('[data-dg]')&&!e.target.closest('[data-dg-dock]'))return false;
     if(e.target.closest('[data-dg-fetch]')){dgFetch();return true;}
     {const v=e.target.closest('[data-dg-view]');if(v){dgGet(openSo).view=v.dataset.dgView;dgPaint();return true;}}
-    {const m=e.target.closest('[data-dgd-m]');if(m){const st=dgGet(openSo),[k,val]=m.dataset.dgdM.split('|');st.docs=DG().setDocMark(st.docs,k,val);dgDocDirty(openSo);dgPaint();return true;}}
-    {const q=e.target.closest('[data-dgd-q]');if(q){const st=dgGet(openSo),i=q.dataset.dgdQ.indexOf('|'),k=q.dataset.dgdQ.slice(0,i),n=q.dataset.dgdQ.slice(i+1);st.docs=DG().setDocNote(st.docs,k,n);if(!(st.docs[k]&&st.docs[k].m))st.docs=DG().setDocMark(st.docs,k,'bad');dgDocDirty(openSo);dgPaint();return true;}}
+    {const m=e.target.closest('[data-dgd-m]');if(m){const st=dgGet(openSo),[k,val]=m.dataset.dgdM.split('|');if(st.c?.approved)return true;if(val==='bad'){dgDocReason(k);return true;}if(val==='ok'){st.docs=DG().setDocMark(st.docs,k,val);dgDocDirty(openSo);dgPaint();}return true;}}
+    {const b=e.target.closest('[data-dgd-edit]');if(b){dgDocReason(b.dataset.dgdEdit);return true;}}
     const cf=e.target.closest('[data-dg-conf]');if(cf){dgConflict(cf.dataset.dgConf==='keep');return true;}
     const op=e.target.closest('[data-dg-open]');if(op){dgOpen(op.dataset.dgOpen);return true;}
     const f=e.target.closest('[data-dg-f]');if(f){dgGet(openSo).f=f.dataset.dgF;dgPaint();return true;}
@@ -2723,7 +2755,7 @@
     if(e.target.closest('[data-dg-reapprove]')){dgReapprove();return true;}
     return false;
   }
-  function dgInput(e){const f=e.target;if(!f.closest||!f.closest('[data-dg]'))return false;if(f.matches('[data-dgd-note]')){const st=dgGet(openSo);st.docs=DG().setDocNote(st.docs,f.dataset.dgdNote,f.value);dgDocDirty(openSo);f.blur();dgPaint();return true;}if(f.matches('[data-dg-onlych]')){dgGet(openSo).onlyCh=f.checked;dgPaint();return true;}return false;}
+  function dgInput(e){const f=e.target;if(!f.closest||!f.closest('[data-dg]'))return false;if(f.matches('[data-dg-onlych]')){dgGet(openSo).onlyCh=f.checked;dgPaint();return true;}return false;}
   /* ---------- khung trang ---------- */
   function handle(e){
     if(e.target.closest('[data-tp-x]'))return close();

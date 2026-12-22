@@ -17,7 +17,7 @@ function fixture({pa='S',locked=false,approved=false,kho='',manual=false,photos=
   const ctx={openSo:v.so_hs,dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
     document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
     dgWarehouse(){},dgDirty(){dirty++},dgPaint(){},swipeClose(){},tpToast(){},
-    DGI:{repair:'<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/></svg>',replace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M20 17H4"/></svg>',ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×',imgs:'<svg/>'},
+    DGI:{repair:'<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/></svg>',replace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M20 17H4"/></svg>',ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×',imgs:'<svg/>',edit:'<svg/>'},
     TI:{ho_so:'<svg/>',duyet:'<svg/>'},esc:String,clean:String,ago:()=>'',ph:{so:v.so_hs,list:photos},
     phBtn:(x,i,k)=>'<button class="tp-ph-'+k+'" data-ph-open="'+x.bt+'"><span>'+x.bt+'</span></button>',
     phOpen:(bt,ids)=>opened.push([bt,Array.from(ids)])};
@@ -235,16 +235,35 @@ test('Duyệt giấy tờ trước Duyệt giá, ảnh và thao tác từng th�
   assert.match(card,/2 ảnh trên TPAX/);assert.equal((card.match(/data-ph-open=/g)||[]).length,2);
   assert.match(card,/data-dgd-m="gplx\|ok" aria-pressed="false"/);
   assert.match(card,/data-dgd-m="gplx\|bad" aria-pressed="false"/);
-  assert.match(card,/data-dgd-note="gplx"/);assert.match(card,/Chưa có bằng lái VNeID/);
+  assert.doesNotMatch(card,/data-dgd-note|Chưa có bằng lái VNeID|tp-dgd-reason/);
   assert.match(h,/Giấy chứng nhận bảo hiểm[\s\S]*?Chưa có ảnh trên TPAX/);
   vm.runInContext(take('  function dgHandle(e){','  /* ---------- khung trang'),f.ctx);
   const click=(attr,dataset)=>f.ctx.dgHandle({target:{closest:s=>s==='[data-dg]'?{}:s==='['+attr+']'?{dataset}:null}});
   click('data-dgd-m',{dgdM:'gplx|ok'});assert.equal(f.st.docs.gplx.m,'ok');assert.equal(writes,1);
   h=f.ctx.dgHtml({});assert.match(h,/1\/3<\/b> đã soát/);assert.match(h,/data-dgd-m="gplx\|ok" aria-pressed="true"/);
-  click('data-dgd-m',{dgdM:'gplx|ok'});click('data-dgd-q',{dgdQ:'gplx|Chưa có bằng lái VNeID'});
-  assert.equal(f.st.docs.gplx.m,'bad');assert.equal(f.st.docs.gplx.note,'Chưa có bằng lái VNeID');
-  f.ctx.dgInput({target:{matches:s=>s==='[data-dgd-note]',closest:()=>true,dataset:{dgdNote:'gplx'},value:'Ghi chú mới',blur(){}}});assert.equal(f.st.docs.gplx.note,'Ghi chú mới');
-  f.st.c.approved=true;h=f.ctx.dgHtml({});assert.match(h,/data-dgd-m="gplx\|bad" aria-pressed="true" disabled/);assert.doesNotMatch(h,/data-dgd-q/);
+  const events={},inputs={},input={value:'',addEventListener:(k,fn)=>inputs[k]=fn},save={disabled:false};
+  const modal={innerHTML:'',querySelector:s=>s==='[data-dgd-reason-text]'?input:save,addEventListener:(k,fn)=>events[k]=fn,remove(){modal.removed=true}};
+  Object.assign(f.ctx,{document:{querySelector:()=>null,createElement:()=>modal,body:{appendChild(){}},addEventListener(){},removeEventListener(){}},rpPickerViewport:()=>()=>{}});
+  const localClick=(attr,dataset={})=>events.click({target:{closest:s=>s==='['+attr+']'?{dataset}:null}});
+  const submit=()=>events.submit({preventDefault(){}});
+  click('data-dgd-m',{dgdM:'gplx|bad'});
+  assert.match(modal.innerHTML,/Giấy tờ chưa hợp lệ/);assert.match(modal.innerHTML,/Bằng lái xe/);
+  assert.match(modal.innerHTML,/data-dgd-suggestion="0"/);assert.equal(save.disabled,true);
+  assert.equal(f.st.docs.gplx.m,'ok');assert.equal(writes,1);
+  submit();assert.equal(writes,1);
+  input.value='Lý do bản nháp';inputs.input();localClick('data-x');
+  assert.equal(f.st.docs.gplx.m,'ok');assert.equal(writes,1);
+  input.value='';click('data-dgd-m',{dgdM:'gplx|bad'});localClick('data-dgd-suggestion',{dgdSuggestion:'0'});
+  assert.equal(input.value,'Chưa có bằng lái VNeID');assert.equal(writes,1);assert.equal(save.disabled,false);
+  submit();assert.equal(f.st.docs.gplx.m,'bad');assert.equal(f.st.docs.gplx.note,'Chưa có bằng lái VNeID');assert.equal(writes,2);
+  h=f.ctx.dgHtml({});const marked=h.match(/<article class="tp-dgd-r is-bad"[\s\S]*?<\/article>/)[0];
+  assert.ok(marked.indexOf('tp-dgd-ph')<marked.indexOf('tp-dgd-reason'));assert.ok(marked.indexOf('tp-dgd-reason')<marked.indexOf('tp-dgd-act'));
+  assert.match(marked,/Chưa có bằng lái VNeID/);assert.doesNotMatch(marked,/data-dgd-reason-text|data-dgd-suggestion/);
+  click('data-dgd-edit',{dgdEdit:'gplx'});assert.match(modal.innerHTML,/Chưa có bằng lái VNeID/);
+  input.value='Ghi chú mới';inputs.input();submit();assert.equal(f.st.docs.gplx.m,'bad');assert.equal(f.st.docs.gplx.note,'Ghi chú mới');assert.equal(writes,3);
+  submit();assert.equal(writes,3);
+  f.st.c.approved=true;h=f.ctx.dgHtml({});assert.match(h,/data-dgd-m="gplx\|bad" aria-pressed="true" disabled/);assert.doesNotMatch(h,/data-dgd-edit/);
+  click('data-dgd-m',{dgdM:'gplx|ok'});assert.equal(writes,3);
   click('data-dg-view',{dgView:'gia'});assert.match(f.ctx.dgHtml({}),/data-dg-view="gia" aria-selected="true"/);
   assert.match(source,/view:'giay',docs:/);
 });
