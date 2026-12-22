@@ -64,9 +64,14 @@
       approved:!!(t.ls_duyet&&t.ls_duyet.ngay_duyet),ngay_duyet:clean(t.ls_duyet?.ngay_duyet),nsd_duyet:clean(t.ls_duyet?.nsd_duyet_ten||t.ls_duyet?.nsd_duyet),
       nguoi_trinh:clean(v?.ten_nguoi_trinh),nguoi_trinh_mail:clean(v?.nguoi_trinh),
       vu:mt.map(x=>({lh_nv:String(x.lh_nv||''),sdt:String(x.so_id_doi_tuong??''),so_vu:num(x.so_vu)||1,tien_mien_thuong:num(x.tien_mien_thuong)})),
-      ttoan:{tong_tien_duyet:num(tt.tong_tien_duyet),tong_tien_giam_gia:num(tt.tong_tien_giam_gia),tong_tien_bt:num(tt.tong_tien_bt)},
-      khTotal:num(vcx.tien_khau_hao)};
+      ttoan:ttoanSum(t.ls_duyet_ttoan),ttoanBy:(Array.isArray(t.ls_duyet_ttoan)?t.ls_duyet_ttoan:[]).map(x=>({lh_nv:String(x.lh_nv||''),sdt:String(x.so_id_doi_tuong??''),mien_thuong:num(x.tong_tien_mien_thuong)})),
+      khTotal:num(vcx.tien_khau_hao),
+      chi_phi:{cau:num(v?.bang_gia?.chi_phi?.chi_phi_cau),keo:num(v?.bang_gia?.chi_phi?.chi_phi_keo),khac:num(v?.bang_gia?.chi_phi?.chi_phi_khac)},
+      vai_tro:clean(t.ls_duyet?.phe_duyet),tien_duyet_trinh:num(t.ls_duyet?.tien_duyet),ngay_trinh:clean(t.ls_duyet?.ngay_trinh)};
   }
+  /* Tổng các khoản TPAX đang lưu (LayChiTietTinhToan.ls_duyet_ttoan, cộng mọi nhóm quyền lợi / đối tượng) */
+  const TT_KEYS=['tong_tien_dx','tong_tien_duyet','tong_tien_giam_gia','tong_tien_khau_hao','tong_tien_giam_tru','tong_tien_giam_tru_loi','tong_tien_bao_hiem','tong_tien_ktru_tien_bh','tong_tien_dtru_ntba','tong_tien_dtru_thanh_ly','tong_tien_mien_thuong','tong_tien_thue','tong_tien_bt','tong_tien_bt_gom_vat'];
+  function ttoanSum(list){const o={n:0};TT_KEYS.forEach(k=>{o[k]=0;});(Array.isArray(list)?list:[]).forEach(x=>{o.n++;TT_KEYS.forEach(k=>{o[k]+=num(x[k]);});});return o;}
 
   /* ---------- công thức (duyet-gia.js:105-170, totals 1264) ---------- */
   const colCut=(l,col)=>Math.round(num(l.a[col])*(l.dk?.[col]||0));
@@ -191,6 +196,7 @@
     const t=totals(lines),L=[];
     L.push('Hồ sơ '+clean(rec?.bien_xe)+' ('+(c?.so_hs||rec?.so_hs||'')+')'+(rec?.gara?' - '+clean(rec.gara):''));
     L.push('Đề xuất '+fmt(t.dx)+' đ, duyệt '+fmt(t.duyet)+' đ'+(t.giam?', giảm giá '+fmt(t.giam)+' đ, còn '+fmt(t.sau)+' đ':'')+'.');
+    if(c){const b=breakdown(lines,c,null);const ded=[t.kh?'khấu hao '+fmt(t.kh):'',b.otherSum?'giảm trừ '+fmt(b.otherSum):'',b.mt?'khấu trừ '+fmt(b.mt):''].filter(Boolean);L.push((ded.length?'Trừ '+ded.join(', ')+'. ':'')+'Bồi thường '+fmt(b.bt)+' đ.');}
     const ch=(lines||[]).filter(l=>!l.returned&&changed(l));
     if(ch.length){L.push('Điều chỉnh:');ch.forEach(l=>L.push('- '+l.name+': '+fmt(sum(l.p))+' -> '+fmt(sum(l.a))+(l.pa!==l.pa0?' ('+(l.pa==='T'?'thay thế':'sửa chữa')+')':'')+(discount(l)?', giảm '+fmt(discount(l)):'')+(l.pa==='T'&&l.khEdit&&l.kh?', khấu hao '+tlOf(l.kh)+'%':'')));}
     const rt=(lines||[]).filter(l=>l.returned);
@@ -198,7 +204,56 @@
     if(docs&&(docs.miss.length||docs.bad.length)){if(docs.miss.length){L.push('Giấy tờ còn thiếu:');docs.miss.forEach(x=>L.push('- '+x));}if(docs.bad.length){L.push('Giấy tờ chưa hợp lệ:');docs.bad.forEach(x=>L.push('- '+x));}}
     return L.join('\n');
   }
+  /* ---------- Khung tổng chi tiết: các khoản từ tổng duyệt xuống số tiền bồi thường ----------
+     Đối chiếu ls_duyet_ttoan: tong_tien_bt = tổng duyệt − giảm giá − khấu hao − giảm trừ (các loại) − đối trừ − khấu trừ miễn thường; cộng thuế ra tong_tien_bt_gom_vat.
+     Tổng duyệt, giảm giá, khấu hao tính lại theo các dòng đang duyệt trên app; các khoản còn lại lấy đúng số TPAX đang lưu (app không có dữ liệu để tính lại). */
+  function colCuts(l){if(l.returned)return {vt:0,nc:0,son:0};const r=rates(l),o={},d=discount(l);let s=0;COLS.forEach(c=>{o[c]=Math.round(num(l.a[c])*(r[c]||0));s+=o[c];});
+    if(s>d&&s>0){let left=d;COLS.forEach((c,i)=>{o[c]=i===COLS.length-1?left:Math.round(o[c]*d/s);left-=o[c];});}return o;}
+  function breakdown(lines,c,vuEdit){
+    const t=totals(lines),tt=c?.ttoan||ttoanSum([]),cut={vt:0,nc:0,son:0};
+    (lines||[]).forEach(l=>{const o=colCuts(l);COLS.forEach(k=>{cut[k]+=o[k];});});
+    /* khấu trừ miễn thường theo nhóm: số TPAX; số vụ đổi trên app thì = mức mỗi vụ × số vụ mới (ước tính) */
+    let mt=0,mtEst=false;const mtRows=[];
+    const groups=(c?.vu||[]);
+    if(groups.length){groups.forEach(g=>{const by=(c.ttoanBy||[]).find(x=>x.lh_nv===g.lh_nv&&x.sdt===g.sdt);const tot=by?by.mien_thuong:num(g.tien_mien_thuong);const per=g.so_vu?tot/g.so_vu:tot;
+      const e=(vuEdit||[]).find(x=>x.lh_nv===g.lh_nv&&x.sdt===g.sdt);const nv=e?num(e.so_vu):g.so_vu;const v=Math.round(per*nv);if(nv!==g.so_vu)mtEst=true;mt+=v;mtRows.push({lh_nv:g.lh_nv,so_vu:nv,per:Math.round(per),v});});}
+    else mt=num(tt.tong_tien_mien_thuong);
+    const other=[['tong_tien_giam_tru','Giảm trừ'],['tong_tien_giam_tru_loi','Giảm trừ lỗi'],['tong_tien_bao_hiem','Giảm trừ theo tỷ lệ bảo hiểm'],['tong_tien_ktru_tien_bh','Khấu trừ tiền bảo hiểm'],['tong_tien_dtru_ntba','Đối trừ NTBA'],['tong_tien_dtru_thanh_ly','Đối trừ thanh lý']]
+      .map(([k,label])=>({k,label,v:num(tt[k])}));
+    const otherSum=other.reduce((a,x)=>a+x.v,0),thue=num(tt.tong_tien_thue);
+    const truoc=Math.max(0,t.duyet-t.giam-t.kh-otherSum-mt);
+    const bt=truoc+thue;
+    const tpaxBt=num(tt.tong_tien_bt_gom_vat)||num(tt.tong_tien_bt);
+    return {dx:t.dx,duyet:t.duyet,by:t.by,giam:t.giam,cut,kh:t.kh,other,otherSum,mt,mtEst,mtRows,thue,truocThue:truoc,bt,tpaxBt,hasTpax:!!(c&&c.ttoan&&c.ttoan.n),diff:tpaxBt?bt-tpaxBt:0,
+      chi_phi:c?.chi_phi||{cau:0,keo:0,khac:0}};
+  }
+  /* ---------- Loại duyệt trên TPAX ----------
+     Loại tờ trình đọc từ dòng "Trình ..." mới nhất trong quá trình xử lý (detail.qua_trinh_xu_ly, mới nhất ở đầu):
+       "Trình phê duyệt giá khắc phục tổn thất"                        -> duyệt phương án (PASC)
+       "Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh" -> duyệt phương án kèm bồi thường, bảo lãnh
+       "Trình phê duyệt chi phí bồi thường kèm bảo lãnh"               -> duyệt bồi thường kèm bảo lãnh
+     Vai trò người duyệt: ls_duyet.phe_duyet ("Duyệt chính" / "Phối hợp/kiểm tra"). */
+  const LOAI_DUYET={
+    pasc:{label:'Duyệt phương án (giá)',desc:'Chỉ duyệt giá khắc phục tổn thất. Bồi thường và bảo lãnh trình sau.'},
+    pasc_bt_bl:{label:'Duyệt phương án kèm bồi thường, bảo lãnh',desc:'Duyệt giá, đồng thời duyệt bồi thường và bảo lãnh thanh toán cho gara.'},
+    bt_bl:{label:'Duyệt bồi thường kèm bảo lãnh',desc:'Duyệt chi phí bồi thường và bảo lãnh thanh toán cho gara.'}
+  };
+  function trinhOf(rec){
+    const q=Array.isArray(rec?.detail?.qua_trinh_xu_ly)?rec.detail.qua_trinh_xu_ly:[];
+    const x=q.find(e=>/^\s*trinh (phe duyet|duyet)/.test(fold(e?.nd)));
+    if(!x)return {k:'',text:''};
+    const f=fold(x.nd),text=clean(x.nd);
+    if(/chi phi boi thuong/.test(f))return {k:'bt_bl',text,at:clean(x.ngay)};
+    if(/kem boi thuong|bao lanh/.test(f))return {k:'pasc_bt_bl',text,at:clean(x.ngay)};
+    return {k:'pasc',text,at:clean(x.ngay)};
+  }
+  /* Lựa chọn loại duyệt cho tờ trình: chỉ đưa các loại nằm trong phạm vi đã trình; mặc định là đủ phạm vi đã trình */
+  function approvalChoices(rec,c){
+    const tr=trinhOf(rec);
+    let keys=tr.k==='pasc_bt_bl'?['pasc_bt_bl','pasc']:tr.k==='bt_bl'?['bt_bl']:tr.k==='pasc'?['pasc']:['pasc','pasc_bt_bl','bt_bl'];
+    return {trinh:tr,role:c?.vai_tro||'',phoiHop:/phoi hop|kiem tra/.test(fold(c?.vai_tro)),options:keys.map(k=>({k,...LOAI_DUYET[k]})),def:keys[0],guarantee:(k)=>k==='pasc_bt_bl'||k==='bt_bl'};
+  }
   const APPROVE_TEXT='Đồng ý phê duyệt';
   const KINDS=['dg_load','dg_save','dg_approve','dg_return'];
-  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,applyWarehouse,khFilter,summaryText};
+  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,applyWarehouse,khFilter,summaryText};
 });

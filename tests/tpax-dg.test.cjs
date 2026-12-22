@@ -142,3 +142,44 @@ test('app: tab Duyệt giá riêng, Làm PASC giữ nguyên, lệnh có trong mi
   assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('./tasco-tpax-dg.js?v='));
   assert.ok(fs.readFileSync(path.join(root,'tasco-tpax-claims.css'),'utf8').includes('--n:6'));
 });
+
+/* b136: khung tổng chi tiết, đối chiếu số thật của tờ trình 47B23593 (4.350.000 − 435.000 − 500.000 = 3.415.000) */
+const REAL=()=>{const v=V({hang_muc:[
+    hm(1,'A','Cửa sau phải','S',[0,350000,1000000],[0,350000,1000000],{tien_giam_gia:135000}),
+    hm(2,'B','Tai xe trái','S',[0,350000,700000],[0,350000,700000],{tien_giam_gia:105000}),
+    hm(3,'C','Lazang trước trái','S',[0,400000,800000],[0,400000,800000],{tien_giam_gia:120000}),
+    hm(4,'D','Ốp tai xe trái','S',[0,300000,0],[0,300000,0],{tien_giam_gia:30000}),
+    hm(5,'E','Ốp cửa sau phải','S',[0,500000,0],[0,300000,150000],{tien_giam_gia:45000})],
+  bang_gia:{vcx:{pt_giam_gia_vtu:null,pt_giam_gia_nhan_cong:'10',pt_giam_gia_khac:'10'},chi_phi:{chi_phi_cau:0,chi_phi_keo:0,chi_phi_khac:0}},
+  tinh_toan:{ls_duyet:{ngay_duyet:null,phe_duyet:'Duyệt chính'},ls_duyet_ct:[],
+    ls_duyet_pt_ad_thue_mien_thuong:[{lh_nv:'VCX_MAIN',so_id_doi_tuong:SDT,so_vu:1,tien_mien_thuong:500000}],
+    ls_duyet_ttoan:[{lh_nv:'VCX_MAIN',so_id_doi_tuong:SDT,tong_tien_dx:4400000,tong_tien_duyet:4350000,tong_tien_giam_gia:435000,tong_tien_khau_hao:0,tong_tien_giam_tru:0,tong_tien_mien_thuong:500000,tong_tien_thue:0,tong_tien_bt:3415000,tong_tien_bt_gom_vat:3415000}]}});
+  return v;};
+
+test('khung tổng: đủ các khoản, khớp số bồi thường TPAX',()=>{
+  const v=REAL(),c=D.caseOf(v),r=D.toRows(v);
+  const b=D.breakdown(r,c,[]);
+  assert.equal(b.duyet,4350000);assert.equal(b.giam,435000);assert.equal(b.kh,0);assert.equal(b.mt,500000);
+  assert.equal(b.bt,3415000);assert.equal(b.tpaxBt,3415000);assert.equal(b.diff,0);
+  assert.equal(b.cut.nc+b.cut.son+b.cut.vt,b.giam);
+  assert.equal(c.vai_tro,'Duyệt chính');
+});
+
+test('khung tổng: số vụ sửa thì khấu trừ = mức mỗi vụ × số vụ (ước tính); giảm trừ TPAX được trừ',()=>{
+  const v=REAL();v.tinh_toan.ls_duyet_ttoan[0].tong_tien_giam_tru=100000;
+  const c=D.caseOf(v),r=D.toRows(v);
+  const b=D.breakdown(r,c,[{lh_nv:'VCX_MAIN',sdt:SDT,so_vu:2}]);
+  assert.equal(b.mt,1000000);assert.equal(b.mtEst,true);
+  assert.equal(b.otherSum,100000);
+  assert.equal(b.bt,4350000-435000-100000-1000000);
+});
+
+test('loại duyệt: đọc tờ trình mới nhất, chỉ đưa loại trong phạm vi đã trình',()=>{
+  const rec=q=>({detail:{qua_trinh_xu_ly:q.map(nd=>({nd,ngay:'22/12/2026 10:00'}))}});
+  const a=D.approvalChoices(rec(['Cán bộ cập nhật phương án tại màn hình phê duyệt','Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh','Trình phê duyệt giá khắc phục tổn thất']),{vai_tro:'Duyệt chính'});
+  assert.equal(a.trinh.k,'pasc_bt_bl');assert.deepEqual(a.options.map(o=>o.k),['pasc_bt_bl','pasc']);assert.equal(a.def,'pasc_bt_bl');
+  assert.equal(a.guarantee('pasc_bt_bl'),true);assert.equal(a.guarantee('pasc'),false);
+  assert.deepEqual(D.approvalChoices(rec(['Trình phê duyệt giá khắc phục tổn thất']),{}).options.map(o=>o.k),['pasc']);
+  assert.deepEqual(D.approvalChoices(rec(['Trình phê duyệt chi phí bồi thường kèm bảo lãnh']),{}).options.map(o=>o.k),['bt_bl']);
+  assert.equal(D.approvalChoices(rec([]),{vai_tro:'Phối hợp/kiểm tra'}).phoiHop,true);
+});
