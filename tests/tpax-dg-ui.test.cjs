@@ -294,3 +294,21 @@ test('ẩn hẳn hàng đầy đủ ở hero, hiện lại khi hồ sơ còn thi
   data={total:21,have:20,miss:1,ai:[]};ctx.bsHero(el);assert.equal(slot.hidden,false);assert.match(slot.innerHTML,/Còn thiếu 1 thông tin/);assert.match(slot.innerHTML,/data-go-tab="bo_sung"/);
   ctx.an.ready=false;ctx.bsHero(el);assert.equal(slot.hidden,false);assert.match(slot.innerHTML,/is-sk/);
 });
+test('nút xóa chỉ có ở ô sửa được, xóa đúng một trường và cập nhật số tiền',async()=>{
+  const cases=[
+    ['data-dg-a',{dgA:'son'},f=>D.sum(f.l.a),0],
+    ['data-dg-tl',{dgTl:'son'},f=>D.discount(f.l),0],
+    ['data-dg-d',{},f=>D.discount(f.l),0],
+    ['data-dg-kh',{},f=>D.khAmt(f.l),0],
+  ];
+  for(const [attr,dataset,value,expected] of cases){
+    const f=fixture({pa:attr==='data-dg-kh'?'T':'S'});
+    assert.match(f.bg.innerHTML,/data-dg-clear aria-label="Xóa /);
+    const input={value:'0',dataset,disabled:false,matches:s=>s==='['+attr+']',closest:()=>null,focus(){input.focused=true},setSelectionRange(a,b){input.range=[a,b]}};
+    const box={querySelector:()=>input},btn={closest:()=>box};
+    await f.listeners.click({target:{closest:s=>s==='[data-dg-clear]'?btn:null}});
+    assert.equal(value(f),expected);assert.equal(f.dirty(),1);assert.equal(input.focused,true);assert.deepEqual(input.range,[0,1]);
+  }
+  for(const f of [fixture({locked:true}),fixture({approved:true})])assert.doesNotMatch(f.bg.innerHTML,/data-dg-clear/);
+  const manual=fixture({manual:true});assert.doesNotMatch(manual.bg.innerHTML,/data-dg-nbox="tl-son"[^]*?data-dg-clear aria-label="Xóa phần trăm giảm Sơn"/);
+});
