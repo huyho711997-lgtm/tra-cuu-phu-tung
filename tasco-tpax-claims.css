@@ -1664,3 +1664,19 @@ html.dark .tp-dg-view em.is-bad,html.dark .tp-dgd-stats .is-bad,html.dark .tp-dg
 .tp-detail .tp-dhdr .rb-sh-r .rb-ic:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:1px}
 html.dark .tp-detail .tp-dhdr .rb-sh-r .tp-rmnew{background:#23474b;border-color:#365e60;color:#b2ece5}
 @media(max-width:350px){.tp-detail .tp-dhdr .rb-sh-r{gap:2px;padding:2px;border-radius:11px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic{width:31px;height:35px;border-radius:8px}.tp-detail .tp-dhdr .rb-sh-r .rb-ic svg{width:16px;height:16px}}
+
+/* Lý do chưa hợp lệ: chỉ đọc dưới ảnh, nhập bằng form riêng khi cần. */
+.tp-dgd .tp-dgd-reason{display:flex;align-items:flex-start;gap:6px;min-width:0;padding:7px 8px;border:1px solid #efd3d0;border-radius:9px;background:#fff3f1;color:#9e4137;font-size:11.5px;font-weight:600;line-height:1.4}
+.tp-dgd-reason>svg{width:14px;height:14px;flex:none;margin-top:1px}
+.tp-dgd-reason>span{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.tp-dgd-reason button{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:-3px 0;padding:0;border:0;border-radius:7px;background:transparent;color:inherit;cursor:pointer}
+.tp-dgd-reason button svg{width:14px;height:14px}
+.tp-dgd-reason-sheet .tp-dg-return-heading h4{font-size:15px}
+.tp-dgd-reason-sheet .tp-dg-return-label label{font-size:12px}
+.tp-dgd-reason-sheet .tp-dg-return-reason textarea{font-size:16px;line-height:1.4;min-height:82px}
+.tp-dgd-reason-sheet .tp-dg-return-reason textarea::placeholder{font-size:12px;color:var(--ws-muted,#587484)}
+.tp-dgd-reason-info{display:flex;align-items:flex-start;gap:6px;margin:0;padding:0 2px;color:var(--ws-muted,#587484);font-size:11px;line-height:1.4}
+.tp-dgd-reason-info svg{width:14px;height:14px;flex:none}
+.tp-dgd-reason-sheet [data-dgd-save]{background:#193358;color:#fff;border-color:#193358}
+html.dark .tp-dgd .tp-dgd-reason{background:#4b2e31;color:#ffbbb4;border-color:#78474b}
+html.dark .tp-dgd-reason-sheet [data-dgd-save]{background:#28517b;border-color:#436e95;color:#fff}
