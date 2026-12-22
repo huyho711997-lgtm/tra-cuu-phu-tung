@@ -312,3 +312,21 @@ test('nút xóa chỉ có ở ô sửa được, xóa đúng một trường và
   for(const f of [fixture({locked:true}),fixture({approved:true})])assert.doesNotMatch(f.bg.innerHTML,/data-dg-clear/);
   const manual=fixture({manual:true});assert.doesNotMatch(manual.bg.innerHTML,/data-dg-nbox="tl-son"[^]*?data-dg-clear aria-label="Xóa phần trăm giảm Sơn"/);
 });
+test('tiền đang nhập có dấu phân tách hàng nghìn, giữ con trỏ, phần trăm giữ thập phân',()=>{
+  const f=fixture();
+  const input=(attr,value,start=value.length,end=start,inputType='insertText')=>{
+    const el={value,selectionStart:start,selectionEnd:end,matches:s=>s==='['+attr+']',setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b;}};
+    f.listeners.input({target:el,inputType});return [el.value,el.selectionStart,el.selectionEnd];
+  };
+  assert.deepEqual(input('data-dg-a','400000'),['400.000',7,7]);
+  assert.deepEqual(input('data-dg-d','12345678'),['12.345.678',10,10]);
+  assert.deepEqual(input('data-dg-a','12.9345',4),['129.345',4,4]);
+  assert.deepEqual(input('data-dg-a','123456',3,3,'deleteContentBackward'),['123.456',3,3]);
+  assert.deepEqual(input('data-dg-a','123456',3,3,'deleteContentForward'),['123.456',4,4]);
+  assert.deepEqual(input('data-dg-a','0000400'),['400',3,3]);
+  assert.deepEqual(input('data-dg-a',''),['',0,0]);
+  assert.deepEqual(input('data-dg-tl','12,5'),['12,5',4,4]);
+  assert.deepEqual(input('data-dg-kh','10.5'),['10.5',4,4]);
+  assert.equal(f.dirty(),0);f.change('data-dg-a',{dgA:'son'},'400.000');assert.equal(f.l.a.son,400000);
+  f.change('data-dg-d',{},'30.000');assert.equal(D.discount(f.l),30000);
+});

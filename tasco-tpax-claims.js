@@ -2714,7 +2714,7 @@
       siblings.slice(idx+1).forEach(n=>oldParent.appendChild(n));
       keepBox(oldChild,newChild,oldBox,newBox);
     };
-    const paint=(keep)=>{
+    const paint=(keep,preserveDraft=false)=>{
       const o=order(),i=o.findIndex(x=>x.id===l.id),lk=l.ok||ro,r=D.rates(l),dsc=D.discount(l),kh=D.khAmt(l),w=(D.insights(st.lines).get(l.id)||[]),qo=D.quickOn(l);
       const photos=ph.so===so?ph.list.filter(x=>x.loai==='TT'&&x.ma_file&&x.ma_file===l.hm):[];
       const galleryScroll=bg._mediaId===l.id?bg.querySelector?.('.tp-dg-ph')?.scrollLeft||0:0;
@@ -2747,13 +2747,14 @@
       if(oldBox&&bg.contains(oldBox)&&bg._mediaId===l.id){
         const tpl=document.createElement('template');tpl.innerHTML=html;
         const newBox=tpl.content.querySelector('[data-dg-nbox="'+oldBox.dataset.dgNbox+'"]');
-        if(newBox){keepBox(bg,tpl.content,oldBox,newBox);keep.value=newBox.querySelector('input').value;}
+        if(newBox){keepBox(bg,tpl.content,oldBox,newBox);if(!preserveDraft)keep.value=newBox.querySelector('input').value;}
         else bg.innerHTML=html;
       }else bg.innerHTML=html;
       if(oldBox){const scroll=bg.querySelector('.tp-vb');if(scroll)scroll.scrollTop=y;}
       bg._mediaId=l.id;const strip=bg.querySelector?.('.tp-dg-ph');if(strip)strip.scrollLeft=galleryScroll;
     };
-    bg._paint=paint;paint();document.body.appendChild(bg);dgWarehouse(so,l);
+    // Dữ liệu giá kho/ảnh tải nền không được làm mất số đang gõ hoặc đóng bàn phím.
+    bg._paint=()=>{const f=document.activeElement;paint(f?.matches?.('input')&&f.closest('[data-dg-nbox]')&&bg.contains(f)?f:undefined,true);};paint();document.body.appendChild(bg);dgWarehouse(so,l);
     const done=()=>{dgDirty(so);paint();};
     const commitField=(f,value)=>{
       if(l.ok||ro||f.disabled)return false;
@@ -2767,7 +2768,25 @@
       const f=e.target;if(f._dgCleared&&f.value==='0')return;
       if(commitField(f,f.value))done();
     });
-    bg.addEventListener('input',e=>{if(e.target._dgCleared)e.target._dgCleared=false;});
+    // Tiền đồng: định dạng trực tiếp, giữ con trỏ theo số chữ số thay vì vị trí dấu chấm.
+    // Không áp dụng cho tỷ lệ %, vì dấu chấm/phẩy ở đó có nghĩa là phần thập phân.
+    const formatMoneyInput=e=>{
+      const f=e.target;if(f._dgCleared)f._dgCleared=false;
+      if(e.isComposing||f.disabled||!(f.matches('[data-dg-a]')||f.matches('[data-dg-d]')))return;
+      const raw=f.value,start=f.selectionStart??raw.length,end=f.selectionEnd??start;
+      const all=raw.replace(/[^0-9]/g,''),digits=all.replace(/^0+(?=\d)/,'');
+      const formatted=digits.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+      if(raw===formatted)return;
+      const position=n=>{
+        const count=Math.max(0,raw.slice(0,n).replace(/[^0-9]/g,'').length-(all.length-digits.length));
+        let i=0,k=0;while(i<formatted.length&&k<count){if(/[0-9]/.test(formatted[i]))k++;i++;}
+        if(e.inputType!=='deleteContentBackward'&&formatted[i]==='.')i++;
+        return i;
+      };
+      f.value=formatted;f.setSelectionRange(position(start),position(end));
+    };
+    bg.addEventListener('input',formatMoneyInput);
+    bg.addEventListener('compositionend',formatMoneyInput);
     bg.addEventListener('pointerdown',e=>{if(e.target.closest('[data-dg-clear]'))e.preventDefault();});
     const doRet=()=>{
       if(l.returned){l.returned=false;l.returnNote='';return done();}

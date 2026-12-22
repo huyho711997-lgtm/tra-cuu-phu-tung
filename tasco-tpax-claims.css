@@ -1320,16 +1320,17 @@ html.dark .tp-dg-methodopts .tp-dg-method.is-thay[aria-pressed=true]{background:
 .tp-dg-percent{position:relative;min-width:0}
 .tp-dg-sheet .tp-dg-percent input{padding-right:19px;font-size:16px}
 .tp-dg-percent span{position:absolute;right:6px;top:50%;transform:translateY(-50%);color:var(--ws-muted,#587484);font-size:11px;pointer-events:none}
-/* Nút x chỉ hiện khi đang chỉnh; bên trái để giữ số căn phải. */
+/* Nút x chỉ hiện khi đang chỉnh, sát phải; dành riêng khoảng đệm để không đè lên số. */
 .tp-dg-nbox{position:relative;min-width:0}
-.tp-dg-nbox .tp-dg-clear{position:absolute;left:2px;top:0;bottom:0;display:grid;place-items:center;width:25px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ws-muted,#587484);cursor:pointer;opacity:0;pointer-events:none}
+.tp-dg-nbox .tp-dg-clear{position:absolute;right:2px;top:0;bottom:0;display:grid;place-items:center;width:25px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--ws-muted,#587484);cursor:pointer;opacity:0;pointer-events:none}
 .tp-dg-nbox .tp-dg-clear svg{width:13px;height:13px;pointer-events:none}
 .tp-dg-nbox:focus-within .tp-dg-clear{opacity:1;pointer-events:auto}
 .tp-dg-nbox .tp-dg-clear:active{background:var(--ws-line,#d6e2e8)}
 .tp-dg-nbox .tp-dg-clear:focus-visible{outline:1px solid var(--app-teal,#387c89);outline-offset:-2px}
-.tp-dg-sheet :is(.tp-dg-col,.tp-dg-fields) .tp-dg-nbox:focus-within input:not(:disabled){padding-left:28px}
-.tp-dg-sheet .tp-dg-col .tp-dg-percent:focus-within input:not(:disabled){padding-left:19px;padding-right:15px}
-.tp-dg-percent .tp-dg-clear{width:17px;left:1px}
+.tp-dg-sheet :is(.tp-dg-col,.tp-dg-fields) .tp-dg-nbox:focus-within input:not(:disabled){padding-right:28px}
+.tp-dg-sheet .tp-dg-col .tp-dg-percent:focus-within input:not(:disabled){padding-right:20px}
+.tp-dg-percent:focus-within span{visibility:hidden}
+.tp-dg-percent .tp-dg-clear{width:17px;right:1px}
 .tp-dg-percent .tp-dg-clear svg{width:11px;height:11px}
 .tp-dg-adjust{padding:7px 8px}
 .tp-dg-q{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;margin:0 0 7px}
