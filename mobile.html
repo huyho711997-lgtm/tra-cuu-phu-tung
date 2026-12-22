@@ -17682,6 +17682,8 @@ window.TascoPhotoViewer=(()=>{
       actionButton('zoom-out').disabled=!ready||zoom<=1.001;actionButton('zoom-in').disabled=!ready||zoom>=5.999;actionButton('rotate').disabled=!ready;actionButton('rotate-left').disabled=!ready;{const fb=actionButton('flip');if(fb){fb.disabled=!ready;fb.setAttribute('aria-pressed',String(flipped));}}actionButton('download').disabled=downloading||!ready;{const mk=actionButton('mark');if(mk)mk.disabled=!ready||markingBusy;}
       actionButton('download').querySelector('span').textContent=downloading?'Đang chuẩn bị…':TascoPhotoExport.label;
       stage.classList.toggle('is-zoomed',zoom>1.01);
+      /* phóng to: khung đối chiếu tự thu gọn một lần (bấm đầu khung vẫn mở lại được); về vừa khung thì mở lại như cũ */
+      const zz=zoom>1.01;if(zz!==wasZoomed){wasZoomed=zz;if(zz&&docOpen&&!docbox.hidden){docOpen=false;autoCol=true;queueMicrotask(()=>{if(!closed)paintDoc();});}else if(!zz&&autoCol){docOpen=true;autoCol=false;queueMicrotask(()=>{if(!closed)paintDoc();});}}
     }
     function requestRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!closed)render();});}
     function fit(){
@@ -17737,7 +17739,7 @@ window.TascoPhotoViewer=(()=>{
       overlay.querySelector('.viewer-info-content').innerHTML=`<div class="viewer-info-title">${glyph('image')}<strong>${escape(row.title||(isVid?'Video của tôi':'Ảnh của tôi'))}</strong></div><dl>${pairs.filter(([,value])=>value).map(([label,value])=>`<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
     }
     /* Khung đối chiếu giấy tờ: nơi mở trình xem truyền options.docInfo(item) -> {title,tag,rows:[{l,v,s}],note}; s = ok|warn|miss. */
-    let docOpen=true;
+    var wasZoomed=false,autoCol=false;let docOpen=true;
     function paintDoc(){
       const d=options.docInfo?options.docInfo(current()):null;
       docbox.hidden=!d;overlay.classList.toggle('has-doc',!!d);if(!d){docbox.replaceChildren();return;}
@@ -17974,7 +17976,7 @@ window.TascoPhotoViewer=(()=>{
       const thumb=event.target.closest('[data-viewer-index]');if(thumb){show(Number(thumb.dataset.viewerIndex));return;}
       const button=event.target.closest('[data-viewer-action]');if(!button||button.disabled)return;
       const action=button.dataset.viewerAction;
-      if(action==='close')close();if(action==='previous')move(-1);if(action==='next')move(1);if(action==='zoom-out')zoomAt(zoom/1.5);if(action==='zoom-in')zoomAt(zoom*1.5);if(action==='fit')reset();if(action==='rotate')rotate(90);if(action==='rotate-left')rotate(-90);if(action==='flip')flip();if(action==='info')setInfo(info.hidden);if(action==='close-info')setInfo(false);if(action==='download')download();if(action==='delete')options.remove?.(current().id);if(action==='reload')show(index);if(action==='mark')editMarks();if(action==='doc-toggle'){docOpen=!docOpen;paintDoc();}if(action==='doc-act')options.onDocAction?.(button.dataset.act,{close});if(action==='marks-toggle'){marksOn=!marksOn;paintMarks();}if(action==='marks-save')saveMarked();if(action==='load-more')additional();
+      if(action==='close')close();if(action==='previous')move(-1);if(action==='next')move(1);if(action==='zoom-out')zoomAt(zoom/1.5);if(action==='zoom-in')zoomAt(zoom*1.5);if(action==='fit')reset();if(action==='rotate')rotate(90);if(action==='rotate-left')rotate(-90);if(action==='flip')flip();if(action==='info')setInfo(info.hidden);if(action==='close-info')setInfo(false);if(action==='download')download();if(action==='delete')options.remove?.(current().id);if(action==='reload')show(index);if(action==='mark')editMarks();if(action==='doc-toggle'){docOpen=!docOpen;autoCol=false;paintDoc();}if(action==='doc-act')options.onDocAction?.(button.dataset.act,{close});if(action==='marks-toggle'){marksOn=!marksOn;paintMarks();}if(action==='marks-save')saveMarked();if(action==='load-more')additional();
     },{signal});
     overlay.addEventListener('error',event=>{const node=event.target;if(node.matches?.('.viewer-film-thumb img')&&node.dataset.original&&!node.dataset.fallback){node.dataset.fallback='true';node.src=node.dataset.original;}},{capture:true,signal});
     backdrop.addEventListener('click',()=>setInfo(false),{signal});
@@ -32749,7 +32751,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=144-pan-free-1">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=145-doc-zoom-1">
 <script src="tasco-remote-push.js?v=7"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=4"></script>
