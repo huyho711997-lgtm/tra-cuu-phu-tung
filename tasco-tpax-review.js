@@ -1,4 +1,4 @@
-/* Khung duyệt giá trên app (b132), theo đúng Khung duyệt giá của extension TPAX:
+/* Làm PASC trên app (b132, b133 đổi tên từ "Duyệt giá"): dựng phương án sửa chữa từ báo giá gara, theo cách Khung duyệt giá của extension TPAX:
    từng dòng báo giá gara (không gộp theo hạng mục), tên gara báo + hạng mục hệ thống đang ghép, loại tiền (phụ tùng / nhân công / sơn),
    tiền trình và tiền duyệt, khấu hao % cho phụ tùng thay mới, nơi sửa (chính hãng / không chính hãng), giảm giá, tổng,
    hạng mục ghép theo hạng mục phụ thì mức độ "Chưa xác định", tham khảo kho giá, tin Gửi Zalo, Hoàn tất "Đồng ý phê duyệt".

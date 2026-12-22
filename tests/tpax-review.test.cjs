@@ -120,13 +120,13 @@ test('Hoàn tất: cảnh báo giấy tờ và dòng giá chưa xong; ý kiến 
   assert.equal(R.closed(rec({trang_thai:'HSBT hủy',ma_trang_thai:'TPAX/TTHS/17'})),true);
 });
 
-test('app: tab Duyệt giá, nạp file, lệnh có trong migration',()=>{
+test('app: tab Làm PASC, nạp file, lệnh có trong migration',()=>{
   const root=path.join(__dirname,'..');
   const html=fs.readFileSync(path.join(root,'mobile.html'),'utf8');
   const i=html.indexOf('tasco-tpax-review.js?v='),j=html.indexOf('tasco-tpax-claims.js?v=');
   assert.ok(i>0&&i<j);
   const js=fs.readFileSync(path.join(root,'tasco-tpax-claims.js'),'utf8');
-  assert.ok(js.includes("['duyet','Duyệt giá']")&&js.includes('data-dp="duyet"')&&js.includes('if(rvHandle(e))return;'));
+  assert.ok(js.includes("['pasc','Làm PASC']")&&js.includes('data-dp="pasc"')&&js.includes('if(rvHandle(e))return;'));
   for(const k of R.KINDS)assert.ok(js.includes("'"+k+"'"),k);
   const mig=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>/review/.test(f)).map(f=>fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8')).join('\n');
   for(const k of R.KINDS.concat(['tt_photo','photos_cloud','doc_upload']))assert.ok(mig.includes("'"+k+"'"),k);
