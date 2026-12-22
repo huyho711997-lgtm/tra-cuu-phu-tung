@@ -1196,7 +1196,23 @@ html.dark .tp-rv-act{background:linear-gradient(to top,var(--ws-bg,#0f1a24) 78%,
 .tp-dg-kho-tabs button{display:grid;place-items:center;box-sizing:border-box;min-width:0;min-height:38px;padding:5px 3px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ws-muted,#587484);font:inherit;font-size:11.5px;font-weight:750;line-height:1.2;text-align:center;cursor:pointer}
 .tp-dg-kho-tabs button[aria-pressed=true]{background:var(--ws-surface,#fff);border-color:var(--ws-line,#d6e2e8);color:var(--ws-text,#173350);box-shadow:0 2px 5px rgba(20,48,79,.10)}
 .tp-dg-kho-tabs button:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:1px}
-.tp-dg-fl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px}.tp-dg-fl .tp-tte-seg{flex:1;min-width:240px}
+/* Hạng mục: tiêu đề + số lượng + công tắc; bốn lựa chọn cùng hàng với Giá kho. */
+.tp-dg-listhead{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.tp-dg-listhead h4{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;white-space:nowrap}
+.tp-dg-listhead h4 .tp-ck-n{margin:0;min-width:0;padding:3px 7px;border-radius:99px;background:var(--ws-soft,#edf3f6);color:var(--ws-text,#173350);font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.tp-dg-switch{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:34px;white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--ws-muted,#587484);cursor:pointer}
+.tp-dg-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.tp-dg-switch i{display:block;flex:none;width:33px;height:20px;border:1px solid var(--ws-line,#cbdce3);border-radius:99px;background:var(--ws-soft,#edf3f6);box-sizing:border-box;transition:background .15s,border-color .15s;pointer-events:none}
+.tp-dg-switch i::after{content:"";display:block;width:14px;height:14px;margin:2px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(20,48,79,.22);transition:transform .15s}
+.tp-dg-switch input:checked+i{background:#217e83;border-color:#217e83}
+.tp-dg-switch input:checked+i::after{transform:translateX(13px)}
+.tp-dg-switch input:focus-visible+i{outline:2px solid var(--app-teal,#387c89);outline-offset:2px}
+.tp-dg-switch:has(input:checked){color:var(--ws-text,#173350)}
+.tp-dg-fl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px;margin:0 0 2px;border-radius:11px;background:var(--ws-soft,#edf3f6)}
+.tp-dg-fl button{min-width:0;min-height:38px;box-sizing:border-box;padding:4px 2px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ws-muted,#587484);font:inherit;font-size:11.5px;font-weight:750;line-height:1.15;white-space:nowrap;text-align:center;cursor:pointer}
+.tp-dg-fl button[aria-pressed=true]{background:var(--ws-surface,#fff);border-color:var(--ws-line,#d6e2e8);color:var(--ws-text,#173350);box-shadow:0 2px 5px rgba(20,48,79,.10)}
+.tp-dg-fl button:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:1px}
+@media(max-width:350px){.tp-dg-fl{grid-template-columns:minmax(0,.9fr) minmax(0,1.05fr) minmax(0,1.15fr) minmax(0,.9fr);gap:3px}.tp-dg-fl button{font-size:10.5px;letter-spacing:-.02em;padding-inline:1px}.tp-dg-switch{font-size:10.5px;gap:4px}.tp-dg-listhead{gap:4px}}
 .tp-tte-seg button[aria-pressed="true"]{background:#fff;color:var(--app-navy,#183056);box-shadow:0 2px 6px -3px rgba(20,48,79,.45)}
 .tp-dg-ls{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .tp-dg-c button{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;width:100%;padding:10px;border:1px solid #e1e9ee;border-radius:14px;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
@@ -1244,3 +1260,5 @@ html.dark .tp-rv-act{background:linear-gradient(to top,var(--ws-bg,#0f1a24) 78%,
 html.dark .tp-dg-delta.is-cut{color:#91dfb0}
 .tp-dg-act{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}.tp-dg-act .dt-btn{justify-content:center;padding-left:4px;padding-right:4px;font-size:12.5px}
 .tp-dg-tb{width:100%;border-collapse:collapse;margin:0 0 10px;font-size:12.5px}.tp-dg-tb th,.tp-dg-tb td{padding:6px 4px;border-bottom:1px solid #e6edf1;text-align:right;vertical-align:top;font-variant-numeric:tabular-nums}.tp-dg-tb th:first-child,.tp-dg-tb td:first-child{text-align:left}.tp-dg-tb small{display:block;color:#6b7b85;font-size:11px}
+
+.tp-detail .tp-dg-list .tp-dg-listhead h4{justify-content:flex-start;gap:6px}

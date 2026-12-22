@@ -2355,7 +2355,8 @@
     const vu=c.vu.map(x=>{const e=st.vuEdit.find(y=>y.lh_nv===x.lh_nv&&y.sdt===x.sdt);const n=e?e.so_vu:x.so_vu;return '<button type="button" class="tp-dg-chip" data-dg-vu="'+esc(x.lh_nv+'|'+x.sdt)+'"'+(ro?' disabled':'')+'>Số vụ <b>'+n+'</b>'+(x.tien_mien_thuong?' · khấu trừ '+D.fmt(x.tien_mien_thuong/(x.so_vu||1))+'/vụ':'')+(e&&e.so_vu!==x.so_vu?' · đã sửa':'')+'</button>';}).join('');
     const sub='<div class="tp-dg-sub">'+(gara?'<span class="tp-dg-chip is-txt">'+esc(gara)+'</span>':'')+vu+'<span class="tp-dg-chip is-txt">Đã duyệt <b>'+t.ok+'/'+t.n+'</b>'+(t.ret?' · trả lại '+t.ret:'')+'</span></div>'+
       '<section class="tp-dg-kho" aria-label="Lọc nguồn giá kho"><span>Giá kho</span><div class="tp-dg-kho-tabs" role="group" aria-label="Nguồn giá kho">'+[['','Tất cả'],['C','Chính hãng'],['K','Không chính hãng']].map(([k,l])=>'<button type="button" data-dg-kho="'+k+'" aria-pressed="'+(st.kho===k)+'">'+l+'</button>').join('')+'</div></section>';
-    const fl='<div class="tp-dg-fl"><div class="tp-tte-seg">'+[['all','Tất cả'],['vt','Phụ tùng'],['nc','Nhân công'],['son','Sơn']].map(([k,l])=>'<button type="button" data-dg-f="'+k+'" aria-pressed="'+(st.f===k)+'">'+l+'</button>').join('')+'</div><label class="tp-rv-chk"><input type="checkbox" data-dg-onlych'+(st.onlyCh?' checked':'')+'> Chỉ đã chỉnh</label></div>';
+    const fl='<div class="tp-dg-fl" role="group" aria-label="Lọc loại hạng mục">'+[['all','Tất cả'],['vt','Phụ tùng'],['nc','Nhân công'],['son','Sơn']].map(([k,l])=>'<button type="button" data-dg-f="'+k+'" aria-pressed="'+(st.f===k)+'">'+l+'</button>').join('')+'</div>';
+    const only='<label class="tp-dg-switch"><span>Chỉ đã chỉnh</span><input type="checkbox" role="switch" data-dg-onlych'+(st.onlyCh?' checked':'')+'><i aria-hidden="true"></i></label>';
     const ins=D.insights(st.lines);
     const show=st.lines.filter(l=>(st.f==='all'||D.num(l.p[st.f])||D.num(l.a[st.f]))&&(!st.onlyCh||D.changed(l)));
     const card=l=>{
@@ -2364,7 +2365,7 @@
         (w.length?'<small class="tp-dg-cw">'+DGI.warn+esc(w[0])+(w.length>1?' +'+(w.length-1):'')+'</small>':'')+'</span><span class="tp-dg-cv"><b>'+D.fmt(D.sum(l.a))+'</b>'+(dsc?'<small>giảm '+D.fmt(dsc)+(pct?' ('+pct+'%)':'')+'</small>':'')+(kh?'<small>KH '+D.fmt(kh)+'</small>':'')+(D.sum(l.a)!==D.sum(l.p)?'<small class="tp-dg-dx">ĐX '+D.fmt(D.sum(l.p))+'</small>':'')+'</span></button></li>';
     };
     const tot='<dl class="tp-rv-tot"><div><dt>V.tư</dt><dd>'+D.fmt(t.by.vt)+'</dd></div><div><dt>N.công</dt><dd>'+D.fmt(t.by.nc)+'</dd></div><div><dt>Sơn</dt><dd>'+D.fmt(t.by.son)+'</dd></div><div><dt>Giảm giá</dt><dd>− '+D.fmt(t.giam)+'</dd></div>'+(t.kh?'<div><dt>Khấu hao (ước tính)</dt><dd>'+D.fmt(t.kh)+'</dd></div>':'')+'<div class="is-sum"><dt>Sau giảm giá</dt><dd>'+D.fmt(t.sau)+' đ</dd></div></dl>';
-    const list='<section class="rb-sec rm-dv-sec tp-rv-sec"><h4><span>Hạng mục</span><em class="tp-ck-n">'+show.length+'/'+t.n+'</em></h4>'+fl+'<ol class="tp-dg-ls">'+show.map(card).join('')+'</ol>'+(show.length?'':'<p class="tp-hint">Không có hạng mục phù hợp bộ lọc.</p>')+tot+'</section>';
+    const list='<section class="rb-sec rm-dv-sec tp-rv-sec tp-dg-list"><div class="tp-dg-listhead"><h4><span>Hạng mục</span><em class="tp-ck-n">'+show.length+'/'+t.n+'</em></h4>'+only+'</div>'+fl+'<ol class="tp-dg-ls">'+show.map(card).join('')+'</ol>'+(show.length?'':'<p class="tp-hint">Không có hạng mục phù hợp bộ lọc.</p>')+tot+'</section>';
     const after=st.after==='approved'?'<div class="tp-rv-after"><p>'+DGI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-dg-zalo="submitter">'+DGI.zalo+'Gửi người trình qua Zalo</button></div>':'';
     const act=ro?'<div class="tp-rv-act"><div class="tp-rv-ar"><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div></div>':
       '<div class="tp-rv-act">'+after+'<div class="tp-rv-ar"><button type="button" class="dt-btn" data-dg-reset'+dis+'>Reset giá</button><button type="button" class="dt-btn" data-dg-return'+dis+'>Trả hồ sơ</button><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div><button type="button" class="dt-btn is-main tp-rv-done" data-dg-done'+dis+'>'+DGI.shield+(st.busy==='save'?'Đang lưu lên TPAX…':st.busy==='approve'?'Đang duyệt trên TPAX…':'Hoàn tất ('+t.ok+'/'+t.n+' đã duyệt)')+'</button></div>';
@@ -2372,9 +2373,9 @@
   }
   function dgPaint(){
     const box=dEl()?.querySelector('[data-dg]');if(!box)return;
-    const a=document.activeElement;if(a&&box.contains(a)&&a.matches('input'))return;
+    const a=document.activeElement,keepSwitch=!!(a&&box.contains(a)&&a.matches('[data-dg-onlych]'));if(a&&box.contains(a)&&a.matches('input')&&!keepSwitch)return;
     const rec=recBySo[openSo]||null,body=dEl().querySelector('.rb-body'),sc=body?.scrollTop;
-    box.innerHTML=dgHtml(rec);
+    box.innerHTML=dgHtml(rec);if(keepSwitch)box.querySelector('[data-dg-onlych]')?.focus({preventScroll:true});
     const st=dgGet(openSo),cnt=dEl().querySelector('[data-cnt="duyet"]');
     if(cnt&&st.lines.length){const t=DG().totals(st.lines);const n=t.n-t.ok-t.ret;cnt.textContent=n;cnt.hidden=!n;}
     if(sc!=null&&dvTab==='duyet'&&body)body.scrollTop=sc;

@@ -57,3 +57,25 @@ test('bộ lọc 3 nguồn giá, chỉ 1 lựa chọn được đánh dấu',()=
     assert.ok(filter.includes('data-dg-kho="'+kho+'" aria-pressed="true"'));
   }
 });
+test('bộ lọc Hạng mục đủ bốn lựa chọn, công tắc giữ focus và danh sách cập nhật ngay',()=>{
+  const {ctx,st,l}=fixture();
+  st.lines=[l,{...l,id:'OTHER',name:'Dòng chưa chỉnh',p:{vt:100000,nc:0,son:0,x:0},a:{vt:100000,nc:0,son:0,x:0},dBase:0,dk:{vt:0,nc:0,son:0},dkOff:false,khEdit:false,paEdit:false}];
+  let refocused=0;const nextSwitch={focus:o=>{assert.equal(o.preventScroll,true);refocused++}};
+  const input={checked:true,closest:s=>s==='[data-dg]',matches:s=>s==='[data-dg-onlych]'||s==='input'};
+  const box={innerHTML:'',contains:x=>x===input,querySelector:s=>s==='[data-dg-onlych]'?nextSwitch:null};
+  const body={scrollTop:42};
+  ctx.dEl=()=>({querySelector:s=>s==='[data-dg]'?box:s==='.rb-body'?body:null});
+  ctx.recBySo={[ctx.openSo]:{gara:'Gara mẫu'}};ctx.dvTab='duyet';ctx.document.activeElement=input;
+  vm.runInContext(take('  function dgPaint(){','  /* Giá kho cho dòng')+take('  function dgHandle(e){','  /* ---------- khung trang'),ctx);
+  assert.equal(ctx.dgInput({target:input}),true);
+  assert.equal(st.onlyCh,true);assert.equal(refocused,1);assert.equal(body.scrollTop,42);
+  assert.match(box.innerHTML,/role="switch" data-dg-onlych checked/);
+  assert.equal((box.innerHTML.match(/data-dg-f="/g)||[]).length,4);
+  assert.equal((box.innerHTML.match(/data-dg-open="/g)||[]).length,1);
+  input.checked=false;ctx.dgInput({target:input});
+  assert.equal((box.innerHTML.match(/data-dg-open="/g)||[]).length,2);
+  const filter={dataset:{dgF:'vt'}};ctx.document.activeElement=null;
+  assert.equal(ctx.dgHandle({target:{closest:s=>s==='[data-dg]'?box:s==='[data-dg-f]'?filter:null}}),true);
+  assert.equal(st.f,'vt');assert.match(box.innerHTML,/data-dg-f="vt" aria-pressed="true"/);
+  assert.equal((box.innerHTML.match(/data-dg-open="/g)||[]).length,1);
+});
