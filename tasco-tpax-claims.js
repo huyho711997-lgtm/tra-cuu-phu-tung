@@ -2609,16 +2609,42 @@
     try{await dgApprove(so);st.busy='';await dgStore(so);dgPaint();setTimeout(()=>{if(openSo===so)dgFetch();},1500);}
     catch(e){st.busy='';st.msg='⚠ '+(e.message||e)+' Chưa ghi gì thêm lên TPAX.';st.mk='err';dgPaint();}
   }
-  /* Trả hồ sơ: nhập lý do, máy trung gian điền ý kiến và bấm Từ chối */
-  async function dgReturn(){
-    const so=openSo,st=dgGet(so);if(st.busy||!st.c)return;
-    const why=prompt('Lý do trả hồ sơ (sẽ điền vào ô ý kiến và bấm Từ chối trên TPAX):','');if(why===null)return;
-    if(!String(why).trim())return tpToast('Hãy nhập lý do trả hồ sơ.');
-    if(!await askDel({title:'Trả hồ sơ?',text:'Máy trung gian điền "'+String(why).trim()+'" và bấm Từ chối tờ trình trên TPAX.',ok:'Trả hồ sơ'}))return;
-    st.busy='return';st.msg='Chờ máy trung gian trả hồ sơ trên TPAX…';st.mk='wait';dgPaint();
-    try{const w=await dgJob('dg_return',{so_id:st.c.so_id,bt:st.c.bt,ly_do:String(why).trim()},160);if(!w.ok)throw Error(w.msg);st.busy='';st.msg='✓ '+(w.msg||'Đã trả hồ sơ.');st.mk='ok';setTimeout(()=>{if(openSo===so)dgFetch();},1500);}
-    catch(e){st.busy='';st.msg='⚠ '+(e.message||e);st.mk='err';}
-    dgPaint();
+  /* Trả hồ sơ: lý do bắt buộc, chỉ gửi lệnh sau khi người dùng xác nhận trong form. */
+  function dgReturn(){
+    const so=openSo,st=dgGet(so),rec=recBySo[so];
+    if(st.busy||!st.c||st.c.approved||document.querySelector('.tp-dg-return-sheet'))return;
+    const target={so_id:st.c.so_id,bt:st.c.bt};
+    const reasons=['Bổ sung giấy tờ','Kiểm tra lại báo giá','Điều chỉnh phương án sửa chữa'];
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-return-sheet';
+    bg.innerHTML='<form class="dr-sheet tp-dg-return-form" role="dialog" aria-modal="true" aria-labelledby="tp-dg-return-title" aria-describedby="tp-dg-return-note"><div class="dr-sheet-h"><div class="tp-dg-return-heading"><span class="tp-dg-return-icon">'+DGI.ret+'</span><div><h4 id="tp-dg-return-title">Trả hồ sơ</h4><small>Từ chối tờ trình trên TPAX</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
+      '<div class="tp-dg-return-body"><div class="tp-dg-return-case"><div><small>Hồ sơ TPAX</small><b>'+esc(rec?.bien_xe||'Hồ sơ đang mở')+'</b><span>'+esc(rec?.gara||'')+'</span></div><span class="tp-dg-return-id">'+esc(so)+'</span></div>'+
+      '<section class="tp-dg-return-reason"><div class="tp-dg-return-label"><label for="tp-dg-return-why">Lý do trả hồ sơ <em>*</em></label><small>Bắt buộc</small></div><textarea id="tp-dg-return-why" class="tp-in" rows="3" required placeholder="Nhập nội dung cần điều chỉnh…" data-return-why></textarea>'+
+      '<div class="tp-dg-return-suggest"><span>Gợi ý lý do</span><div>'+reasons.map((r,i)=>'<button type="button" data-return-reason="'+i+'">'+esc(r)+'</button>').join('')+'</div></div></section>'+
+      '<div class="tp-dg-return-note" id="tp-dg-return-note">'+DGI.warn+'<span>Lý do sẽ được ghi vào ô ý kiến. Khi xác nhận, máy trung gian sẽ bấm Từ chối tờ trình trên TPAX.</span></div></div>'+
+      '<div class="tp-dg-return-footer"><button type="button" data-x>Hủy</button><button type="submit" data-return-go disabled>'+DGI.ret+'Xác nhận trả</button></div></form>';
+    const inp=bg.querySelector('[data-return-why]'),go=bg.querySelector('[data-return-go]');
+    let closed=false,stopFit=()=>{};
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
+    const close=()=>{if(closed)return;closed=true;stopFit();document.removeEventListener('keydown',key,true);bg.remove();};
+    const sync=()=>{go.disabled=!inp.value.trim();};
+    inp.addEventListener('input',sync);
+    bg.addEventListener('click',e=>{
+      if(e.target===bg||e.target.closest('[data-x]'))return close();
+      const b=e.target.closest('[data-return-reason]');if(!b)return;
+      const r=reasons[Number(b.dataset.returnReason)];if(r&&!inp.value.split('\n').includes(r))inp.value=[inp.value.trim(),r].filter(Boolean).join('\n');sync();
+    });
+    bg.addEventListener('submit',async e=>{
+      e.preventDefault();if(closed)return;
+      const why=inp.value.trim();if(!why)return sync();
+      if(openSo!==so||st.busy||!st.c||st.c.approved||st.c.bt!==target.bt||st.c.so_id!==target.so_id){close();tpToast('Tờ trình đã thay đổi, hãy kiểm tra lại hồ sơ.');return;}
+      close();st.busy='return';st.msg='Chờ máy trung gian trả hồ sơ trên TPAX…';st.mk='wait';dgPaint();
+      try{const w=await dgJob('dg_return',{...target,ly_do:why},160);if(!w.ok)throw Error(w.msg);st.busy='';st.msg='✓ '+(w.msg||'Đã trả hồ sơ.');st.mk='ok';setTimeout(()=>{if(openSo===so)dgFetch();},1500);}
+      catch(e){st.busy='';st.msg='⚠ '+(e.message||e);st.mk='err';}
+      if(openSo===so)dgPaint();
+    });
+    document.addEventListener('keydown',key,true);
+    document.body.appendChild(bg);stopFit=rpPickerViewport(bg);sync();
+    swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
   }
   async function dgResetAll(){
     const so=openSo,st=dgGet(so),D=DG();if(!st.lines.length)return;
