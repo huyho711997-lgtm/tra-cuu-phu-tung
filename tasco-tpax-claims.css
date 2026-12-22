@@ -1684,9 +1684,11 @@ html.dark .tp-detail .tp-dhdr .rb-sh-r .tp-rmnew{background:#23474b;border-color
 html.dark .tp-dgd .tp-dgd-reason{background:#4b2e31;color:#ffbbb4;border-color:#78474b}
 html.dark .tp-dgd-reason-sheet [data-dgd-save]{background:#28517b;border-color:#436e95;color:#fff}
 
-/* Trạng thái tải TPAX: nổi giữa màn hình, không chiếm dòng và không chặn thao tác. */
-.tp-detail .tp-load-overlay{position:absolute;inset:0;z-index:15;display:grid;place-items:center;pointer-events:none;padding:16px;box-sizing:border-box;animation:tpLoadAppear .22s ease .16s both}
+/* Trạng thái tải TPAX: nổi giữa màn hình và khóa thao tác phía sau. */
+.tp-detail .tp-load-overlay{position:absolute;inset:0;z-index:15;display:grid;place-items:center;pointer-events:auto;touch-action:none;overscroll-behavior:none;padding:16px;box-sizing:border-box;animation:tpLoadAppear .22s ease .16s both}
 .tp-detail .tp-load-overlay[hidden]{display:none!important}
+/* Giữ vị trí cuộn, không cho cuộn nền khi còn tác vụ tải. */
+.tp-detail .rb-sheet[inert] .rb-body{overflow:hidden;touch-action:none;overscroll-behavior:none}
 .tp-load-card{display:grid;justify-items:center;gap:5px;min-width:0;width:min(210px,100%);box-sizing:border-box;padding:17px 14px 14px;border:1px solid var(--ws-line,#c8dce3);border-radius:19px;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);box-shadow:0 12px 35px rgba(19,48,80,.2);text-align:center;font-family:'Plus Jakarta Sans',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 .tp-load-orbit{display:grid;place-items:center;position:relative;width:48px;height:48px;margin-bottom:3px;border-radius:50%;background:var(--ws-soft,#edf3f6);color:var(--ws-accent-text,#39747e)}
 .tp-load-orbit i{position:absolute;inset:0;border:2px solid var(--ws-line,#d6e2e8);border-top-color:#398990;border-right-color:#398990;border-radius:50%;animation:tpEdSpin .9s linear infinite}
