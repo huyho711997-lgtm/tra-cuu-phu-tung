@@ -99,5 +99,6 @@ test('chỉ chuẩn bị đúng BB/TB của hồ sơ đang duyệt, không mở 
  const js=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8'),f=js.slice(js.indexOf('  async function gcnPrefetch'),js.indexOf('  function gcnOpen'));
  assert.match(f,/dvTab==='ho_so'\|\|\(dvTab==='duyet'&&dgGet\(so\).view==='giay'\)/);
  assert.match(f,/\['tb','bb'\].filter\(k=>G.supplemented\(rec,k\)/);
+ assert.match(f,/ph.pdfAbsent.includes\(k\)/);assert.match(js,/ph.pdfAbsent=at\?\['tb','bb'\].filter\(k=>!meta.some/);
  assert.match(f,/gcnCache.load\(client,owner,so,k\)/);assert.doesNotMatch(f,/openPrivatePdf/);
 });

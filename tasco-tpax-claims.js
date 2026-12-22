@@ -271,8 +271,8 @@
   async function gcnPrefetch(so){
     const G=root.TascoTpaxGcn,rec=recBySo[so],el=dEl();
     const active=()=>!!el&&dEl()===el&&openSo===so&&!document.hidden&&(dvTab==='ho_so'||(dvTab==='duyet'&&dgGet(so).view==='giay'));
-    if(!G||!active()||!rec)return;
-    const types=['tb','bb'].filter(k=>G.supplemented(rec,k)&&!gcnPreloads.has(k));if(!types.length)return;
+    if(!G||!active()||!rec||ph.so!==so||!Array.isArray(ph.pdfAbsent))return;
+    const types=['tb','bb'].filter(k=>G.supplemented(rec,k)&&ph.pdfAbsent.includes(k)&&!gcnPreloads.has(k));if(!types.length)return;
     for(const k of types)gcnPreloads.add(k);
     try{
       const owner=await gcnSession(so,active);if(!owner){for(const k of types)if(dEl()===el)gcnPreloads.delete(k);return;}
@@ -1986,6 +1986,10 @@
       ph.listAt=at;
       if(m.error)throw m.error;
       const meta=Array.isArray(m.data)?m.data:[];
+      // D alone means only that TPAX has supplied a document. It may be photos, not a PDF.
+      // Wait for the lightweight image metadata (no image downloads needed) before prefetching.
+      ph.pdfAbsent=at?['tb','bb'].filter(k=>!meta.some(x=>isDocPh(x)&&docOf(x)?.k===k)):null;
+      gcnPrefetch(so);
       const sig=meta.map(x=>x.bt+':'+x.tl).join(',');
       if(sig===ph.sig&&ph.list.length)return;
       // Bước 2: chỉ tải thumb của ảnh mới hoặc vừa được làm nét
