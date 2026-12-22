@@ -223,6 +223,16 @@
     if(r.error)throw Error(r.error.message||'Không đọc được bản đồng bộ.');
     return r.data||null;
   }
+  /* b159: nghe thay đổi qua Supabase Realtime (bảng đã thêm vào publication supabase_realtime 22/12/2026).
+     Lọc theo user_id của tài khoản (RLS vẫn áp); chỉ báo claim_code + revision, app tự đọc lại cả dòng. Trả hàm huỷ. */
+  async function watch(onChange,onStatus){
+    const c=await client(),u=await user();if(!u||typeof c.channel!=='function')return ()=>{};
+    try{const s=(await c.auth.getSession())?.data?.session;if(s&&c.realtime&&typeof c.realtime.setAuth==='function')c.realtime.setAuth(s.access_token);}catch(_){}
+    const ch=c.channel('tpax-review-sync-'+u.id)
+      .on('postgres_changes',{event:'*',schema:'public',table:TABLE,filter:'user_id=eq.'+u.id},p=>{const r=p&&(p.new||p.record)||{};if(r.claim_code)onChange({claim_code:r.claim_code,revision:r.revision,updated_at:r.updated_at});})
+      .subscribe(st=>{if(onStatus)onStatus(st);});
+    return ()=>{try{c.removeChannel(ch);}catch(_){}};
+  }
   /* Ghi: chưa có dòng -> thêm (revision 1); có -> sửa có điều kiện revision cũ, revision + 1. Trả {ok, row} hoặc {conflict:true}. */
   async function saveRow(code,payload,rev){
     const c=await client(),u=await user();if(!u)throw Error('Chưa đăng nhập tài khoản đồng bộ.');
@@ -237,5 +247,5 @@
     return {ok:true,row:r.data[0]};
   }
   return {URL,KEY,TABLE,STORE,fold,key,paTxt,paCode,c4,fromExt,fromRow,sig,matchLines,applyToRow,writeExt,newExt,newId,DOC_CANON,docMatch,docAgg,docSig,pullApply,buildPayload,baseOf,
-    client,setClient,user,signIn,signOut,fetchRow,fetchMeta,saveRow,authMsg};
+    client,setClient,user,signIn,signOut,fetchRow,fetchMeta,saveRow,watch,authMsg};
 });

@@ -143,5 +143,18 @@ test('app nạp file đồng bộ trước claims.js; tab Duyệt giá có thanh
   assert.match(js,/if\(st\.v\)syPull\(so\);/);
   assert.ok(!/password[^;]{0,40}localStorage|localStorage[^;]{0,60}password/i.test(js),'không lưu mật khẩu');
   const sw=fs.readFileSync(path.join(__dirname,'..','sw.js'),'utf8');
-  assert.match(sw,/tasco-tpax-sync\.js\?v=2/);
+  assert.match(sw,/tasco-tpax-sync\.js\?v=3/);
+});
+
+test('Realtime: nghe theo user_id, chỉ báo claim_code + revision, huỷ được',async()=>{
+  let filt=null,removed=0,handler=null;
+  const ch={on(ev,f,cb){filt=f;handler=cb;return ch;},subscribe(cb){cb('SUBSCRIBED');return ch;}};
+  S.setClient({auth:{getSession:async()=>({data:{session:{access_token:'t',user:{id:'u9'}}}})},realtime:{setAuth(){}},channel:()=>ch,removeChannel(){removed++;}});
+  const got=[],sts=[];
+  const off=await S.watch(c=>got.push(c),s=>sts.push(s));
+  assert.deepEqual(filt,{event:'*',schema:'public',table:'tpax_review_sync',filter:'user_id=eq.u9'});
+  handler({new:{claim_code:SO,revision:5,updated_at:'z',payload:{big:1}}});
+  assert.deepEqual(got,[{claim_code:SO,revision:5,updated_at:'z'}]);assert.deepEqual(sts,['SUBSCRIBED']);
+  off();assert.equal(removed,1);
+  S.setClient(null);
 });

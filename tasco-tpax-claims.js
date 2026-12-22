@@ -2593,9 +2593,22 @@
      theo tài khoản email + mật khẩu). App đăng nhập tài khoản đó bằng client riêng (tasco-tpax-sync.js), kéo về khi mở hồ sơ /
      quay lại app / bấm Đồng bộ, đẩy lên sau mỗi lần sửa (ghi có điều kiện revision, giữ nguyên định dạng và id dòng của extension). */
   const SY=()=>root.TascoTpaxSync;
-  const syA={u:null,checked:false};
+  const syA={u:null,checked:false,off:null,live:'',lastTick:0};
   const syGet=so=>{const st=dgGet(so);return st.sy||(st.sy={rev:null,code:'',payload:null,base:null,pulled:false,busy:false,pending:false,state:'',msg:'',at:'',t:0,cf:0,got:0});};
-  async function syUser(){const S=SY();if(!S)return null;if(!syA.checked){try{syA.u=await S.user();}catch(_){syA.u=null;}syA.checked=true;}return syA.u;}
+  async function syUser(){const S=SY();if(!S)return null;if(!syA.checked){try{syA.u=await S.user();}catch(_){syA.u=null;}syA.checked=true;if(syA.u)syLive();}return syA.u;}
+  /* b159: Realtime — máy tính ghi hồ sơ đang mở thì kéo về ngay (an toàn thì kéo, không thì để lượt kiểm tra định kỳ lo) */
+  async function syLive(){
+    const S=SY();if(!S||syA.off||!syA.u)return;
+    syA.off=()=>{};
+    try{syA.off=await S.watch(ch=>{
+      const so=openSo;if(!so)return;const st=dgS[so];if(!st||!st.v||!st.sy)return;const y=st.sy;
+      if(ch.claim_code!==(y.code||so)||ch.revision===y.rev)return;
+      if(syBlocked(y))return;
+      syPull(so);
+    },stt=>{syA.live=stt==='SUBSCRIBED'?'on':'';});}catch(_){syA.off=null;}
+  }
+  function syStopLive(){try{syA.off&&syA.off();}catch(_){}syA.off=null;syA.live='';}
+  const syBlocked=y=>y.busy||y.pend||!y.pulled||(typeof document!=='undefined'&&(document.querySelector?.('.tp-dg-ds,.dr-sheet-bg')||document.activeElement?.matches?.('input,textarea')));
   const syHm=iso=>{const d=new Date(iso);return Number.isFinite(d.getTime())?d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';};
   /* b158: đăng nhập / đăng xuất nằm trong menu dấu 3 chấm của hồ sơ; trong tab chỉ hiện khi đồng bộ lỗi */
   function syMenuItem(item){
@@ -2670,7 +2683,7 @@
     if(a==='logout'){
       if(!await askDel({title:'Đăng xuất đồng bộ máy tính?',text:'Đang đồng bộ bằng '+(syA.u?.email||'tài khoản extension')+'. Đăng xuất thì app ngừng đồng bộ phần duyệt với máy tính cho tới khi đăng nhập lại; phần đã duyệt vẫn còn ở cả hai nơi.',ok:'Đăng xuất'}))return;
       try{await S.signOut();}catch(_){}
-      syA.u=null;syA.checked=true;Object.values(dgS).forEach(st=>{if(st.sy){clearTimeout(st.sy.t);st.sy=null;}});syPaint(so);tpToast('Đã đăng xuất đồng bộ máy tính.');
+      syStopLive();syA.u=null;syA.checked=true;Object.values(dgS).forEach(st=>{if(st.sy){clearTimeout(st.sy.t);st.sy=null;}});syPaint(so);tpToast('Đã đăng xuất đồng bộ máy tính.');
     }
   }
   function syLogin(){
@@ -2691,7 +2704,7 @@
       e.preventDefault();if(closed||go.disabled)return;
       if(!em.value.trim()||!pw.value){err.textContent='Nhập email và mật khẩu.';err.hidden=false;return;}
       go.disabled=true;err.hidden=true;go.lastChild.textContent='Đang đăng nhập…';
-      try{const u=await S.signIn(em.value,pw.value);pw.value='';syA.u=u;syA.checked=true;close();syMenuPaint();tpToast('Đã đăng nhập đồng bộ máy tính. Phần duyệt sẽ tự đồng bộ.');const so=openSo;if(so&&dgS[so]&&dgS[so].v){syGet(so).state='';syPull(so);}}
+      try{const u=await S.signIn(em.value,pw.value);pw.value='';syA.u=u;syA.checked=true;close();syMenuPaint();syLive();tpToast('Đã đăng nhập đồng bộ máy tính. Phần duyệt sẽ tự đồng bộ.');const so=openSo;if(so&&dgS[so]&&dgS[so].v){syGet(so).state='';syPull(so);}}
       catch(x){pw.value='';err.textContent=x.message||String(x);err.hidden=false;go.disabled=false;go.lastChild.textContent='Đăng nhập';pw.focus();}
     });
     document.addEventListener('keydown',key,true);
@@ -2699,15 +2712,16 @@
     swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
   }
   /* quay lại app (vừa duyệt trên máy tính): kéo bản mới của hồ sơ đang mở */
-  /* b158: tự đồng bộ khi máy tính vừa duyệt. Bảng chưa bật Realtime (không nằm trong publication supabase_realtime) nên
-     khi đang mở tab Duyệt giá, cứ 6 giây hỏi revision của hồ sơ (một dòng, hai cột); khác bản đang có thì kéo về.
+  /* b158: tự đồng bộ khi máy tính vừa duyệt. b159: bảng đã bật Realtime (syLive kéo về ngay); phần dưới là dự phòng:
+     khi đang mở tab Duyệt giá, cứ 6 giây (30 giây khi Realtime đang nối) hỏi revision của hồ sơ (một dòng, hai cột); khác bản đang có thì kéo về.
      Không kéo khi đang mở bảng sửa hạng mục / form, đang gõ, đang có lần ghi chờ, hoặc app chạy nền. Quay lại app thì kéo ngay. */
   const SY_POLL=6000;
   async function syTick(force){
     const so=openSo,S=SY();if(!so||!S||!syA.u||(typeof document!=='undefined'&&document.visibilityState==='hidden'))return;
     const st=dgS[so];if(!st||!st.v||(!force&&dvTab!=='duyet'))return;
-    const y=syGet(so);if(y.busy||y.pend||!y.pulled)return;
-    if(document.querySelector('.tp-dg-ds,.dr-sheet-bg')||document.activeElement&&document.activeElement.matches&&document.activeElement.matches('input,textarea'))return;
+    const y=syGet(so);if(syBlocked(y))return;
+    /* Realtime đang nối: lượt kiểm tra chỉ là dự phòng, 30 giây một lần; mất nối thì về 6 giây */
+    if(!force&&syA.live==='on'&&Date.now()-syA.lastTick<30000)return;syA.lastTick=Date.now();
     try{const m=await S.fetchMeta(y.code||so);if(openSo!==so||y.busy)return;if((m?m.revision:null)!==y.rev)syPull(so);}catch(_){}
   }
   if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
