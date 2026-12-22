@@ -1497,7 +1497,7 @@ html.dark .tp-dg-ffooter .is-main{background:#28517b;border-color:#436e95}
 .tp-dg-return-footer button[data-return-go]{background:#b43d34;border-color:#b43d34;color:#fff}
 .tp-dg-return-footer button:disabled{opacity:.45;cursor:default}
 .tp-dg-return-footer svg{width:16px;height:16px;flex:none}
-.tp-dg-return-sheet.is-keyboard .tp-dg-return-form{height:100%;max-height:100%;border-radius:0;padding:8px 0 5px}
+.tp-dg-return-sheet.is-keyboard .tp-dg-return-form{height:100%;max-height:100%;border-radius:0;padding:max(8px,env(safe-area-inset-top,0px)) 0 5px}
 .tp-dg-return-sheet.is-keyboard .tp-dg-return-form:before{display:none}
 .tp-dg-return-sheet.is-keyboard .tp-dg-return-body{flex:1 1 auto}
 html.dark .tp-dg-return-icon{background:#4b2e31;color:#ffb1aa}
