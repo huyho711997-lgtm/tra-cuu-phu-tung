@@ -4,11 +4,14 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const src=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8');
 const take=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
-function fixture({name='Người kiểm thử',phone='0000000000',share=true,failCopy=false}={}){
+const D=require('../tasco-tpax-dg.js');
+const req=[{k:'gplx',l:'Bằng lái xe'},{k:'dk',l:'Đăng kiểm xe'},{k:'gcn',l:'Giấy chứng nhận bảo hiểm'},{k:'cv',l:'Cà vẹt xe'}];
+function fixture({name='Người kiểm thử',phone='0000000000',share=true,failCopy=false,kind='sum',marks={gplx:{m:'bad',note:'Chưa có bằng lái VNeID & cần bổ sung'},dk:{m:'ok',note:'Ghi chú cũ'}}}={}){
   const handlers={},copies=[],shares=[],opened=[],toasts=[];
   const bg={innerHTML:'',addEventListener:(k,fn)=>handlers[k]=fn,remove(){}};
   const ctx={openSo:'TPAX/TEST',dgGet:()=>({c:{},lines:[]}),recBySo:{'TPAX/TEST':{bien_xe:'TEST'}},
-    DG:()=>({fmt:n=>String(n),totals:()=>({sau:405000}),summaryText:()=>'Đề xuất 500.000 đ\nDuyệt 450.000 đ & giảm 45.000 đ'}),
+    DG:()=>({fmt:n=>String(n),totals:()=>({sau:405000}),summaryText:()=>{throw Error('Không được gửi giá');}}),
+    dgDocIssues:()=>D.docState(req,{gplx:2,dk:1,cv:1},marks),
     root:{TascoTpaxReview:{docIssues:()=>[],info:()=>({nsd:name,nsdPhone:phone}),zaloLink:p=>p?'https://zalo.me/'+p:''}},
     document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
     DGI:{zalo:'<svg/>'},I:{x:'×'},svg:()=>'<svg/>',navigator:{clipboard:{writeText:async t=>{if(failCopy)throw Error('blocked');copies.push(t)}}},
@@ -16,14 +19,15 @@ function fixture({name='Người kiểm thử',phone='0000000000',share=true,fai
     esc:v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')};
   if(share)ctx.navigator.share=async v=>shares.push(v.text);
   vm.createContext(ctx);vm.runInContext(take('  function dgZalo(kind){','  /* Hoàn tất:'),ctx);
-  ctx.dgZalo('sum');
+  ctx.dgZalo(kind);
   return {bg,handlers,copies,shares,opened,toasts,click:attr=>handlers.click({target:{closest:s=>s==='['+attr+']'?{}:null}})};
 }
 test('cửa sổ có thẻ người nhận, ô nội dung sửa được và 3 thao tác; không gửi khi mở',async()=>{
   const f=fixture({name:'A & B'});
   assert.match(f.bg.innerHTML,/tp-dg-zperson[\s\S]*A &amp; B/);
   assert.match(f.bg.innerHTML,/aria-label="Nội dung tin nhắn"/);
-  assert.match(f.bg.innerHTML,/Duyệt 450\.000 đ &amp; giảm 45\.000 đ/);
+  assert.match(f.bg.innerHTML,/Hồ sơ TEST \(TPAX\/TEST\)\nGiấy tờ chưa hợp lệ:\n- Bằng lái xe: Chưa có bằng lái VNeID &amp; cần bổ sung/);
+  assert.doesNotMatch(f.bg.innerHTML,/Đăng kiểm xe|Giấy chứng nhận bảo hiểm|Cà vẹt xe|Ghi chú cũ|Đề xuất|Tổng duyệt|Bồi thường/);
   assert.match(f.bg.innerHTML,/data-z-copy/);assert.match(f.bg.innerHTML,/data-z-share/);assert.match(f.bg.innerHTML,/data-z-open/);
   assert.equal(f.opened.length,0);assert.equal(f.copies.length,0);
   f.handlers.input({target:{matches:()=>true,value:'Nội dung đã chỉnh'}});
@@ -34,4 +38,21 @@ test('cửa sổ có thẻ người nhận, ô nội dung sửa được và 3 t
 test('không có số điện thoại hoặc chia sẻ hệ thống: chỉ hiện hành động dùng được; lỗi copy thông báo đúng',async()=>{
   const n=fixture({name:'',phone:'',share:false});assert.doesNotMatch(n.bg.innerHTML,/tp-dg-zperson|data-z-share|data-z-open/);assert.match(n.bg.innerHTML,/data-z-copy/);
   const f=fixture({failCopy:true});await f.click('data-z-open');assert.match(f.toasts[0],/Không sao chép được/);
+});
+
+test('nội dung thực sao chép chỉ chứa các mục bị đánh dấu chưa hợp lệ, theo thứ tự giấy tờ',async()=>{
+  const f=fixture({marks:{gplx:{m:'bad',note:'Thiếu mặt sau'},dk:{m:'bad',note:'Hết hạn'},cv:{m:'ok',note:'Lý do cũ'}}});
+  await f.click('data-z-copy');
+  assert.deepEqual(f.copies,['Hồ sơ TEST (TPAX/TEST)\nGiấy tờ chưa hợp lệ:\n- Bằng lái xe: Thiếu mặt sau\n- Đăng kiểm xe: Hết hạn']);
+});
+test('không có giấy tờ đã đánh dấu chưa hợp lệ: không mở form hoặc gửi thông tin khác',()=>{
+  const f=fixture({marks:{gplx:{m:'ok'},dk:{m:'ok',note:'Ghi chú cũ'}}});
+  assert.equal(f.bg.innerHTML,'');assert.match(f.toasts[0],/Không có giấy tờ đã đánh dấu chưa hợp lệ/);
+  assert.equal(f.copies.length,0);assert.equal(f.opened.length,0);
+});
+test('nút gửi người trình sau duyệt vẫn là thông báo duyệt riêng',async()=>{
+  const f=fixture({kind:'submitter',marks:{}});
+  await f.click('data-z-copy');
+  assert.match(f.copies[0],/đã được duyệt giá 405000 đ/);
+  assert.doesNotMatch(f.copies[0],/Giấy tờ chưa hợp lệ/);
 });
