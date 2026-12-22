@@ -8,7 +8,7 @@
 //  POST action=cleanup     (admin)                    xoá các bộ hết hạn.
 // Lời gọi nào cũng dọn nền tối đa 3 bộ hết hạn. Khoá Cloudinary chỉ nằm ở Supabase Secrets (CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET).
 export const TTL_MS = 24 * 3600 * 1000;
-export const UPLOAD_T = 'c_limit,h_2000,w_2000,q_80';   // Cloudinary thu ảnh gốc về ≤2000px khi nhận, chỉ lưu một bản
+export const UPLOAD_T = 'c_limit,h_2600,w_2600,q_90';   // Cloudinary thu ảnh gốc về ≤2600px, chất lượng cao khi nhận, chỉ lưu một bản
 export const GRID_T = 'c_limit,h_480,w_480,q_auto';     // ảnh lưới trong app
 const SO_RE = /^[A-Za-z0-9][A-Za-z0-9/_.-]{5,59}$/;
 const TOKEN_RE = /^[a-f0-9]{24}$/;

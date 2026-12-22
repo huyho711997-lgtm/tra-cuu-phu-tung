@@ -17634,7 +17634,7 @@ window.TascoPhotoViewer=(()=>{
   let active=null;
   const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const glyph=name=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
-    pencil:'<path d="M4 20l4.2-1L18.7 8.5a2.1 2.1 0 0 0-3-3L5.2 16 4 20z"/><path d="M13.5 7.5l3 3"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',left:'<path d="m14 6-6 6 6 6"/>',right:'<path d="m10 6 6 6-6 6"/>',minus:'<circle cx="10" cy="10" r="7"/><path d="M6 10h8m1 5 6 6"/>',plus:'<circle cx="10" cy="10" r="7"/><path d="M6 10h8m-4-4v8m5 1 6 6"/>',rotate:'<path d="M4 8a8 8 0 1 1-1 8M4 3v5h5"/><path d="M9 11h6v6H9z"/>',flip:'<path d="M12 3v18m-3-4H3l6-10v10Zm6 0h6L15 7v10Z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><path d="m3 16 5-5 4 4 3-3 6 6"/>'
+    pencil:'<path d="M4 20l4.2-1L18.7 8.5a2.1 2.1 0 0 0-3-3L5.2 16 4 20z"/><path d="M13.5 7.5l3 3"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',left:'<path d="m14 6-6 6 6 6"/>',right:'<path d="m10 6 6 6-6 6"/>',minus:'<circle cx="10" cy="10" r="7"/><path d="M6 10h8m1 5 6 6"/>',plus:'<circle cx="10" cy="10" r="7"/><path d="M6 10h8m-4-4v8m5 1 6 6"/>',rotate:'<path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/>','rotate-left':'<path d="M3 12a9 9 0 1 0 9-9C9.5 3 7.1 4 5.3 5.7L3 8"/><path d="M3 3v5h5"/>',flip:'<path d="M12 3v18m-3-4H3l6-10v10Zm6 0h6L15 7v10Z"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',image:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1"/><path d="m3 16 5-5 4 4 3-3 6 6"/>'
   }[name]||'')+'</svg>';
   const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
   const date=value=>new Date(value).toLocaleString('vi-VN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
@@ -17646,11 +17646,11 @@ window.TascoPhotoViewer=(()=>{
     const overlay=document.createElement('div');overlay.id='cloudLightbox';overlay.className='cloud-photo-viewer';overlay.dataset.cloudTheme=options.theme;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Trình xem ảnh');
     const tool=(action,icon,label)=>`<button type="button" class="viewer-tool" data-viewer-action="${action}" aria-label="${label}">${glyph(icon)}<span>${label}</span></button>`;
     overlay.innerHTML=`<header class="viewer-header"><button type="button" class="viewer-icon-button" data-viewer-action="close" aria-label="Đóng trình xem ảnh">${glyph('close')}</button><div class="viewer-heading"><strong data-viewer-title></strong><time data-viewer-date></time></div><span class="viewer-counter" data-viewer-counter aria-live="polite"></span></header>
-      <div class="viewer-stage" tabindex="0" aria-label="Ảnh. Vuốt trái hoặc phải để chuyển ảnh, chụm hai ngón hoặc chạm hai lần để phóng to."><img class="viewer-image" draggable="false" alt=""><svg class="viewer-markup" aria-hidden="true" hidden></svg><div class="viewer-markbar" hidden><button type="button" data-viewer-action="marks-toggle" aria-pressed="true">Ẩn nét vẽ</button><button type="button" data-viewer-action="marks-save">Lưu ảnh có nét vẽ</button></div><div class="viewer-loading" role="status"><span></span>Đang tải ảnh…</div><div class="viewer-error" hidden>${glyph('image')}<p>Chưa tải được ảnh. Kiểm tra kết nối rồi thử lại.</p><button type="button" data-viewer-action="reload">Tải lại ảnh</button></div><button type="button" class="viewer-nav viewer-prev" data-viewer-action="previous" aria-label="Ảnh trước">${glyph('left')}</button><button type="button" class="viewer-nav viewer-next" data-viewer-action="next" aria-label="Ảnh tiếp theo">${glyph('right')}</button><span class="viewer-gesture-hint">Vuốt chuyển ảnh · Chạm hai lần để zoom</span><button type="button" class="viewer-fit" data-viewer-action="fit" aria-label="Đưa ảnh về kích thước vừa màn hình">100%</button></div>
+      <div class="viewer-stage" tabindex="0" aria-label="Ảnh. Vuốt trái hoặc phải để chuyển ảnh, chụm hai ngón hoặc chạm hai lần để phóng to."><img class="viewer-image" draggable="false" alt=""><svg class="viewer-markup" aria-hidden="true" hidden></svg><section class="viewer-doc" hidden aria-label="Thông tin giấy tờ để đối chiếu"></section><div class="viewer-markbar" hidden><button type="button" data-viewer-action="marks-toggle" aria-pressed="true">Ẩn nét vẽ</button><button type="button" data-viewer-action="marks-save">Lưu ảnh có nét vẽ</button></div><div class="viewer-loading" role="status"><span></span>Đang tải ảnh…</div><div class="viewer-error" hidden>${glyph('image')}<p>Chưa tải được ảnh. Kiểm tra kết nối rồi thử lại.</p><button type="button" data-viewer-action="reload">Tải lại ảnh</button></div><button type="button" class="viewer-nav viewer-prev" data-viewer-action="previous" aria-label="Ảnh trước">${glyph('left')}</button><button type="button" class="viewer-nav viewer-next" data-viewer-action="next" aria-label="Ảnh tiếp theo">${glyph('right')}</button><span class="viewer-gesture-hint">Vuốt chuyển ảnh · Chạm hai lần để zoom</span><button type="button" class="viewer-fit" data-viewer-action="fit" aria-label="Đưa ảnh về kích thước vừa màn hình">100%</button></div>
       <div class="viewer-filmstrip" aria-label="Ảnh trong thư viện"></div>
-      <nav class="viewer-tools" aria-label="Công cụ xem ảnh">${tool('zoom-out','minus','Thu nhỏ')}${tool('zoom-in','plus','Phóng to')}${tool('rotate','rotate','Xoay')}${options.flip?tool('flip','flip','Lật'):''}${options.annotate?tool('mark','pencil','Đánh dấu'):''}${tool('info','info','Thông tin')}${tool('download','download',TascoPhotoExport.label)}${options.remove?tool('delete','trash','Xoá ảnh'):''}</nav>
+      <nav class="viewer-tools" aria-label="Công cụ xem ảnh">${tool('zoom-out','minus','Thu nhỏ')}${tool('zoom-in','plus','Phóng to')}${tool('rotate-left','rotate-left','Xoay trái')}${tool('rotate','rotate','Xoay phải')}${options.flip?tool('flip','flip','Lật'):''}${options.annotate?tool('mark','pencil','Đánh dấu'):''}${tool('info','info','Thông tin')}${tool('download','download',TascoPhotoExport.label)}${options.remove?tool('delete','trash','Xoá ảnh'):''}</nav>
       <div class="viewer-info-backdrop" hidden></div><aside class="viewer-info" hidden aria-label="Thông tin ảnh"><header><div><span>CHI TIẾT ẢNH</span><h2>Thông tin ảnh</h2></div><button type="button" class="viewer-icon-button" data-viewer-action="close-info" aria-label="Đóng thông tin ảnh">${glyph('close')}</button></header><div class="viewer-info-content"></div><p class="viewer-rotation-note">Xoay áp dụng khi xem ảnh. Lưu ảnh để giữ bản đã xoay vào thiết bị.</p></aside><div class="viewer-message" role="status" aria-live="polite" hidden></div>`;
-    const stage=overlay.querySelector('.viewer-stage'),image=overlay.querySelector('.viewer-image'),markup=overlay.querySelector('.viewer-markup'),markbar=overlay.querySelector('.viewer-markbar'),film=overlay.querySelector('.viewer-filmstrip'),info=overlay.querySelector('.viewer-info'),backdrop=overlay.querySelector('.viewer-info-backdrop'),controller=new AbortController(),signal=controller.signal;
+    const stage=overlay.querySelector('.viewer-stage'),image=overlay.querySelector('.viewer-image'),markup=overlay.querySelector('.viewer-markup'),docbox=overlay.querySelector('.viewer-doc'),markbar=overlay.querySelector('.viewer-markbar'),film=overlay.querySelector('.viewer-filmstrip'),info=overlay.querySelector('.viewer-info'),backdrop=overlay.querySelector('.viewer-info-backdrop'),controller=new AbortController(),signal=controller.signal;
     const focus=document.activeElement,scrollX=window.scrollX,scrollY=window.scrollY;
     const savedStyle=Object.fromEntries(['overflow','position','top','left','right','width','overscrollBehavior'].map(key=>[key,document.body.style[key]])),savedHtmlStyle=Object.fromEntries(['overflow','overscrollBehavior'].map(key=>[key,document.documentElement.style[key]]));
     Object.assign(document.body.style,{overflow:'hidden',position:'fixed',top:-scrollY+'px',left:'0',right:'0',width:'100%',overscrollBehavior:'none'});Object.assign(document.documentElement.style,{overflow:'hidden',overscrollBehavior:'none'});window.scrollTo(0,0);
@@ -17672,16 +17672,16 @@ window.TascoPhotoViewer=(()=>{
       image.style.transform=markup.style.transform=`translate3d(${x}px,${y}px,0) rotate(${rotation}deg) scale(${zoom})${flipped?' scaleX(-1)':''}`;
       overlay.dataset.zoom=zoom.toFixed(3);overlay.dataset.rotation=String(rotation);overlay.dataset.photoId=current().id;overlay.dataset.index=String(index);
       actionButton('fit').textContent=Math.round(zoom*100)+'%';actionButton('fit').title='Vừa màn hình · Chạm để đặt lại';
-      actionButton('zoom-out').disabled=!ready||zoom<=1.001;actionButton('zoom-in').disabled=!ready||zoom>=5.999;actionButton('rotate').disabled=!ready;{const fb=actionButton('flip');if(fb){fb.disabled=!ready;fb.setAttribute('aria-pressed',String(flipped));}}actionButton('download').disabled=downloading||!ready;{const mk=actionButton('mark');if(mk)mk.disabled=!ready||markingBusy;}
+      actionButton('zoom-out').disabled=!ready||zoom<=1.001;actionButton('zoom-in').disabled=!ready||zoom>=5.999;actionButton('rotate').disabled=!ready;actionButton('rotate-left').disabled=!ready;{const fb=actionButton('flip');if(fb){fb.disabled=!ready;fb.setAttribute('aria-pressed',String(flipped));}}actionButton('download').disabled=downloading||!ready;{const mk=actionButton('mark');if(mk)mk.disabled=!ready||markingBusy;}
       actionButton('download').querySelector('span').textContent=downloading?'Đang chuẩn bị…':TascoPhotoExport.label;
       stage.classList.toggle('is-zoomed',zoom>1.01);
     }
     function requestRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!closed)render();});}
     function fit(){
       if(!naturalWidth||!naturalHeight)return;
-      const turned=rotation%180!==0,ratio=Math.min(Math.max(1,stage.clientWidth-16)/(turned?naturalHeight:naturalWidth),Math.max(1,stage.clientHeight-16)/(turned?naturalWidth:naturalHeight));
-      baseWidth=naturalWidth*ratio;baseHeight=naturalHeight*ratio;
-      Object.assign(image.style,{width:baseWidth+'px',height:baseHeight+'px',marginLeft:-baseWidth/2+'px',marginTop:-baseHeight/2+'px'});Object.assign(markup.style,{width:baseWidth+'px',height:baseHeight+'px',marginLeft:-baseWidth/2+'px',marginTop:-baseHeight/2+'px'});
+      const turned=rotation%180!==0,rs=docbox.hidden?0:docbox.offsetHeight+14,ratio=Math.min(Math.max(1,stage.clientWidth-16)/(turned?naturalHeight:naturalWidth),Math.max(1,stage.clientHeight-16-rs)/(turned?naturalWidth:naturalHeight));
+      baseWidth=naturalWidth*ratio;baseHeight=naturalHeight*ratio;const mt=-baseHeight/2+rs/2+'px';   /* chừa chỗ cho khung đối chiếu phía trên */
+      Object.assign(image.style,{width:baseWidth+'px',height:baseHeight+'px',marginLeft:-baseWidth/2+'px',marginTop:mt});Object.assign(markup.style,{width:baseWidth+'px',height:baseHeight+'px',marginLeft:-baseWidth/2+'px',marginTop:mt});
       constrain();render();
     }
     function zoomAt(value,clientX,clientY){
@@ -17719,7 +17719,7 @@ window.TascoPhotoViewer=(()=>{
       }catch(error){if(!closed)notice(error?.name==='AbortError'?'Đã hủy.':'Chưa tạo được ảnh có nét vẽ: '+(error?.message||'lỗi mạng'));}
       finally{downloading=false;if(!closed)render();}
     }
-    function rotate(){if(!ready)return;rotation=(rotation+90)%360;rotations.set(current().id,rotation);invalidateExport();zoom=1;x=0;y=0;fit();paintInfo();if(TascoPhotoExport.isIOS)prepareExport().catch(()=>{});options.onDirection?.(current(),{rotation,flipped});}
+    function rotate(step=90){if(!ready)return;rotation=(rotation+step+360)%360;rotations.set(current().id,rotation);invalidateExport();zoom=1;x=0;y=0;fit();paintInfo();if(TascoPhotoExport.isIOS)prepareExport().catch(()=>{});options.onDirection?.(current(),{rotation,flipped});}
     /* Lật ngang (chỉ khi nơi mở trình xem bật options.flip, vd. Giám định từ xa). */
     function flip(){if(!ready)return;flipped=!flipped;flips.set(current().id,flipped);invalidateExport();render();options.onDirection?.(current(),{rotation,flipped});}
     const durations=new Map(),vcTime=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
@@ -17729,6 +17729,18 @@ window.TascoPhotoViewer=(()=>{
       const pairs=[['Hạng mục',row.category||'Chưa phân hạng mục'],['Ngày giờ chụp',date(row.captured_at)],['Địa điểm',row.address||'Chưa xác định địa điểm'],['Kích thước',width&&height?`${width.toLocaleString('vi-VN')} × ${height.toLocaleString('vi-VN')} px`:(isVid?'Đang đọc video…':'Đang đọc ảnh…')],...(isVid&&clip?[['Thời lượng',vcTime(clip)]]:[]),['Dung lượng',size(row.bytes||row.upload?.bytes||row.blob?.size)],['Định dạng',format.replace('JPG','JPEG')],['Trạng thái',row.pending?'Chờ đồng bộ':'Đã lưu trên Cloud'],['Tài khoản',options.email],['Lưu trữ',row.cloud_name||row.cloud?.cloudName||'Cloudinary']];
       overlay.querySelector('.viewer-info-content').innerHTML=`<div class="viewer-info-title">${glyph('image')}<strong>${escape(row.title||(isVid?'Video của tôi':'Ảnh của tôi'))}</strong></div><dl>${pairs.filter(([,value])=>value).map(([label,value])=>`<div><dt>${escape(label)}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>`;
     }
+    /* Khung đối chiếu giấy tờ: nơi mở trình xem truyền options.docInfo(item) -> {title,tag,rows:[{l,v,s}],note}; s = ok|warn|miss. */
+    let docOpen=true;
+    function paintDoc(){
+      const d=options.docInfo?options.docInfo(current()):null;
+      docbox.hidden=!d;overlay.classList.toggle('has-doc',!!d);if(!d){docbox.replaceChildren();return;}
+      const warn=d.rows.filter(r=>r.s==='warn').length;
+      docbox.classList.toggle('is-collapsed',!docOpen);
+      docbox.innerHTML=`<button type="button" class="viewer-doc-head" data-viewer-action="doc-toggle" aria-expanded="${docOpen}"><span class="viewer-doc-ic">${glyph('info')}</span><span class="viewer-doc-t"><small>ĐỐI CHIẾU</small><b>${escape(d.title)}</b></span>${warn?`<em class="viewer-doc-warn">${warn} lưu ý</em>`:''}<span class="viewer-doc-chev">${glyph('left')}</span></button><div class="viewer-doc-body"><dl>${d.rows.map(r=>`<div class="is-${escape(r.s||'ok')}${(r.v||'').length>24?' is-wide':''}"><dt>${escape(r.l)}</dt><dd>${r.v?escape(r.v):'Chưa có trên hồ sơ'}${r.n?`<small>${escape(r.n)}</small>`:''}</dd></div>`).join('')}</dl>${d.note?`<p>${escape(d.note)}</p>`:''}</div>`;
+      bindScrollArea(docbox.querySelector('.viewer-doc-body'),'y');
+      if(naturalWidth)fit();
+    }
+    overlay.addEventListener('tp-docrefresh',()=>{if(!closed)paintDoc();},{signal});
     function setInfo(show){
       info.hidden=!show;backdrop.hidden=!show;actionButton('info').setAttribute('aria-expanded',String(show));
       if(show){overlay.classList.remove('is-immersive');paintInfo();actionButton('close-info').focus({preventScroll:true});}else actionButton('info').focus({preventScroll:true});
@@ -17742,7 +17754,7 @@ window.TascoPhotoViewer=(()=>{
       actionButton('previous').disabled=index===0;actionButton('next').disabled=loadingMore||(index===items.length-1&&!options.hasMore?.());
       for(const node of film.querySelectorAll('[data-viewer-index]')){const selected=Number(node.dataset.viewerIndex)===index;node.classList.toggle('is-current',selected);node.setAttribute('aria-current',String(selected));}
       const selected=film.children[index];if(selected)film.scrollTo({left:Math.max(0,selected.offsetLeft-film.clientWidth/2+selected.clientWidth/2),behavior:'smooth'});
-      paintInfo();render();paintMarks();
+      paintInfo();render();paintMarks();paintDoc();
     }
     function stopVideo(){
       const old=stage.querySelector('.viewer-video');
@@ -17922,7 +17934,7 @@ window.TascoPhotoViewer=(()=>{
     },{capture:true,signal});
 
     stage.addEventListener('pointerdown',event=>{
-      if(!ready||event.target.closest('button')||event.button>0||pointers.size>=2)return;clearTimeout(tapTimer);if(event.pointerType!=='mouse')lastTouchAt=performance.now();event.preventDefault();stage.setPointerCapture(event.pointerId);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});stage.classList.add('is-gesturing');
+      if(!ready||event.target.closest('button,.viewer-doc')||event.button>0||pointers.size>=2)return;clearTimeout(tapTimer);if(event.pointerType!=='mouse')lastTouchAt=performance.now();event.preventDefault();stage.setPointerCapture(event.pointerId);pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});stage.classList.add('is-gesturing');
       if(pointers.size===2)beginPinch();else gesture={type:zoom>1.01?'pan':'swipe',startX:event.clientX,startY:event.clientY,x,y,time:performance.now(),moved:false,suppressTap:false};
     },{signal});
     stage.addEventListener('pointermove',event=>{
@@ -17949,13 +17961,13 @@ window.TascoPhotoViewer=(()=>{
       constrain();render();
     }
     stage.addEventListener('pointerup',event=>endPointer(event),{signal});stage.addEventListener('pointercancel',event=>endPointer(event,true),{signal});
-    stage.addEventListener('dblclick',event=>{if(event.target.closest('button')||performance.now()-lastTouchAt<650)return;event.preventDefault();zoomAt(zoom>1.01?1:2.5,event.clientX,event.clientY);},{signal});
+    stage.addEventListener('dblclick',event=>{if(event.target.closest('button,.viewer-doc')||performance.now()-lastTouchAt<650)return;event.preventDefault();zoomAt(zoom>1.01?1:2.5,event.clientX,event.clientY);},{signal});
     stage.addEventListener('wheel',event=>{event.preventDefault();zoomAt(zoom*Math.exp(-event.deltaY*.002),event.clientX,event.clientY);},{passive:false,signal});
     overlay.addEventListener('click',event=>{
       const thumb=event.target.closest('[data-viewer-index]');if(thumb){show(Number(thumb.dataset.viewerIndex));return;}
       const button=event.target.closest('[data-viewer-action]');if(!button||button.disabled)return;
       const action=button.dataset.viewerAction;
-      if(action==='close')close();if(action==='previous')move(-1);if(action==='next')move(1);if(action==='zoom-out')zoomAt(zoom/1.5);if(action==='zoom-in')zoomAt(zoom*1.5);if(action==='fit')reset();if(action==='rotate')rotate();if(action==='flip')flip();if(action==='info')setInfo(info.hidden);if(action==='close-info')setInfo(false);if(action==='download')download();if(action==='delete')options.remove?.(current().id);if(action==='reload')show(index);if(action==='mark')editMarks();if(action==='marks-toggle'){marksOn=!marksOn;paintMarks();}if(action==='marks-save')saveMarked();if(action==='load-more')additional();
+      if(action==='close')close();if(action==='previous')move(-1);if(action==='next')move(1);if(action==='zoom-out')zoomAt(zoom/1.5);if(action==='zoom-in')zoomAt(zoom*1.5);if(action==='fit')reset();if(action==='rotate')rotate(90);if(action==='rotate-left')rotate(-90);if(action==='flip')flip();if(action==='info')setInfo(info.hidden);if(action==='close-info')setInfo(false);if(action==='download')download();if(action==='delete')options.remove?.(current().id);if(action==='reload')show(index);if(action==='mark')editMarks();if(action==='doc-toggle'){docOpen=!docOpen;paintDoc();}if(action==='marks-toggle'){marksOn=!marksOn;paintMarks();}if(action==='marks-save')saveMarked();if(action==='load-more')additional();
     },{signal});
     overlay.addEventListener('error',event=>{const node=event.target;if(node.matches?.('.viewer-film-thumb img')&&node.dataset.original&&!node.dataset.fallback){node.dataset.fallback='true';node.src=node.dataset.original;}},{capture:true,signal});
     backdrop.addEventListener('click',()=>setInfo(false),{signal});
@@ -17968,7 +17980,7 @@ window.TascoPhotoViewer=(()=>{
       if(event.key==='Escape'){event.preventDefault();if(!info.hidden)setInfo(false);else close();return;}
       if(!info.hidden)return;
       if(['ArrowLeft','ArrowRight','+','=','-','0','r','R','i','I'].includes(event.key))event.preventDefault();
-      if(event.key==='ArrowLeft')move(-1);if(event.key==='ArrowRight')move(1);if(event.key==='+'||event.key==='=')zoomAt(zoom*1.5);if(event.key==='-')zoomAt(zoom/1.5);if(event.key==='0')reset();if(event.key.toLowerCase()==='r')rotate();if(event.key.toLowerCase()==='i')setInfo(true);
+      if(event.key==='ArrowLeft')move(-1);if(event.key==='ArrowRight')move(1);if(event.key==='+'||event.key==='=')zoomAt(zoom*1.5);if(event.key==='-')zoomAt(zoom/1.5);if(event.key==='0')reset();if(event.key.toLowerCase()==='r')rotate(event.shiftKey?-90:90);if(event.key.toLowerCase()==='i')setInfo(true);
     },{signal});
     const observer=new ResizeObserver(()=>{if(!closed)fit();});
     window.addEventListener('resize',updateViewport,{signal});window.visualViewport?.addEventListener('resize',updateViewport,{signal});window.visualViewport?.addEventListener('scroll',updateViewport,{signal});
@@ -26021,7 +26033,7 @@ window.TascoCameraRescue = (function () {
 [data-shell-nav="account"].has-update::after{content:'';position:absolute;top:6px;right:calc(50% - 16px);width:9px;height:9px;border-radius:50%;background:#ff6b5f;box-shadow:0 0 0 2px var(--ws-surface,#fff)}
 #btnUpdateApp.has-update strong::after{content:'Mới';margin-left:8px;padding:2px 7px;border-radius:999px;background:#ff6b5f;color:#fff;font-size:10px;font-weight:700;vertical-align:middle}
 </style>
-<style>.cloud-photo-viewer[data-media="video"] :is([data-viewer-action="mark"],.viewer-markup,.viewer-markbar,[data-viewer-action="zoom-in"],[data-viewer-action="zoom-out"],[data-viewer-action="rotate"],.viewer-image,.viewer-gesture-hint,.viewer-fit){display:none!important}
+<style>.cloud-photo-viewer[data-media="video"] :is([data-viewer-action="mark"],.viewer-markup,.viewer-markbar,[data-viewer-action="zoom-in"],[data-viewer-action="zoom-out"],[data-viewer-action="rotate"],[data-viewer-action="rotate-left"],.viewer-image,.viewer-gesture-hint,.viewer-fit){display:none!important}
 .cloud-photo-viewer[data-media="video"] .viewer-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cloud-photo-viewer[data-media="video"] .viewer-tools:has([data-viewer-action=delete]){grid-template-columns:repeat(3,minmax(0,1fr))}
 /* b99: thanh công cụ trình xem ảnh luôn một hàng, chia đều theo số nút đang hiện (5, 6 hay 7 nút), thay vì cố định số cột */
@@ -32729,11 +32741,11 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=139-dg-compact-1">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=140-viewer-dg-compact-1">
 <script src="tasco-remote-push.js?v=7"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=4"></script>
-<script src="tasco-tpax-claims.js?v=139-load-pasc-1"></script>
+<script src="tasco-tpax-claims.js?v=140-viewer-doc-1"></script>
 </body>
 </html>
 
