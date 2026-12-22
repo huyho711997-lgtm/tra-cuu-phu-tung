@@ -206,3 +206,20 @@ test('form Trả hồ sơ: lý do bắt buộc, gợi ý không gửi lệnh, h�
   await submit();await submit();assert.equal(calls.length,1);assert.equal(calls[0][0],'dg_return');assert.equal(calls[0][1].ly_do,'Kiểm tra lại báo giá');assert.equal(cleanup,2);
   f.ctx.dgReturn();f.st.c.approved=true;inp.value='Không được gửi';await submit();assert.equal(calls.length,1);assert.equal(cleanup,3);
 });
+test('thanh thao tác nằm ngoài vùng cuộn, đổi tab ẩn đúng và nút vẫn gọi đúng hàm',()=>{
+  const f=fixture();const actions={kind:'actions'};
+  const box={innerHTML:'',contains:()=>false,querySelector:s=>s==='.tp-dg-dock'&&box.innerHTML.includes('tp-dg-dock')?actions:null};
+  const dock={hidden:true,firstElementChild:null,replaceChildren(...nodes){this.firstElementChild=nodes[0]||null;}};
+  const body={scrollTop:42,scrollTo(){this.scrollTop=0}};
+  const el={querySelector:s=>s==='[data-dg]'?box:s==='[data-dg-dock]'?dock:s==='.rb-body'?body:null,querySelectorAll:()=>[]};
+  let called=0;Object.assign(f.ctx,{dEl:()=>el,recBySo:{[f.ctx.openSo]:{}},dvTab:'duyet',dgReturn:()=>called++});
+  vm.runInContext(take('  function dgPaint(){','  /* Giá kho cho dòng')+take('  function setTab(k){','  function openDetail(')+take('  function dgHandle(e){','  /* ---------- khung trang'),f.ctx);
+  f.ctx.dgPaint();assert.equal(dock.firstElementChild,actions);assert.equal(dock.hidden,false);assert.equal(body.scrollTop,42);
+  assert.match(box.innerHTML,/tp-dg-dock-tools[\s\S]*?data-dg-reset[\s\S]*?data-dg-return[\s\S]*?data-dg-zalo[\s\S]*?data-dg-done/);
+  assert.equal(f.ctx.dgHandle({target:{closest:s=>s==='[data-dg-dock]'?dock:s==='[data-dg-return]'?{}:null}}),true);
+  assert.equal(called,1);
+  f.ctx.setTab('tai_nan');assert.equal(dock.hidden,true);f.ctx.setTab('duyet');assert.equal(dock.hidden,false);
+  f.st.c.approved=true;f.ctx.dgPaint();assert.doesNotMatch(box.innerHTML,/data-dg-done|data-dg-return/);assert.match(box.innerHTML,/data-dg-zalo/);
+  f.st.v=null;f.ctx.dgPaint();assert.equal(dock.hidden,true);assert.equal(dock.firstElementChild,null);
+  assert.match(source,/data-dp="duyet" hidden[\s\S]*?<\/div><footer class="tp-dg-dock-slot" data-dg-dock hidden>/);
+});
