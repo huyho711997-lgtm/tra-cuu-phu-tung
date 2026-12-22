@@ -1821,3 +1821,6 @@ html.dark .tp-rv-summary-values .is-diff dd{color:#efca80}
 .tp-detail [data-hd][hidden],.tp-detail [data-tn][hidden]{display:none!important}
 .tp-detail [data-hd]{display:grid;gap:14px;align-content:start}
 .tp-detail .tp-in-view{margin:0}
+
+.tp-dg-zfooter .tp-dg-zchat{width:100%;min-height:43px}
+.tp-dg-zfooter .tp-dg-zchat[disabled]{opacity:.65;cursor:progress}
