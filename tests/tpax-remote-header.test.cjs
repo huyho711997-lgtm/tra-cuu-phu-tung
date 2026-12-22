@@ -33,13 +33,22 @@ test('nút vẫn mở form điền sẵn, không tự lưu',async()=>{
   assert.deepEqual(calls,[['create',{bienSo:'48A30764',gara:'Gara mẫu'}],['close'],['go','remote']]);
 });
 test('animation giữa màn hình chỉ hiện trong khi các lượt tải đang chạy, không bị lượt cũ ảnh hưởng',()=>{
-  const title={textContent:''},box={hidden:true,querySelector:()=>title},el={querySelector:()=>box};
-  const ctx={openSo:'A',dEl:()=>el};vm.createContext(ctx);vm.runInContext(take('  function tpLoadBegin(','  async function loadExtra('),ctx);
+  const surface=()=>{
+    const title={textContent:''},sheet={inert:false},events={};
+    const box={hidden:true,querySelector:()=>title,addEventListener:(k,fn,opt)=>{assert.equal(opt.passive,false);assert.equal(events[k],undefined);events[k]=fn;}};
+    return {title,sheet,box,events,querySelector:s=>s==='.rb-sheet'?sheet:box};
+  };
+  const el=surface(),{title,sheet,box,events}=el;let current=el;
+  const ctx={openSo:'A',dEl:()=>current};vm.createContext(ctx);vm.runInContext(take('  function tpLoadBegin(','  async function loadExtra('),ctx);
   const a=ctx.tpLoadBegin('A','Đang tải hồ sơ'),b=ctx.tpLoadBegin('A','Đang tải ảnh');
-  assert.equal(box.hidden,false);assert.equal(title.textContent,'Đang tải hồ sơ');
+  assert.equal(box.hidden,false);assert.equal(sheet.inert,true);assert.equal(title.textContent,'Đang tải hồ sơ');
+  for(const type of ['wheel','touchmove']){let prevented=false;events[type]({preventDefault:()=>prevented=true});assert.equal(prevented,true);}
   const old=ctx.tpLoadBegin('B','Không được hiện');old();assert.equal(title.textContent,'Đang tải hồ sơ');
-  a();assert.equal(box.hidden,false);assert.equal(title.textContent,'Đang tải ảnh');
-  b();assert.equal(box.hidden,true);b();assert.equal(box.hidden,true);
+  a();assert.equal(box.hidden,false);assert.equal(sheet.inert,true);assert.equal(title.textContent,'Đang tải ảnh');
+  b();assert.equal(box.hidden,true);assert.equal(sheet.inert,false);b();assert.equal(box.hidden,true);
+  const late=ctx.tpLoadBegin('A','Lượt cũ');current=surface();ctx.openSo='B';
+  const next=ctx.tpLoadBegin('B','Lượt mới');late();assert.equal(current.box.hidden,false);assert.equal(current.sheet.inert,true);
+  next();assert.equal(current.box.hidden,true);assert.equal(current.sheet.inert,false);
   assert.match(source,/class="tp-load-overlay" data-tp-load role="status" aria-live="polite" hidden/);
   assert.match(take('  async function loadExtra(','  let dvTab='),/finally\{stop\(\);\}/);
   assert.match(take('  async function phLoad(','  \/\* b130:'),/finally\{stop\(\);\}/);

@@ -1177,8 +1177,19 @@
   function tpLoadBegin(so,label){
     const el=dEl(),box=el?.querySelector('[data-tp-load]');
     if(!box||openSo!==so)return ()=>{};
-    const tasks=el._tpLoadTasks||(el._tpLoadTasks=new Map()),token=Symbol();
-    const render=()=>{box.hidden=!tasks.size;if(tasks.size){const t=box.querySelector('[data-tp-load-title]');if(t)t.textContent=tasks.values().next().value;}};
+    const sheet=el.querySelector('.rb-sheet');
+    if(!el._tpLoadTasks){
+      el._tpLoadTasks=new Map();
+      // Chặn cả wheel/drag trên lớp phủ (kể cả Safari khi có cuộn quán tính).
+      for(const type of ['wheel','touchmove'])box.addEventListener(type,e=>e.preventDefault(),{passive:false});
+    }
+    const tasks=el._tpLoadTasks,token=Symbol();
+    const render=()=>{
+      const busy=tasks.size>0;
+      box.hidden=!busy;
+      if(sheet)sheet.inert=busy;
+      if(busy){const t=box.querySelector('[data-tp-load-title]');if(t)t.textContent=tasks.values().next().value;}
+    };
     tasks.set(token,label);render();
     return ()=>{tasks.delete(token);render();};
   }
