@@ -7,7 +7,7 @@ const take=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
 function fixture(){
   const labels=['Chờ duyệt PASC','Chờ duyệt bảo lãnh','Chờ phê duyệt hồ sơ','Đang chờ lãnh đạo duyệt','Đã duyệt PASC','Chờ giám định','Chờ trình duyệt PASC','Hoàn thành'];
   const rows=labels.map((trang_thai,i)=>({trang_thai,gdv:i%2?'khac':'huy.hq',so_hs:String(i),_s:'bien '+i}));
-  const nodes={};const node=()=>({textContent:'',value:'',innerHTML:'',classList:{toggle(){}},setAttribute(k,v){this[k]=v;},querySelector(s){return this[s]||(this[s]=node());}});
+  const nodes={};const node=()=>({textContent:'',value:'',innerHTML:'',focus(o){this.focused=o;},classList:{toggle(){}},setAttribute(k,v){this[k]=v;},querySelector(s){return this[s]||(this[s]=node());}});
   const $=s=>nodes[s]||(nodes[s]=node());
   const bg=node();bg.querySelectorAll=()=>[];bg.remove=()=>{};bg.addEventListener=(_,fn)=>bg.click=fn;
   const ctx={rows,q:'bien 0',gdv:'huy.hq',gdvInit:false,sts:new Set(['Chờ duyệt PASC']),pendingOnly:false,shown:120,
@@ -43,11 +43,24 @@ test('mở bộ chọn trạng thái vẫn hiện đúng tập chờ duyệt và
 });
 test('nút trực tiếp nằm sau bộ lọc và trước danh sách; sự kiện được nối vào chế độ nhanh',()=>{
   const el={innerHTML:'',setAttribute(){},addEventListener(){}};
-  const ctx={ov:null,document:{createElement:()=>el,body:{appendChild(){}},getElementById:()=>null},$:()=>({addEventListener(){}}),handle(){},onChange(){}};
+  const ctx={ov:null,document:{createElement:()=>el,body:{appendChild(){}},getElementById:()=>null},$:()=>({addEventListener(){}}),handle(){},onChange(){},clearSearch(){}};
   vm.createContext(ctx);
   vm.runInContext(take('  const svg=','  const CATS=')+take('  function build(){','  function open(){')+'\nbuild();',ctx);
   assert.match(el.innerHTML,/<button[^>]*data-tp-waiting aria-pressed="false"/);
   assert.ok(el.innerHTML.indexOf('data-pick="st"')<el.innerHTML.indexOf('data-tp-waiting'));
   assert.ok(el.innerHTML.indexOf('data-tp-waiting')<el.innerHTML.indexOf('data-tp-count'));
   assert.match(src,/if\(e\.target\.closest\('\[data-tp-waiting\]'\)\)return quickWaiting\(\)/);
+});
+
+test('xóa nhanh chỉ từ khóa, giữ bộ lọc và cập nhật nút kể cả khi bấm chờ duyệt',()=>{
+  const {ctx,$,ids}=fixture();ctx.gdv='';ctx.sts.clear();ctx.paint();
+  assert.equal($('[data-tp-q-clear]').hidden,false);assert.deepEqual(ids(),['0']);
+  ctx.gdv='huy.hq';ctx.clearSearch();assert.equal(ctx.q,'');assert.equal(ctx.gdv,'huy.hq');
+  assert.deepEqual(ids(),['0','2','4','6']);assert.equal(ctx.shown,60);
+  assert.equal($('[data-tp-q]').value,'');assert.equal($('[data-tp-q]').focused.preventScroll,true);
+  assert.equal($('[data-tp-q-clear]').hidden,true);
+  ctx.quickWaiting();ctx.q='bien 1';ctx.paint();assert.equal($('[data-tp-q-clear]').hidden,false);
+  ctx.clearSearch();assert.equal(ctx.pendingOnly,true);assert.deepEqual(ids(),['0','1','2','3']);
+  ctx.q='bien 2';ctx.paint();ctx.quickWaiting();assert.equal($('[data-tp-q-clear]').hidden,true);
+  assert.match(src,/data-tp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden/);
 });
