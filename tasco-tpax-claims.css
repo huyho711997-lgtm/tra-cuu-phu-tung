@@ -1928,3 +1928,12 @@ html.dark .tp-docup-footer [data-tg]{background:#28517b;border-color:#436e95}
 .tp-docup-preview.is-single{grid-template-columns:minmax(0,1fr) 78px;align-items:stretch}
 .tp-docup-preview.is-single .tp-docup-photos{display:grid;grid-template-columns:1fr;align-items:center}
 .tp-docup-preview.is-single .tp-docup-photos img{width:78px;max-width:100%}
+
+/* b156: thẻ phương án đè góc trên trái ảnh trong trình xem (màu như .tp-dg-tag của danh sách hạng mục) */
+.viewer-pa{position:absolute;top:10px;left:10px;z-index:4;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:calc(100% - 20px);padding:5px 11px;border-radius:99px;font-size:12.5px;font-weight:800;line-height:1.2;letter-spacing:.01em;box-shadow:0 2px 10px rgba(0,0,0,.35);pointer-events:none;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.viewer-pa[hidden]{display:none}
+.viewer-pa small{font-size:10px;font-weight:650;opacity:.85}
+.viewer-pa.is-thay{color:#875000;background:#ffebc9}
+.viewer-pa.is-sua{color:#166268;background:#dcefed}
+.viewer-pa.is-none{color:#4b5f6c;background:#e8eef2}
+.viewer-pa:has(small){border-radius:12px}
