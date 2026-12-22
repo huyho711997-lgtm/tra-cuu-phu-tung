@@ -2806,7 +2806,7 @@
       const lk=l.ok||ro,dsc=D.discount(l),kh=D.khAmt(l),o=order(),i=o.findIndex(x=>x.id===l.id),w=(D.insights(st.lines).get(l.id)||[]);
       const cn={vt:'Vật tư',nc:'Nhân công',son:'Sơn'},R=(a,v,s,n)=>({l:a,v:v||'',s:v?(s||'ok'):'miss',n:n||''});
       const rows=[];
-      /* b156: phương án là thẻ nằm đè góc trái ảnh, cùng màu với thẻ ở danh sách hạng mục (.tp-dg-tag is-thay / is-sua) */
+      /* Phương án là nhãn riêng trong header trình xem, không chiếm ô số liệu đối chiếu. */
       const badge={text:l.pa==='T'?'Thay thế':l.pa==='S'?'Sửa chữa':'Chưa có phương án',cls:l.pa==='T'?'thay':l.pa==='S'?'sua':'none',sub:l.paEdit?'Đổi từ '+(l.pa0==='T'?'Thay thế':l.pa0==='S'?'Sửa chữa':'chưa có'):''};
       D.COLS.forEach(c=>rows.push(R(cn[c]||D.COL_L[c],D.fmt(l.a[c]),'ok','ĐX '+D.fmt(l.p[c]))));
       const total=D.sum(l.a),pct=total>0?D.tlOf(dsc/total):0;
