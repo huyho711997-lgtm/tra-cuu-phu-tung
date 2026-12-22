@@ -187,3 +187,22 @@ test('Hoàn tất: tổng tiền, công tắc, loại duyệt và nút xác nh�
   await events.click({target:{closest:s=>s==='[data-f-go]'?{}:null}});
   assert.equal(calls.length,1);assert.equal(calls[0].loai_duyet,'pasc');assert.equal(calls[0].y_kien,'Kiểm thử xác nhận');
 });
+test('form Trả hồ sơ: lý do bắt buộc, gợi ý không gửi lệnh, hủy không ghi, xác nhận một lần',async()=>{
+  const f=fixture(),calls=[],events={},inputEvents={},inp={value:'',addEventListener:(k,fn)=>inputEvents[k]=fn},go={disabled:false};
+  const bg={innerHTML:'',querySelector:s=>s==='[data-return-why]'?inp:go,addEventListener:(k,fn)=>events[k]=fn,remove(){bg.removed=true}};
+  const rec={bien_xe:'47A00000',gara:'Gara mẫu'};let cleanup=0;
+  Object.assign(f.ctx,{recBySo:{[f.ctx.openSo]:rec},document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}},addEventListener(){},removeEventListener(){}},rpPickerViewport:()=>()=>cleanup++,dgJob:async(...a)=>{calls.push(a);return {ok:true,msg:'Kiểm thử'}},setTimeout(){}});
+  vm.runInContext(take('  function dgReturn(){','  async function dgResetAll()'),f.ctx);
+  const click=(selector,data={})=>events.click({target:{closest:s=>s===selector?{dataset:data}:null}});
+  const submit=()=>events.submit({preventDefault(){}});
+  f.ctx.dgReturn();assert.match(bg.innerHTML,/47A00000[\s\S]*?Gara mẫu/);
+  assert.match(bg.innerHTML,/required[\s\S]*?data-return-why/);assert.equal(go.disabled,true);
+  inp.value='  ';inputEvents.input();await submit();assert.equal(calls.length,0);assert.equal(go.disabled,true);
+  click('[data-return-reason]',{returnReason:'0'});assert.equal(inp.value,'Bổ sung giấy tờ');assert.equal(go.disabled,false);
+  click('[data-return-reason]',{returnReason:'0'});assert.equal(inp.value,'Bổ sung giấy tờ');
+  inp.value='Lý do tự nhập';click('[data-return-reason]',{returnReason:'1'});assert.equal(inp.value,'Lý do tự nhập\nKiểm tra lại báo giá');
+  click('[data-x]');assert.equal(cleanup,1);assert.equal(calls.length,0);
+  inp.value='';f.ctx.dgReturn();inp.value='  Kiểm tra lại báo giá  ';inputEvents.input();
+  await submit();await submit();assert.equal(calls.length,1);assert.equal(calls[0][0],'dg_return');assert.equal(calls[0][1].ly_do,'Kiểm tra lại báo giá');assert.equal(cleanup,2);
+  f.ctx.dgReturn();f.st.c.approved=true;inp.value='Không được gửi';await submit();assert.equal(calls.length,1);assert.equal(cleanup,3);
+});
