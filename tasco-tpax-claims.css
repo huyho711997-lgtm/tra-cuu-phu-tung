@@ -1560,7 +1560,9 @@ html.dark #tpaxPage .tp-compact-filters .tp-waiting-quick[aria-pressed=true]{bac
 #tpaxPage .dr-who{gap:2px}
 #tpaxPage .dr-who b.dr-plate{font-size:15px;font-weight:800}
 #tpaxPage .dr-who small{font-size:11.5px;font-weight:600}
-#tpaxPage .dr-st{max-width:42%;padding:4px 7px;font-size:10.5px}
+#tpaxPage .dr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#tpaxPage .dr-head .dr-plate{min-width:0}
+#tpaxPage .dr-st{max-width:62%;padding:4px 7px;font-size:10.5px}
 #tpaxPage .dr-chev{width:13px;height:13px}
 @media(max-width:350px){.tasco-workspace #tpaxPage .rc-panel,#tpaxPage .rc-panel{margin-inline:9px;padding-inline:8px}#tpaxPage .tp-compact-filters{grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr) minmax(0,1.02fr)}#tpaxPage .tp-compact-filters .dr-pick>svg{display:none}#tpaxPage .tp-compact-filters .dr-pick{padding-inline:4px;font-size:11.5px}#tpaxPage .tp-compact-filters .tp-waiting-text b{font-size:11px}#tpaxPage .tp-compact-filters .tp-waiting-quick>strong{font-size:10.5px}}
 
