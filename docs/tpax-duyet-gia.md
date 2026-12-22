@@ -101,6 +101,16 @@ Extension phải: dừng nếu tờ trình đã duyệt; dừng nếu tổng duy
 (ô chọn / nút tương ứng; **chưa biết control và endpoint, cần bắt gói tin**); nếu TPAX không có loại được chọn cho tờ trình này thì `error` và không bấm gì;
 điền `y_kien` vào ô ý kiến (mã hiện tại không điền); rồi Duyệt. Trả về câu có loại duyệt và số tiền TPAX ghi nhận.
 
+**Lỗi thực tế 22/12/2026 (hồ sơ TPAX/XCG-01/2026/0009723), b137:** extension trả `error` "Chưa duyệt: trên máy trung gian hãy mở màn Phê duyệt tờ trình
+của hồ sơ này rồi bấm lại." (2 lần lúc 08:33), và trước đó "Đã bấm Duyệt nhưng TPAX chưa xác nhận (có thể đang chờ bấm xác nhận trên máy trung gian)" (07:38).
+Người dùng không ngồi máy trung gian, nên `dg_approve` **không được đòi thao tác tay**. Extension phải:
+- tự mở màn Phê duyệt tờ trình của đúng hồ sơ (`so_id`, `bt`) trong một tab claim.tpax.vn, đợi trang tải xong, hoặc gọi thẳng API duyệt khi đã bắt được gói tin;
+- tự xử lý hộp xác nhận sau khi bấm Duyệt (chỉ hộp xác nhận của chính thao tác duyệt này), rồi đọc lại `LayChiTietTinhToan` thấy `ls_duyet.ngay_duyet` mới báo `done`;
+- nếu không mở được màn hay không xác nhận được thì `error` với câu nói rõ đã dừng ở bước nào và TPAX đã ghi gì, không bảo người dùng làm gì trên máy.
+
+App b137 đã diễn giải câu lỗi cũ thành câu đúng sự thật, chỉ ghi "có thể đã lưu một phần" khi lệnh lưu giá thật sự dừng giữa chừng, và có nút "Duyệt lại"
+chỉ gửi lại `dg_approve` (không lưu giá lần nữa).
+
 Nếu người dùng tích "gửi bảo lãnh", app gửi tiếp lệnh `guarantee_send` (đã có trong danh sách lệnh từ b131) sau khi `dg_approve` xong:
 chạy đúng chức năng "Gửi bảo lãnh" của extension (Thông báo duyệt PASC + Bảo lãnh thanh toán cho cố vấn dịch vụ qua Zalo Web), bỏ đếm ngược vì đã xác nhận trên app.
 
@@ -115,7 +125,7 @@ Thư mục: `D:\TPAX-Tro-ly-extension-v1.35.72\extension`.
 1. Trước khi sửa, bắt gói tin một lần Duyệt và một lần Từ chối tờ trình trên claim.tpax.vn (người dùng tự bấm, trên hồ sơ thử), ghi lại endpoint và tham số vào báo cáo. Không bấm thay người dùng.
 2. Thêm `dg_load`, `dg_save`, `dg_approve`, `dg_return` vào bộ nhận lệnh `tpax_jobs` theo mục "Lệnh cho extension" ở trên. Dùng lại đúng các hàm của Khung duyệt giá
    (đọc dữ liệu, previewDuyet, saveDuyet, rejectOnTpax); không viết lại công thức.
-3. `dg_approve` phải điền ô ý kiến bằng `y_kien` và chọn đúng loại duyệt `loai_duyet` trước khi bấm Duyệt. Khi bắt gói tin, bắt cả màn chọn loại duyệt
+3. `dg_approve` phải tự mở màn Phê duyệt tờ trình và tự xác nhận, không đòi thao tác tay (xem "Lỗi thực tế 22/12/2026"). `dg_approve` phải điền ô ý kiến bằng `y_kien` và chọn đúng loại duyệt `loai_duyet` trước khi bấm Duyệt. Khi bắt gói tin, bắt cả màn chọn loại duyệt
    trên một tờ trình "kèm bồi thường, bảo lãnh" để biết control và tham số của từng loại.
 4. Thêm `guarantee_send` (chạy chức năng Gửi bảo lãnh sẵn có, không đếm ngược).
 

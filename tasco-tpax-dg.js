@@ -253,7 +253,23 @@
     let keys=tr.k==='pasc_bt_bl'?['pasc_bt_bl','pasc']:tr.k==='bt_bl'?['bt_bl']:tr.k==='pasc'?['pasc']:['pasc','pasc_bt_bl','bt_bl'];
     return {trinh:tr,role:c?.vai_tro||'',phoiHop:/phoi hop|kiem tra/.test(fold(c?.vai_tro)),options:keys.map(k=>({k,...LOAI_DUYET[k]})),def:keys[0],guarantee:(k)=>k==='pasc_bt_bl'||k==='bt_bl'};
   }
+  /* b137: diễn giải câu extension trả về cho người dùng không ngồi máy trung gian.
+     Không bao giờ yêu cầu thao tác tay trên máy trung gian; nói đúng TPAX đã ghi gì / chưa ghi gì. */
+  const NOTHING_SAVED=/không có gì khác|không cần lưu|khong co gi khac|khong can luu/i;
+  function savedSomething(msg){return !NOTHING_SAVED.test(String(msg||''));}
+  function jobMsg(kind,raw){
+    const t=String(raw||'').trim(),f=fold(t);
+    if(kind==='dg_approve'){
+      if(/da bam duyet/.test(f)&&/chua xac nhan/.test(f))
+        return 'Máy trung gian đã bấm Duyệt nhưng TPAX chưa xác nhận kết quả. Hãy bấm Tải lại để xem tờ trình đã được duyệt chưa trước khi duyệt lại.';
+      if(/mo man phe duyet|hay mo man/.test(f))
+        return 'Chưa duyệt: máy trung gian chưa tự mở được màn Phê duyệt tờ trình trên TPAX nên chưa bấm Duyệt. Bạn không cần làm gì trên máy trung gian; phần tự mở màn và tự duyệt đang chờ cập nhật extension.';
+      if(/da duyet|ngay_duyet/.test(f)&&/to trinh/.test(f))return 'Tờ trình này đã được duyệt trên TPAX, không duyệt lại.';
+    }
+    if(/ban cu, chua ho tro|chua ho tro lenh/.test(f))return 'Extension trên máy trung gian chưa có lệnh này. Cần cập nhật extension rồi thử lại.';
+    return t||'Máy trung gian không trả lời.';
+  }
   const APPROVE_TEXT='Đồng ý phê duyệt';
   const KINDS=['dg_load','dg_save','dg_approve','dg_return'];
-  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,applyWarehouse,khFilter,summaryText};
+  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,jobMsg,savedSomething,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,applyWarehouse,khFilter,summaryText};
 });

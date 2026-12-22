@@ -183,3 +183,13 @@ test('loại duyệt: đọc tờ trình mới nhất, chỉ đưa loại trong 
   assert.deepEqual(D.approvalChoices(rec(['Trình phê duyệt chi phí bồi thường kèm bảo lãnh']),{}).options.map(o=>o.k),['bt_bl']);
   assert.equal(D.approvalChoices(rec([]),{vai_tro:'Phối hợp/kiểm tra'}).phoiHop,true);
 });
+
+test('b137: câu lỗi của máy trung gian nói đúng sự thật, không đòi thao tác trên máy trung gian',()=>{
+  const m=D.jobMsg('dg_approve','Chưa duyệt: trên máy trung gian hãy mở màn Phê duyệt tờ trình của hồ sơ này rồi bấm lại.');
+  assert.match(m,/chưa tự mở được màn Phê duyệt/);assert.match(m,/không cần làm gì trên máy trung gian/);
+  assert.doesNotMatch(m,/hãy mở màn/);
+  assert.match(D.jobMsg('dg_approve','Đã bấm Duyệt nhưng TPAX chưa xác nhận (có thể đang chờ bấm xác nhận trên máy trung gian). Hãy kiểm tra trên TPAX.'),/bấm Tải lại để xem tờ trình đã được duyệt chưa/);
+  assert.equal(D.jobMsg('dg_save','Lỗi khác'),'Lỗi khác');
+  assert.equal(D.savedSomething('Không có gì khác với TPAX, không cần lưu.'),false);
+  assert.equal(D.savedSomething('Đã lưu 2 nhóm, đọc lại khớp.'),true);
+});
