@@ -2084,3 +2084,24 @@ html.dark .tp-wh-choices button[aria-pressed=true]{background:#204747;color:#b2e
 .tp-rp-target-confirm>.dt-btn{min-height:36px;justify-self:end;padding:5px 10px;font-size:12px}
 .tp-rp-target-confirm>label{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;background:var(--ws-soft,#eef5f6);border:1px solid var(--ws-line,#dce5ef);border-radius:13px;font-size:12px;font-weight:700;color:var(--ws-text,#14304f);overflow-wrap:anywhere}
 .tp-rp-target-confirm>label input{accent-color:#237d89;width:18px;height:18px;flex:none}
+/* Preflight: one compact checklist aligned to the dossier palette. */
+.tp-rp-pr{display:grid;gap:9px;padding:12px;border:1px solid var(--ws-line,#cce0e6);background:var(--ws-card,#fff);border-radius:15px;min-width:0;color:var(--ws-text,#172f52)}
+.tp-rp-pr-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tp-rp-pr-head h5{font-size:13px;font-weight:800;margin:0}
+.tp-rp-pr-head>span{font-size:10px;font-weight:750;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.tp-rp-pr-head .is-ok,.tp-rp-pr-row i.is-ok{background:#d7f0e6;color:#18794c}
+.tp-rp-pr-head .is-no,.tp-rp-pr-row i.is-no{background:#ffeed6;color:#925813}
+.tp-rp-pr-row{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:9px;border-top:1px solid var(--ws-line,#dce5e9);padding-top:8px}
+.tp-rp-pr-row i{display:grid;place-items:center;border-radius:9px;width:27px;height:27px;font-size:14px;font-style:normal;font-weight:800;background:var(--ws-soft,#edf4f6);color:var(--ws-muted,#527080)}
+.tp-rp-pr-row b,.tp-rp-pr-row small{display:block;line-height:1.35}
+.tp-rp-pr-row b{font-size:12px;font-weight:750}.tp-rp-pr-row small{font-size:11px;color:var(--ws-muted,#527080);margin-top:2px}
+.tp-rp-pr-tip{margin:0;padding:9px 10px;border-radius:10px;background:var(--ws-soft,#eef5f6);font-size:12px;line-height:1.45;color:var(--ws-text,#172f52)}
+.tp-rp-pr-form{display:grid;gap:8px;padding:10px;border:1px solid var(--ws-line,#cce0e6);border-radius:12px}
+.tp-rp-pr-form>b{font-size:12px}.tp-rp-pr-form label{display:grid;gap:4px;font-size:11px;color:var(--ws-muted,#527080);font-weight:650}
+.tp-rp-pr-form input:not([type=checkbox]){min-width:0;width:100%;box-sizing:border-box;min-height:40px;border:1px solid var(--ws-line,#cce0e6);border-radius:9px;background:var(--ws-soft,#eef5f6);color:var(--ws-text,#172f52);padding:8px 10px;font:inherit;font-size:16px}
+.tp-rp-pr-form .tp-rp-pr-confirm{display:flex;align-items:center;gap:6px}
+.tp-rp-pr-roles{display:flex;flex-wrap:wrap;gap:5px}.tp-rp-pr-roles .dt-btn{flex:1 1 auto;min-height:35px;padding:5px 8px;font-size:11px}
+.tp-rp-pr-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tp-rp-pr-actions .dt-btn{display:flex;align-items:center;justify-content:center;min-height:37px;text-decoration:none;font-size:11px;text-align:center}
+html:is(.dark,[data-theme="dark"]) .tp-rp-pr{background:#172537;color:#edf5ff;border-color:#314359}
+html:is(.dark,[data-theme="dark"]) .tp-rp-pr .is-ok{background:#183e35;color:#a6ecd2}
+html:is(.dark,[data-theme="dark"]) .tp-rp-pr .is-no{background:#49361e;color:#ffe2b4}
