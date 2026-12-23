@@ -27,3 +27,7 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Tiền gara = số lượng × đơn giá (làm tròn VND); trường hợp OCR ghi khác phải bấm Tính lại rõ ràng. Khi chưa sửa đề xuất, đề xuất tự theo giá gara; nếu đã sửa thì giữ nguyên và cảnh báo nếu vượt giá gara.
 - Số lượng, phần trăm nhận dấu phẩy thập phân; tiền định dạng hàng nghìn khi nhập, nút xóa bên phải; không vẽ lại toàn form khi nhập.
 - Các lựa chọn chính/phụ và mức độ được giữ khi đổi hạng mục; không thay đổi luồng ghi TPAX (chỉ lưu nháp).
+## Chọn hạng mục phụ ngay trong danh sách (b187)
+- Bảng "Chỉnh dòng báo giá" (b186) chỉ hiện lựa chọn chính / phụ sau khi dòng đã ghép, nên dòng chưa ghép không thấy chỗ chọn phụ.
+- Nay lựa chọn "Ghép vào hạng mục TPAX là: Hạng mục chính / Hạng mục phụ" luôn hiện, kèm gợi ý. Mỗi mục trong danh sách chọn hạng mục có nút "Ghép làm phụ": bấm tên để ghép làm chính, bấm nút để ghép làm phụ (mức độ Chưa xác định).
+- Ô tìm lọc theo từng mục (cả hai nút ẩn/hiện cùng nhau).

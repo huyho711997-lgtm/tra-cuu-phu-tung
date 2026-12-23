@@ -73,3 +73,12 @@ test('b185 Làm PASC: chọn được hạng mục phụ; dòng phụ cộng và
   assert.match(src,/const pv=e\.target\.closest\('\[data-ephu-v\]'\);if\(pv\)\{l\.phu=pv\.dataset\.ephuV==='1';/);
   assert.match(src,/const h=found\[0\],[^\n]*l\.lh_nv=h\.lh_nv\|\|'';l\.muc_do_ten=l\.phu\?'Chưa xác định'/,'chọn hạng mục không xoá lựa chọn phụ');
 });
+
+test('b187 Làm PASC: lựa chọn chính/phụ luôn hiện, danh sách hạng mục có nút "Ghép làm phụ" ở từng mục', ()=>{
+  assert.match(src,/data-map-as="0"><b>/);
+  assert.match(src,/class="pe-pick-phu"'\+k\+' data-map-as="1"[^>]*>Ghép làm phụ<\/button>/);
+  assert.match(src,/if\(mb\.dataset\.mapAs\)l\.phu=mb\.dataset\.mapAs==='1';/);
+  assert.match(src,/q\('\[data-pe-phu\]'\)\.hidden=false;/);
+  assert.doesNotMatch(src,/q\('\[data-pe-phu\]'\)\.hidden=!matched/);
+  assert.match(src,/querySelectorAll\('\[data-map-row\]'\)\.forEach\(r=>r\.hidden=/);
+});
