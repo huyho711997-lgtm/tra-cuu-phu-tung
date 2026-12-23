@@ -2129,5 +2129,9 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-pr .is-no{background:#49361e;color:#ff
 html:is(.dark,[data-theme="dark"]) .tp-refresh-actions{background:#1d3045;border-color:#38516b}
 html:is(.dark,[data-theme="dark"]) .tp-refresh-btn{color:#b7cadb}
 html:is(.dark,[data-theme="dark"]) .tp-refresh-btn.is-sync{color:#b8ede4;background:#1e494a;border-color:#356b6c}
+/* Manual sync uses the same blur, orbit and navy card on the entire list page. */
+.tp-refresh-mask{position:fixed;inset:0;z-index:21400;display:grid;place-items:center;pointer-events:auto;touch-action:none;overscroll-behavior:none;padding:16px;box-sizing:border-box;outline:none;background:rgba(10,26,48,.38);-webkit-backdrop-filter:blur(7px) saturate(.75);backdrop-filter:blur(7px) saturate(.75);animation:tpLoadShade .22s ease .14s both}
+.tp-ov.tp-refresh-locked{overflow:hidden;touch-action:none;overscroll-behavior:none}
+@media(prefers-reduced-motion:reduce){.tp-refresh-mask{animation:none!important}}
 .tp-head-trigger.is-refreshing::after{content:"";position:absolute;left:3px;bottom:3px;width:12px;height:12px;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;background:var(--ws-soft,#edf4f6);animation:tp-refresh-spin .9s linear infinite}
 @media(prefers-reduced-motion:reduce){.tp-head-trigger.is-refreshing::after{animation:none}}
