@@ -46,3 +46,24 @@ Không đụng `gia-han-phien.js` và dòng đăng ký của nó trong `manifest
 
 Trên máy trung gian, mở `brave://extensions`, bấm **Tải lại** ở extension TPAX, rồi F5 tab claim.tpax.vn.
 Lần đẩy thật đầu tiên, người dùng tự bấm trên app và mở TPAX xem lại hạng mục mới.
+
+## Lỗi "chưa nạp hàm lưu hạng mục" khi tạo hạng mục mới (23/12/2026, b129)
+
+Hồ sơ TPAX/XCG-01/2026/0001759: 19 lệnh `tt_photo` có `create=true` đều lỗi trong 5 giây, giấy tờ và tab Tai nạn vẫn đẩy được.
+Extension 1.35.110 trên máy trung gian trả hai câu:
+- "Trang TPAX chưa nạp hàm lưu hạng mục. Hãy mở một hồ sơ trên TPAX, vào Hồ sơ giám định rồi F5 và thử lại."
+- "Chưa tìm được tab Hồ sơ giám định có đầy đủ chức năng lưu hạng mục. Không tải ảnh. Mở hồ sơ giám định trên máy trung gian rồi kiểm tra lại."
+
+**Nguyên nhân:** hàm lưu hạng mục của TPAX chỉ có trong trang khi màn Hồ sơ giám định của một hồ sơ đang mở.
+Extension đang dựa vào việc người dùng đã tự mở sẵn màn đó trên máy trung gian. Lệnh `doc_upload` và `accident_edit` không cần màn này nên vẫn chạy.
+App gửi lệnh đúng: mã hạng mục, đối tượng, nghiệp vụ đều có.
+
+**Extension cần sửa** (máy trung gian, không đụng `gia-han-phien.js` và dòng đăng ký của nó trong `manifest.json`):
+1. Khi nhận `tt_photo` có `create=true` mà tab TPAX chưa có hàm lưu hạng mục: tự mở hồ sơ `so_hs` (như `doc_upload` đang tự mở hồ sơ),
+   tự vào màn Hồ sơ giám định, chờ tới khi hàm lưu hạng mục có trong trang (tối đa khoảng 30 giây), rồi mới tạo hạng mục.
+2. Chỉ báo lỗi khi đã tự mở mà vẫn không có hàm lưu. Giữ nguyên lớp chặn tạo trùng (tìm dòng theo `hang_muc` + `so_id_doi_tuong` trước khi tạo).
+3. Các lệnh `tt_photo` xếp hàng liền nhau cho cùng `so_hs`: mở màn một lần, dùng lại cho các lệnh sau.
+4. Tăng số phiên bản trong `manifest.json`, `node --check` các tệp đã sửa. Sau đó tải lại extension ở `brave://extensions` và F5 tab claim.tpax.vn.
+
+**Trong lúc chờ sửa extension:** trên máy trung gian mở hồ sơ trên claim.tpax.vn, vào tab Hồ sơ giám định, F5, rồi bấm "Đẩy tiếp" trên app.
+App b129 hiện đúng cách xử lý này, kèm số hồ sơ, và hiện đủ câu lỗi (trước đây bị cắt còn 90 ký tự).

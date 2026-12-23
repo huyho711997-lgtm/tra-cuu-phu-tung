@@ -4132,7 +4132,16 @@
      sang mục sau ngay, KHÔNG chờ máy trung gian. Extension trên máy trung gian nhận lệnh theo thứ tự giao và làm lần lượt.
      Bước 2: app chỉ đọc trạng thái các lệnh; thoát app thì máy trung gian vẫn đẩy tiếp, mở lại màn đẩy là thấy tiến độ. */
   const RP_MAX_WAIT=40*60000;
-  const rpJobMsg=m=>{m=String(m||'Lỗi');return /Loại yêu cầu chưa được hỗ trợ/.test(m)?'Extension trên máy trung gian là bản cũ, chưa hỗ trợ lệnh này. Hãy tải lại extension (bản 1.35.85 trở lên) ở brave://extensions rồi F5 tab TPAX.':m;};
+  /* b129: lỗi "chưa nạp hàm lưu hạng mục / chưa tìm được tab Hồ sơ giám định" là do tab TPAX trên máy trung gian chưa ở màn Hồ sơ giám định
+     (TPAX chỉ nạp hàm lưu hạng mục ở màn đó). Không có ảnh nào bị tải. Báo rõ cách xử lý ngay, kèm đúng số hồ sơ. */
+  const RP_TAB_ERR=/chưa nạp hàm lưu hạng mục|chưa tìm được tab hồ sơ giám định/i;
+  const rpJobMsg=(m,so)=>{m=String(m||'Lỗi');
+    if(/Loại yêu cầu chưa được hỗ trợ/.test(m))return 'Extension trên máy trung gian là bản cũ, chưa hỗ trợ lệnh này. Hãy tải lại extension (bản 1.35.85 trở lên) ở brave://extensions rồi F5 tab TPAX.';
+    if(RP_TAB_ERR.test(m))return 'Máy trung gian chưa mở màn Hồ sơ giám định trên TPAX nên chưa tạo được hạng mục, chưa tải ảnh nào. Trên máy trung gian, mở hồ sơ '+(so||'này')+' trên claim.tpax.vn, vào tab Hồ sơ giám định, nhấn F5, rồi bấm "Đẩy tiếp" trên app.';
+    return m;};
+  /* gom các mục lỗi cùng lý do thành một dòng: "Lý do (3 mục: A, B, C)" thay vì lặp lại lý do cho từng mục */
+  const rpBadNote=bad=>{const g=new Map();bad.forEach(b=>{const i=b.indexOf(': '),l=i>0?b.slice(0,i):'',w=i>0?b.slice(i+2):b;if(!g.has(w))g.set(w,[]);if(l)g.get(w).push(l);});
+    return [...g].map(([w,ls])=>ls.length>1?w+' ('+ls.length+' mục: '+ls.join(', ')+')':(ls[0]?ls[0]+': ':'')+w).join(' · ');};
   /* jobs: Map(id -> {key, label}). Trả {ok:[nhãn], bad:[nhãn: lỗi]} khi mọi lệnh xong, hoặc null nếu quá hạn chờ. Vẫn chạy khi đã đóng màn đẩy. */
   async function rpWatch(m,jobs){
     const ok=[],bad=[],left=new Map(jobs),t0=Date.now();m.bgDone=0;
@@ -4145,8 +4154,8 @@
       for(const j of rows){
         const it=left.get(j.id);if(!it)continue;const cur=m.push[it.key];
         if(j.status==='done'){left.delete(j.id);ok.push(it.label);m.push[it.key]=it.key==='fields'?{st:'ok',txt:'✓ '+(j.result||'Đã điền vào tab Tai nạn.')}:{st:'ok'};ch=true;}
-        else if(['error','conflict'].includes(j.status)){left.delete(j.id);const t=rpJobMsg(j.result);bad.push(it.label+': '+t);
-          if(it.key==='fields')delete edOver[m.so];m.push[it.key]={st:'err',txt:t.slice(0,90)};ch=true;}
+        else if(['error','conflict'].includes(j.status)){left.delete(j.id);const t=rpJobMsg(j.result,m.so);bad.push(it.label+': '+t);
+          if(it.key==='fields')delete edOver[m.so];m.push[it.key]={st:'err',txt:t.slice(0,400)};ch=true;}
         else if(j.status==='running'&&cur?.st!=='run'){m.push[it.key]={st:'run',txt:it.key==='fields'?'Máy trung gian đang điền vào tab Tai nạn…':'Đang tải lên TPAX…'};ch=true;}
       }
       if(ch){m.bgDone=jobs.size-left.size;rpPaint(m);}
@@ -4156,7 +4165,7 @@
   function rpFinish(m,ok,bad){
     const hv=Object.values(m.push).filter(x=>x&&x.st==='have').length;
     m.st='done';m.bad=bad.length;m.okN=ok.length;
-    m.note=(ok.length?'Đã đẩy lên TPAX: '+ok.join(', ')+'.':'Chưa đẩy được mục nào.')+(hv?' '+hv+' mục đã có sẵn trên TPAX nên không đẩy lại.':'')+(bad.length?' Lỗi: '+bad.join(' · '):'');
+    m.note=(ok.length?'Đã đẩy lên TPAX: '+ok.join(', ')+'.':'Chưa đẩy được mục nào.')+(hv?' '+hv+' mục đã có sẵn trên TPAX nên không đẩy lại.':'')+(bad.length?' Lỗi: '+rpBadNote(bad):'');
     rpPaint(m);
     const who=m.src?.kase?.bienSo?' ('+m.src.kase.bienSo+')':'';
     tpToast(ok.length?'Đã đẩy '+ok.length+' mục lên TPAX'+who+(bad.length?', '+bad.length+' mục lỗi':'')+'.':'Chưa đẩy được lên TPAX'+who+'.');
@@ -4228,7 +4237,7 @@
           const paths=await upload(d.photos,'rx'+d.k);
           jobs.set(await queue('doc_upload',{k:d.k,ma:d.ma,label:d.l,paths}),{key:'d:'+d.k,label:d.l});
           m.push['d:'+d.k]={...queued};
-        }catch(e){const t=anMsg(e);m.push['d:'+d.k]={st:'err',txt:t.slice(0,90)};bad.push(d.l+': '+t);}
+        }catch(e){const t=anMsg(e);m.push['d:'+d.k]={st:'err',txt:t.slice(0,400)};bad.push(d.l+': '+t);}
         m.sendN++;rpPaint(m);
       }
       /* b109: ảnh tổn thất, mỗi hạng mục một lệnh tt_photo. Hạng mục chưa có trên TPAX thì extension tạo mới (create) rồi tải ảnh vào. */
@@ -4240,7 +4249,7 @@
           const ch={ten:x.tpName||x.name,ten_goc:x.name,hang_muc:x.code,create:!x.exists,so_id_doi_tuong:x.so_id_doi_tuong,lh_nv:x.lh_nv,muc_do:x.md?.code||'',thay_the_sc:x.pa?.code||'',mo_ta:x.mota||'',paths};
           jobs.set(await queue('tt_photo',ch),{key:li(x),label:x.name+(x.exists?'':' (tạo mới)')});
           m.push[li(x)]={...queued};
-        }catch(e){const t=anMsg(e);m.push[li(x)]={st:'err',txt:t.slice(0,90)};bad.push(x.name+': '+t);}
+        }catch(e){const t=anMsg(e);m.push[li(x)]={st:'err',txt:t.slice(0,400)};bad.push(x.name+': '+t);}
         m.sendN++;rpPaint(m);
       }
     }catch(e){bad.push(anMsg(e));}

@@ -442,3 +442,16 @@ test('chỉ nút trong hồ sơ đang mở mới đưa tới màn duyệt TPAX',
   await env.tpaxPush(r.idCa,b);assert.equal(calls.length,1);assert.equal(calls[0].id,r.idCa);
   env.detEl=null;await env.tpaxPush(r.idCa,b);assert.equal(calls.length,1);
 });
+
+test('b129: lỗi tab Hồ sơ giám định trên máy trung gian báo cách xử lý đủ câu; lỗi cùng lý do gom một dòng',()=>{
+  const vm=require('node:vm'),js=fs.readFileSync(__dirname+'/../tasco-tpax-claims.js','utf8');
+  const a=js.indexOf('  const RP_TAB_ERR='),b=js.indexOf('  /* jobs: Map(id',a);
+  const ctx={};vm.runInNewContext(js.slice(a,b)+';this.msg=rpJobMsg;this.note=rpBadNote;',ctx);
+  for(const raw of ['Chưa tìm được tab Hồ sơ giám định có đầy đủ chức năng lưu hạng mục. Không tải ảnh. Mở hồ sơ giám định trên máy trung gian rồi kiểm tra lại.','Trang TPAX chưa nạp hàm lưu hạng mục. Hãy mở một hồ sơ trên TPAX, vào Hồ sơ giám định rồi F5 và thử lại.']){
+    const t=ctx.msg(raw,'TPAX/XCG-01/2026/0001759');
+    assert.match(t,/mở hồ sơ TPAX\/XCG-01\/2026\/0001759 trên claim\.tpax\.vn, vào tab Hồ sơ giám định, nhấn F5, rồi bấm "Đẩy tiếp"/);
+  }
+  assert.equal(ctx.msg('Hạng mục đã có ảnh trên TPAX','x'),'Hạng mục đã có ảnh trên TPAX');
+  assert.equal(ctx.note(['Cốp sau: Lỗi A','Cản sau trái: Lỗi A','Đèn hậu: Lỗi B']),'Lỗi A (2 mục: Cốp sau, Cản sau trái) · Đèn hậu: Lỗi B');
+  assert.ok(!/txt:t\.slice\(0,90\)/.test(js),'không cắt lý do lỗi còn 90 ký tự');
+});
