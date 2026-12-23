@@ -36,3 +36,12 @@ test('relay khóa app cũ và lệnh khác biển số/mã/ngày, không động
  await ctx.verifyRemoteTarget({kind:'doc_upload',changes:{}},async()=>{throw Error('must not read')},{});
  assert.equal(reads,2);
 });
+
+test('metadata kiểm chứng không đi vào payload sửa tai nạn, đối chiếu lại ID ngay tại handler',()=>{
+ const ctx={};vm.runInNewContext(fs.readFileSync('tools/tpax-remote-target/guard.js','utf8'),ctx);
+ const job={kind:'accident_edit',changes:{src:'remote:case',target:{so_id:'22'},ten_lxe:'Mẫu'}};
+ assert.equal(JSON.stringify(ctx.remoteAccidentChanges(job)),JSON.stringify({ten_lxe:'Mẫu'}));
+ ctx.verifyRemoteSoId(job,22);assert.throws(()=>ctx.verifyRemoteSoId(job,11));
+ const ordinary={kind:'accident_edit',changes:{ten_lxe:'Mẫu'}};
+ assert.equal(ctx.remoteAccidentChanges(ordinary),ordinary.changes);ctx.verifyRemoteSoId(ordinary,11);
+});
