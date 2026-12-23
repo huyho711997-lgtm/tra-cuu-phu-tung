@@ -1,0 +1,55 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{test}=require('node:test');
+const worker=fs.readFileSync('tools/tpax-manual-refresh/relay.js','utf8');
+const app=fs.readFileSync('tasco-tpax-claims.js','utf8');
+const so='TPAX/XCG-01/2026/9999999',marker='TPAX/SYNC/ZONE';
+function fixture({bad=false,missing=false,partial=false,wrongDetail=false,prior=null}={}){
+ const calls=[],patches=[],row={so_hs:so,so_id:123,doi_tuong:'TEST123',ma_doi_tac:'TASCO',ma_chi_nhanh:'HO'};
+ const ctx={Date,Math,Number,Promise,setTimeout,hosoRunning:false,HOSO_STATE:'state',hosoYmd:()=>20261223,hosoConfig:async()=>({scope:'ZONE',days:365}),hosoFetchInTab(){},hosoDetailInTab(){},hosoRow:r=>({so_hs:r.so_hs,so_id:r.so_id,bien_xe:r.doi_tuong}),hosoHash:()=> 'hash',freshAuth:async a=>a,
+ chrome:{storage:{local:{get:async()=>({state:prior||{}})}},scripting:{executeScript:async o=>{
+  calls.push({read:o.func.name,args:o.args});
+  if(o.func===ctx.hosoFetchInTab)return [{result:{rows:bad?[{...row,so_id:999}]:missing?[]:[row],total:missing?0:1}}];
+  return [{result:{out:{[so]:{ho_so:{so_hs:wrongDetail?'WRONG':so,so_id:123},lh_nv:[{ma:'VCX'}]}},tt:partial?{}:{[so]:[]}}}];
+ }}},
+ request:async(url,o)=>{if(o.method==='PATCH'){patches.push(JSON.parse(o.body));return [{so_hs:so,so_id:123}];}return [{so_hs:so,so_id:123,bien_xe:'TEST123'}]},
+ hosoSync:async reason=>{calls.push({sync:reason});return{ok:true,total:167}}};
+ vm.runInNewContext(worker,ctx);return{ctx,calls,patches};
+}
+test('zone manual refresh reuses configured full list sync (not all detail force)',async()=>{
+ const {ctx,calls}=fixture();
+ const r=await ctx.runManualTpaxSync({so_hs:marker,changes:{tpax_sync_now:'zone'},created_at:'2026-12-23T03:00:00Z'},[{id:1}],{});
+ assert.equal(r.total,167);assert.deepEqual(calls,[{sync:'manual'}]);await assert.rejects(ctx.runManualTpaxSync({so_hs:so,changes:{tpax_sync_now:'zone'}},[],{}));
+});
+test('case sync refreshes exact row and full detail, no whole-zone cleanup',async()=>{
+ const {ctx,calls,patches}=fixture();
+ const r=await ctx.runManualTpaxSync({so_hs:so,changes:{tpax_sync_now:'case'}},[{id:1}],{});
+ assert.equal(r.scope,'case');assert.equal(r.partial,false);assert.equal(calls[0].args[3],so);assert.equal(patches.length,1);
+ assert.equal(patches[0].so_id,123);assert.ok(patches[0].detail_at);assert.equal(patches[0].ton_that.length,0);assert.equal(ctx.hosoRunning,false);
+});
+test('case with changed ID, missing row, or different detail does not patch',async()=>{
+ for(const arg of [{bad:true},{missing:true},{wrongDetail:true}]){
+  const {ctx,patches}=fixture(arg);await assert.rejects(ctx.runManualTpaxSync({so_hs:so,changes:{tpax_sync_now:'case'}},[{id:1}],{}));assert.equal(patches.length,0);assert.equal(ctx.hosoRunning,false);
+ }
+});
+test('partial copy updates verified details but preserves previous loss table',async()=>{
+ const {ctx,patches}=fixture({partial:true});
+ const r=await ctx.runManualTpaxSync({so_hs:so,changes:{tpax_sync_now:'case'}},[{id:1}],{});
+ assert.equal(r.partial,true);assert.equal('ton_that' in patches[0],false);
+});
+test('already completed scheduled list synchronization is accepted only after request timestamp',async()=>{
+ const {ctx,calls}=fixture({prior:{lastOk:'2026-12-23T04:00:00Z',total:170,error:''}});
+ const x=await ctx.runManualTpaxSync({so_hs:marker,changes:{tpax_sync_now:'zone'},created_at:'2026-12-23T03:59:00Z'},[],{});
+ assert.equal(x.total,170);assert.equal(calls.length,0);
+});
+test('two separate controls in both list and detail and app reload never enqueues sync',async()=>{
+ const block=app.slice(app.indexOf('  const REFRESH_ZONE='),app.indexOf('  /* Menu công cụ thu gọn'));
+ const calls=[],ctx={svg:x=>'<svg/>',ov:{hidden:false,querySelectorAll:()=>[]},dEl:()=>null,openSo:'',load:async()=>{calls.push('load');return true},tpToast:m=>calls.push(m),anMsg:e=>e.message,edBusy:false,edSec:-1,err:''};
+ vm.runInNewContext(block,ctx);
+ ctx.tpRequestSourceSync=async(scope)=>{calls.push('source:'+scope);return {total:167}};
+ await ctx.tpRefreshAction('reload','zone');assert.equal(calls[0],'load');assert.equal(calls.some(x=>String(x).startsWith('source:')),false);
+ await ctx.tpRefreshAction('sync','zone');assert.ok(calls.includes('source:zone'));assert.match(ctx.tpRefreshListHtml(),/data-tp-refresh="reload"[\s\S]*data-tp-refresh="sync"/);
+ assert.match(app,/data-tp-refresh="reload" data-tp-refresh-scope="case"/);
+ assert.match(app,/data-tp-refresh="sync" data-tp-refresh-scope="case"/);
+ assert.match(app,/loadExtra\(so,true\)/);assert.match(app,/scope==='case'\?openSo/);
+ assert.match(app,/out\.v!==1\|\|out\.scope!==scope/);
+});
