@@ -99,7 +99,7 @@
       return {id:String(x.id??('S'+(x.stt??i+1))),ten_bg:clean(x.ten_bg||x.ten),loai:LOAI[x.loai]?x.loai:loaiOf(x.ten_bg||x.ten,x.loai_ten||x.loai),
         sl,don_gia:dg,tien,hang_muc:clean(x.hang_muc),ten_hm:clean(x.ten_hm),so_id_doi_tuong:String(x.so_id_doi_tuong??''),lh_nv:clean(x.lh_nv),
         phu:!!x.phu,muc_do_ten:clean(x.muc_do_ten)||'Chưa xác định',duyet:num(x.duyet??x.gia_duyet),kh:num(x.kh??x.khau_hao_pt)||0,
-        ch:x.ch||x.chinh_hang||'',ghi_chu:clean(x.ghi_chu),ai:!!x.ai};
+        ch:x.ch||x.chinh_hang||'',ghi_chu:clean(x.ghi_chu),ai:!!x.ai,rate:num(x.rate)};
     });
     return {at:v.at||'',src:clean(v.src)||'app',gara:clean(v.gara),gg:num(v.gg)??0,lines,tpax:v.tpax||''};
   }
@@ -142,8 +142,42 @@
     const t=totals(s);
     return {lines,items:[...g.values()],giam_gia_pt:t.gg,tong_trinh:t.trinh,tong_duyet:t.duyet,tien_giam:t.giam,tong_sau:t.sau,unmatched:lines.filter(l=>!l.hang_muc).map(l=>l.ten_bg)};
   }
-  function stamp(s){return JSON.stringify((s?.lines||[]).map(l=>[l.ten_bg,l.loai,l.sl,l.tien,l.hang_muc,l.duyet,l.kh,l.ch]))+'|'+(s?.gg||0);}
+  function stamp(s){return JSON.stringify((s?.lines||[]).map(l=>[l.ten_bg,l.loai,l.sl,l.don_gia,l.tien,l.hang_muc,l.so_id_doi_tuong,l.lh_nv,l.phu,l.duyet,l.kh,l.ch,l.rate,l.ghi_chu]))+'|'+(s?.gg||0);}
 
+  /* PASC là báo giá/đề xuất trước phê duyệt. Chỉ dựng bản xem trước, không phải payload ghi API. */
+  const pascRate=(s,l)=>l.rate==null?(s?.gg||0):l.rate;
+  const pascAfter=(s,l)=>l.duyet==null?null:Math.round(l.duyet*(1-Math.max(0,Math.min(100,pascRate(s,l)))/100));
+  function pascPlan(s,rec){
+    const groups=new Map(),issues=[],notes=[],lines=s?.lines||[],items=rec?.ton_that||[];
+    const key=h=>JSON.stringify([h.hang_muc,String(h.so_id_doi_tuong??''),h.lh_nv||'']);
+    const cash=v=>Number.isSafeInteger(v)&&v>=0;
+    const total={gara:0,proposal:0,discount:0,net:0,missing:0};
+    for(const l of lines){
+      const label=l.ten_bg||'Dòng báo giá',rate=pascRate(s,l);
+      if(!cash(l.tien)||!cash(l.duyet)||!(Number.isFinite(l.sl)&&l.sl>0)||!Number.isFinite(rate)||rate<0||rate>100||l.duyet>l.tien){
+        issues.push(label+': kiểm tra số lượng, số tiền và % giảm.');total.missing++;continue;
+      }
+      total.gara+=l.tien;total.proposal+=l.duyet;
+      const matches=items.filter(h=>key(h)===key(l));
+      if(!l.hang_muc||!l.so_id_doi_tuong||matches.length!==1||l.phu){issues.push(label+': cần chọn đúng một hạng mục TPAX.');total.missing++;continue;}
+      const h=matches[0],k=key(h);
+      if(!groups.has(k))groups.set(k,{hang_muc:h.hang_muc,ten:clean(h.ten),so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv||'',cost:{}});
+      const r=groups.get(k),repair=(h.thay_the_sc??h.phuong_an??h.pa)==='S'||fold(h.thay_the_sc_ten??h.phuong_an_ten)==='sua chua';
+      let type=l.loai;
+      if(type==='PT'&&repair&&l.tien){type='NC';notes.push(label+': vật tư sửa chữa chuyển vào nhân công (theo extension); cần đối chiếu ô khóa TPAX.');}
+      const c=r.cost[type]||(r.cost[type]={gara:0,proposal:0,weight:0,rate:0,discount:0});
+      c.gara+=l.tien;c.proposal+=l.duyet;c.weight+=l.tien*rate;
+    }
+    for(const r of groups.values())for(const c of Object.values(r.cost)){
+      c.rate=c.gara?Math.round(c.weight/c.gara*100)/100:0;
+      c.discount=Math.round(c.proposal*c.rate/100);total.discount+=c.discount;
+      delete c.weight;
+    }
+    total.net=total.missing?null:total.proposal-total.discount;
+    if(total.missing)total.discount=null;
+    if(!lines.length)issues.push('Chưa có báo giá.');
+    return {rows:[...groups.values()],issues,notes,total,complete:issues.length===0};
+  }
   /* ---------- tham khảo kho giá (lich_su_bao_gia) ----------
      Cùng loại hàng (chính hãng / không), báo giá mới nặng hơn (nửa trọng số sau 60 ngày), gom mức giá gần nhau (≤5%),
      chọn cụm nặng nhất -> mức giá thường duyệt. Cùng cách tra kho giá của app. */
@@ -212,5 +246,5 @@
   function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
   const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
   const KINDS=['price_get','price_save','claim_approve'];
-  return {LOAI,APPROVE_TEXT,PROMPT,KINDS,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
+  return {LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });
