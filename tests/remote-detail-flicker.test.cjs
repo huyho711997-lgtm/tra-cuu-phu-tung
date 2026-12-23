@@ -1,0 +1,34 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync('mobile.html','utf8');
+const extract=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
+test('kiểm tra quyền định kỳ: cùng quyền không dựng lại chi tiết, kể cả nhiều lần focus/online',()=>{
+ let allowed=true,called=0;
+ const el={isConnected:true,dataset:{id:'demo',aiAvailable:'true'}};
+ const context={detEl:el,fmRow:()=>({}),canManage:()=>true,aiOK:()=>allowed,ckRefreshDetail:id=>{assert.equal(id,'demo');called++;el.dataset.aiAvailable=String(allowed);}};
+ vm.runInNewContext(extract('  function remoteFeaturesChanged(', "  window.addEventListener?.('tasco:features',remoteFeaturesChanged)"),context);
+ for(let i=0;i<100;i++)context.remoteFeaturesChanged();
+ assert.equal(called,0,'100 lần phát sự kiện khi quyền không đổi không làm chớp màn hình');
+ allowed=false;context.remoteFeaturesChanged();
+ assert.equal(called,1,'quyền bị thu hồi vẫn cập nhật ngay');
+ for(let i=0;i<100;i++)context.remoteFeaturesChanged();
+ assert.equal(called,1);
+ allowed=true;context.remoteFeaturesChanged();assert.equal(called,2);
+ context.detEl=null;context.remoteFeaturesChanged();assert.equal(called,2);
+});
+test('cập nhật cùng hồ sơ: thay nguyên tử, giữ cuộn, không mở lại hiệu ứng',()=>{
+ const events=[],body={scrollTop:0};
+ const prior={isConnected:true,querySelector:()=>null,replaceWith:x=>events.push(['replace',x])};
+ const el={classList:{add:x=>events.push(['class',x])},querySelector:()=>body};
+ const context={document:{body:{appendChild:x=>events.push(['append',x])}}};
+ vm.runInNewContext(extract('  function remoteMountDetail(', '  function openDetail(id,tab)'),context);
+ context.remoteMountDetail(el,prior,230);
+ assert.equal(body.scrollTop,230);
+ assert.deepEqual(events,[['class','rm-dv-refresh'],['replace',el]]);
+ events.length=0;context.remoteMountDetail(el,null,0);
+ assert.deepEqual(events,[['append',el]],'mở hồ sơ mới giữ hiệu ứng bình thường');
+ assert.match(html,/\.rm-ov\.rb-dov\.rm-dv-refresh[^\n]+animation:none!important/);
+ assert.match(html,/if\(!prior\)closeDetail\(\)/);
+ assert.match(html,/el\.dataset\.aiAvailable=String\(can&&aiOK\(\)\)/);
+ assert.match(html,/remoteMountDetail\(el,prior,scroll\);detEl=el/);
+});

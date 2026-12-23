@@ -28656,6 +28656,9 @@ html.rb-lock,html.rb-lock body{overflow:hidden}
 .rb-ov{position:fixed;inset:0;z-index:9500;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,15,31,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:drFade .18s ease}
 .rb-sheet{box-sizing:border-box;display:flex;flex-direction:column;width:min(560px,100%);height:min(94dvh,100%);border-radius:28px 28px 0 0;background:#f4f8fa;color:var(--ws-text);box-shadow:0 -28px 70px -30px rgba(5,15,31,.7);animation:rbUp .3s cubic-bezier(.2,.9,.25,1.02) both;font-family:'Plus Jakarta Sans',system-ui,sans-serif;overflow:hidden}
 .rb-sheet *{box-sizing:border-box}
+/* Bảo toàn màn hình khi cập nhật chi tiết đã mở; chỉ chạy hiệu ứng lúc mở hồ sơ mới. */
+.rm-ov.rb-dov.rm-dv-refresh,.rm-ov.rb-dov.rm-dv-refresh>.rb-sheet{animation:none!important}
+
 .rb-grab{flex:none;width:38px;height:5px;margin:9px auto 0;border-radius:5px;background:rgba(20,35,58,.16)}
 .rb-sh{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px 10px}
 .rb-sh small{display:block;color:var(--ws-muted);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.rb-sh h3{margin:2px 0 0;font-size:19px;font-weight:800;letter-spacing:-.02em}
@@ -31250,8 +31253,21 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     }catch(e){b.disabled=false;toast((e&&e.message)||'Không lưu được.');}
   }
   let dvTab='info';
+  function remoteMountDetail(el,prior,scroll){
+    if(prior?.isConnected){
+      // Thay một lần, không tháo lớp khóa cuộn, không lộ danh sách phía sau.
+      el.classList.add('rm-dv-refresh');
+      const viewer=prior.querySelector('.rm-photo-viewer[open]');if(viewer)viewer.close();
+      prior.replaceWith(el);
+      const bd=el.querySelector('.rb-body');if(bd)bd.scrollTop=scroll;
+    }else document.body.appendChild(el);
+  }
   function openDetail(id,tab){
-    const r=(rows||[]).find(x=>x.idCa===id);if(!r)return;const keepCol=!!(detEl&&detEl.dataset.id===id);if(tab)dvTab=tab;else if(!keepCol)dvTab='info';closeDetail();
+    const r=(rows||[]).find(x=>x.idCa===id);if(!r)return;
+    const prior=detEl?.isConnected&&detEl.dataset.id===id?detEl:null,keepCol=Boolean(prior);
+    const scroll=prior?.querySelector('.rb-body')?.scrollTop||0;
+    if(tab)dvTab=tab;else if(!keepCol)dvTab='info';
+    if(!prior)closeDetail();
     const s=stOf(r),p=prog(r),items=arr(r.hangMucYeuCauAnh),L=links(r.idCa),done=r.trangThai===DONE;
     const groups=groupPhotos(items),gDoc=groups.filter(g=>g.key==='documents'),gPic=groups.filter(g=>g.key!=='documents'),cnt=l=>l.reduce((s,g)=>s+g.items.length,0),img=l=>l.reduce((s,g)=>s+g.images.length,0);
     if((dvTab==='forms'||dvTab==='ai')&&!canManage(r)||dvTab==='ai'&&!aiOK())dvTab='info';if(dvTab==='items')dvTab='photos';
@@ -31278,7 +31294,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       const button=e.target.closest('[data-photo-group]');
       if(button)openPhoto(groups.find(g=>g.key===button.dataset.photoGroup),Number(button.dataset.photoIndex),button);
     });
-    dvEdit=null;hmEdit=null;if(!keepCol)dvCol.clear();el.dataset.id=id;document.body.appendChild(el);detEl=el;ckPills(id);hmTpaxRefresh(el);if(canManage(r)&&aiOK())ckModelLoad(true);if(r.thongTinGiayTo||r.thongTinTaiNan)fmMods().then(m=>{fmAN=m.AN;if(detEl===el){paintFm(id);ckPaint(id);}}).catch(()=>{});document.documentElement.classList.add('rb-lock');fmChip();
+    dvEdit=null;hmEdit=null;if(!keepCol)dvCol.clear();el.dataset.id=id;el.dataset.aiAvailable=String(can&&aiOK());remoteMountDetail(el,prior,scroll);detEl=el;ckPills(id);hmTpaxRefresh(el);if(canManage(r)&&aiOK())ckModelLoad(true);if(r.thongTinGiayTo||r.thongTinTaiNan)fmMods().then(m=>{fmAN=m.AN;if(detEl===el){paintFm(id);ckPaint(id);}}).catch(()=>{});document.documentElement.classList.add('rb-lock');fmChip();
   }
   /* ---------- b111: chuyển trạng thái hồ sơ giám định từ xa ----------
      Hồ sơ dùng chung với webapp chỉ có 2 trạng thái: 'Chờ điền' (Chờ garage, link garage mở) và 'Đã điền' (Đã gửi xong, link khoá).
@@ -32574,7 +32590,18 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(b&&w){b.disabled=w.busy();b.setAttribute('aria-pressed',String(w.enabled(uid)));b.setAttribute('aria-label',w.label(uid));}
   });
   window.addEventListener?.('tasco:resume-notice',resumeNotice);
-  window.addEventListener?.('tasco:features',()=>{if(detEl&&detEl.isConnected)ckRefreshDetail(detEl.dataset.id);});
+  /* TascoFeatures phát sự kiện mỗi lần kiểm tra nền (60 giây, focus, online).
+     Không phải cứ có sự kiện là quyền đã đổi. Trước đây việc mở lại hồ sơ khiến
+     hiệu ứng fade chạy lặp, làm mất cả cuộn và nội dung đang nhập. */
+  function remoteFeaturesChanged(){
+    const el=detEl;if(!el?.isConnected)return;
+    const r=fmRow(el.dataset.id);if(!r)return;
+    const next=String(canManage(r)&&aiOK());
+    if(el.dataset.aiAvailable===next)return;
+    // Chỉ dựng lại khi quyền hiển thị AI thực sự thay đổi.
+    ckRefreshDetail(el.dataset.id);
+  }
+  window.addEventListener?.('tasco:features',remoteFeaturesChanged);
   return {paint,reset,create};
 })();
 </script>
