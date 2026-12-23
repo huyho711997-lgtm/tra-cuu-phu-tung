@@ -58,27 +58,16 @@ test('b161 Làm PASC: giá kho trên thẻ không có nút (thẻ là một nút
   assert.match(css,/\.tp-pasc-gg-in input\{[^}]*font-size:16px/);
 });
 
-test('b185 Làm PASC: gộp dòng chi tiết vào hạng mục chính; chỉ cần xác nhận', ()=>{
+test('b190 Làm PASC: bỏ "Gộp vào hạng mục" (TPAX không có); dòng AI chỉ khớp một phần phải chọn lại hạng mục', ()=>{
   const r=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:2000000},{ten:'Ốp cản trước',loai:'PT',sl:1,tien:300000}]},r);
-  assert.equal(s.lines[1].phu,true,'AI gộp Ốp cản trước vào Cản trước');
+  assert.equal(s.lines[1].phu,true,'AI chỉ khớp một phần tên');
   const p=R.pascPlan(s,r);
-  assert.equal(p.issues.length,0);assert.equal(p.complete,true);
-  assert.equal(p.rows.length,1);assert.equal(p.rows[0].cost.PT.gara,2300000);
-  assert.match(p.notes.join(' '),/Ốp cản trước: chi tiết gộp vào "Cản trước"/);
+  assert.equal(p.complete,false);assert.match(p.issues.join(' '),/Ốp cản trước: chỉ khớp một phần với "Cản trước", chọn lại hạng mục TPAX/);
+  assert.equal(p.rows[0].cost.PT.gara,2000000,'không cộng dòng khớp một phần vào Cản trước');
   const {h}=render(s);
-  assert.match(h,/tp-pasc-phutag">Gộp vào<\/span><span class="tp-dg-severity">Cản trước/);
-  assert.doesNotMatch(h,/tp-pasc-c is-warn/);
-  assert.match(h,/1 điểm cần xác nhận/);
-  assert.match(src,/<b>Gộp vào hạng mục<\/b>[^]*?data-ephu-sw/);
-  assert.match(src,/if\(e\.target\.matches\('\[data-ephu-sw\]'\)\)\{l\.phu=e\.target\.checked;/);
-});
-
-test('b187 Làm PASC: cách ghép luôn hiện (trừ hạng mục phụ TPAX), danh sách có nút "Gộp vào" từng mục', ()=>{
-  assert.match(src,/data-map-as="0"><b>/);
-  assert.match(src,/class="pe-pick-phu"'\+k\+' data-map-as="1"[^>]*>Gộp vào<\/button>/);
-  assert.match(src,/if\(mb\.dataset\.mapAs\)l\.phu=mb\.dataset\.mapAs==='1';if\(R\.isPhuItem\(h\)\)l\.phu=false;/);
-  assert.match(src,/q\('\[data-pe-phu\]'\)\.hidden=isPhu;/);
-  assert.match(src,/querySelectorAll\('\[data-map-row\]'\)\.forEach\(r=>r\.hidden=/);
+  assert.match(h,/tp-pasc-c is-warn[^]*Kiểm tra hạng mục<\/span><span class="tp-dg-severity">gần giống Cản trước/);
+  assert.doesNotMatch(src,/data-ephu-sw|data-ephu-v|pe-pick-phu|data-map-as|Gộp vào hạng mục/);
+  assert.match(src,/const h=found\[0\],wasMapped=!!l\.hang_muc;l\.hmp=false;l\.phu=false;/,'chọn hạng mục là hết cảnh báo khớp một phần');
 });
 
 test('b189 Làm PASC: hạng mục phụ (loại PHU của TPAX) nằm chung một danh sách, có thẻ nhỏ; mục phụ trên TPAX chưa có giá ở cuối danh sách', ()=>{
@@ -127,14 +116,18 @@ test('b189 Làm PASC: giảm giá chung hoặc theo Phụ tùng / Nhân công / 
   assert.notEqual(R.stamp(s),R.stamp({...s,ggBy:{}}),'đổi giảm theo loại là thay đổi cần lưu');
   const {h}=render(s);
   for(const k of ['data-rv-gg ','data-rv-ggk="PT"','data-rv-ggk="NC"','data-rv-ggk="SON"'])assert.ok(h.includes(k),k);
-  assert.match(h,/>Chung<\/span>[^]*>Phụ tùng<\/span>[^]*>Nhân công<\/span>[^]*>Sơn<\/span>/);
+  assert.match(h,/>Chung<\/span>[^]*<b>Phụ tùng<\/b>[^]*<b>Nhân công<\/b>[^]*<b>Sơn<\/b>/);
+  assert.match(h,/data-gg-sub="PT">Theo chung 10% · 1 dòng<\/small>/);
+  assert.match(h,/data-gg-sub="SON">Mức riêng 20% · 1 dòng<\/small>[^]*data-gg-amt="SON">− 100\.000</);
+  assert.match(h,/data-gg-tot>− 200\.000 đ</,'tổng giảm: PT 100.000 + Sơn 100.000 + NC 0 (dòng có % riêng 0)');
+  assert.match(h,/data-rv-ggk="PT" [^>]*value="" placeholder="–"/,'ô loại để trống thì không hiện số mờ dễ nhầm');
   assert.match(src,/el\.addEventListener\('input',e=>\{if\(typeof rvFormatInput==='function'\)rvFormatInput\(e\);if\(typeof rvGgLive==='function'\)rvGgLive\(e\);\}\);/);
   assert.match(src,/\['\.tp-pasc-hero','\.tp-pasc-list','\.tp-dg-notices'\]\.forEach/);
+  assert.match(src,/querySelectorAll\('\[data-gg-amt\],\[data-gg-sub\],\[data-gg-tot\]'\)/,'cập nhật tiền giảm từng loại khi gõ, giữ nguyên ô đang nhập');
 });
 
-test('b189 bảng Chỉnh dòng báo giá gọn: không còn khối đánh số, gộp bằng công tắc, hai nút đáy bằng nhau', ()=>{
+test('b189 bảng Chỉnh dòng báo giá gọn: không còn khối đánh số, hai nút đáy bằng nhau', ()=>{
   assert.doesNotMatch(src,/section\('0[123]'/);
   assert.match(src,/class="pe-card pe-money"/);
-  assert.match(src,/<input type="checkbox" role="switch" data-ephu-sw>/);
   assert.match(css,/\.tp-pasc-editor \.pe-footer\{grid-template-columns:1fr 1fr\}/);
 });

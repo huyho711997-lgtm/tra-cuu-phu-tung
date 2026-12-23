@@ -211,9 +211,11 @@
       /* b188: hạng mục phụ chọn từ danh mục TPAX (Công thay thế phụ tùng, Keo kính…) chưa có trong tổn thất: vẫn lập phương án, báo cần thêm khi ghi */
       if(!h&&!matches.length&&l.hmp&&l.hang_muc&&l.so_id_doi_tuong){h={hang_muc:l.hang_muc,ten:l.ten_hm,so_id_doi_tuong:l.so_id_doi_tuong,lh_nv:l.lh_nv||'',loai:'PHU'};notes.push(label+': hạng mục phụ "'+clean(l.ten_hm)+'" chưa có trong tổn thất TPAX, cần thêm khi ghi.');}
       if(!l.hang_muc||!l.so_id_doi_tuong||!h){issues.push(label+': cần chọn đúng một hạng mục TPAX.');total.missing++;continue;}
+      /* b190: TPAX không có "gộp vào hạng mục": dòng AI chỉ khớp một phần tên phải được chọn lại hạng mục */
+      if(l.phu){issues.push(label+': chỉ khớp một phần với "'+clean(h.ten)+'", chọn lại hạng mục TPAX.');total.missing++;continue;}
       const k=key(h);
       /* Dòng phụ (ốp, pát, ke… của hạng mục): cộng vào hạng mục đã chọn theo loại tiền như extension, báo để người dùng xác nhận */
-      if(l.phu)notes.push(label+': chi tiết gộp vào "'+clean(h.ten)+'".');
+
       if(!groups.has(k))groups.set(k,{hang_muc:h.hang_muc,ten:clean(h.ten),so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv||'',cost:{}});
       const r=groups.get(k),repair=(h.thay_the_sc??h.phuong_an??h.pa)==='S'||fold(h.thay_the_sc_ten??h.phuong_an_ten)==='sua chua';
       let type=l.loai;

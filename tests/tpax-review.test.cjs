@@ -157,10 +157,9 @@ test('PASC gộp đúng đối tượng/hạng mục, giảm có trọng số gi
   assert.equal(R.pascPlan(s,record).rows[0].cost.NC.gara,4000000);
   assert.equal(R.pascPlan(s,record).notes.length,2);
 });
-test('PASC chặn dòng chưa ghép, sai số tiền và khóa trùng; dòng phụ chỉ cần xác nhận',()=>{
+test('PASC chặn dòng chưa ghép, dòng khớp một phần, sai số tiền và khóa trùng',()=>{
   const record=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000}]},record);
-  {const d=JSON.parse(JSON.stringify(s));d.lines[0].phu=true;const pp=R.pascPlan(d,record);assert.equal(pp.complete,true);assert.equal(pp.notes.length,1);}
-  for(const patch of [{duyet:2000},{rate:101},{so_id_doi_tuong:''},{hang_muc:''}]){
+  for(const patch of [{phu:true},{duyet:2000},{rate:101},{so_id_doi_tuong:''},{hang_muc:''}]){
     const d=JSON.parse(JSON.stringify(s));Object.assign(d.lines[0],patch);assert.equal(R.pascPlan(d,record).complete,false);assert.equal(R.pascPlan(d,record).total.net,null);
   }
   record.ton_that.push({...record.ton_that[0]});assert.equal(R.pascPlan(s,record).complete,false);
