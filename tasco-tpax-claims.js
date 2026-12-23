@@ -1177,14 +1177,108 @@
     }catch(_){}
   }
   /* ---------- tab Tổn thất: bảng "Đánh giá thiệt hại chi tiết" (extension đồng bộ vào cột ton_that) ---------- */
+  // Frontend projection is separate from the persisted TPAX mirror. A rename never discards photos.
+  const ttRenameTasks=new Map(),ttRenameWatchers=new Set();
+  const ttRenameKey=(so,x)=>[so,String(x.bt),String(x.object_id??x.so_id_doi_tuong),String(x.lh_nv)].join('|');
+  const ttRenameMatch=(h,x)=>String(h.bt)===String(x.bt)&&String(h.so_id_doi_tuong)===String(x.object_id)&&String(h.lh_nv)===String(x.lh_nv);
+  function ttRenameRows(rec,so=openSo){const list=rec?.ton_that;if(!Array.isArray(list))return list;
+    return list.map(h=>{const t=ttRenameTasks.get(ttRenameKey(so,h));if(!t||t.state==='failed')return h;const p=t.payload;
+      if(!ttRenameMatch(h,p)||![p.from,p.to].includes(String(h.hang_muc)))return h;
+      const pending=t.state==='pending',old=String(h.hang_muc)===p.from;
+      if(!pending&&!old)return h;
+      const v={...h,...p.patch,hang_muc:p.to,ten:p.name,_ttRenamePending:pending?'Đang đồng bộ':'Chờ cập nhật'};
+      if(p.patch?.muc_do)v.muc_do_ten=p.patch.muc_do.split(',').map(c=>(TT_MD.find(x=>x[0]===c)||[0,c])[1]).join(', ');
+      if(p.patch?.thay_the_sc)v.thay_the_sc_ten=p.patch.thay_the_sc==='T'?'Thay thế':'Sửa chữa';
+      if(p.patch?.chinh_hang)v.chinh_hang_ten=p.patch.chinh_hang==='C'?'Chính hãng':'Không chính hãng';
+      if(p.patch?.thu_hoi)v.thu_hoi_ten=p.patch.thu_hoi==='C'?'Thu hồi':'Không thu hồi';
+      return v;
+    });
+  };
+  function ttRenamePhoto(x,so=ph.so,rec=recBySo[so]){
+    if(x.loai!=='TT')return x;
+    for(const t of ttRenameTasks.values()){
+      const p=t.payload;if(t.so!==so||t.state==='failed'||x.ma_file!==p.from)continue;
+      const rows=rec?.ton_that||[],matches=rows.some(h=>ttRenameMatch(h,p)&&[p.from,p.to].includes(String(h.hang_muc)));
+      if(!matches)continue;
+      const obj=String(x.so_id_dt||x.so_id_doi_tuong||'');
+      if(obj&&obj!=='0'&&obj!==String(p.object_id))continue;
+      if((!obj||obj==='0')&&rows.some(h=>String(h.hang_muc)===p.from&&!ttRenameMatch(h,p)))continue;
+      return {...x,ma_file:p.to,nhom_anh:p.name,ten_file:p.name}; // same bt and bytes
+    }
+    return x;
+  }
+  function ttRenamePaint(so){
+    if(openSo!==so||!dEl()||!lastRec)return;
+    const el=dEl(),body=el.querySelector('.rb-body'),scroll=body?.scrollTop,tt=el.querySelector('[data-tt]');
+    const filter=tt?.querySelector('[data-ttf][aria-pressed="true"]')?.dataset.ttf;
+    if(tt){tt.innerHTML=tonThatHtml(lastRec);phAttach();if(filter){const b=[...tt.querySelectorAll('[data-ttf]')].find(x=>x.dataset.ttf===filter);if(b)ttFilter(b);}}
+    if(body&&scroll!=null)body.scrollTop=scroll;
+  }
+  async function ttRenameFinish(task,job){
+    const {so,payload:p}=task,k=ttRenameKey(so,p);
+    if(ttRenameTasks.get(k)!==task)return;
+    if(job?.status==='pending'||job?.status==='running'||!job)return; // never resend an uncertain job
+    const committed=job.status==='done'||/^TPAX đã đổi tên[;,.]/.test(String(job.result||''));if(committed)task.state='confirmed';
+    if(openSo===so){
+      await loadExtra(so,true,true);
+      const source=(lastRec?.ton_that||[]).some(h=>ttRenameMatch(h,p)&&String(h.hang_muc)===p.to);
+      if(source)task.state='confirmed';
+      else if(!committed)task.state='failed';
+      ttRenamePaint(so);
+      if(task.state==='confirmed')await phLoad(so,true);
+    }else if(!committed)task.state='failed';
+    if(job.status!=='done')tpToast(job.result||'Chưa đồng bộ được tên hạng mục. Hãy kiểm tra lại, không tự lưu lại.');
+  }
+  async function ttRenameWatch(task){
+    const id=task.id;if(!id||ttRenameWatchers.has(id))return;
+    ttRenameWatchers.add(id);
+    try{
+      const w=await phWait(id,160,1500);
+      let job;
+      if(w.ok)job={status:'done',result:w.msg};
+      else{const r=await client.from('tpax_jobs').select('status,result').eq('id',id).maybeSingle();job=r.data;if(!job||['pending','running'].includes(job.status)){tpToast('Tên đang chờ xác nhận TPAX. Không cần lưu lại.');return;}}
+      await ttRenameFinish(task,job);
+    }catch(_){tpToast('Chưa xác nhận đồng bộ tên. Không cần lưu lại; app sẽ kiểm tra khi mở hồ sơ.');}
+    finally{ttRenameWatchers.delete(id);}
+  }
+  function ttRenameStart(so,payload){
+    const k=ttRenameKey(so,payload);if(ttRenameTasks.get(k)?.state==='pending')return;
+    const task={so,payload,state:'pending',at:Date.now(),id:null};ttRenameTasks.set(k,task);ttRenamePaint(so);
+    // Immediate local name + unchanged photo IDs, one background job. No blocking loader.
+    (async()=>{let inserted=false;
+      try{await tpRefreshRelay(107);
+        const r=await client.from('tpax_jobs').insert({kind:'tt_edit',so_hs:so,changes:{rename:payload},before:{}}).select('id').single();
+        if(r.error)throw r.error;
+        inserted=true;task.id=r.data.id;await ttRenameWatch(task);
+      }catch(e){if(!inserted){task.state='failed';ttRenamePaint(so);tpToast(String(e?.message||e));}}
+    })();
+  }
+  async function ttRenameRecover(so){
+    // Query the saved outbox only for this exact dossier; resume checks, never submit again.
+    try{
+      const r=await client.from('tpax_jobs').select('id,status,changes,created_at,result').eq('so_hs',so).eq('kind','tt_edit').eq('changes->rename->>dry','false').order('created_at',{ascending:false}).limit(30);
+      if(r.error||openSo!==so)return;
+      const done=new Set();
+      for(const job of r.data||[]){const p=job.changes?.rename;if(!p||p.dry!==false||!p.from||!p.to)continue;
+        const k=ttRenameKey(so,p);if(done.has(k))continue;done.add(k);
+        const prior=ttRenameTasks.get(k);if(prior?.state==='pending'&&(!prior.id||prior.id===job.id)){if(prior.id)ttRenameWatch(prior);continue;}
+        if(prior?.at>Date.parse(job.created_at))continue;
+        const source=(lastRec?.ton_that||[]).some(h=>ttRenameMatch(h,p)&&String(h.hang_muc)===p.to);
+        const committed=job.status==='done'||/^TPAX đã đổi tên[;,.]/.test(String(job.result||''));if(!source&&!committed&&!['pending','running'].includes(job.status))continue;
+        const task={so,payload:p,id:job.id,at:Date.parse(job.created_at),state:['pending','running'].includes(job.status)?'pending':'confirmed'};
+        ttRenameTasks.set(k,task);if(task.state==='pending')ttRenameWatch(task);
+      }
+      ttRenamePaint(so);
+    }catch(_){}
+  }
   function tonThatHtml(rec){
-    const list=rec?.ton_that;
+    const list=ttRenameRows(rec);
     if(!Array.isArray(list))return '<p class="tp-hint">Bảng đánh giá thiệt hại sẽ có sau khi extension (1.35.60 trở lên) đồng bộ xong, vài phút.</p>';
     if(!list.length)return '<p class="tp-hint">Hồ sơ này chưa có hạng mục đánh giá thiệt hại.</p>';
     const clean=v=>String(v==null?'':v).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
     const items=list.map((h,i)=>{
       const pa=clean(h.thay_the_sc_ten),thu=clean(h.thu_hoi_ten);
-      return {ix:i,hm:clean(h.hang_muc),i:i+1,dt:clean(h.ten_doi_tuong)||'Đối tượng tổn thất',ten:clean(h.ten)||'—',md:clean(h.muc_do_ten),pa,nsc:clean(h.chinh_hang_ten),thu,k:/thay/i.test(pa)?'thay':/sửa|sua/i.test(pa)?'sua':'khac',t:thu&&!/^không/i.test(thu)?1:0};
+      return {ix:i,hm:clean(h.hang_muc),i:i+1,dt:clean(h.ten_doi_tuong)||'Đối tượng tổn thất',ten:clean(h.ten)||'—',pending:h._ttRenamePending,md:clean(h.muc_do_ten),pa,nsc:clean(h.chinh_hang_ten),thu,k:/thay/i.test(pa)?'thay':/sửa|sua/i.test(pa)?'sua':'khac',t:thu&&!/^không/i.test(thu)?1:0};
     });
     const cnt={all:items.length,thay:items.filter(x=>x.k==='thay').length,sua:items.filter(x=>x.k==='sua').length,thu:items.filter(x=>x.t).length};
     const tile=(k,l)=>'<button type="button" class="tp-tt-t is-'+k+(k==='all'?' is-on':'')+'" data-ttf="'+k+'" aria-pressed="'+(k==='all')+'"><b>'+cnt[k]+'</b><span>'+l+'</span></button>';
@@ -1192,7 +1286,7 @@
     const meta=(l,v)=>v?'<span><i>'+l+'</i>'+esc(v)+'</span>':'';
     return '<div class="tp-tt" data-ttbox><div class="tp-tt-pb" data-ttpb></div><div class="tp-tt-sum">'+tile('all','Hạng mục')+tile('thay','Thay thế')+tile('sua','Sửa chữa')+tile('thu','Thu hồi')+'</div>'+
       [...groups].map(([dt,rs])=>'<section class="tp-tt-g" data-ttg><h5>'+esc(dt)+'</h5><ol class="tp-tt-ls">'+rs.map(x=>
-        '<li class="tp-tt-r" data-k="'+x.k+'" data-thu="'+x.t+'" data-hm="'+esc(x.hm)+'"><span class="tp-tt-i">'+x.i+'</span><div class="tp-tt-m"><b>'+esc(x.ten)+'</b><div class="tp-tt-meta">'+meta('Mức độ',x.md)+meta('Sửa tại',x.nsc)+'</div></div><div class="tp-tt-s"><button type="button" class="tp-tt-ed" data-tted="'+x.ix+'" aria-label="Sửa hạng mục '+esc(x.ten)+'">'+I.edit+'</button>'+(x.pa?'<em class="tp-tt-p is-'+x.k+'">'+esc(x.pa)+'</em>':'')+(x.t?'<small class="tp-tt-thu">'+esc(x.thu)+'</small>':'')+'</div><div class="tp-tt-ph" data-hmph="'+esc(x.hm)+'" hidden></div></li>').join('')+'</ol></section>').join('')+
+        '<li class="tp-tt-r" data-k="'+x.k+'" data-thu="'+x.t+'" data-hm="'+esc(x.hm)+'"><span class="tp-tt-i">'+x.i+'</span><div class="tp-tt-m"><b>'+esc(x.ten)+'</b>'+(x.pending?'<span class="tp-tt-sync-tag" role="status"><i></i>'+esc(x.pending)+'</span>':'')+'<div class="tp-tt-meta">'+meta('Mức độ',x.md)+meta('Sửa tại',x.nsc)+'</div></div><div class="tp-tt-s"><button type="button" class="tp-tt-ed" data-tted="'+x.ix+'" aria-label="Sửa hạng mục '+esc(x.ten)+'"'+(x.pending?' disabled':'')+'>'+I.edit+'</button>'+(x.pa?'<em class="tp-tt-p is-'+x.k+'">'+esc(x.pa)+'</em>':'')+(x.t?'<small class="tp-tt-thu">'+esc(x.thu)+'</small>':'')+'</div><div class="tp-tt-ph" data-hmph="'+esc(x.hm)+'" hidden></div></li>').join('')+'</ol></section>').join('')+
       '<p class="tp-tt-note">Hạng mục không thu hồi không hiển thị nhãn riêng.</p></div>';
   }
 
@@ -1229,17 +1323,11 @@
   }
   function ttRenameSearch(list,q){
     const terms=plain(q).trim().split(/\s+/).filter(Boolean);
-    return list.filter(x=>terms.every(t=>plain(x.ten+' '+x.ma).includes(t))).slice(0,60);
+    const qn=plain(q).trim(),rank=x=>plain(x.ten)===qn||plain(x.ma)===qn?0:plain(x.ten).startsWith(qn)?1:plain(x.ten).includes(qn)?2:3;return list.filter(x=>terms.every(t=>plain(x.ten+' '+x.ma).includes(t))).sort((a,b)=>rank(a)-rank(b)).slice(0,60);
   }
   function ttRenameEligible(rec,h){
     const hs=rec?.detail?.ho_so||{};
-    return Boolean(['TPAX/TTHS/04','TPAX/TTHS/05'].includes(String(hs.ma_trang_thai))&&hs.so_id&&h?.bt!=null&&h?.hang_muc&&h?.so_id_doi_tuong&&h.loai==='TT'&&String(h.lh_nv||'').startsWith('VCX'));
-  }
-  async function ttRenameJob(so,rename){
-    await tpRefreshRelay(106);
-    const r=await client.from('tpax_jobs').insert({kind:'tt_edit',so_hs:so,changes:{rename},before:{}}).select('id').single();
-    if(r.error)throw Error(r.error.message||'Không gửi được yêu cầu đổi tên.');
-    const w=await phWait(r.data.id,160,1500);if(!w.ok)throw Error(w.msg);return w.msg||'Đã kiểm tra.';
+    return Boolean(['TPAX/TTHS/04','TPAX/TTHS/05'].includes(String(hs.ma_trang_thai))&&hs.so_id&&h?.bt!=null&&h?.hang_muc&&h?.so_id_doi_tuong&&['TT','CHINH','PHU'].includes(h.loai)&&String(h.lh_nv||'').startsWith('VCX'));
   }
   async function ttRenameCatalog(){
     if(ttNameCatalog&&Date.now()-ttNameAt<5*60000)return ttNameCatalog;
@@ -1267,6 +1355,7 @@
   function ttEdit(ix){
     const so=openSo,list=lastRec?.ton_that,h=list&&list[ix];
     if(!so||!h||document.querySelector('.tp-tte-sheet'))return;
+    if(ttRenameRows(lastRec,so)?.[ix]?._ttRenamePending)return tpToast('Hạng mục đang đồng bộ; vui lòng chờ.');
     const orig={muc_do:ttSet(h.muc_do),thay_the_sc:h.thay_the_sc||'',chinh_hang:h.chinh_hang||'',thu_hoi:h.thu_hoi||''};
     const cur={...orig,md:new Set(orig.muc_do?orig.muc_do.split(','):[])};
     const opts=()=>{const base=ttCat.list||TT_MD,known=new Set(base.map(x=>x[0]));return base.concat([...cur.md].filter(c=>!known.has(c)).map(c=>[c,c.split('/').pop()]));};
@@ -1281,18 +1370,14 @@
     const canRename=ttRenameEligible(lastRec,h),sourceId=lastRec?.detail?.ho_so?.so_id;
     const renamePayload=(dry,patch)=>({from:String(h.hang_muc),to:picked.ma,name:picked.ten,object_id:String(h.so_id_doi_tuong),lh_nv:h.lh_nv,bt:String(h.bt),so_id:sourceId,before:orig,patch,dry});
     const resetName=()=>{picked=null;nameChecked=false;nameChecking=false;msg='';paint();};
-    const chooseName=async x=>{if(x.ma===String(h.hang_muc))return resetName();picked=x;nameChecking=true;nameChecked=false;msg='Đang kiểm tra ảnh và danh mục trên TPAX…';mk='wait';paint();
-      try{const note=await ttRenameJob(so,renamePayload(true,diff()));if(bg.isConnected&&picked===x){nameChecked=true;msg=note;mk='ok';}}
-      catch(e){if(bg.isConnected&&picked===x){msg=String(e?.message||e);mk='err';}}
-      finally{if(bg.isConnected&&picked===x){nameChecking=false;paint();}}
-    };
+    const chooseName=x=>{if(x.ma===String(h.hang_muc))return resetName();picked=x;nameChecking=false;nameChecked=true;msg='';paint();};
     const diff=()=>{const d={};const md=[...cur.md].sort().join(',');if(md!==orig.muc_do)d.muc_do=md;['thay_the_sc','chinh_hang','thu_hoi'].forEach(k=>{if(cur[k]!==orig[k])d[k]=cur[k];});return d;};
     const seg=(k,opts)=>'<div class="tp-tte-seg" role="radiogroup">'+opts.map(([v,l])=>'<button type="button" role="radio" aria-checked="'+(cur[k]===v)+'" data-tk="'+k+'" data-tv="'+v+'"'+(busy?' disabled':'')+'>'+l+'</button>').join('')+'</div>';
     const paint=()=>{
       const sc=bg.querySelector('.tp-tte-pn')?.scrollTop||0;
       const d=diff(),n=Object.keys(d).length+(picked?1:0),okSave=n>0&&cur.md.size>0&&!busy&&!nameChecking&&(!picked||nameChecked);
       bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Sửa hạng mục</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-tte">'+
-        '<div class="tp-tte-f tp-tte-name-field"><label>Tên hạng mục</label><div class="tp-tte-name-row"><button type="button" data-tname class="tp-tte-name"'+(!canRename||busy||nameChecking?' disabled':'')+'><span><b>'+esc(picked?.ten||clean(h.ten)||'Hạng mục')+'</b><small>'+esc(picked?'Tên cũ: '+clean(h.ten):h.ten_doi_tuong||'')+'</small></span>'+(canRename?I.edit:'')+'</button>'+(picked?'<button type="button" class="tp-tte-name-reset" data-tname-reset aria-label="Giữ tên cũ"'+(busy||nameChecking?' disabled':'')+'>'+I.x+'</button>':'')+'</div>'+(canRename?'<small class="tp-tte-src">'+(nameChecking?'Đang kiểm tra trên TPAX…':picked&&nameChecked?'✓ Đã kiểm tra · Chưa lưu':'Chọn tên đúng trong danh mục TPAX')+'</small>':'<small class="tp-tte-src">Đổi tên trên app ở giai đoạn giám định chi tiết xe VCX.</small>')+'</div>'+
+        '<div class="tp-tte-f tp-tte-name-field"><label>Tên hạng mục</label><div class="tp-tte-name-row"><button type="button" data-tname class="tp-tte-name"'+(!canRename||busy||nameChecking?' disabled':'')+'><span><b>'+esc(picked?.ten||clean(h.ten)||'Hạng mục')+'</b><small>'+esc(picked?'Tên cũ: '+clean(h.ten):h.ten_doi_tuong||'')+'</small></span>'+(canRename?I.edit:'')+'</button>'+(picked?'<button type="button" class="tp-tte-name-reset" data-tname-reset aria-label="Giữ tên cũ"'+(busy||nameChecking?' disabled':'')+'>'+I.x+'</button>':'')+'</div>'+(canRename?'<small class="tp-tte-src">'+(nameChecking?'Đang kiểm tra trên TPAX…':picked&&nameChecked?'Tên mới sẽ hiển thị ngay, TPAX cập nhật ngầm':'Chọn tên đúng trong danh mục TPAX')+'</small>':'<small class="tp-tte-src">Đổi tên trên app ở giai đoạn giám định chi tiết xe VCX.</small>')+'</div>'+
         '<div class="tp-tte-f"><label>Mức độ tổn thất</label><div class="tp-tte-dd'+(dd?' is-open':'')+'"><div class="tp-tte-dt" data-tdd><input type="text" class="tp-tte-in" data-tq autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-expanded="'+dd+'" placeholder="'+(dd&&cur.md.size?esc(selName()):'Chọn hoặc gõ để tìm mức độ')+'" value="'+esc(dd?q:selName())+'"'+(busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>'+(dd?'<div class="tp-tte-pn" role="listbox">'+panelHtml()+'</div>':'')+'</div>'+(ttCat.list?'':'<small class="tp-tte-src">Danh mục đang lấy từ TPAX…</small>')+'</div>'+
         '<div class="tp-tte-f"><label>Phương án</label>'+seg('thay_the_sc',[['S','Sửa chữa'],['T','Thay thế']])+'</div>'+
         '<div class="tp-tte-f"><label>Sửa tại</label>'+seg('chinh_hang',[['C','Chính hãng'],['K','Không chính hãng']])+'</div>'+
@@ -1305,9 +1390,9 @@
     };
     const save=async()=>{
       const patch=diff();if((!Object.keys(patch).length&&!picked)||busy||nameChecking||!cur.md.size||(picked&&!nameChecked))return;
+      if(picked){const payload=renamePayload(false,patch);bg.remove();ttRenameStart(so,payload);return;}
       busy=true;msg='Chờ máy trung gian lưu lên TPAX…';mk='wait';paint();
       try{
-        if(picked){const note=await ttRenameJob(so,renamePayload(false,patch));bg.remove();tpToast(note);if(openSo===so){await loadExtra(so,true);phStart();}return;}
         const row={hang_muc:h.hang_muc,so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv,patch,before:{muc_do:orig.muc_do,thay_the_sc:orig.thay_the_sc,chinh_hang:orig.chinh_hang,thu_hoi:orig.thu_hoi}};
         const r=await client.from('tpax_jobs').insert({kind:'tt_edit',so_hs:so,changes:{rows:[row]},before:{}}).select('id').single();
         if(r.error)throw Error(/row-level|42501/i.test(r.error.message||'')?'Chỉ tài khoản quản trị mới được sửa và đẩy lên TPAX.':r.error.message);
@@ -1369,14 +1454,14 @@
     tasks.set(token,label);render();
     return ()=>{tasks.delete(token);render();};
   }
-  async function loadExtra(so,localOnly=false){
+  async function loadExtra(so,localOnly=false,silent=false){
     const el=dEl(),requestId=Symbol();if(!el||openSo!==so)return false;el._tpExtraRequest=requestId;
-    const stop=tpLoadBegin(so,'Đang tải hồ sơ');
+    const stop=silent?()=>{}:tpLoadBegin(so,'Đang tải hồ sơ');
     try{
       const r=await client.from('tpax_claims').select('data,detail,detail_at,ton_that').eq('so_hs',so).maybeSingle();
       if(dEl()!==el||openSo!==so||el._tpExtraRequest!==requestId)return false;
       if(r.error||!r.data){tpToast('Chưa tải được thông tin hồ sơ. Hãy mở lại hồ sơ để thử lại.');return false;}
-      lastRec=r.data;recBySo[so]=r.data;if(edDone[so]&&r.data.detail_at&&new Date(r.data.detail_at)>edDone[so]){delete edOver[so];delete edDone[so];}
+      lastRec=r.data;recBySo[so]=r.data;if(!silent)ttRenameRecover(so);if(edDone[so]&&r.data.detail_at&&new Date(r.data.detail_at)>edDone[so]){delete edOver[so];delete edDone[so];}
       const tn=dEl()?.querySelector('[data-tn]');if(tn&&!edBusy&&edSec<0)tn.innerHTML=taiNanHtml(r.data);edLast(so);
       {const hd=dEl()?.querySelector('[data-hd]');if(hd)hd.innerHTML=hopDongHtml(r.data,rows.find(x=>x.so_hs===so));}
       rvPaint();dgPaint();if(!localOnly)gcnPrefetch(so);
@@ -2100,7 +2185,7 @@
   }
   function phAttach(){
     const d=dEl();if(!d)return;ckPaint();
-    const tt=ph.list.filter(x=>x.loai==='TT'&&x.ma_file);
+    const tt=ph.list.map(x=>ttRenamePhoto(x)).filter(x=>x.loai==='TT'&&x.ma_file);
     d.querySelectorAll('[data-hmph]').forEach(bx=>{
       const c=bx.dataset.hmph,arr=c?tt.filter(x=>x.ma_file===c):[];
       if(!arr.length){
@@ -2137,8 +2222,8 @@
     await Promise.all([0,1].map(async()=>{for(;;){const p=parts[i++];if(!p)return;try{const r=await client.from('tpax_photos').select('bt,thumb').eq('so_hs',so).in('bt',p);(r.data||[]).forEach(x=>{if(x.thumb)out.set(Number(x.bt),x.thumb);});}catch(_){}}}));
     return out;
   }
-  async function phLoad(so){
-    const stop=ph.so!==so||!ph.list.length?tpLoadBegin(so,'Đang tải ảnh hồ sơ'):()=>{};
+  async function phLoad(so,silent=false){
+    const stop=!silent&&(ph.so!==so||!ph.list.length)?tpLoadBegin(so,'Đang tải ảnh hồ sơ'):()=>{};
     try{
     {const same=ph.so===so;ph={so,list:same?ph.list:[],busy:same?ph.busy:'',msg:same?ph.msg:'',seq:ph.seq,sig:same?ph.sig:'',stage:same?ph.stage:0,up:same?ph.up:false};if(!same)phPaint();}
     if(!phPurged){phPurged=1;try{client.rpc('tpax_photos_purge').then(()=>{},()=>{});}catch(_){}}
@@ -2153,7 +2238,8 @@
       // Wait for the lightweight image metadata (no image downloads needed) before prefetching.
       ph.pdfAbsent=at?['tb','bb'].filter(k=>!meta.some(x=>isDocPh(x)&&docOf(x)?.k===k)):null;
       gcnPrefetch(so);
-      const sig=meta.map(x=>[x.bt,x.tl,x.ma_file,x.loai,x.so_id_doi_tuong].join(':')).join(',');
+      if([...ttRenameTasks.values()].some(t=>t.so===so&&t.state==='pending')&&meta.length<ph.list.length)return;
+      const sig=meta.map(x=>[x.bt,x.tl,x.ma_file,x.loai,x.so_id_dt||x.so_id_doi_tuong].join(':')).join(',');
       if(sig===ph.sig&&ph.list.length)return;
       // Bước 2: chỉ tải thumb của ảnh mới hoặc vừa được làm nét
       const old=new Map(ph.list.map(x=>[Number(x.bt),x]));
@@ -2164,7 +2250,7 @@
       ph.list=meta.map(x=>{const b=Number(x.bt),o=old.get(b),{tl,...r}=x;return {...r,thumb:th.get(b)||(o&&(o.thumb||'').length===tl?o.thumb:'')||(o&&o.thumb)||''};}).filter(x=>x.thumb);
     }catch(_){}
     phPaint();
-    if((!ph.list.length||!ph.listAt||Date.now()-ph.listAt>AN_DOC_AGE)&&!ph.busy&&phAuto!==so&&openSo===so){phAuto=so;phStart();}
+    if((!ph.list.length||!ph.listAt||Date.now()-ph.listAt>AN_DOC_AGE)&&!ph.busy&&phAuto!==so&&openSo===so){phAuto=so;phStart(silent);}
     if(!ph.busy&&openSo===so&&ph.so===so)clRun(so);
     }finally{stop();}
   }
@@ -2263,9 +2349,9 @@
     }
     return {ok:false,msg:'Chờ quá lâu — kiểm tra tab claim.tpax.vn đã mở trên máy trung gian chưa.'};
   }
-  async function phStart(){
+  async function phStart(silent=false){
     const so=openSo;if(!so||ph.busy)return;
-    const stop=tpLoadBegin(so,'Đang lấy ảnh từ TPAX');
+    const stop=silent?()=>{}:tpLoadBegin(so,'Đang lấy ảnh từ TPAX');
     try{
     if(sh.so===so){sh.err='';sh.tried=new Set();}
     if(cl.so===so&&!cl.on){cl.err='';cl.asked=false;}
@@ -2388,7 +2474,7 @@
     if(!window.TascoPhotoViewer)return phOpenLegacy(bt);
     const so=openSo;
     const src=(ctx&&ctx.length?ctx.map(b=>ph.list.find(x=>String(x.bt)===String(b))).filter(Boolean):ph.list);
-    const items=src.map(phItem);if(!items.some(i=>i.id==='tpax-'+bt))return;
+    const items=src.map(x=>phItem(ttRenamePhoto(x)));if(!items.some(i=>i.id==='tpax-'+bt))return;
     window.TascoPhotoViewer.open({items,id:'tpax-'+bt,theme:'mobile',email:'',total:items.length,docInfo:it=>extra?.info?extra.info(it):phDocInfo(so,it),onDocAction:extra?.act,direction:it=>phDirGet(so,it),onDirection:(it,v)=>phDirSet(so,it,v)});
     const ov=document.getElementById('cloudLightbox');if(!ov)return;
     if(!recBySo[so])client.from('tpax_claims').select('data,detail').eq('so_hs',so).maybeSingle().then(x=>{if(!x.error&&x.data){recBySo[so]=x.data;if(ov.isConnected)ov.dispatchEvent(new Event('tp-docrefresh'));}},()=>{});
