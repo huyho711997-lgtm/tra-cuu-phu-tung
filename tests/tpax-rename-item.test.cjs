@@ -21,7 +21,7 @@ test('choosing name never enqueues, save projects name and same photos before ba
  const p=c.ttRenamePhoto(photo,so,rec);assert.equal(p.ma_file,'B');assert.equal(p.bt,77);assert.equal(p.thumb,'same');assert.equal(photo.ma_file,'A');
  assert.equal(c.ttRenamePhoto({...photo,so_id_dt:'OTHER'},so,rec).ma_file,'A');
  assert.equal(c.ttRenamePhoto(photo,'OTHER',rec).ma_file,'A');
- resolveGate();await new Promise(setImmediate);assert.equal(jobs.length,1);assert.equal(versions[0],107);assert.equal(jobs[0].changes.rename.dry,false);
+ resolveGate();await new Promise(setImmediate);assert.equal(jobs.length,1);assert.equal(versions[0],108);assert.equal(jobs[0].changes.rename.dry,false);
  assert.match(src,/bg.remove\(\);ttRenameStart\(so,payload\)/);assert.match(src,/ttRenamePhoto\(x\)/);assert.match(css,/\.tp-rename-picker\.is-keyboard/);assert.match(css,/safe-area-inset-top/);
 });
 test('native compensation row type CHINH is eligible before PASC and exact search ranks first',()=>{
@@ -40,4 +40,17 @@ test('source committed warning retains name projection rather than reverting a s
  vm.runInNewContext(src.slice(src.indexOf('  const ttRenameTasks='),src.indexOf('  function tonThatHtml(rec)')),c);
  c.ttRenameStart(so,{dry:false,from:'A',to:'B',name:'New',bt:9,object_id:'10',lh_nv:'VCX_MAIN',patch:{}});await new Promise(setImmediate);
  assert.equal(c.ttRenameRows(rec,so)[0].ten,'New');assert.match(notices[0],/TPAX đã đổi tên/);
+});
+test('pending name matches unique logical row when TPAX changes sequential row ID',()=>{
+ const so='CASE',h={bt:10,inspection_bt:3,hang_muc:'A',ten:'Old',loai:'TT',so_id_doi_tuong:'10',lh_nv:'VCX_MAIN'},rec={ton_that:[h]},c={openSo:so,lastRec:rec,recBySo:{[so]:rec},dEl:()=>null,tpToast(){},tpRefreshRelay:()=>new Promise(()=>{})};
+ vm.runInNewContext(src.slice(src.indexOf('  const ttRenameTasks='),src.indexOf('  function tonThatHtml(rec)')),c);
+ c.ttRenameStart(so,{dry:false,from:'A',to:'B',name:'New',bt:10,inspection_bt:3,object_id:'10',lh_nv:'VCX_MAIN',patch:{}});
+ assert.equal(c.ttRenameRows(rec,so)[0].ten,'New');
+ const updated={ton_that:[{...h,bt:11,inspection_bt:4}]};
+ assert.equal(c.ttRenameRows(updated,so)[0].ten,'New');
+ const duplicate={ton_that:[h,{...h,bt:11}]};
+ assert.ok(c.ttRenameRows(duplicate,so).every(x=>x.ten==='Old'));
+ assert.match(src,/inspection_bt:h\.inspection_bt==null/);
+ assert.match(src,/await tpRefreshRelay\(108\)/);
+ assert.match(css,/\.tp-tte-options/);
 });
