@@ -2449,3 +2449,6 @@ html.dark .tp-pasc-tools .tp-pasc-gg{background:rgba(255,255,255,.04);border-col
 html.dark .tp-pasc-gg-top{background:rgba(255,255,255,.06)}
 html.dark .tp-pasc-gg-top b,html.dark .tp-pasc-ggr-amt{color:#ff9e8f}
 html.dark .tp-pasc-ggr-in input{background:rgba(255,255,255,.08);color:inherit}
+/* b191: nút "Theo chung" trong hàng giảm nhanh */
+.tp-pasc-editor .pe-quick .pe-quick-auto{flex:2.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-pasc-editor .pe-input input::placeholder{color:#93a6ae;font-weight:600;font-size:13px}

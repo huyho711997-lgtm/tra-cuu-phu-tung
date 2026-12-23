@@ -23,7 +23,7 @@ test('b161 Làm PASC: mỗi dòng là một thẻ bấm được, không còn ô
   assert.equal((h.match(/<li class="tp-dg-c tp-pasc-c/g)||[]).length,2);
   assert.equal((h.match(/data-rv-edit="/g)||[]).length,2);
   assert.doesNotMatch(h,/data-rv-duyet|data-rv-rate|tp-pasc-money/);
-  assert.match(h,/<b>1\.800\.000<\/b><small class="tp-dg-dx">2\.000\.000<\/small><small>giảm 10%<\/small>/);
+  assert.match(h,/<b>1\.800\.000<\/b><small class="tp-dg-dx">2\.000\.000<\/small><small>giảm 10% riêng<\/small>/);
   assert.match(h,/tp-pasc-c is-warn[\s\S]*Chưa ghép hạng mục/);
   assert.match(h,/Phụ tùng/);
 });
@@ -130,4 +130,22 @@ test('b189 bảng Chỉnh dòng báo giá gọn: không còn khối đánh số,
   assert.doesNotMatch(src,/section\('0[123]'/);
   assert.match(src,/class="pe-card pe-money"/);
   assert.match(css,/\.tp-pasc-editor \.pe-footer\{grid-template-columns:1fr 1fr\}/);
+});
+
+test('b191 Làm PASC: dòng không chọn % riêng thì theo loại rồi theo chung; bản nháp cũ lưu 0 cho mọi dòng được hiểu là theo chung', ()=>{
+  const r=rec();
+  const old={at:'x',src:'AI',gg:10,ggBy:{},lines:[{id:'a',ten_bg:'Sơn cản trên phía trước',loai:'SON',sl:3.6,don_gia:250000,tien:900000,duyet:900000,rate:0,hang_muc:'TPAX/HMTT/XCG/0497',so_id_doi_tuong:r.ton_that[0].so_id_doi_tuong,lh_nv:'VCX_MAIN'},
+    {id:'b',ten_bg:'Gò móp',loai:'NC',sl:1,tien:800000,duyet:800000,rate:0,rateOwn:true,hang_muc:'TPAX/HMTT/XCG/0497',so_id_doi_tuong:r.ton_that[0].so_id_doi_tuong,lh_nv:'VCX_MAIN'},
+    {id:'c',ten_bg:'Cản trước',loai:'PT',sl:1,tien:1000000,duyet:1000000,rate:5,hang_muc:'TPAX/HMTT/XCG/0497',so_id_doi_tuong:r.ton_that[0].so_id_doi_tuong,lh_nv:'VCX_MAIN'}]};
+  const s=R.sheet(JSON.parse(JSON.stringify(old)));
+  assert.equal(s.lines[0].rate,null,'0 không có cờ = theo chung');assert.equal(R.pascRate(s,s.lines[0]),10);
+  assert.equal(R.pascAfter(s,s.lines[0]),810000);
+  assert.equal(s.lines[1].rate,0,'0 người dùng chủ động chọn vẫn giữ');assert.equal(R.pascRate(s,s.lines[1]),0);
+  assert.equal(s.lines[2].rate,5);
+  s.ggBy={SON:15};assert.equal(R.pascRate(s,s.lines[0]),15,'theo loại trước theo chung');
+  const {h}=render(s);
+  assert.match(h,/data-gg-sub="NC">Theo chung 10% · 1 dòng, 1 dòng có % riêng<\/small>/);
+  assert.match(h,/giảm 0% riêng/);
+  assert.match(src,/if\(k==='rate'&&!v\.trim\(\)\)\{l\.rate=null;l\.rateOwn=false;\}/,'xoá ô Giảm % = theo chung, không phải lỗi');
+  assert.match(src,/data-quick="">Theo chung<\/button>/);
 });

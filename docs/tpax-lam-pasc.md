@@ -44,3 +44,12 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 ## Khối Giảm giá mới, bỏ "Gộp vào hạng mục" (b190)
 - Khối Giảm giá: hàng đầu có tổng tiền giảm và ô Chung nổi bật; dưới là ba hàng Phụ tùng / Nhân công / Sơn, mỗi hàng ghi "Theo chung x%" hoặc "Mức riêng y%", số dòng, tiền giảm của loại đó và ô % riêng (để trống = theo chung, không còn số mờ dễ tưởng đã nhập). Tiền giảm và tổng cập nhật ngay khi gõ, không mất ô đang nhập.
 - Bỏ hẳn "Gộp vào hạng mục" (công tắc, nút "Gộp vào" trong danh sách chọn, phần tính gộp) vì TPAX không có chức năng này. Dòng AI chỉ khớp một phần tên (cờ `phu`) giờ là điểm cần sửa: thẻ "Kiểm tra hạng mục · gần giống X", chọn lại hạng mục là hết cảnh báo; không cộng vào hạng mục chính.
+
+
+## b191: giảm giá chung/loại áp thật vào từng dòng
+
+- Nguyên nhân: bảng sửa dòng cũ hiện ô Giảm % bằng mức đang áp (lúc đó 0) và ghi lại số đó vào dòng, nên mỗi dòng có "0% riêng" và che mất mức Chung/loại nhập sau.
+- Ô Giảm % của dòng để trống nghĩa là theo loại rồi theo chung. Gợi ý mờ hiện mức đang áp, có nút "Theo chung x%" (hoặc "Theo sơn x%") để bỏ % riêng.
+- Chỉ số người dùng tự gõ hoặc bấm nhanh (0/5/10/15/20) mới thành % riêng (cờ `rateOwn`).
+- Bản nháp cũ: dòng có `rate:0` mà không có `rateOwn` được hiểu là theo chung khi mở lại. % riêng lớn hơn 0 giữ nguyên.
+- Thẻ dòng ghi "giảm x% riêng" khi dòng có % riêng; khối Giảm giá đếm số dòng có % riêng theo từng loại.

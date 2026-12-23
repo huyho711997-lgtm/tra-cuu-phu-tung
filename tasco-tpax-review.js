@@ -95,11 +95,13 @@
   function sheet(v){
     if(!v||!Array.isArray(v.lines))return null;
     const lines=v.lines.map((x,i)=>{
+      /* b191: bản nháp cũ lưu rate=0 cho mọi dòng dù người dùng không chọn, nên giảm giá chung không vào. 0 không có cờ rateOwn = theo chung */
+      const own=!!x.rateOwn||(num(x.rate)!=null&&num(x.rate)>0);
       const sl=num(x.sl??x.so_luong)||1,dg=num(x.don_gia??x.gia_bg),tien=num(x.tien??x.tien_bg)??(dg!=null?dg*sl:null);
       return {id:String(x.id??('S'+(x.stt??i+1))),ten_bg:clean(x.ten_bg||x.ten),loai:LOAI[x.loai]?x.loai:loaiOf(x.ten_bg||x.ten,x.loai_ten||x.loai),
         sl,don_gia:dg,tien,hang_muc:clean(x.hang_muc),ten_hm:clean(x.ten_hm),so_id_doi_tuong:String(x.so_id_doi_tuong??''),lh_nv:clean(x.lh_nv),
         phu:!!x.phu,muc_do_ten:clean(x.muc_do_ten)||'Chưa xác định',duyet:num(x.duyet??x.gia_duyet),kh:num(x.kh??x.khau_hao_pt)||0,
-        ch:x.ch||x.chinh_hang||'',ghi_chu:clean(x.ghi_chu),ai:!!x.ai,rate:num(x.rate),hmp:!!x.hmp};
+        ch:x.ch||x.chinh_hang||'',ghi_chu:clean(x.ghi_chu),ai:!!x.ai,rate:own?num(x.rate):null,rateOwn:own,hmp:!!x.hmp};
     });
     return {at:v.at||'',src:clean(v.src)||'app',gara:clean(v.gara),gg:num(v.gg)??0,ggBy:ggByNorm(v.ggBy),lines,tpax:v.tpax||''};
   }
