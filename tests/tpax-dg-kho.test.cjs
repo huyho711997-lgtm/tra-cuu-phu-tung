@@ -90,7 +90,7 @@ test('b160 tra kho nền: mỗi hạng mục có V.tư tra một lần theo kho�
 
 test('chi tiết giá kho giữ toàn bộ kết quả dương, đánh dấu đúng mẫu và giá lệch khỏi trung vị',()=>{
   const rows=[
-    {...r(9000000,2020,CH,'2026-12-20'),ten_garage:'Gara A',ten_phu_tung:'Đèn hậu phải'},
+    {...r(9000000,2020,CH,'2026-12-20'),ten_garage:'CÔNG TY A',ten_gara_viet_tat:'Gara A',ten_phu_tung:'Đèn hậu phải'},
     r(1000000,2020,CH,'2026-12-19'),r(1100000,2020,CH,'2026-12-18'),
     r(700000,2020,KCH,'2026-12-21'),r(1200000,2019,CH,'2026-12-22'),r(0,2020,CH)
   ];
@@ -192,4 +192,20 @@ test('TPAX có năm nhưng hiệu xe là Chưa có: đọc đăng kiểm, tra đ
   name='MÃ KJ3T';await ctx.api.dgYearRead('S',true);assert.equal(st.whYear.unresolved,true);assert.equal(st.whYear.rawModel,'MÃ KJ3T');
   assert.equal(ctx.api.dgWh('S',st.lines[0]),undefined);ctx.api.dgWarehouse('S');await new Promise(res=>setImmediate(res));assert.equal(priceQueries.length,1);assert.equal(seen.length,2);
   ctx.api.dgYearApply('S',2024,'manual','',{brand:'MITSUBISHI',model:'TRITON'});await new Promise(res=>setImmediate(res));assert.equal(priceQueries.length,2);
+});
+
+test('kết quả kho chỉ hiện tên gara viết tắt, không dùng tên pháp nhân kể cả khi thiếu tên gara',()=>{
+  const rows=[
+    {...r(1750000,2024,CH,'2026-03-30'),ten_garage:'CÔNG TY CỔ PHẦN Ô TÔ THANH XUÂN',ten_gara_viet_tat:' MG HÀ ĐÔNG '},
+    {...r(1600000,2024,CH,'2025-03-29'),ten_garage:'CTCP HOÀNG HIỀN GROUP',ten_gara_viet_tat:'HYUNDAI HƯNG YÊN (Không Hoạt Động)'},
+    {...r(1500000,2024,CH,'2025-01-01'),ten_garage:'CÔNG TY B',ten_gara_viet_tat:' '},
+    {...r(1400000,2024,CH,'2024-12-01'),ten_garage:'CÔNG TY C'}
+  ];
+  const s=D.whPick(rows,{nam:2024,ch:'C',now:NOW});
+  assert.deepEqual(s.matches.map(x=>x.garage),['MG HÀ ĐÔNG','HYUNDAI HƯNG YÊN (Không Hoạt Động)','','']);
+  assert.equal(s.n,4);
+  assert.equal(s.median,1550000);
+  const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  assert.match(src,/x.garage\|\|'Chưa có tên gara'/);
+  assert.match(src,/select\('gia_duyet,ngay_bao_gia,nam_sx,chinh_hang,ten_phu_tung,ten_gara_viet_tat'\)/);
 });

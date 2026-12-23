@@ -258,7 +258,7 @@
     // Giữ đúng mẫu đã dùng, không tra thêm và không đổi thuật toán giá.
     const chosen=new Set(sample),used=new Set(whMedianGroup(sample.map(x=>({x,p:num(x.r.gia_duyet)}))).map(x=>x.x));
     const matches=all.sort((a,b)=>(b.t||0)-(a.t||0)).map(x=>({
-      price:num(x.r.gia_duyet),year:x.y,kind:x.k,garage:String(x.r.ten_garage||x.r.ten_gara_viet_tat||''),name:String(x.r.ten_phu_tung||''),date:Number.isFinite(x.t)&&x.t!==0?new Date(x.t).toISOString():'',
+      price:num(x.r.gia_duyet),year:x.y,kind:x.k,garage:String(x.r.ten_gara_viet_tat??'').trim(),name:String(x.r.ten_phu_tung||''),date:Number.isFinite(x.t)&&x.t!==0?new Date(x.t).toISOString():'',
       selected:chosen.has(x),used:used.has(x)
     }));
     return {...st,kind,span,nam,matches,usedCount:used.size};

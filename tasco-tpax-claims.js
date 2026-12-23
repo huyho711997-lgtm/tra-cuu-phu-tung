@@ -2943,7 +2943,7 @@
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-wh-overlay';
     let showAll=false,closed=false;
     const date=x=>x?new Date(x).toLocaleDateString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric'}):'Chưa rõ ngày';
-    const list=()=>entries.filter(x=>showAll||x.selected).map(x=>'<li class="tp-wh-row"><span><b>'+esc(x.garage||date(x.date))+'</b><small>'+esc([x.garage?date(x.date):'',D.khFilter(x.kind)||'Chưa rõ nguồn',x.year?'SX '+x.year:'Chưa rõ năm'].filter(Boolean).join(' · '))+'</small>'+(x.name&&D.fold(x.name)!==D.fold(l.name)?'<small>'+esc(x.name)+'</small>':'')+'</span><span><b>'+D.fmt(x.price)+' đ</b><small class="'+(x.used?'is-used':'')+'">'+(x.used?'Tính trung vị':x.selected?'Giá lệch · loại khỏi trung vị':'Ngoài nhóm tham chiếu')+'</small></span></li>').join('');
+    const list=()=>entries.filter(x=>showAll||x.selected).map(x=>'<li class="tp-wh-row"><span><b>'+esc(x.garage||'Chưa có tên gara')+'</b><small>'+esc([date(x.date),D.khFilter(x.kind)||'Chưa rõ nguồn',x.year?'SX '+x.year:'Chưa rõ năm'].filter(Boolean).join(' · '))+'</small>'+(x.name&&D.fold(x.name)!==D.fold(l.name)?'<small>'+esc(x.name)+'</small>':'')+'</span><span><b>'+D.fmt(x.price)+' đ</b><small class="'+(x.used?'is-used':'')+'">'+(x.used?'Tính trung vị':x.selected?'Giá lệch · loại khỏi trung vị':'Ngoài nhóm tham chiếu')+'</small></span></li>').join('');
     bg.innerHTML='<div class="dr-sheet tp-wh-sheet" role="dialog" aria-modal="true" aria-labelledby="tp-wh-title"><div class="dr-sheet-h"><div class="tp-wh-title"><i>'+I.search+'</i><h4 id="tp-wh-title">Kết quả giá kho<small>'+esc(l.name||'Hạng mục')+'</small></h4></div><button type="button" data-wh-close data-x aria-label="Đóng">'+I.x+'</button></div>'+
       '<div class="tp-wh-body"><div class="tp-wh-context">'+esc([v.hang,v.hieu,v.nam||''].filter(Boolean).join(' · '))+'</div><div class="tp-wh-metrics"><span><small>Gần nhất</small><b>'+D.fmt(wh.latest)+' <i>đ</i></b></span><span><small>Trung vị</small><b>'+D.fmt(wh.median)+' <i>đ</i></b></span></div>'+
       '<p class="tp-wh-note">'+esc([wh.kind?D.khFilter(wh.kind):'Mọi nguồn',D.whYears(wh)].filter(Boolean).join(' · '))+' · '+wh.usedCount+'/'+wh.n+' mẫu tính trung vị. '+(wh.usedCount<wh.n?'Loại giá lệch quá 50% khỏi trung vị ban đầu. ':'')+'Giá theo từng đơn vị, mới nhất trước.</p>'+
@@ -3087,7 +3087,7 @@
   /* Giá kho cho dòng có V.tư (b160): tải báo giá nền cho cả hồ sơ */
   async function dgWhFetch(so,l,m){
     const v=dgVeh(recBySo[so],dgGet(so));let rows=0;if(!dgVehReady(v))return;
-    try{let q=client.from('lich_su_bao_gia').select('gia_duyet,ngay_bao_gia,nam_sx,chinh_hang,ten_phu_tung,ten_garage,ten_gara_viet_tat').eq('_kgpt_ai_brand_key',v.hang).eq('_kgpt_ai_model_key',v.hieu).ilike('ten_phu_tung',l.name.replace(/[%_\\]/g,'_'));
+    try{let q=client.from('lich_su_bao_gia').select('gia_duyet,ngay_bao_gia,nam_sx,chinh_hang,ten_phu_tung,ten_gara_viet_tat').eq('_kgpt_ai_brand_key',v.hang).eq('_kgpt_ai_model_key',v.hieu).ilike('ten_phu_tung',l.name.replace(/[%_\\]/g,'_'));
       if(v.nam)q=q.gte('nam_sx',v.nam-2).lte('nam_sx',v.nam+2);
       const r=await q.order('ngay_bao_gia',{ascending:false}).limit(200);rows=r.error?0:(r.data||[]);}catch(_){rows=0;}
     if(m!==dgGet(so).wh)return; // tờ trình đã tải lại trong lúc chờ: bỏ kết quả cũ
