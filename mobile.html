@@ -31600,11 +31600,11 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       tpsShow(inp);
     });
     const q=inp.value||'',exclude=inp.matches('[data-rm-add]')&&form?form.items.map(i=>i.name):[];
-    const list=q.trim()?T.search(q,{limit:8,exclude}).map(x=>x.t):(inp.matches('[data-rm-add]')?T.top(6,{exclude}):[]);
+    const hits=q.trim()?T.search(q,{limit:8,exclude}):[],list=q.trim()?hits.map(x=>x.t):(inp.matches('[data-rm-add]')?T.top(6,{exclude}):[]);
     if(!list.length||(list.length===1&&T.fold(list[0])===T.fold(q))){tpsHide();return;}
     let b=tpsEl();if(!b){b=document.createElement('div');b.id='rmTps';b.className='rm-tps';b.setAttribute('role','listbox');b.setAttribute('aria-label','Tên hạng mục trên TPAX');document.body.appendChild(b);}
     tpsFor=inp;
-    b.innerHTML='<p>'+(q.trim()?'Tên trên TPAX':'Hay dùng trên TPAX')+'</p>'+list.map(t=>'<button type="button" role="option" data-tps="'+esc(t)+'"><span>'+esc(t)+'</span><small>'+esc(T.group(t))+'</small></button>').join('');
+    b.innerHTML='<p>'+(q.trim()?(hits.some(x=>x.near)?'Tên gần đúng · chọn để xác nhận':'Tên trên TPAX'):'Hay dùng trên TPAX')+'</p>'+list.map(t=>'<button type="button" role="option" data-tps="'+esc(t)+'"><span>'+esc(t)+'</span><small>'+esc(T.group(t))+'</small></button>').join('');
     tpsPlace();
   }
   function tpsPlace(){
@@ -32773,7 +32773,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
 <script src="tasco-remote-check.js?v=9"></script>
-<script src="tasco-tpax-items.js?v=3-master"></script>
+<script src="tasco-tpax-items.js?v=4-master"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
 <link rel="stylesheet" href="tasco-notice-open.css?v=2">
