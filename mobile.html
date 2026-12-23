@@ -30122,6 +30122,16 @@ html.dark .rm-ck-er{background:#4a1f1c;color:#f3aaa2}
 .rm-ck-n{margin:0;font-size:10.5px;line-height:1.45;color:var(--ws-muted);text-align:center}
 .rm-ckp{margin:6px 0 0;padding:4px 9px;width:fit-content;max-width:100%;border-radius:9px;font-size:10.5px;font-weight:700;line-height:1.35}
 .rm-ckp[hidden]{display:none}
+/* TPAX: badge riêng cạnh AI, cùng nhịp kích thước, không tăng chiều cao khi đủ chỗ. */
+.rm-item-pills{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px;margin:6px 0 0;min-width:0}
+.rm-item-pills .rm-ckp{margin:0}
+.rm-tpxp{display:inline-flex;align-items:center;gap:3px;max-width:100%;padding:4px 9px;border-radius:9px;font-size:10.5px;font-weight:700;line-height:1.35;background:var(--ws-soft);color:var(--ws-muted)}
+.rm-tpxp svg{width:12px;height:12px;flex:none}
+.rm-tpxp.is-ok{background:#dcefed;color:#1e6f72}
+.rm-tpxp.is-warn{background:#fdf0d5;color:#9a6208}
+html.dark .rm-tpxp.is-ok{background:#153b40;color:#a4e1df}
+html.dark .rm-tpxp.is-warn{background:#45340f;color:#f3cd7c}
+
 /* b109: bảng nằm trên màn chi tiết, co theo vùng nhìn thấy khi bàn phím mở */
 .rm-cks-bg{z-index:100000}
 .rm-ov~.tp-cf-sheet{z-index:9850}
@@ -30691,7 +30701,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
           const thumb=(index,label,content)=>'<button type="button" data-photo-group="'+group.key+'" data-photo-index="'+(start+index)+'" aria-label="'+esc(label)+'">'+content+'</button>';
           const scan=group.key==='documents'&&images.length&&row&&canEditLoss(row)&&aiOK()
             ?'<button type="button" class="rm-doc-ai" data-rm="doc-scan" data-start="'+start+'" aria-label="'+esc('AI quét '+name)+'"'+(fmBusy.has(row.idCa)?' disabled':'')+'>'+I.spark+'<span>AI quét</span></button>':'';
-          return '<div class="rb-it'+(editing?' rm-hm is-edit':'')+'"'+(editing?' data-hm-k="'+esc(hx.key)+'"':(hx&&hx.key?' data-hm-v="'+esc(hx.key)+'"':''))+'><div class="rb-it-h"><b>'+esc(tpxLabel(name,group.key))+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(!editing&&hx?.btn?hx.btn:'')+scan+'</div>'+'<p class="rm-ckp" data-ck-n="'+esc(name)+'" hidden></p>'+
+          return '<div class="rb-it'+(editing?' rm-hm is-edit':'')+'"'+(editing?' data-hm-k="'+esc(hx.key)+'"':(hx&&hx.key?' data-hm-v="'+esc(hx.key)+'"':''))+'><div class="rb-it-h"><b>'+esc(tpxLabel(name,group.key))+'</b><span class="rm-cnt'+(images.length?' is-ok':'')+'">'+(images.length?images.length+' ảnh':'Chưa có ảnh')+'</span>'+(!editing&&hx?.btn?hx.btn:'')+scan+'</div>'+((group.key==='damages')?'<div class="rm-item-pills"><p class="rm-ckp" data-ck-n="'+esc(name)+'" hidden></p>'+hmTpaxPill(name)+'</div>':'<p class="rm-ckp" data-ck-n="'+esc(name)+'" hidden></p>')+
             (images.length?'<div class="rm-th">'+images.slice(0,4).map((url,i)=>thumb(i,'Xem ảnh '+(i+1)+' · '+name,'<img src="'+esc(gThumb(url))+'" data-original="'+esc(url)+'" onerror="this.onerror=null;this.src=this.dataset.original" alt="" loading="lazy" decoding="async">')).join('')+
             (images.length>4?thumb(4,'Xem '+(images.length-4)+' ảnh còn lại · '+name,'+'+(images.length-4)):'')+'</div>':'')+(editing?hx.edit:(hx?.body||''))+'</div>';
         }).join(''):'<div class="rb-it rm-cnt">Chưa có hạng mục</div>')+'</div></section>').join('')+'</div></section>';
@@ -31073,6 +31083,36 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     if(literal(name)===literal(canonical))return '<span class="is-ok">'+I.ok+'<span>Đã khớp tên TPAX</span></span>';
     return '<span class="is-warn">Tên TPAX gợi ý: <b>'+esc(canonical)+'</b></span>';
   }
+  /* Chỉ báo khớp nếu tên trong danh mục gốc giống nguyên văn (không phân biệt hoa/thường/dấu câu).
+     Không đánh đồng tên gần đúng hoặc danh mục lịch sử với tên gốc. */
+  function hmTpaxPillState(value){
+    const name=String(value||'').trim(),T=TPX();
+    if(!name||!T?.masterSize)return {tone:'wait',label:'TPAX: chưa đối chiếu',tip:'Chưa tải danh mục gốc TPAX'};
+    const canonical=T.canon(name);
+    const literal=v=>String(v??'').normalize('NFC').toLocaleLowerCase('vi').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    if(canonical&&literal(name)===literal(canonical))return {tone:'ok',label:'TPAX: khớp',tip:'Đã khớp tên trong danh mục TPAX'};
+    return {tone:'warn',label:'TPAX: chưa khớp',tip:canonical?'Tên TPAX gợi ý: '+canonical:'Chưa thấy tên nguyên văn trong danh mục TPAX'};
+  }
+  function hmTpaxPill(name){
+    const st=hmTpaxPillState(name);
+    return '<span class="rm-tpxp is-'+st.tone+'" data-tpx-name="'+esc(name)+'" title="'+esc(st.tip)+'" aria-label="'+esc(st.tip)+'">'+(st.tone==='ok'?I.ok:'')+'<span>'+st.label+'</span></span>';
+  }
+  // Chỉ đổi nhãn, giữ nguyên ảnh, vị trí cuộn, bàn phím hoặc khung sửa đang mở.
+  function hmTpaxRefresh(el){
+    if(!el?.querySelector('[data-tpx-name]'))return;
+    tpxRefresh().then(()=>{
+      if(detEl!==el||!el.isConnected)return;
+      for(const pill of el.querySelectorAll('[data-tpx-name]')){
+        const st=hmTpaxPillState(pill.dataset.tpxName);
+        const cls='rm-tpxp is-'+st.tone,inner=(st.tone==='ok'?I.ok:'')+'<span>'+st.label+'</span>';
+        if(pill.className!==cls)pill.className=cls;
+        if(pill.innerHTML!==inner)pill.innerHTML=inner;
+        pill.title=st.tip;pill.setAttribute('aria-label',st.tip);
+      }
+      const inp=el.querySelector('[data-hm="tenHangMuc"]');
+      if(inp){const badge=inp.closest('.rm-hm-name')?.querySelector('.rm-hm-match');if(badge)badge.innerHTML=hmNameMatchHtml(inp.value);}
+    });
+  }
   /* sửa hạng mục ngay trong thẻ ảnh giám định: tên, mô tả hư hỏng, đề xuất */
   function hmHook(ref){
     const r=hmR;if(!r||!canManage(r)||!ref)return null;
@@ -31238,7 +31278,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       const button=e.target.closest('[data-photo-group]');
       if(button)openPhoto(groups.find(g=>g.key===button.dataset.photoGroup),Number(button.dataset.photoIndex),button);
     });
-    dvEdit=null;hmEdit=null;if(!keepCol)dvCol.clear();el.dataset.id=id;document.body.appendChild(el);detEl=el;ckPills(id);if(canManage(r)&&aiOK())ckModelLoad(true);if(r.thongTinGiayTo||r.thongTinTaiNan)fmMods().then(m=>{fmAN=m.AN;if(detEl===el){paintFm(id);ckPaint(id);}}).catch(()=>{});document.documentElement.classList.add('rb-lock');fmChip();
+    dvEdit=null;hmEdit=null;if(!keepCol)dvCol.clear();el.dataset.id=id;document.body.appendChild(el);detEl=el;ckPills(id);hmTpaxRefresh(el);if(canManage(r)&&aiOK())ckModelLoad(true);if(r.thongTinGiayTo||r.thongTinTaiNan)fmMods().then(m=>{fmAN=m.AN;if(detEl===el){paintFm(id);ckPaint(id);}}).catch(()=>{});document.documentElement.classList.add('rb-lock');fmChip();
   }
   /* ---------- b111: chuyển trạng thái hồ sơ giám định từ xa ----------
      Hồ sơ dùng chung với webapp chỉ có 2 trạng thái: 'Chờ điền' (Chờ garage, link garage mở) và 'Đã điền' (Đã gửi xong, link khoá).
@@ -32471,7 +32511,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     else if(k==='oc-edit'){dvEdit={id:b.dataset.id,g:b.dataset.g};paintFm(b.dataset.id,true);const i=detEl&&detEl.querySelector('[data-oc-g="'+b.dataset.g+'"] input');if(i)i.focus({preventScroll:false});}
     else if(k==='oc-cancel'){const id=dvEdit&&dvEdit.id;dvEdit=null;if(id)paintFm(id,true);}
     else if(k==='oc-save')ocSave(b);
-    else if(k==='dtab'){dvTab=b.dataset.tab;detEl.querySelectorAll('[data-rm=dtab]').forEach(x=>{const on=x===b;x.classList.toggle('is-on',on);x.setAttribute('aria-selected',on);});detEl.querySelectorAll('.rm-dp').forEach(x=>{x.hidden=x.dataset.dp!==dvTab;});const bd=detEl.querySelector('.rb-body');if(bd)bd.scrollTo({top:Math.min(bd.scrollTop,detEl.querySelector('.rm-dtabs').offsetTop-8),behavior:'auto'});}
+    else if(k==='dtab'){dvTab=b.dataset.tab;detEl.querySelectorAll('[data-rm=dtab]').forEach(x=>{const on=x===b;x.classList.toggle('is-on',on);x.setAttribute('aria-selected',on);});detEl.querySelectorAll('.rm-dp').forEach(x=>{x.hidden=x.dataset.dp!==dvTab;});const bd=detEl.querySelector('.rb-body');if(bd)bd.scrollTo({top:Math.min(bd.scrollTop,detEl.querySelector('.rm-dtabs').offsetTop-8),behavior:'auto'});if(dvTab==='photos')hmTpaxRefresh(detEl);}
     else if(k==='loss-edit'||k==='loss-cancel'||k==='loss-save'){
       const sec=b.closest('.rm-loss'),r=fmRow(detEl?.dataset.id);
       if(k==='loss-save')lossSave(sec,r);else lossSwitch(sec,r,k==='loss-edit');
