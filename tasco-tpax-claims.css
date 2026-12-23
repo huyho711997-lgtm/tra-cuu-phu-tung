@@ -2452,3 +2452,12 @@ html.dark .tp-pasc-ggr-in input{background:rgba(255,255,255,.08);color:inherit}
 /* b191: nút "Theo chung" trong hàng giảm nhanh */
 .tp-pasc-editor .pe-quick .pe-quick-auto{flex:2.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tp-pasc-editor .pe-input input::placeholder{color:#93a6ae;font-weight:600;font-size:13px}
+
+/* b192: Giảm giá nằm trong thẻ tổng cuối danh sách */
+.tp-pasc-sum{display:grid;gap:8px;margin-top:4px;padding:10px;border-radius:16px;background:#f2f7f9}
+.tp-pasc-sum .tp-pasc-tot{margin:0;padding:2px 4px;background:transparent}
+.tp-pasc-sum .tp-pasc-tot.is-net .is-sum{margin-top:0;padding-top:2px;border-top:0}
+.tp-pasc-sum .tp-pasc-gg{display:grid;gap:0;padding:0;border:1px solid var(--ws-line,#d6e2e8);border-radius:14px;background:var(--ws-surface,#fff);overflow:hidden}
+.tp-pasc-sum .tp-pasc-gg-top b{font-size:16px}
+html.dark .tp-pasc-sum{background:rgba(255,255,255,.05)}
+html.dark .tp-pasc-sum .tp-pasc-gg{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}

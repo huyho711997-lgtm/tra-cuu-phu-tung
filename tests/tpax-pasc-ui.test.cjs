@@ -122,7 +122,7 @@ test('b189 Làm PASC: giảm giá chung hoặc theo Phụ tùng / Nhân công / 
   assert.match(h,/data-gg-tot>− 200\.000 đ</,'tổng giảm: PT 100.000 + Sơn 100.000 + NC 0 (dòng có % riêng 0)');
   assert.match(h,/data-rv-ggk="PT" [^>]*value="" placeholder="–"/,'ô loại để trống thì không hiện số mờ dễ nhầm');
   assert.match(src,/el\.addEventListener\('input',e=>\{if\(typeof rvFormatInput==='function'\)rvFormatInput\(e\);if\(typeof rvGgLive==='function'\)rvGgLive\(e\);\}\);/);
-  assert.match(src,/\['\.tp-pasc-hero','\.tp-pasc-list','\.tp-dg-notices'\]\.forEach/);
+  assert.match(src,/\['\.tp-pasc-hero','\.tp-pasc-list \.tp-dg-listhead','\.tp-pasc-list \.tp-dg-ls','\[data-pt="a"\]','\[data-pt="b"\]','\.tp-dg-notices'\]\.forEach/);
   assert.match(src,/querySelectorAll\('\[data-gg-amt\],\[data-gg-sub\],\[data-gg-tot\]'\)/,'cập nhật tiền giảm từng loại khi gõ, giữ nguyên ô đang nhập');
 });
 
@@ -148,4 +148,17 @@ test('b191 Làm PASC: dòng không chọn % riêng thì theo loại rồi theo c
   assert.match(h,/giảm 0% riêng/);
   assert.match(src,/if\(k==='rate'&&!v\.trim\(\)\)\{l\.rate=null;l\.rateOwn=false;\}/,'xoá ô Giảm % = theo chung, không phải lỗi');
   assert.match(src,/data-quick="">Theo chung<\/button>/);
+});
+
+test('b192 Làm PASC: khối Giảm giá nằm trong thẻ tổng cuối danh sách, giữa Tổng đề xuất và Sau giảm', ()=>{
+  const r=rec();const s=R.sheet({at:'x',src:'AI',gg:10,lines:[{id:'a',ten_bg:'Cản trước',loai:'PT',sl:1,tien:1000000,duyet:1000000,hang_muc:'TPAX/HMTT/XCG/0497',so_id_doi_tuong:r.ton_that[0].so_id_doi_tuong,lh_nv:'VCX_MAIN'}]});
+  const {h}=render(s);
+  const tools=h.slice(h.indexOf('tp-pasc-tools'),h.indexOf('tp-pasc-list'));
+  assert.doesNotMatch(tools,/data-rv-gg/,'không còn ở khối Báo giá gara');
+  const sum=h.slice(h.indexOf('class="tp-pasc-sum"'));
+  const iDx=sum.indexOf('Tổng đề xuất'),iGg=sum.indexOf('data-rv-gg'),iNet=sum.indexOf('Sau giảm (tạm tính)');
+  assert.ok(iDx>0&&iGg>iDx&&iNet>iGg,'thứ tự: Tổng đề xuất, Giảm giá, Sau giảm');
+  assert.ok(h.indexOf('class="tp-pasc-sum"')>h.indexOf('data-rv-add'),'nằm dưới nút Thêm dòng');
+  assert.doesNotMatch(h,/Giảm giá theo hạng mục/,'không lặp dòng giảm giá');
+  assert.match(sum,/data-gg-tot>− 100\.000 đ/);
 });

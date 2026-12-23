@@ -53,3 +53,8 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Chỉ số người dùng tự gõ hoặc bấm nhanh (0/5/10/15/20) mới thành % riêng (cờ `rateOwn`).
 - Bản nháp cũ: dòng có `rate:0` mà không có `rateOwn` được hiểu là theo chung khi mở lại. % riêng lớn hơn 0 giữ nguyên.
 - Thẻ dòng ghi "giảm x% riêng" khi dòng có % riêng; khối Giảm giá đếm số dòng có % riêng theo từng loại.
+
+## b192: Giảm giá nằm trong thẻ tổng
+
+- Khối Giảm giá (Chung, Phụ tùng, Nhân công, Sơn) chuyển từ khối Báo giá gara xuống thẻ tổng cuối danh sách, theo thứ tự: Tổng gara báo, Tổng đề xuất, Giảm giá, Sau giảm. Bỏ dòng "Giảm giá theo hạng mục" vì khối Giảm giá đã ghi tổng tiền giảm.
+- Khi gõ %, chỉ thay danh sách dòng và hai bảng tổng, ô đang gõ giữ nguyên nên không mất bàn phím.
