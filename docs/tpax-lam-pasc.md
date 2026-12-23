@@ -31,3 +31,9 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Bảng "Chỉnh dòng báo giá" (b186) chỉ hiện lựa chọn chính / phụ sau khi dòng đã ghép, nên dòng chưa ghép không thấy chỗ chọn phụ.
 - Nay lựa chọn "Ghép vào hạng mục TPAX là: Hạng mục chính / Hạng mục phụ" luôn hiện, kèm gợi ý. Mỗi mục trong danh sách chọn hạng mục có nút "Ghép làm phụ": bấm tên để ghép làm chính, bấm nút để ghép làm phụ (mức độ Chưa xác định).
 - Ô tìm lọc theo từng mục (cả hai nút ẩn/hiện cùng nhau).
+## Bảng Hạng mục phụ (b188)
+- Trên TPAX, "hạng mục phụ" là mục loại `PHU` trong danh mục (`hang_muc_phu`, 223 mục ô tô: Công thay thế phụ tùng, Công tháo lắp phục vụ sửa chữa, Keo kính, Keo chạy chỉ…). Mỗi mục có mã riêng (TPAX/HMTT/XCG/…), mức độ "Chưa xác định" (TPAX/MĐTT/16), gắn với đối tượng bảo hiểm, không gắn hạng mục chính. Trong tổn thất (`ton_that`) và tờ trình, mục này có `loai`/`loai_hang_muc` = `PHU`.
+- Tab Làm PASC tách hai bảng: Hạng mục chính và Hạng mục phụ. Bảng phụ gồm dòng báo giá ghép vào mục PHU, cộng các mục PHU đã có trên TPAX mà chưa có dòng giá (bấm "Thêm giá").
+- "+ Thêm hạng mục phụ" mở bảng chọn: mục phụ trên hồ sơ trước, rồi danh mục TPAX (đọc `tpax_catalog` k=`hang_muc_ton_that`, lọc `loai=PHU`, bỏ xe máy). Bảng sửa dòng cũng có "Hạng mục phụ trong danh mục TPAX…" cuối danh sách chọn.
+- Mục chọn từ danh mục chưa có trong tổn thất: gắn đối tượng chính (VCX), cờ `hmp`, vẫn lập phương án và báo "cần thêm khi ghi" (điểm cần xác nhận).
+- Lựa chọn b185/b187 đổi tên thành "Cách ghép: Dòng chính / Gộp vào hạng mục" (chi tiết ốp, pát, ke… gộp tiền vào hạng mục chính) để không nhầm với hạng mục phụ của TPAX; ẩn khi đã chọn mục phụ.

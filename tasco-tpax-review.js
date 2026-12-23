@@ -99,7 +99,7 @@
       return {id:String(x.id??('S'+(x.stt??i+1))),ten_bg:clean(x.ten_bg||x.ten),loai:LOAI[x.loai]?x.loai:loaiOf(x.ten_bg||x.ten,x.loai_ten||x.loai),
         sl,don_gia:dg,tien,hang_muc:clean(x.hang_muc),ten_hm:clean(x.ten_hm),so_id_doi_tuong:String(x.so_id_doi_tuong??''),lh_nv:clean(x.lh_nv),
         phu:!!x.phu,muc_do_ten:clean(x.muc_do_ten)||'Chưa xác định',duyet:num(x.duyet??x.gia_duyet),kh:num(x.kh??x.khau_hao_pt)||0,
-        ch:x.ch||x.chinh_hang||'',ghi_chu:clean(x.ghi_chu),ai:!!x.ai,rate:num(x.rate)};
+        ch:x.ch||x.chinh_hang||'',ghi_chu:clean(x.ghi_chu),ai:!!x.ai,rate:num(x.rate),hmp:!!x.hmp};
     });
     return {at:v.at||'',src:clean(v.src)||'app',gara:clean(v.gara),gg:num(v.gg)??0,lines,tpax:v.tpax||''};
   }
@@ -142,7 +142,7 @@
     const t=totals(s);
     return {lines,items:[...g.values()],giam_gia_pt:t.gg,tong_trinh:t.trinh,tong_duyet:t.duyet,tien_giam:t.giam,tong_sau:t.sau,unmatched:lines.filter(l=>!l.hang_muc).map(l=>l.ten_bg)};
   }
-  function stamp(s){return JSON.stringify((s?.lines||[]).map(l=>[l.ten_bg,l.loai,l.sl,l.don_gia,l.tien,l.hang_muc,l.so_id_doi_tuong,l.lh_nv,l.phu,l.duyet,l.kh,l.ch,l.rate,l.ghi_chu]))+'|'+(s?.gg||0);}
+  function stamp(s){return JSON.stringify((s?.lines||[]).map(l=>[l.ten_bg,l.loai,l.sl,l.don_gia,l.tien,l.hang_muc,l.so_id_doi_tuong,l.lh_nv,l.phu,l.duyet,l.kh,l.ch,l.rate,l.ghi_chu,!!l.hmp]))+'|'+(s?.gg||0);}
 
   /* PASC là báo giá/đề xuất trước phê duyệt. Chỉ dựng bản xem trước, không phải payload ghi API. */
   const pascRate=(s,l)=>l.rate==null?(s?.gg||0):l.rate;
@@ -171,6 +171,27 @@
     if(!Number.isFinite(rate)||rate<0||rate>100)errors.push('Giảm giá phải từ 0 đến 100%.');
     return errors;
   }
+  /* b188: hạng mục phụ của TPAX = mục loại PHU (danh mục hang_muc_phu, mức độ Chưa xác định), có mã riêng, không gắn hạng mục chính */
+  const isPhuItem=h=>String(h?.loai??h?.loai_hang_muc??'').toUpperCase()==='PHU';
+  function phuCatalog(rows){
+    const seen=new Set(),out=[];
+    for(const x of Array.isArray(rows)?rows:[]){
+      if(!x||String(x.loai||'').toUpperCase()!=='PHU'||x.scope==='motorcycle'||x.scope==='property')continue;
+      const ma=clean(x.ma),ten=clean(x.ten);if(!ma||!ten||seen.has(ma))continue;seen.add(ma);out.push({ma,ten});
+    }
+    return out.sort((a,b)=>a.ten.localeCompare(b.ten,'vi'));
+  }
+  /* Đối tượng chính của hồ sơ (vật chất xe) để gắn hạng mục phụ mới chọn từ danh mục */
+  function mainObject(items){
+    const list=(Array.isArray(items)?items:[]).filter(h=>h&&h.so_id_doi_tuong!=null&&h.so_id_doi_tuong!=='');
+    const h=list.find(x=>String(x.lh_nv||'').startsWith('VCX'))||list[0];
+    return h?{so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv||''}:null;
+  }
+  /* Dòng báo giá thuộc bảng hạng mục phụ: ghép vào mục PHU của tổn thất, hoặc mục phụ chọn từ danh mục */
+  function isPhuLine(l,items){
+    if(!l||!l.hang_muc)return false;if(l.hmp)return true;
+    return (Array.isArray(items)?items:[]).some(h=>isPhuItem(h)&&h.hang_muc===l.hang_muc&&String(h.so_id_doi_tuong??'')===String(l.so_id_doi_tuong??''));
+  }
   function pascPlan(s,rec){
     const groups=new Map(),issues=[],notes=[],lines=s?.lines||[],items=rec?.ton_that||[];
     const key=h=>JSON.stringify([h.hang_muc,String(h.so_id_doi_tuong??''),h.lh_nv||'']);
@@ -183,10 +204,13 @@
       }
       total.gara+=l.tien;total.proposal+=l.duyet;
       const matches=items.filter(h=>key(h)===key(l));
-      if(!l.hang_muc||!l.so_id_doi_tuong||matches.length!==1){issues.push(label+': cần chọn đúng một hạng mục TPAX.');total.missing++;continue;}
-      const h=matches[0],k=key(h);
+      let h=matches.length===1?matches[0]:null;
+      /* b188: hạng mục phụ chọn từ danh mục TPAX (Công thay thế phụ tùng, Keo kính…) chưa có trong tổn thất: vẫn lập phương án, báo cần thêm khi ghi */
+      if(!h&&!matches.length&&l.hmp&&l.hang_muc&&l.so_id_doi_tuong){h={hang_muc:l.hang_muc,ten:l.ten_hm,so_id_doi_tuong:l.so_id_doi_tuong,lh_nv:l.lh_nv||'',loai:'PHU'};notes.push(label+': hạng mục phụ "'+clean(l.ten_hm)+'" chưa có trong tổn thất TPAX, cần thêm khi ghi.');}
+      if(!l.hang_muc||!l.so_id_doi_tuong||!h){issues.push(label+': cần chọn đúng một hạng mục TPAX.');total.missing++;continue;}
+      const k=key(h);
       /* Dòng phụ (ốp, pát, ke… của hạng mục): cộng vào hạng mục đã chọn theo loại tiền như extension, báo để người dùng xác nhận */
-      if(l.phu)notes.push(label+': hạng mục phụ, cộng vào "'+clean(h.ten)+'".');
+      if(l.phu)notes.push(label+': chi tiết gộp vào "'+clean(h.ten)+'".');
       if(!groups.has(k))groups.set(k,{hang_muc:h.hang_muc,ten:clean(h.ten),so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv||'',cost:{}});
       const r=groups.get(k),repair=(h.thay_the_sc??h.phuong_an??h.pa)==='S'||fold(h.thay_the_sc_ten??h.phuong_an_ten)==='sua chua';
       let type=l.loai;
@@ -272,5 +296,5 @@
   function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
   const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
   const KINDS=['price_get','price_save','claim_approve'];
-  return {LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
+  return {isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });
