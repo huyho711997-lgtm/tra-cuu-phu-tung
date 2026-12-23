@@ -162,3 +162,34 @@ test('b192 Làm PASC: khối Giảm giá nằm trong thẻ tổng cuối danh s�
   assert.doesNotMatch(h,/Giảm giá theo hạng mục/,'không lặp dòng giảm giá');
   assert.match(sum,/data-gg-tot>− 100\.000 đ/);
 });
+
+test('b193: tổng cuối danh sách đúng từng dòng ngay cả khi cùng hạng mục có % riêng khác nhau',()=>{
+  const r=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000000},{ten:'Cản trước',loai:'PT',sl:1,tien:1000000}]},r);
+  Object.assign(s.lines[0],{duyet:500000,rate:20,rateOwn:true});
+  Object.assign(s.lines[1],{duyet:1000000,rate:0,rateOwn:true});
+  const draft=R.pascDraftTotals(s),native=R.pascPlan(s,r);
+  assert.deepEqual([draft.proposal,draft.discount,draft.net],[1500000,100000,1400000]);
+  assert.deepEqual([native.total.proposal,native.total.discount,native.total.net],[1500000,150000,1350000],'giữ cách gộp của extension trong màn xem trước');
+  const {h}=render(s),sum=h.slice(h.indexOf('class="tp-pasc-sum"'));
+  assert.match(sum,/Tổng đề xuất[^]*<dd>1\.500\.000<\/dd>/);
+  assert.match(sum,/data-gg-tot>− 100\.000 đ/);
+  assert.match(sum,/Sau giảm \(tạm tính\)<\/dt><dd>1\.400\.000 đ/);
+  assert.match(h,/Sau giảm<\/dt><dd>1\.400\.000<\/dd>/);
+  assert.doesNotMatch(h,/1\.350\.000/);
+  assert.match(src,/Sau giảm bản nháp \(từng dòng\)/);
+  assert.match(src,/Tạm tính theo cách gộp TPAX/);
+});
+
+test('b193: tổng từng dòng khớp mức chung, mức loại, 0% riêng, làm tròn và dữ liệu chưa đủ',()=>{
+  const r=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:101},{ten:'Cản trước',loai:'NC',sl:1,tien:201},{ten:'Cản trước',loai:'SON',sl:1,tien:301}]},r);
+  s.gg=10;s.ggBy={NC:20};s.lines[2].rate=0;s.lines[2].rateOwn=true;
+  const reopened=R.sheet(JSON.parse(JSON.stringify(s)));
+  assert.equal(reopened.lines[0].rate,null);assert.equal(reopened.lines[2].rate,0);
+  const t=R.pascDraftTotals(reopened);
+  assert.deepEqual([t.by.PT.cut,t.by.NC.cut,t.by.SON.cut,t.proposal,t.discount,t.net],[10,40,0,603,50,553]);
+  reopened.lines[1].duyet=400;
+  const invalid=R.pascDraftTotals(reopened);
+  assert.equal(invalid.discount,null);assert.equal(invalid.net,null);assert.equal(invalid.by.NC.cut,null);
+  const {h}=render(reopened);
+  assert.match(h,/data-gg-tot>Chưa tính/);assert.match(h,/data-gg-amt="NC">Chưa tính/);
+});
