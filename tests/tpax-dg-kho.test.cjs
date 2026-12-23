@@ -155,3 +155,41 @@ test('không có năm TPAX: chỉ đọc đúng ảnh đăng kiểm và tra kho 
   response=JSON.stringify({documents:[doc(1,'2021','48C99999')]});
   await ctx.api.dgYearRead('SYNTHETIC',true);assert.equal(st.whYear.year,2024);assert.match(st.whYear.note,/không khớp/);
 });
+
+test('nhận diện hãng, số loại và năm trên giấy cùng xe; không dùng loại phương tiện chung chung',()=>{
+  const cat={brands:[{name:'MITSUBISHI',models:['TRITON','XPANDER']},{name:'HONDA',models:['CR-V','CITY']}]};
+  for(const v of ['Chưa có','Chưa xác định','KHÁC','Ô tô con','xe bán tải','',0,{},'undefined'])assert.equal(D.whVehicleName(v),'');
+  assert.equal(D.whVehicleMatch('MITSUBISHI','MITSUBISHI TRITON',cat).model,'TRITON');
+  assert.equal(D.whVehicleMatch('HONDA','CRV',cat).model,'CR-V');
+  assert.equal(D.whVehicleMatch('MITSUBISHI','KJ3T',cat).model,'');
+  assert.equal(D.whVehicleMatch('HONDA','TRITON',cat).model,'');
+  const a={...doc(1,'2024'),brand:'MITSUBISHI',brandConfidence:.99,model:'TRITON',modelConfidence:.98};
+  assert.deepEqual(parse([a]),{year:2024,brand:'MITSUBISHI',model:'TRITON',reason:'verified'});
+  assert.equal(parse([{...a,model:'Ô tô con'}]).model,'');
+  assert.equal(parse([{...a,plate:'48C99999'}]).brand,'');
+  assert.equal(parse([{...a,modelConfidence:.4}]).model,'');
+  assert.equal(parse([a,{...a,index:2,model:'XPANDER'}]).reason,'conflict');
+});
+
+test('TPAX có năm nhưng hiệu xe là Chưa có: đọc đăng kiểm, tra đúng hãng/dòng; mã lạ chờ người dùng xác nhận',async()=>{
+  const vm=require('node:vm'),src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  const take=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+  const v={so_hs:'S',hang_muc:[{stt:1,hang_muc:'H1',ten_hang_muc:'Đèn hậu phải',lh_nv:'VCX_MAIN',so_id_doi_tuong:'1',thay_the_sc:'T',tien_vtu_dx:2000000,tien_vtu_duyet:2000000}],bang_gia:{vcx:{}}};
+  const st={v,c:D.caseOf(v),lines:D.toRows(v),kho:'',wh:new Map(),view:'gia'},priceQueries=[],seen=[];
+  const cat={brands:[{name:'MITSUBISHI',models:['TRITON','XPANDER']}]};
+  let name='TRITON';
+  const q={filters:[],select(){return this},eq(k,x){this.filters.push([k,x]);return this},ilike(){return this},gte(k,x){this.filters.push(['min',x]);return this},lte(k,x){this.filters.push(['max',x]);return this},order(){return this},async limit(){priceQueries.push(this.filters);return {data:[r(1000000,2024,CH)]}}};
+  const ctx={openSo:'S',DG:()=>D,dgGet:()=>st,recBySo:{S:{bien_xe:ref.plate,detail:{ho_so:{so_khung:ref.vin}}}},
+    root:{TascoTpaxReview:{info:()=>({hang:'MITSUBISHI',hieu:'Chưa có',nam:2024})},TascoSmartSearch:{vehicleCatalog:()=>cat},tascoAiAllowed:()=>true,TascoAsk:{readVision:async()=>{seen.push(name);return {text:JSON.stringify({documents:[{...doc(1,'2024'),brand:'MITSUBISHI',brandConfidence:.99,model:name,modelConfidence:.99}]})}}}},
+    ph:{so:'S',listAt:Date.now(),list:[{bt:1,loai:'TL',nhom_anh:'Đăng kiểm xe'}]},AN_DOC_AGE:1200000,reqOf:()=>({k:'dk'}),cloudOf:()=>({view:'fake'}),rvDataUrl:async()=> 'image',AbortController,Date,
+    client:{from:()=>Object.create(q,{filters:{value:[],writable:true}})},dgPaint(){},dgWhRepaint(){},dgDirty(){throw Error('Không ghi hồ sơ')},setTimeout,clearTimeout};
+  vm.createContext(ctx);vm.runInContext(take('  /* b160: tra kho tự động (như','  /* b160: dòng tóm tắt')+take('  /* Giá kho cho dòng có V.tư (b160)','  let dgWhT=0')+';this.api={dgWarehouse,dgWh,dgYearRead,dgYearApply,dgVeh};',ctx);
+  ctx.api.dgWarehouse('S');assert.equal(priceQueries.length,0);
+  await new Promise(res=>setImmediate(res));await new Promise(res=>setImmediate(res));
+  assert.equal(st.whYear.model,'TRITON');assert.equal(priceQueries.length,1);assert.equal(seen.length,1);
+  assert.deepEqual(priceQueries[0].slice(0,2),[['_kgpt_ai_brand_key','MITSUBISHI'],['_kgpt_ai_model_key','TRITON']]);
+  // mã không có trong kho: không tự dùng TRITON cũ hoặc tra theo chữ Chưa có.
+  name='MÃ KJ3T';await ctx.api.dgYearRead('S',true);assert.equal(st.whYear.unresolved,true);assert.equal(st.whYear.rawModel,'MÃ KJ3T');
+  assert.equal(ctx.api.dgWh('S',st.lines[0]),undefined);ctx.api.dgWarehouse('S');await new Promise(res=>setImmediate(res));assert.equal(priceQueries.length,1);assert.equal(seen.length,2);
+  ctx.api.dgYearApply('S',2024,'manual','',{brand:'MITSUBISHI',model:'TRITON'});await new Promise(res=>setImmediate(res));assert.equal(priceQueries.length,2);
+});

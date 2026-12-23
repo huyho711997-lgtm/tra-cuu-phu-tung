@@ -345,3 +345,12 @@ test('giá kho có thẻ xem kết quả kể cả dòng đã khoá hoặc hồ 
     assert.equal(opened,1);assert.equal(f.dirty(),0);assert.equal(f.l.a.vt,12000000);
   }
 });
+
+test('giá kho trên thẻ hạng mục là một hàng riêng, giá trung tính và chênh lệch riêng',()=>{
+  const f=fixture({pa:'T',locked:true});f.st.wh.set(f.l.id,[{gia_duyet:11200000,nam_sx:2024,chinh_hang:'Chính hãng',ngay_bao_gia:'2026-12-22'}]);
+  const h=f.ctx.dgHtml({}),card=h.match(/<li class="tp-dg-c[^"]*"[^>]*>[\s\S]*?<\/li>/)[0];
+  assert.match(card,/tp-dg-cv[\s\S]*?<span class="tp-dg-kc is-high">/);
+  assert.match(card,/tp-dg-kc-price[\s\S]*?<strong>11\.200\.000<\/strong>/);
+  assert.match(card,/tp-dg-kc-diff[^>]*>\+ 800\.000/);
+  assert.doesNotMatch(card,/Kho 11\.200\.000 · cao hơn/);
+});
