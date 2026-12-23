@@ -113,14 +113,17 @@ html #tascoLock .al-msg{font-size:11.5px;color:#f0c4bf}
 @media(prefers-reduced-motion:reduce){html #tascoLock .al-mark::before{animation:none}}
 </style>
 
+<script src="tasco-session-storage.js?v=180-session"></script>
 <script id="tascoBootEarly">
 /* Nhận biết video trong thư viện Cloud (URL Cloudinary /video/upload/, blob video, hoặc đuôi tệp). */
 window.tascoIsVideo = function (row) { row = row || {}; var u = String(row.url || row.secure_url || (row.upload && row.upload.secure_url) || ""); return /\/video\/upload\//.test(u) || /^video\//.test((row.blob && row.blob.type) || "") || /\.(mp4|mov|m4v|webm)$/i.test(row.file_name || ""); };
 /* Detect a saved session before the login form can paint. Verification stays with Supabase. */
 (() => { try {
-  const stored = JSON.parse(localStorage.getItem('tasco_dlk_supabase_auth') || 'null');
+  const remember=localStorage.getItem('tasco_auth_remember_v2')!=='0';
+  const stored = JSON.parse((remember?localStorage:sessionStorage).getItem('tasco_dlk_supabase_auth') || 'null');
   const session = stored?.currentSession || stored;
-  if (session && typeof session.access_token === 'string' && session.access_token && typeof session.refresh_token === 'string' && session.refresh_token) {
+  const deleted=JSON.parse(localStorage.getItem('tasco-auth-meta:tasco_dlk_supabase_auth')||'null')?.deleted;
+  if ((session && typeof session.access_token === 'string' && session.access_token && typeof session.refresh_token === 'string' && session.refresh_token) || (remember&&!deleted&&/TascoApp/.test(navigator.userAgent))) {
     document.documentElement.classList.add('tasco-boot-pending');
     /* Vừa bấm Cập nhật (trong 60 giây): bỏ màn chào, chỉ chờ khôi phục phiên rồi mở lại trang cũ. */
     const quick = Number(sessionStorage.getItem('tasco_quick_boot') || 0);
@@ -3649,7 +3652,7 @@ window.TascoBootSplash = (() => {
     }, duration);
     later(() => { recovery.hidden = false; }, 12000);
     // CDN, network and session restoration failures must not trap the login form.
-    later(() => fail('Mạng chậm nên chưa khôi phục được phiên đăng nhập. Nếu vài giây nữa vẫn ở màn hình này, hãy đăng nhập lại.', true), 30000);
+    later(() => fail('Kết nối chậm. App sẽ tiếp tục khôi phục phiên đã lưu khi có mạng.', true), 30000);
   }
   function cancel() { hide(); }
   function fail(message, soft = false) {
@@ -3686,7 +3689,7 @@ window.TascoBootSplash = (() => {
     if (event === 'INITIAL_SESSION' && !startedOnce && !dismissed) start();
   }
   function manualLogin() { abandoned = false; }
-  document.getElementById('bootLoginButton').addEventListener('click', () => fail('Đang chờ khôi phục phiên đăng nhập. Nếu vài giây nữa vẫn ở đây, hãy đăng nhập lại.', true));
+  document.getElementById('bootLoginButton').addEventListener('click', () => fail('Đang khôi phục phiên đã lưu; không cần nhập lại nếu phiên còn hiệu lực.', true));
   if (document.documentElement.classList.contains('tasco-boot-pending')) start();
   else root.setAttribute('aria-hidden', 'true');
   return { observeSession, allowEntry, cancel, fail, manualLogin, get active() { return active; } };
@@ -3752,7 +3755,7 @@ window.TascoBootSplash = (() => {
                 </button>
               </div>
             </div>
-            <div class="ws-login-options"><label for="rememberMe"><input type="checkbox" id="rememberMe">Ghi nhớ tôi</label><button type="button" onclick="forgotPassword()">Quên mật khẩu?</button></div>
+            <div class="ws-login-options"><label for="rememberMe"><input type="checkbox" id="rememberMe" checked>Ghi nhớ đăng nhập</label><button type="button" onclick="forgotPassword()">Quên mật khẩu?</button></div>
             <button type="submit" id="loginBtn" class="ws-primary" aria-busy="false"><span data-login-button-label>Đăng nhập</span><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
             <p id="loginError" class="hidden" role="alert"></p>
             <div class="ws-login-register"><span id="registerPromptText">Chưa có tài khoản?</span><button type="button" id="toggleRegisterBtn" onclick="toggleRegisterMode()">Đăng ký</button></div>
@@ -6063,7 +6066,8 @@ window.TascoDuty=(()=>{
       // Token hết hạn/bị thu hồi: xin phiên mới 1 lần rồi gọi lại; nếu phiên đã mất hẳn thì đưa về màn đăng nhập.
       let ok=false;try{const r=await c.auth.refreshSession();ok=Boolean(r.data?.session?.access_token&&!r.error);}catch(_){}
       if(ok)return call(body,true);
-      try{await c.auth.signOut({scope:'local'});}catch(_){}
+      // The SDK clears a truly revoked session itself. A gateway/refresh error must not sign out the whole app.
+      if(await window.tascoStoredAuthSession?.())throw err('NETWORK','Chưa xác nhận được phiên. Kiểm tra mạng rồi thử lại.');
       throw err('SESSION_LOST','Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
     }
     if(!res.ok)throw err(d.code||'HTTP_'+res.status,d.error||'Máy chủ chưa xử lý được (mã '+res.status+').');
@@ -7292,6 +7296,7 @@ window.TascoWeekly=(()=>{
      tính bằng WeeklyReportEngine tải từ GitHub Pages của webapp (một nguồn logic duy nhất). */
   const PAGES='https://huyho711997-lgtm.github.io/giam-dinh-xe/';
   const K={cfg:'tasco_wk_cfg',eng:'tasco_wk_engine',auth:'tasco_wk_fb',per:'tasco_wk_period',kc:'tasco_wk_kcalc',tab:'tasco_wk_tab',pgs:'tasco_wk_pgscope'};
+  const fbSessionStore=window.TascoSessionStorage.browser('tasco_auth_remember_v2');
   const PATH={claims:'/pending_claims',rules:'/settings/reportRules',kpi:'/settings/kpiZone',notes:'/pending_notes'};
   const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(_){}return null;};
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7333,9 +7338,10 @@ window.TascoWeekly=(()=>{
   /* ---------- đăng nhập Firebase (REST) ---------- */
   const FB_ERR={EMAIL_NOT_FOUND:'Sai email hoặc mật khẩu.',INVALID_PASSWORD:'Sai email hoặc mật khẩu.',INVALID_LOGIN_CREDENTIALS:'Sai email hoặc mật khẩu.',USER_DISABLED:'Tài khoản đã bị khoá.',INVALID_EMAIL:'Email không hợp lệ.',TOO_MANY_ATTEMPTS_TRY_LATER:'Thử sai quá nhiều lần. Vui lòng đợi vài phút.',MISSING_PASSWORD:'Vui lòng nhập mật khẩu.'};
   const fbMsg=j=>{const c=String(j?.error?.message||'').split(' ')[0];return FB_ERR[c]||'Không đăng nhập được. Kiểm tra email, mật khẩu và kết nối.';};
-  function setTokens(idToken,refreshToken,expiresIn,uid,email){
+  async function setTokens(idToken,refreshToken,expiresIn,uid,email){
     auth={idToken,refreshToken,uid,email:email||auth?.email||'',exp:Date.now()+(Number(expiresIn)||3600)*1000};
-    ls(K.auth,JSON.stringify({r:refreshToken,uid,email:auth.email}));
+    const active=auth;await fbSessionStore.setItem(K.auth,JSON.stringify({r:refreshToken,uid,email:auth.email,owner:uidKey}));
+    if(auth!==active)return;
     window.TascoCaseWebPush?.checkOwner(uid);
     window.dispatchEvent(new Event('tasco:case-web-push-session'));
   }
@@ -7343,15 +7349,25 @@ window.TascoWeekly=(()=>{
     const c=await loadConfig();
     const res=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});
     const j=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error(fbMsg(j)),{fb:true});
-    setTokens(j.idToken,j.refreshToken,j.expiresIn,j.localId,j.email||email);
+    await setTokens(j.idToken,j.refreshToken,j.expiresIn,j.localId,j.email||email);
   }
+  let refreshPending=null;
   async function refresh(){
-    const c=await loadConfig();if(!auth?.refreshToken)throw Object.assign(new Error('NOAUTH'),{fb:true});
-    const res=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(auth.refreshToken)});
-    const j=await res.json().catch(()=>({}));if(!res.ok)throw Object.assign(new Error('EXPIRED'),{fb:true});
-    setTokens(j.id_token,j.refresh_token,j.expires_in,j.user_id,auth.email);
+    const prior=auth;if(!prior?.refreshToken)throw Object.assign(new Error('NOAUTH'),{fb:true});
+    if(refreshPending?.prior===prior)return refreshPending.promise;
+    const promise=(async()=>{
+      const c=await loadConfig();
+      const res=await fetch('https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(prior.refreshToken)});
+      const j=await res.json().catch(()=>({}));
+      if(auth!==prior)throw new Error('SESSION_CHANGED'); // never restore a logged-out or replaced account
+      if(!res.ok)throw Object.assign(new Error('REFRESH '+res.status),{fb:window.TascoSessionStorage.firebaseRefreshInvalid(res.status,j)});
+      if(!j.id_token||!j.refresh_token||j.user_id!==prior.uid)throw new Error('REFRESH_RESPONSE');
+      await setTokens(j.id_token,j.refresh_token,j.expires_in,j.user_id,prior.email);
+    })();
+    refreshPending={prior,promise};
+    try{return await promise;}finally{if(refreshPending?.promise===promise)refreshPending=null;}
   }
-  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoCaseInbox?.reset();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();ls(K.auth,null);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
+  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoCaseInbox?.reset();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();fbSessionStore.removeItem(K.auth);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
 
   /* ---------- đọc dữ liệu: users một lần, claims + rules theo thời gian thực (SSE) ---------- */
   const dbUrl=(path,extra)=>cfg.dbUrl+path+'.json?auth='+encodeURIComponent(auth.idToken)+(extra||'');
@@ -7557,7 +7573,7 @@ window.TascoWeekly=(()=>{
     try{
       phase='loading';err='';paintAll();
       kcalcFail=false;await Promise.all([loadConfig(),page==='scene'||page==='ask'?null:page==='progress'?loadEngine().catch(()=>null):loadEngine(),page==='scene'||page==='ask'?null:loadKpiCalc().catch(()=>{kcalcFail=true;})]);
-      if(!auth){const sv=JSON.parse(ls(K.auth)||'null');if(sv?.r)auth={refreshToken:sv.r,uid:sv.uid,email:sv.email,idToken:'',exp:0};}
+      if(!auth){const owner=uidKey,sv=JSON.parse(await fbSessionStore.getItem(K.auth)||'null');if(uidKey!==owner)return;if(sv?.r&&(!sv.owner||sv.owner===owner))auth={refreshToken:sv.r,uid:sv.uid,email:sv.email,idToken:'',exp:0};else if(sv?.owner&&sv.owner!==owner)await fbSessionStore.removeItem(K.auth);}
       if(!auth){phase='login';paintAll();return;}
       if(!auth.idToken||auth.exp-Date.now()<300000){try{await refresh();}catch(e){if(e.fb){forget();phase='login';err='Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.';paintAll();return;}throw e;}}
       if(!users&&page!=='ask')await loadUsers();   // AI nghiệp vụ chỉ cần đăng nhập, không đọc danh sách người dùng
@@ -7594,7 +7610,8 @@ window.TascoWeekly=(()=>{
   }
   document.addEventListener('visibilitychange',()=>{
     if(!onPage||!can()||document.hidden||phase!=='ready'||!auth)return;
-    refresh().catch(()=>{}).finally(()=>{openAll();scheduleRefresh();});
+    if(auth.exp-Date.now()<300000)refresh().catch(e=>{if(e.fb){forget();phase='login';err='Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.';paintAll();}}).finally(()=>{if(auth){openAll();scheduleRefresh();}});
+    else{openAll();scheduleRefresh();}
   });
 
   /* ---------- giao diện ---------- */
@@ -13384,51 +13401,10 @@ window.TascoScene=(()=>{
         /* Thư viện nằm sẵn trong app; chỉ khi tệp vendor lỗi mới tải dự phòng từ esm.sh (cùng phiên bản). */
         let createClient = window.supabase?.createClient;
         if (typeof createClient !== 'function') ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2.119.0"));
-        /* Lưu phiên đăng nhập bền vững trên iPhone.
-           iOS có thể mất localStorage của WebView khi vuốt tắt app ngay sau lúc ghi (đăng nhập / làm mới token)
-           -> lần mở sau mất phiên hoặc còn refresh token cũ đã bị thu hồi -> bắt đăng nhập lại.
-           Trong app native, mỗi lần ghi phiên được chép thêm vào tệp riêng của app (Filesystem, thư mục DATA);
-           lúc mở app đọc tệp này, lấy bản mới hơn (expires_at lớn hơn) giữa tệp và localStorage. */
-        const tascoAuthStorage = (() => {
-            const cap = window.Capacitor;
-            let FS = null;
-            try { if (cap?.isNativePlatform?.() && cap.isPluginAvailable?.('Filesystem')) FS = cap.Plugins.Filesystem; } catch (_) {}
-            const ls = {
-                get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
-                set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
-                del(k) { try { localStorage.removeItem(k); } catch (_) {} }
-            };
-            if (!FS) return { getItem: ls.get, setItem: ls.set, removeItem: ls.del };
-            const mem = new Map(), loading = new Map();
-            const path = k => 'tasco-auth/' + String(k).replace(/[^\w.-]/g, '_') + '.json';
-            const expiry = v => { try { const o = JSON.parse(v); return Number((o && (o.currentSession || o).expires_at) || 0); } catch (_) { return 0; } };
-            let queue = Promise.resolve();
-            const persist = (k, v) => { queue = queue.then(() => v === null
-                ? FS.deleteFile({ path: path(k), directory: 'DATA' })
-                : FS.writeFile({ path: path(k), data: v, directory: 'DATA', encoding: 'utf8', recursive: true })).catch(() => {}); return queue; };
-            const readFile = k => Promise.race([
-                FS.readFile({ path: path(k), directory: 'DATA', encoding: 'utf8' }).then(r => (typeof r?.data === 'string' && r.data) ? r.data : null),
-                new Promise(resolve => setTimeout(() => resolve(undefined), 2500))     // plugin treo: dùng localStorage
-            ]).catch(() => null);
-            return {
-                getItem(k) {
-                    if (mem.has(k)) return mem.get(k);
-                    if (!loading.has(k)) loading.set(k, readFile(k).then(fileValue => {
-                        if (mem.has(k)) return mem.get(k);            // đã có ghi mới trong lúc đọc
-                        const local = ls.get(k);
-                        let value = local;
-                        if (fileValue) value = (!local || expiry(fileValue) > expiry(local)) ? fileValue : local;
-                        if (value !== null && value !== local) ls.set(k, value);   // khôi phục localStorage bị mất
-                        if (value !== null && fileValue === null) persist(k, value); // lần đầu sau cập nhật: chép sang tệp
-                        mem.set(k, value);
-                        return value;
-                    }));
-                    return loading.get(k);
-                },
-                setItem(k, v) { v = String(v); mem.set(k, v); ls.set(k, v); return persist(k, v); },
-                removeItem(k) { mem.set(k, null); ls.del(k); return persist(k, null); }
-            };
-        })();
+        // Cùng storage key cũ, thêm dấu thời điểm/tombstone vào bản sao native.
+        // SDK vẫn chịu trách nhiệm làm mới/xác thực token; không lưu mật khẩu.
+        const tascoAuthStorage = window.TascoSessionStorage.browser('tasco_auth_remember_v2');
+        document.getElementById('rememberMe').checked=tascoAuthStorage.remember();
         const SUPABASE_PROJECT_URL = "https://yxwmcpoklxpzlikxojez.supabase.co";
         const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl4d21jcG9rbHhwemxpa3hvamV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1Njk0MDEsImV4cCI6MjA5NjE0NTQwMX0.dmyjtDDo_KTlUFyxQgoCGqEt5Bsq2krEEYg2BCyXeFc";
         const supabase = createClient(SUPABASE_PROJECT_URL, SUPABASE_ANON_KEY, {
@@ -13511,7 +13487,7 @@ window.TascoScene=(()=>{
             return normalized;
         }
         async function setPersistence(authRef, persistence) {
-            try { localStorage.setItem('tasco_dlk_auth_persistence', persistence || browserLocalPersistence); } catch (_) {}
+            if(authRef._kind==='primary')tascoAuthStorage.setRemember(persistence!==browserSessionPersistence);
             return true;
         }
         async function signInWithEmailAndPassword(authRef, email, password) {
@@ -13521,19 +13497,43 @@ window.TascoScene=(()=>{
             return { user: authRef.currentUser };
         }
         function onAuthStateChanged(authRef, callback) {
-            let disposed = false, revision = 0;
-            const { data } = authRef._client.auth.onAuthStateChange(async (event, sdkSession) => {
-                let session = sdkSession;
-                if (!session && event === 'INITIAL_SESSION') session = await tascoStoredAuthSession();   // mở app lúc mất mạng: vào bằng phiên đã lưu
-                authRef._setCurrentUser(session?.user || null);
-                const user = authRef.currentUser, current = ++revision;
-                // SDK auth events run under its session lock. Start API work after it releases.
-                setTimeout(() => {
-                    if (disposed || current !== revision) return;
-                    Promise.resolve().then(() => callback(user, event)).catch(error => console.error('Không cập nhật được phiên đăng nhập:', error));
-                }, 0);
+            let disposed=false,revision=0,retryTimer=0,retryEvent=null,attempts=0,running=false;
+            const resetRetry=()=>{clearTimeout(retryTimer);retryTimer=0;retryEvent=null;attempts=0;};
+            const run=(event,sdkSession,current)=>{
+                if(disposed||current!==revision)return;
+                Promise.resolve().then(async()=>{
+                    let session=sdkSession;
+                    if(!session&&event==='INITIAL_SESSION'&&authRef._kind==='primary'){
+                        const stored=await tascoStoredAuthSession();
+                        if(disposed||current!==revision)return;
+                        if(stored&&navigator.onLine===false)session=stored; // giữ cách xem offline hiện có, server vẫn xác thực mọi yêu cầu
+                        else if(stored){
+                            // SDK has not confirmed the session yet. Never discard it because a refresh request times out.
+                            let result;try{result=await authRef._client.auth.refreshSession();}catch(_){}
+                            if(disposed||current!==revision)return;
+                            session=result?.data?.session||null;
+                            if(!session&&await tascoStoredAuthSession()){
+                                if(disposed||current!==revision)return;
+                                retryEvent=()=>run('INITIAL_SESSION',null,current);
+                                window.TascoBootSplash.fail('Phiên đăng nhập đã lưu. Đang chờ kết nối để khôi phục tự động.',true);
+                                if(attempts++<3)retryTimer=setTimeout(retry,Math.min(20000,3000*attempts));
+                                return;
+                            }
+                        }
+                    }
+                    if(disposed||current!==revision)return;
+                    resetRetry();authRef._setCurrentUser(session?.user||null);
+                    await callback(authRef.currentUser,event);
+                }).catch(error=>console.error('Không cập nhật được phiên đăng nhập:',error)).finally(()=>{running=false;});
+            };
+            function retry(){if(!retryEvent||disposed||running||navigator.onLine===false||document.hidden)return;clearTimeout(retryTimer);retryTimer=0;running=true;retryEvent();}
+            const {data}=authRef._client.auth.onAuthStateChange((event,sdkSession)=>{
+                resetRetry();const current=++revision;
+                // SDK events are emitted while its session lock is held; do API work in a separate turn.
+                setTimeout(()=>run(event,sdkSession,current),0);
             });
-            return () => { disposed = true; revision++; data?.subscription?.unsubscribe?.(); };
+            window.addEventListener('online',retry);document.addEventListener('visibilitychange',retry);
+            return ()=>{disposed=true;revision++;resetRetry();window.removeEventListener('online',retry);document.removeEventListener('visibilitychange',retry);data?.subscription?.unsubscribe?.();};
         }
         async function signOut(authRef) {
             // scope 'local': đăng xuất ở máy này không được thu hồi phiên của các thiết bị khác
@@ -14007,7 +14007,19 @@ window.TascoScene=(()=>{
         window.TascoForms.configure({client:supabase});
         let lastLoggedUid = null;
         let AUTH_VIEW_REVISION = 0;
-        onAuthStateChanged(auth, async (user, event) => {
+        let authProfileRetry=0,authProfileAttempt=0,authProfilePending=null;
+        function queueAuthProfile(user){
+            clearTimeout(authProfileRetry);authProfilePending=user;
+            if(authProfileAttempt++<3)authProfileRetry=setTimeout(retryAuthProfile,5000);
+        }
+        function retryAuthProfile(){
+            const user=authProfilePending;if(!user||auth.currentUser?.uid!==user.uid||navigator.onLine===false||document.hidden)return;
+            authProfilePending=null;clearTimeout(authProfileRetry);renderAuthView(user,'PROFILE_RETRY');
+        }
+        window.addEventListener('online',retryAuthProfile);document.addEventListener('visibilitychange',retryAuthProfile);
+        async function renderAuthView(user,event) {
+            clearTimeout(authProfileRetry);authProfilePending=null;
+            if(event!=='PROFILE_RETRY')authProfileAttempt=0;
             const authRevision = ++AUTH_VIEW_REVISION;
             window.TascoTpaxItems?.setOwner(user?.uid||user?.id||'');
             window.TascoBootSplash.observeSession(user, event);
@@ -14038,9 +14050,10 @@ window.TascoScene=(()=>{
                         try { cached = JSON.parse(localStorage.getItem(profileCacheKey) || 'null'); } catch (_) {}
                         if (cached && cached.status === 'active') {
                             profile = { role: cached.role, status: cached.status, fullName: cached.fullName };   // vào app bằng hồ sơ đã lưu; làm mới khi có mạng
-                        } else if (window.TascoBootSplash.active) {
-                            window.TascoBootSplash.fail('Chưa tải được thông tin tài khoản (' + String(dbErr && dbErr.message || dbErr).slice(0, 80) + '). Hãy kiểm tra mạng rồi mở lại app.');
-                            return;
+                        } else {
+                            if(authRevision!==AUTH_VIEW_REVISION||auth.currentUser?.uid!==user.uid)return;
+                            window.TascoBootSplash.fail('Phiên đăng nhập đã lưu. Đang chờ kết nối để tải tài khoản.',true);
+                            queueAuthProfile(user);return;
                         }
                     }
                     
@@ -14100,13 +14113,14 @@ window.TascoScene=(()=>{
                     }
                 } catch (error) {
                     console.error("Lỗi auth state:", error);
-                    if (window.TascoBootSplash.active) window.TascoBootSplash.fail('Chưa mở được không gian làm việc. Vui lòng đăng nhập lại.');
+                    if (window.TascoBootSplash.active) {window.TascoBootSplash.fail('Đang chờ mở không gian làm việc. App sẽ tự thử lại.',true);queueAuthProfile(user);}
                 }
             } else {
                 lastLoggedUid = null;
                 hideApp();
             }
-        });
+        }
+        onAuthStateChanged(auth,renderAuthView);
 
         window.updateView = function(view,options={}) {
             if(view==='admin'&&currentUserProfile?.role!=='admin')view='home';
@@ -14319,6 +14333,7 @@ window.TascoScene=(()=>{
 
             err.classList.add('hidden');
             
+            const previousRemember=tascoAuthStorage.remember();
             try {
                 try {
                     await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
@@ -14326,6 +14341,7 @@ window.TascoScene=(()=>{
                 await signInWithEmailAndPassword(auth, email, pass);
                 console.log("Login successful!");
             } catch (error) {
+                tascoAuthStorage.setRemember(previousRemember);
                 console.error("Login error:", error);
                 let msg = "Tài khoản hoặc mật khẩu chưa đúng.";
                 if (error.code === 'auth/network-request-failed') msg = "Không thể kết nối. Kiểm tra mạng rồi thử lại.";
@@ -28484,6 +28500,7 @@ async function tascoUpdateApp(button) {
   if (status) status.textContent = button.hasAttribute('data-update-short') ? 'Đang cập nhật…' : 'Đang tải phiên bản mới nhất…';
   button.closest('.ws-update-banner')?.querySelector('[data-update-dismiss]')?.setAttribute('disabled', '');
   try {
+    await Promise.race([window.TascoSessionStorage?.flushAll()||Promise.resolve(),new Promise(resolve=>setTimeout(resolve,2000))]);
     if ('serviceWorker' in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.all(regs.map(function (r) { return r.unregister(); }));
