@@ -1180,9 +1180,16 @@
   // Frontend projection is separate from the persisted TPAX mirror. A rename never discards photos.
   const ttRenameTasks=new Map(),ttRenameWatchers=new Set();
   const ttRenameKey=(so,x)=>[so,String(x.bt),String(x.object_id??x.so_id_doi_tuong),String(x.lh_nv)].join('|');
-  const ttRenameMatch=(h,x)=>String(h.bt)===String(x.bt)&&String(h.so_id_doi_tuong)===String(x.object_id)&&String(h.lh_nv)===String(x.lh_nv);
+  const ttRenameMatch=(h,x)=>Boolean(x.object_id&&x.lh_nv&&String(h.so_id_doi_tuong)===String(x.object_id)&&String(h.lh_nv)===String(x.lh_nv));
+  const ttRenameUnique=(rec,p,code)=>Array.isArray(rec?.ton_that)&&rec.ton_that.filter(h=>ttRenameMatch(h,p)&&String(h.hang_muc)===String(code)).length===1;
+  function ttRenameTaskFor(so,h,rec){
+    const t=ttRenameTasks.get(ttRenameKey(so,h));
+    const good=t=>t&&t.state!=='failed'&&t.so===so&&ttRenameMatch(h,t.payload)&&[t.payload.from,t.payload.to].includes(String(h.hang_muc))&&ttRenameUnique(rec,t.payload,h.hang_muc);
+    if(good(t))return t;
+    return [...ttRenameTasks.values()].filter(good).sort((a,b)=>(b.at||0)-(a.at||0))[0]||null;
+  }
   function ttRenameRows(rec,so=openSo){const list=rec?.ton_that;if(!Array.isArray(list))return list;
-    return list.map(h=>{const t=ttRenameTasks.get(ttRenameKey(so,h));if(!t||t.state==='failed')return h;const p=t.payload;
+    return list.map(h=>{const t=ttRenameTaskFor(so,h,rec);if(!t)return h;const p=t.payload;
       if(!ttRenameMatch(h,p)||![p.from,p.to].includes(String(h.hang_muc)))return h;
       const pending=t.state==='pending',old=String(h.hang_muc)===p.from;
       if(!pending&&!old)return h;
@@ -1198,7 +1205,7 @@
     if(x.loai!=='TT')return x;
     for(const t of ttRenameTasks.values()){
       const p=t.payload;if(t.so!==so||t.state==='failed'||x.ma_file!==p.from)continue;
-      const rows=rec?.ton_that||[],matches=rows.some(h=>ttRenameMatch(h,p)&&[p.from,p.to].includes(String(h.hang_muc)));
+      const rows=rec?.ton_that||[],matches=ttRenameUnique(rec,p,p.from)||ttRenameUnique(rec,p,p.to);
       if(!matches)continue;
       const obj=String(x.so_id_dt||x.so_id_doi_tuong||'');
       if(obj&&obj!=='0'&&obj!==String(p.object_id))continue;
@@ -1221,7 +1228,7 @@
     const committed=job.status==='done'||/^TPAX đã đổi tên[;,.]/.test(String(job.result||''));if(committed)task.state='confirmed';
     if(openSo===so){
       await loadExtra(so,true,true);
-      const source=(lastRec?.ton_that||[]).some(h=>ttRenameMatch(h,p)&&String(h.hang_muc)===p.to);
+      const source=ttRenameUnique(lastRec,p,p.to);
       if(source)task.state='confirmed';
       else if(!committed)task.state='failed';
       ttRenamePaint(so);
@@ -1246,7 +1253,7 @@
     const task={so,payload,state:'pending',at:Date.now(),id:null};ttRenameTasks.set(k,task);ttRenamePaint(so);
     // Immediate local name + unchanged photo IDs, one background job. No blocking loader.
     (async()=>{let inserted=false;
-      try{await tpRefreshRelay(107);
+      try{await tpRefreshRelay(108);
         const r=await client.from('tpax_jobs').insert({kind:'tt_edit',so_hs:so,changes:{rename:payload},before:{}}).select('id').single();
         if(r.error)throw r.error;
         inserted=true;task.id=r.data.id;await ttRenameWatch(task);
@@ -1263,7 +1270,7 @@
         const k=ttRenameKey(so,p);if(done.has(k))continue;done.add(k);
         const prior=ttRenameTasks.get(k);if(prior?.state==='pending'&&(!prior.id||prior.id===job.id)){if(prior.id)ttRenameWatch(prior);continue;}
         if(prior?.at>Date.parse(job.created_at))continue;
-        const source=(lastRec?.ton_that||[]).some(h=>ttRenameMatch(h,p)&&String(h.hang_muc)===p.to);
+        const source=ttRenameUnique(lastRec,p,p.to);
         const committed=job.status==='done'||/^TPAX đã đổi tên[;,.]/.test(String(job.result||''));if(!source&&!committed&&!['pending','running'].includes(job.status))continue;
         const task={so,payload:p,id:job.id,at:Date.parse(job.created_at),state:['pending','running'].includes(job.status)?'pending':'confirmed'};
         ttRenameTasks.set(k,task);if(task.state==='pending')ttRenameWatch(task);
@@ -1368,7 +1375,7 @@
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-tte-sheet';document.body.appendChild(bg);
     let busy=false,msg='',mk='',picked=null,nameChecking=false,nameChecked=false;
     const canRename=ttRenameEligible(lastRec,h),sourceId=lastRec?.detail?.ho_so?.so_id;
-    const renamePayload=(dry,patch)=>({from:String(h.hang_muc),to:picked.ma,name:picked.ten,object_id:String(h.so_id_doi_tuong),lh_nv:h.lh_nv,bt:String(h.bt),so_id:sourceId,before:orig,patch,dry});
+    const renamePayload=(dry,patch)=>({from:String(h.hang_muc),to:picked.ma,name:picked.ten,object_id:String(h.so_id_doi_tuong),lh_nv:h.lh_nv,bt:String(h.bt),inspection_bt:h.inspection_bt==null?undefined:String(h.inspection_bt),so_id:sourceId,before:orig,patch,dry});
     const resetName=()=>{picked=null;nameChecked=false;nameChecking=false;msg='';paint();};
     const chooseName=x=>{if(x.ma===String(h.hang_muc))return resetName();picked=x;nameChecking=false;nameChecked=true;msg='';paint();};
     const diff=()=>{const d={};const md=[...cur.md].sort().join(',');if(md!==orig.muc_do)d.muc_do=md;['thay_the_sc','chinh_hang','thu_hoi'].forEach(k=>{if(cur[k]!==orig[k])d[k]=cur[k];});return d;};
@@ -1377,14 +1384,14 @@
       const sc=bg.querySelector('.tp-tte-pn')?.scrollTop||0;
       const d=diff(),n=Object.keys(d).length+(picked?1:0),okSave=n>0&&cur.md.size>0&&!busy&&!nameChecking&&(!picked||nameChecked);
       bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Sửa hạng mục</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-tte">'+
-        '<div class="tp-tte-f tp-tte-name-field"><label>Tên hạng mục</label><div class="tp-tte-name-row"><button type="button" data-tname class="tp-tte-name"'+(!canRename||busy||nameChecking?' disabled':'')+'><span><b>'+esc(picked?.ten||clean(h.ten)||'Hạng mục')+'</b><small>'+esc(picked?'Tên cũ: '+clean(h.ten):h.ten_doi_tuong||'')+'</small></span>'+(canRename?I.edit:'')+'</button>'+(picked?'<button type="button" class="tp-tte-name-reset" data-tname-reset aria-label="Giữ tên cũ"'+(busy||nameChecking?' disabled':'')+'>'+I.x+'</button>':'')+'</div>'+(canRename?'<small class="tp-tte-src">'+(nameChecking?'Đang kiểm tra trên TPAX…':picked&&nameChecked?'Tên mới sẽ hiển thị ngay, TPAX cập nhật ngầm':'Chọn tên đúng trong danh mục TPAX')+'</small>':'<small class="tp-tte-src">Đổi tên trên app ở giai đoạn giám định chi tiết xe VCX.</small>')+'</div>'+
+        '<div class="tp-tte-f tp-tte-name-field"><label>Tên hạng mục <span class="tp-tte-source-tag">Danh mục TPAX</span></label><div class="tp-tte-name-row"><button type="button" data-tname class="tp-tte-name"'+(!canRename||busy||nameChecking?' disabled':'')+'><span><b>'+esc(picked?.ten||clean(h.ten)||'Hạng mục')+'</b><small>'+esc(picked?'Tên cũ: '+clean(h.ten):h.ten_doi_tuong||'')+'</small></span>'+(canRename?I.edit:'')+'</button>'+(picked?'<button type="button" class="tp-tte-name-reset" data-tname-reset aria-label="Giữ tên cũ"'+(busy||nameChecking?' disabled':'')+'>'+I.x+'</button>':'')+'</div>'+(canRename?(picked?'<small class="tp-tte-src is-ready">Hiện tên mới ngay · đồng bộ ngầm</small>':''):'<small class="tp-tte-src">Chỉ đổi tên ở giai đoạn giám định chi tiết xe VCX.</small>')+'</div>'+
         '<div class="tp-tte-f"><label>Mức độ tổn thất</label><div class="tp-tte-dd'+(dd?' is-open':'')+'"><div class="tp-tte-dt" data-tdd><input type="text" class="tp-tte-in" data-tq autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-expanded="'+dd+'" placeholder="'+(dd&&cur.md.size?esc(selName()):'Chọn hoặc gõ để tìm mức độ')+'" value="'+esc(dd?q:selName())+'"'+(busy?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>'+(dd?'<div class="tp-tte-pn" role="listbox">'+panelHtml()+'</div>':'')+'</div>'+(ttCat.list?'':'<small class="tp-tte-src">Danh mục đang lấy từ TPAX…</small>')+'</div>'+
-        '<div class="tp-tte-f"><label>Phương án</label>'+seg('thay_the_sc',[['S','Sửa chữa'],['T','Thay thế']])+'</div>'+
+        '<div class="tp-tte-options"><div class="tp-tte-f"><label>Phương án</label>'+seg('thay_the_sc',[['S','Sửa chữa'],['T','Thay thế']])+'</div>'+
         '<div class="tp-tte-f"><label>Sửa tại</label>'+seg('chinh_hang',[['C','Chính hãng'],['K','Không chính hãng']])+'</div>'+
-        '<div class="tp-tte-f"><label>Thu hồi</label>'+seg('thu_hoi',[['K','Không thu hồi'],['C','Thu hồi']])+'</div>'+
+        '<div class="tp-tte-f"><label>Thu hồi</label>'+seg('thu_hoi',[['K','Không thu hồi'],['C','Thu hồi']])+'</div></div>'+
         (msg?'<p class="tp-tte-m is-'+mk+'">'+esc(msg)+'</p>':'')+
-        '<button type="button" class="tp-tte-save" data-tsave'+(okSave?'':' disabled')+'>'+(busy?'Đang đẩy lên TPAX…':(n?'Lưu lên TPAX ('+n+' thay đổi)':'Chưa có thay đổi'))+'</button>'+
-        '<p class="tp-tte-n">Chỉ đổi đúng các trường bạn chọn, số lượng và đơn giá giữ nguyên như đang lưu trên TPAX. Cần mở tab claim.tpax.vn trên máy trung gian.</p></div></div>';
+        '<button type="button" class="tp-tte-save" data-tsave'+(okSave?'':' disabled')+'>'+(busy?'Đang lưu…':(n?'Lưu thay đổi':'Chưa có thay đổi'))+'</button>'+
+        '<p class="tp-tte-n">Giữ nguyên ảnh, số lượng và đơn giá khi đổi tên. Đồng bộ TPAX qua máy trung gian.</p></div></div>';
       const pn=bg.querySelector('.tp-tte-pn');if(pn)pn.scrollTop=sc;
       if(dd){const inp=bg.querySelector('[data-tq]');if(inp&&document.activeElement!==inp){try{inp.focus({preventScroll:true});inp.setSelectionRange(inp.value.length,inp.value.length);}catch(_){}}}
     };
