@@ -16308,6 +16308,7 @@ window.searchData = async function(opts) {
             function vehicleCatalog() {
                 return {brands:(catalog()||[]).map(b=>({name:b.name,models:b.models.slice()})),years:[...new Set((NAM_ALL||[]).map(Number).filter(Number.isInteger))].sort((a,b)=>b-a)};
             }
+            async function loadVehicleCatalog(){if(!vehicleCatalog().brands.length)await loadFilters();return vehicleCatalog();}
             function applyVehicle(vehicle) {
                 const cat=vehicleCatalog(),brand=cat.brands.find(b=>b.name===vehicle.brand),year=Number(vehicle.year);
                 const models=[...new Set(Array.isArray(vehicle.models)?vehicle.models:vehicle.model?[vehicle.model]:[])];
@@ -16336,7 +16337,7 @@ window.searchData = async function(opts) {
                     return local;
                 }
             }
-            return { parse, search, vocabulary, interpret, ground, hideAsk, vehicleCatalog, applyVehicle, intentCatalog: () => { const c = catalog(); return c ? intentCatalog(c) : {}; } };
+            return { parse, search, vocabulary, interpret, ground, hideAsk, vehicleCatalog, loadVehicleCatalog, applyVehicle, intentCatalog: () => { const c = catalog(); return c ? intentCatalog(c) : {}; } };
         })();
 
 
@@ -32768,13 +32769,13 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=166-dk-year">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=167-dk-vehicle">
 <script src="tasco-remote-push.js?v=7"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
-<script src="tasco-tpax-dg.js?v=7"></script>
+<script src="tasco-tpax-dg.js?v=8"></script>
 <script src="tasco-tpax-sync.js?v=3"></script>
 <script src="tasco-tpax-gcn.js?v=4-pdf-ready"></script>
-<script src="tasco-tpax-claims.js?v=166-dk-year"></script>
+<script src="tasco-tpax-claims.js?v=167-dk-vehicle"></script>
 </body>
 </html>
 

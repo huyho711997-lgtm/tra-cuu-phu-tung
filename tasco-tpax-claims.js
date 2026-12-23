@@ -2797,8 +2797,8 @@
       const pa=l.pa==='T'?'<span class="tp-dg-tag is-thay">Thay thế</span>':l.pa==='S'?'<span class="tp-dg-tag is-sua">Sửa chữa</span>':'';
       const meta=pa||l.sub?'<span class="tp-dg-meta">'+pa+(l.paEdit&&pa?'<span class="tp-dg-pa-ed">Đã đổi</span>':'')+(l.sub?'<span class="tp-dg-severity">'+esc(l.sub)+'</span>':'')+'</span>':'';
       const kc=dgWhChip(so,l,D);
-      return '<li class="tp-dg-c'+(l.ok?' is-ok':'')+(l.returned?' is-ret':'')+(D.changed(l)?' is-ch':'')+'"><button type="button" data-dg-open="'+esc(l.id)+'"><i class="tp-dg-ci">'+(l.returned?DGI.ret:l.ok?DGI.ok:l.stt)+'</i><span class="tp-dg-cm"><b>'+esc(l.name||'—')+'</b>'+meta+kc+
-        (w.length?'<small class="tp-dg-cw">'+DGI.warn+esc(w[0])+(w.length>1?' +'+(w.length-1):'')+'</small>':'')+'</span><span class="tp-dg-cv"><b>'+D.fmt(D.sum(l.a))+'</b>'+(dsc?'<small>giảm '+D.fmt(dsc)+(pct?' ('+pct+'%)':'')+'</small>':'')+(kh?'<small>KH '+D.fmt(kh)+'</small>':'')+(D.sum(l.a)!==D.sum(l.p)?'<small class="tp-dg-dx">ĐX '+D.fmt(D.sum(l.p))+'</small>':'')+'</span></button></li>';
+      return '<li class="tp-dg-c'+(l.ok?' is-ok':'')+(l.returned?' is-ret':'')+(D.changed(l)?' is-ch':'')+'"><button type="button" data-dg-open="'+esc(l.id)+'"><i class="tp-dg-ci">'+(l.returned?DGI.ret:l.ok?DGI.ok:l.stt)+'</i><span class="tp-dg-cm"><b>'+esc(l.name||'—')+'</b>'+meta+
+        (w.length?'<small class="tp-dg-cw">'+DGI.warn+esc(w[0])+(w.length>1?' +'+(w.length-1):'')+'</small>':'')+'</span><span class="tp-dg-cv"><b>'+D.fmt(D.sum(l.a))+'</b>'+(dsc?'<small>giảm '+D.fmt(dsc)+(pct?' ('+pct+'%)':'')+'</small>':'')+(kh?'<small>KH '+D.fmt(kh)+'</small>':'')+(D.sum(l.a)!==D.sum(l.p)?'<small class="tp-dg-dx">ĐX '+D.fmt(D.sum(l.p))+'</small>':'')+'</span>'+kc+'</button></li>';
     };
     const tot='<div class="tp-dg-totalarea">'+(vu?'<div class="tp-dg-vu-row" aria-label="Khấu trừ và số vụ">'+vu+'</div>':'')+dgTotHtml(st,D)+'</div>';
     const list='<section class="rb-sec rm-dv-sec tp-rv-sec tp-dg-list"><div class="tp-dg-listhead"><h4><span>Hạng mục</span><em class="tp-ck-n">'+show.length+'/'+t.n+'</em></h4>'+only+'</div>'+fl+'<ol class="tp-dg-ls">'+show.map(card).join('')+'</ol>'+(show.length?'':'<p class="tp-hint">Không có hạng mục phù hợp bộ lọc.</p>')+tot+'</section>';
@@ -2811,80 +2811,120 @@
   /* b160: tra kho tự động (như Khung duyệt giá của extension). Mỗi hạng mục có V.tư tải một lần các báo giá cùng tên
      (không phân biệt hoa thường), cùng hãng + dòng xe, năm sản xuất ±2, tối đa 200 dòng mới nhất. Chọn nguồn (theo loại hàng của
      hạng mục hoặc bộ lọc), ưu tiên đúng năm, lấy 50 mẫu, tính trung vị ở máy (DG().whPick) nên đổi bộ lọc không phải tra lại. */
-  const dgVeh=(rec,st)=>{const R=typeof root!=='undefined'?root.TascoTpaxReview:null,i=R?R.info(rec):{},K=v=>String(v||'').toUpperCase().replace(/\s+/g,' ').trim();return {hang:K(i.hang),hieu:K(i.hieu),nam:DG().whYear(st?.whYear?.year)||DG().whYear(i.nam)};};
+  const dgCatalog=()=>typeof root!=='undefined'?root.TascoSmartSearch?.vehicleCatalog?.()||{brands:[]}: {brands:[]};
+  const dgCatalogLoad=async()=>{const c=dgCatalog();if(c.brands?.length)return c;try{return await root.TascoSmartSearch?.loadVehicleCatalog?.()||c;}catch(_){return c;}};
+  const dgVeh=(rec,st)=>{
+    const R=typeof root!=='undefined'?root.TascoTpaxReview:null,i=R?R.info(rec):{},D=DG(),y=st?.whYear||{},h=rec?.detail?.ho_so||{};
+    const hang=D.whVehicleKey(y.brand||D.whVehicleName(i.hang)||D.whVehicleName(h.ten_hang_xe)),model=D.whVehicleKey(y.model||(!y.unresolved&&(D.whVehicleName(i.hieu)||D.whVehicleName(h.ten_hieu_xe)))||'');
+    const m=D.whVehicleMatch(hang,model,st?.whCatalog||dgCatalog());
+    return {hang:D.whVehicleKey(m.brand||hang),hieu:D.whVehicleKey(m.model||model),nam:D.whYear(y.year)||D.whYear(i.nam)};
+  };
+  const dgVehReady=v=>!!(v.hang&&v.hieu&&v.nam);
   const dgYearPhoto=so=>typeof ph!=='undefined'&&ph.so===so&&!ph.busy&&ph.listAt&&Date.now()-ph.listAt<=AN_DOC_AGE?ph.list.filter(x=>(x.loai==='TL'||x.loai==='CPL')&&reqOf(x)?.k==='dk'):[];
   const dgYearSig=photos=>photos.map(x=>[x.bt,x.ten_file,x.ngay,x.so_id_dt].join('|')).sort().join(';');
   function dgYearText(so,st){
     const y=st.whYear||{},v=dgVeh(recBySo[so],st);
-    if(y.busy)return 'Đang đọc năm sản xuất từ đăng kiểm…';
+    if(y.busy)return 'Đang đọc hãng, dòng xe và năm SX từ đăng kiểm…';
     if(y.note)return y.note;
-    if(v.nam)return 'Năm SX '+v.nam+' · '+(y.source==='inspection'?'Đăng kiểm đã đối chiếu':y.source==='manual'?'Đối chiếu thủ công':'TPAX');
-    return 'Chưa có năm sản xuất · cần đối chiếu đăng kiểm';
+    if(dgVehReady(v))return [v.hang,v.hieu,v.nam].join(' · ')+' · '+(y.source==='inspection'?'Đăng kiểm':y.source==='manual'?'Đối chiếu tay':'TPAX');
+    return 'Chưa xác định '+[!v.hang?'hãng xe':'',!v.hieu?'dòng xe':'',!v.nam?'năm SX':''].filter(Boolean).join(', ')+' · đọc đăng kiểm';
   }
   function dgYearPanel(so,st){
     if(!st.lines.some(dgWhOk))return '';
-    const y=st.whYear||{},v=dgVeh(recBySo[so],st),state=y.busy?'wait':y.note?'warn':v.nam?'ok':'warn';
-    return '<div class="tp-wh-year is-'+state+'"><div class="tp-wh-year-text">'+(y.busy?DGI.sync:v.nam&&!y.note?DGI.ok:DGI.warn)+'<span>'+esc(dgYearText(so,st))+(y.note&&v.nam?'<small>Đang dùng năm '+v.nam+' từ '+(y.source==='manual'?'đối chiếu thủ công':y.source==='inspection'?'đăng kiểm':'TPAX')+'</small>':'')+'</span></div><div class="tp-wh-year-actions"><button type="button" data-dg-year="read"'+(y.busy?' disabled':'')+'>'+((y.source==='inspection'||y.note)?'Đọc lại':'Đọc đăng kiểm')+'</button><button type="button" data-dg-year="manual">Nhập năm</button></div></div>';
+    const y=st.whYear||{},v=dgVeh(recBySo[so],st),ready=dgVehReady(v),state=y.busy?'wait':y.note?'warn':ready?'ok':'warn';
+    const raw=y.rawModel&&!v.hieu?'Số loại trên giấy: '+y.rawModel:'';
+    return '<div class="tp-wh-year is-'+state+'"><div class="tp-wh-year-text">'+(y.busy?DGI.sync:ready&&!y.note?DGI.ok:DGI.warn)+'<span>'+esc(dgYearText(so,st))+(raw?'<small>'+esc(raw)+'</small>':'')+(y.note&&ready?'<small>Đang tra '+esc([v.hang,v.hieu,v.nam].join(' · '))+'</small>':'')+'</span></div><div class="tp-wh-year-actions"><button type="button" data-dg-year="read"'+(y.busy?' disabled':'')+'>'+((y.source==='inspection'||y.note)?'Đọc lại':'Đọc đăng kiểm')+'</button><button type="button" data-dg-year="manual">'+(ready?'Chỉnh xe':'Chọn xe')+'</button></div></div>';
   }
   function dgYearCancel(so){
     const st=typeof dgS!=='undefined'?dgS[so]:null,y=st?.whYear;if(!y?.busy)return;
-    y.ctl?.abort();st.whYear={year:y.year||0,source:y.source||'',sig:y.sig||'',note:''};
+    y.ctl?.abort();const {ctl,busy,tried,...old}=y;st.whYear={...old,note:''};
   }
-  function dgYearApply(so,year,source,sig){
-    const st=dgGet(so);st.whYear?.ctl?.abort();st.whYear={year,source,sig:sig||''};st.wh=new Map();st.whKey='';
+  function dgYearApply(so,year,source,sig,extra={}){
+    const st=dgGet(so);st.whYear?.ctl?.abort();st.whYear={year,source,sig:sig||'',...extra};st.wh=new Map();st.whKey='';
     if(openSo===so){dgPaint();dgWarehouse(so);}
   }
-  /* Đọc đúng các ảnh nhóm Đăng kiểm (không lấy tem, không gửi ảnh tổn thất).
-     Dùng mô hình đọc giấy tờ đang được quản trị viên cấu hình. Chỉ giữ năm và nguồn trong phiên app. */
+  /* OCR hãng / số loại / năm của đúng giấy đăng kiểm, không suy loại xe từ tem hoặc ảnh tổn thất. */
   async function dgYearRead(so,manual=false){
     const st=dgGet(so),rec=recBySo[so];if(openSo!==so||!rec||st.whYear?.busy)return;
     const photos=dgYearPhoto(so),prev=st.whYear||{};
-    if(!photos.length){if(manual){st.whYear={...prev,note:'Chưa có ảnh giấy đăng kiểm. Tải lại giấy tờ hoặc nhập năm trên giấy.'};dgPaint();}return;}
+    if(!photos.length){if(manual){st.whYear={...prev,note:'Chưa có ảnh đăng kiểm. Tải giấy tờ hoặc chọn xe theo giấy.'};dgPaint();}return;}
     const sig=dgYearSig(photos);
     if(!manual&&prev.tried===sig)return;
-    if(!root.tascoAiAllowed?.()||!root.TascoAsk?.readVision){st.whYear={...prev,tried:sig,note:'Chưa dùng được AI đọc đăng kiểm. Nhập năm trên giấy.'};dgWhRepaint(so);return;}
+    if(!root.tascoAiAllowed?.()||!root.TascoAsk?.readVision){st.whYear={...prev,tried:sig,note:'Chưa dùng được AI đọc đăng kiểm. Chọn xe theo giấy.'};dgWhRepaint(so);return;}
     const ctl=new AbortController(),y=st.whYear={...prev,busy:true,tried:sig,ctl,note:''};
     const live=()=>openSo===so&&st.whYear===y&&!ctl.signal.aborted;
     st.wh=new Map();st.whKey='';dgWhRepaint(so);
     try{
-      // Ảnh Cloudinary gốc ≤2600px; nếu chưa sẵn thì lấy ảnh gốc đã có qua luồng TPAX.
-      // Giới hạn 3 ảnh giấy kiểm định. Không dùng thumbnail mờ để đoán năm.
       const imgs=[];
       for(const x of photos.slice(0,3)){if(!live())return;try{
         const co=cloudOf(x),src=co?.view||await phFullFor(so,x);
         if(!live())return;imgs.push(await rvDataUrl(src));
       }catch(_){if(!live())return;}}
       if(!live())return;if(!imgs.length)throw Error('Chưa tải được ảnh đăng kiểm.');
-      const out=await root.TascoAsk.readVision({prompt:DG().WH_YEAR_PROMPT,intro:'Đọc năm sản xuất ghi trên từng giấy kiểm định và đối chiếu biển số/số khung.',images:imgs,label:'Ảnh ',maxTokens:600,timeout:45000,signal:ctl.signal});
+      const out=await root.TascoAsk.readVision({prompt:DG().WH_YEAR_PROMPT,intro:'Đọc nhãn hiệu, số loại, năm sản xuất trên giấy kiểm định và đối chiếu biển số/số khung.',images:imgs,label:'Ảnh ',maxTokens:900,timeout:45000,signal:ctl.signal});
       if(!live())return;
       if(dgYearSig(dgYearPhoto(so))!==sig){st.whYear={tried:dgYearSig(dgYearPhoto(so)),note:'Ảnh đăng kiểm đã thay đổi. Đọc lại để đối chiếu.'};return;}
-      const i=rec.detail?.ho_so||{},res=DG().whInspectionYear(out.text,{plate:rec.bien_xe||i.doi_tuong||i.bien_xe_tmp,vin:i.so_khung},imgs.length);
-      if(res.year){dgYearApply(so,res.year,'inspection',sig);return;}
-      const reason={conflict:'Hai giấy đăng kiểm có năm khác nhau. Hãy đối chiếu và nhập đúng năm.',mismatch:'Giấy đăng kiểm không khớp biển số/số khung. Chưa dùng để tra kho.',uncertain:'Năm trên giấy chưa rõ. Hãy đối chiếu và nhập năm.'};
-      throw Error(reason[res.reason]||'Chưa đọc rõ năm và thông tin xe trên đăng kiểm. Hãy kiểm tra lại.');
-    }catch(e){if(live())st.whYear={year:prev.year||0,source:prev.source||'',sig:prev.sig||'',tried:sig,note:String(e.message||'Chưa đọc được năm sản xuất.').slice(0,180)};}
-    finally{if(openSo===so){if(st.whYear===y)st.whYear={year:prev.year||0,source:prev.source||'',sig:prev.sig||'',tried:sig,note:'Chưa đọc được năm sản xuất.'};dgWhRepaint(so);}}
+      const i=rec.detail?.ho_so||{},D=DG(),res=D.whInspectionYear(out.text,{plate:rec.bien_xe||i.doi_tuong||i.bien_xe_tmp,vin:i.so_khung},imgs.length);
+      const reason={conflict:'Giấy đăng kiểm có thông tin xe khác nhau. Cần đối chiếu.',mismatch:'Giấy đăng kiểm không khớp biển số/số khung. Chưa dùng để tra kho.',uncertain:'Năm trên giấy chưa rõ. Hãy đối chiếu lại.'};
+      if(!res.year&&!res.brand&&!res.model)throw Error(reason[res.reason]||'Chưa đọc rõ thông tin xe trên đăng kiểm. Hãy kiểm tra lại.');
+      const cat=await dgCatalogLoad();if(!live())return;st.whCatalog=cat;
+      const base=dgVeh(rec,{whYear:prev,whCatalog:cat}),rawBrand=res.brand||base.hang,rawModel=res.model||'';
+      const m=D.whVehicleMatch(rawBrand,rawModel,cat);
+      // Đọc đúng tên trong kho thì dùng ngay. Mã số loại không khớp phải chọn,
+      // không đánh đồng mã kỹ thuật với một phiên bản xe khác.
+      const brand=D.whVehicleKey(m.brand||rawBrand),sameBrand=!res.brand||D.whVehicleKey(m.brand||res.brand)===base.hang;
+      const retain=!!(base.hieu&&sameBrand&&(!rawModel||D.whVehicleKey(rawModel)===base.hieu));
+      const model=D.whVehicleKey(m.model||(retain?base.hieu:''));
+      const year=res.year||base.nam,unresolved=!model;
+      const note=!brand||unresolved?'Cần đối chiếu dòng xe trong kho.':!year?'Chưa đọc rõ năm sản xuất trên đăng kiểm.':'';
+      dgYearApply(so,year,'inspection',sig,{brand,model,rawBrand,rawModel,unresolved,tried:sig,note});
+    }catch(e){if(live())st.whYear={...prev,tried:sig,note:String(e.message||'Chưa đọc được thông tin xe.').slice(0,180)};}
+    finally{if(openSo===so){if(st.whYear===y)st.whYear={...prev,tried:sig,note:'Chưa đọc được thông tin xe.'};dgWhRepaint(so);}}
   }
   function dgYearManual(so){
     if(document.querySelector('.tp-wh-year-sheet'))return;
-    const st=dgGet(so),v=dgVeh(recBySo[so],st),bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-wh-overlay tp-wh-year-sheet';
-    bg.innerHTML='<form class="dr-sheet tp-dg-return-form" role="dialog" aria-modal="true" aria-label="Năm sản xuất trên đăng kiểm"><div class="dr-sheet-h"><h4>Năm sản xuất</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-dg-return-body"><section class="tp-dg-return-reason"><label for="tp-wh-year-in">Năm ghi trên giấy đăng kiểm (4 số)</label><input id="tp-wh-year-in" class="tp-in" type="text" inputmode="numeric" maxlength="4" value="'+(v.nam||'')+'" placeholder="VD: 2024" required></section><p class="tp-dgd-reason-info">'+DGI.shield+'<span>Chỉ sử dụng để tra kho. Không thay đổi hồ sơ TPAX.</span></p></div><div class="tp-dg-return-footer"><button type="button" data-x>Hủy</button><button type="submit" disabled>Tra giá kho</button></div></form>';
-    const input=bg.querySelector('input'),go=bg.querySelector('[type=submit]'),parent=document.querySelector('.tp-dg-ds'),prior=parent?.inert;let closed=false,fit=()=>{};
-    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();stop();}};const stop=()=>{if(closed)return;closed=true;fit();document.removeEventListener('keydown',key,true);bg.remove();if(parent)parent.inert=prior;};const sync=()=>{go.disabled=!DG().whYear(input.value);};
-    bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))stop();});input.addEventListener('input',sync);
-    bg.addEventListener('submit',e=>{e.preventDefault();const year=DG().whYear(input.value);if(!year||openSo!==so)return;stop();dgYearApply(so,year,'manual');});
+    const st=dgGet(so),D=DG(),v=dgVeh(recBySo[so],st),y=st.whYear||{},bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-wh-overlay tp-wh-year-sheet';
+    bg.innerHTML='<form class="dr-sheet tp-dg-return-form" role="dialog" aria-modal="true" aria-label="Xe dùng để tra kho"><div class="dr-sheet-h"><h4>Xe tra giá kho<small>Đối chiếu giấy đăng kiểm</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-dg-return-body"><section class="tp-wh-edit-fields"><label>Hãng xe<input class="tp-in" data-wh-brand value="'+esc(v.hang||y.rawBrand||'')+'" placeholder="Tìm hãng xe" autocomplete="off"></label><div class="tp-wh-choices" data-wh-brands></div><label>Dòng xe<input class="tp-in" data-wh-model value="'+esc(v.hieu||'')+'" placeholder="Tìm dòng xe trong kho" autocomplete="off"></label>'+(y.rawModel?'<small class="tp-wh-model-hint">Số loại trên giấy: '+esc(y.rawModel)+'</small>':'')+'<div class="tp-wh-choices" data-wh-models></div>'+(y.rawModel?'<button type="button" class="tp-wh-suggest" data-wh-ai>Gợi ý dòng xe từ số loại</button>':'')+'<label>Năm sản xuất<input class="tp-in" data-wh-year type="text" inputmode="numeric" maxlength="4" value="'+(v.nam||'')+'" placeholder="VD: 2024" required></label><p data-wh-status class="tp-wh-model-hint" role="status"></p></section><p class="tp-dgd-reason-info">'+DGI.shield+'<span>Chỉ thay đổi bộ lọc giá kho, không ghi lên TPAX.</span></p></div><div class="tp-dg-return-footer"><button type="button" data-x>Hủy</button><button type="submit" disabled>Tra giá kho</button></div></form>';
+    const brand=bg.querySelector('[data-wh-brand]'),model=bg.querySelector('[data-wh-model]'),year=bg.querySelector('[data-wh-year]'),go=bg.querySelector('[type=submit]'),bs=bg.querySelector('[data-wh-brands]'),ms=bg.querySelector('[data-wh-models]'),status=bg.querySelector('[data-wh-status]'),parent=document.querySelector('.tp-dg-ds'),prior=parent?.inert;
+    let closed=false,fit=()=>{},cat=dgCatalog(),suggestions=[],ctl=null;
+    const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();stop();}};
+    const stop=()=>{if(closed)return;closed=true;ctl?.abort();fit();document.removeEventListener('keydown',key,true);bg.remove();if(parent)parent.inert=prior;};
+    const choices=(a,k,q,exact)=>a.filter(x=>!q||D.fold(x).includes(D.fold(q))).slice(0,8).map(x=>'<button type="button" data-wh-'+k+'="'+esc(x)+'" aria-pressed="'+(x===exact)+'">'+esc(x)+'</button>').join('');
+    const sync=()=>{
+      const m=D.whVehicleMatch(brand.value,model.value,cat),available=!!cat.brands?.length;
+      bs.innerHTML=choices((cat.brands||[]).map(b=>b.name),'brand-pick',m.brand?'':brand.value,m.brand);
+      if(m.brand)bs.innerHTML=choices([m.brand],'brand-pick','',m.brand);
+      ms.innerHTML=choices(m.model?[m.model]:suggestions.length?suggestions.filter(x=>m.models.includes(x)):m.models,'model-pick',m.model?'':model.value,m.model);
+      go.disabled=!(D.whYear(year.value)&&(available?m.brand&&m.model:D.whVehicleName(brand.value)&&D.whVehicleName(model.value)));
+      if(!ctl)status.textContent=available?(m.brand&&m.model?'Đã khớp danh mục kho':!m.brand?'Chọn hãng có trong kho':'Chọn đúng dòng xe có trong kho'):'Chưa tải danh mục; nhập đúng tên để chỉ tra khớp chính xác.';
+    };
+    bg.addEventListener('click',async e=>{
+      if(e.target===bg||e.target.closest('[data-x]'))return stop();
+      const b=e.target.closest('[data-wh-brand-pick]'),m=e.target.closest('[data-wh-model-pick]');
+      if(b){ctl?.abort();brand.value=b.dataset.whBrandPick;model.value='';suggestions=[];sync();return;}
+      if(m){model.value=m.dataset.whModelPick;suggestions=[];sync();return;}
+      const ai=e.target.closest('[data-wh-ai]');if(!ai||ctl)return;
+      const selected=D.whVehicleMatch(brand.value,'',cat);if(!selected.brand||!selected.models.length){status.textContent='Chọn hãng trước khi lấy gợi ý.';return;}
+      if(!root.TascoAsk?.suggestInspectionModels){status.textContent='Chưa dùng được AI; tìm và chọn dòng xe.';return;}
+      const c=ctl=new AbortController();ai.disabled=true;status.textContent='Đang đối chiếu mã số loại…';
+      try{const list=await root.TascoAsk.suggestInspectionModels({brand:selected.brand,model:y.rawModel,models:selected.models},{signal:c.signal});if(closed||c.signal.aborted)return;suggestions=list.map(x=>x.model).filter(x=>selected.models.includes(x));model.value='';sync();status.textContent=suggestions.length?'Gợi ý AI, hãy xác nhận đúng xe trước khi tra.':'Không có gợi ý chắc chắn; chọn dòng xe thủ công.';}
+      catch(_){if(!closed)status.textContent='Chưa lấy được gợi ý. Chọn dòng xe thủ công.';}finally{if(!closed){ctl=null;ai.disabled=false;}}
+    });
+    brand.addEventListener('input',()=>{ctl?.abort();suggestions=[];model.value='';sync();});model.addEventListener('input',()=>{ctl?.abort();suggestions=[];sync();});year.addEventListener('input',sync);
+    bg.addEventListener('submit',e=>{e.preventDefault();const n=D.whYear(year.value),m=D.whVehicleMatch(brand.value,model.value,cat),b=cat.brands?.length?m.brand:D.whVehicleName(brand.value),h=cat.brands?.length?m.model:D.whVehicleName(model.value);if(!n||!b||!h||openSo!==so)return;stop();dgYearApply(so,n,'manual','',{brand:b,model:h});});
     if(parent)parent.inert=true;document.body.appendChild(bg);document.addEventListener('keydown',key,true);fit=rpPickerViewport(bg);sync();swipeClose(bg,stop,()=>!bg.classList.contains('is-keyboard'));
+    dgCatalogLoad().then(c=>{if(!closed){cat=c;st.whCatalog=c;sync();}});
   }
   const dgWhOk=l=>DG().num(l.p.vt)>0&&!!l.name;
   function dgWh(so,l){
-    const st=dgGet(so),veh=dgVeh(recBySo[so],st);if(st.whYear?.busy||!veh.nam||(st.whKey&&st.whKey!==[veh.hang,veh.hieu,veh.nam].join('|')))return undefined;const v=st.wh.get(l.id);if(v==='…'||v===undefined)return v;if(!Array.isArray(v))return 0;
+    const st=dgGet(so),veh=dgVeh(recBySo[so],st);if(st.whYear?.busy||!dgVehReady(veh)||(st.whKey&&st.whKey!==[veh.hang,veh.hieu,veh.nam].join('|')))return undefined;const v=st.wh.get(l.id);if(v==='…'||v===undefined)return v;if(!Array.isArray(v))return 0;
     return DG().whPick(v,{nam:dgVeh(recBySo[so],st).nam,ch:st.kho||l.ch,strict:!!st.kho})||0;
   }
   const dgWhStat=so=>l=>{const s=dgWh(so,l);return s&&s!=='…'?s:null;};
   /* Thẻ giá kho: toàn bộ thẻ xem chi tiết; áp giá vẫn là thao tác riêng. */
   function dgWhRef(so,l,lk){
     const D=DG(),st=dgGet(so),wh=dgWh(so,l),icon=I.search;
-    if(st.whYear?.busy||!dgVeh(recBySo[so],st).nam)return '<div class="tp-wh-card tp-wh-year-detail">'+dgYearPanel(so,st)+'</div>';
+    if(st.whYear?.busy||!dgVehReady(dgVeh(recBySo[so],st)))return '<div class="tp-wh-card tp-wh-year-detail">'+dgYearPanel(so,st)+'</div>';
     if(wh==='…'||wh===undefined)return '<div class="tp-wh-card tp-wh-empty" role="status">'+icon+'<span>Đang tra giá kho…</span></div>';
     if(!wh)return '<div class="tp-wh-card tp-wh-empty">'+icon+'<span>Chưa có giá kho phù hợp với hạng mục này và cùng dòng xe'+(dgVeh(recBySo[so],st).nam?', năm sản xuất ±2 năm':'')+'.</span></div>';
     const c=D.whCompare(l,wh),src=wh.kind?D.khFilter(wh.kind):'Mọi nguồn';
@@ -2922,14 +2962,14 @@
   }
   /* b160: dòng tóm tắt tra kho tự động + nút áp giá kho cho các dòng cao hơn kho */
   function dgWhSum(so,st,D,ro){
-    const L=st.lines.filter(dgWhOk);if(!L.length||st.whYear?.busy||!dgVeh(recBySo[so],st).nam)return '';
+    const L=st.lines.filter(dgWhOk);if(!L.length||st.whYear?.busy||!dgVehReady(dgVeh(recBySo[so],st)))return '';
     const done=L.filter(l=>{const v=st.wh.get(l.id);return v!==undefined&&v!=='…';}).length,has=L.filter(l=>{const wh=dgWh(so,l);return wh&&wh!=='…';}).length,hi=D.whHigh(st.lines,dgWhStat(so));
     return '<div class="tp-dg-whsum" role="status"><span>'+(done<L.length?'Đang tra kho '+done+'/'+L.length+' hạng mục có V.tư':'Đã tra kho '+L.length+' hạng mục có V.tư, '+has+' có giá')+(hi.list.length?' · <b>'+hi.list.length+' cao hơn giá kho</b>, chênh '+D.fmt(hi.over)+' đ':'')+'</span>'+(hi.list.length&&!ro?'<button type="button" data-dg-whall>Áp giá kho</button>':'')+'</div>';
   }
   function dgWhChip(so,l,D){
     if(!dgWhOk(l))return '';const s=dgWh(so,l);
-    if(s==='…')return '<small class="tp-dg-kc is-wait">Đang tra kho…</small>';if(!s)return '';
-    const c=D.whCompare(l,s);return c?'<small class="tp-dg-kc'+(c.high?' is-high':'')+'">Kho '+D.fmt(c.ref)+(c.high?' · cao hơn '+D.fmt(c.over):'')+'</small>':'';
+    if(s==='…')return '<span class="tp-dg-kc is-wait">Đang tra kho…</span>';if(!s)return '';
+    const c=D.whCompare(l,s);return c?'<span class="tp-dg-kc'+(c.high?' is-high':'')+'"><span class="tp-dg-kc-price">'+I.search+'<span>Kho</span><strong>'+D.fmt(c.ref)+'</strong></span>'+(c.high?'<span class="tp-dg-kc-diff" title="Vật tư đang duyệt cao hơn kho" aria-label="Cao hơn kho '+D.fmt(c.over)+' đồng">+ '+D.fmt(c.over)+'</span>':'')+'</span>':'';
   }
   /* b136: khung tổng chi tiết — từng khoản từ tổng đề xuất xuống số tiền bồi thường (đối chiếu số TPAX đang lưu) */
   function dgTotHtml(st,D){
@@ -3046,7 +3086,7 @@
   }
   /* Giá kho cho dòng có V.tư (b160): tải báo giá nền cho cả hồ sơ */
   async function dgWhFetch(so,l,m){
-    const v=dgVeh(recBySo[so],dgGet(so));let rows=0;if(!v.nam)return;
+    const v=dgVeh(recBySo[so],dgGet(so));let rows=0;if(!dgVehReady(v))return;
     try{let q=client.from('lich_su_bao_gia').select('gia_duyet,ngay_bao_gia,nam_sx,chinh_hang,ten_phu_tung,ten_garage,ten_gara_viet_tat').eq('_kgpt_ai_brand_key',v.hang).eq('_kgpt_ai_model_key',v.hieu).ilike('ten_phu_tung',l.name.replace(/[%_\\]/g,'_'));
       if(v.nam)q=q.gte('nam_sx',v.nam-2).lte('nam_sx',v.nam+2);
       const r=await q.order('ngay_bao_gia',{ascending:false}).limit(200);rows=r.error?0:(r.data||[]);}catch(_){rows=0;}
@@ -3061,10 +3101,9 @@
     if(y?.source==='inspection'&&photos.length&&y.sig!==dgYearSig(photos)){st.whYear={note:'Ảnh đăng kiểm đã thay đổi. Đọc lại để đối chiếu.'};st.wh=new Map();st.whKey='';}
     const v=dgVeh(rec,st),key=[v.hang,v.hieu,v.nam].join('|');
     if(st.whKey&&st.whKey!==key)st.wh=new Map();st.whKey=key;
-    if(!v.nam){if((only||st.view!=='giay')&&st.lines.some(dgWhOk)&&photos.length&&(typeof document==='undefined'||!document.hidden))dgYearRead(so);return;}
+    if(!dgVehReady(v)){if((only||st.view!=='giay')&&st.lines.some(dgWhOk)&&photos.length&&(typeof document==='undefined'||!document.hidden))dgYearRead(so);return;}
     const todo=(only?[only]:st.lines).filter(l=>dgWhOk(l)&&!st.wh.has(l.id));if(!todo.length)return;
     const m=st.wh;
-    if(!v.hang||!v.hieu){todo.forEach(l=>m.set(l.id,0));return;}
     todo.forEach(l=>m.set(l.id,'…'));
     let i=0;const run=async()=>{while(i<todo.length&&m===dgGet(so).wh){const l=todo[i++];await dgWhFetch(so,l,m);}};
     for(let k=0;k<Math.min(4,todo.length);k++)run();
@@ -3074,7 +3113,7 @@
   function dgWhRepaint(so){clearTimeout(dgWhT);dgWhT=setTimeout(()=>{if(openSo!==so)return;if(dvTab==='duyet')dgPaint();else{const sh=document.querySelector('.tp-dg-ds');if(sh&&sh._paint)sh._paint();}},250);}
   /* Áp giá kho cho mọi dòng chưa duyệt có V.tư cao hơn kho (hỏi trước, chưa ghi TPAX) */
   async function dgWhApplyAll(){
-    const so=openSo,st=dgGet(so),D=DG();if(!st.c||st.c.approved||st.whYear?.busy||!dgVeh(recBySo[so],st).nam)return;
+    const so=openSo,st=dgGet(so),D=DG();if(!st.c||st.c.approved||st.whYear?.busy||!dgVehReady(dgVeh(recBySo[so],st)))return;
     const hi=D.whHigh(st.lines,dgWhStat(so));if(!hi.list.length)return;
     const names=hi.list.slice(0,5).map(x=>x.l.name).join(', ')+(hi.list.length>5?' và '+(hi.list.length-5)+' hạng mục khác':'');
     if(!await askDel({title:'Áp giá kho cho '+hi.list.length+' hạng mục?',text:'Đổi tiền V.tư về giá kho (trung vị × số lượng), giảm tổng '+D.fmt(hi.over)+' đ: '+names+'. Chưa ghi gì lên TPAX.',ok:'Áp giá kho'}))return;

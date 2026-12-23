@@ -2055,3 +2055,23 @@ html.dark .tp-wh-head>i,html.dark .tp-wh-title>i{background:#204747;color:#b2ece
 .tp-wh-year-detail .tp-wh-year{border-radius:11px}
 .tp-wh-year-sheet .tp-dg-return-form input{box-sizing:border-box;width:100%;font-size:16px;margin-top:6px}
 html.dark .tp-wh-year.is-warn .tp-wh-year-text svg{color:#ffc67c}
+
+/* Hạng mục: giá kho riêng một hàng mỏng, chỉ tô chênh lệch. */
+.tp-dg-c button:has(>.tp-dg-kc){row-gap:4px}
+.tp-dg-c button>.tp-dg-kc{grid-column:2/-1;display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;font-size:10.5px;line-height:1.2;color:var(--ws-muted,#587484);font-variant-numeric:tabular-nums}
+.tp-dg-kc-price{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap}
+.tp-dg-kc-price svg{width:13px;height:13px;color:var(--ws-muted,#587484);flex:none}
+.tp-dg-kc-price strong{color:var(--ws-text,#173350);font-weight:750;font-size:11px}
+.tp-dg-kc-diff{flex:none;white-space:nowrap;border-radius:99px;padding:3px 7px;background:#fff0d7;color:#8c5000;font-size:10px;font-weight:750}
+.tp-dg-c button>.tp-dg-kc.is-wait{color:var(--ws-muted,#587484)}
+html.dark .tp-dg-kc-diff{background:#533d21;color:#ffdca1}
+.tp-wh-edit-fields{display:grid;gap:7px}
+.tp-wh-edit-fields label{display:grid;gap:4px;font-size:11.5px;font-weight:750;color:var(--ws-muted,#587484)}
+.tp-wh-edit-fields .tp-in{margin:0;min-height:39px;font-size:16px}
+.tp-wh-choices{display:flex;flex-wrap:wrap;gap:4px}
+.tp-wh-choices:empty{display:none}
+.tp-wh-choices button,.tp-wh-suggest{min-height:30px;padding:4px 8px;font:inherit;font-size:11px;font-weight:700;border:1px solid var(--ws-line,#c7dde3);border-radius:8px;background:var(--ws-soft,#edf3f6);color:var(--ws-text,#173350);cursor:pointer}
+.tp-wh-choices button[aria-pressed=true]{background:#dcefed;color:#166268;border-color:#c4e3e1}
+html.dark .tp-wh-choices button[aria-pressed=true]{background:#204747;color:#b2ece5;border-color:#326260}
+.tp-wh-model-hint{font-size:10.5px;line-height:1.35;color:var(--ws-muted,#587484);margin:0}
+.tp-wh-year-sheet .dr-sheet-h h4 small{display:block;font-size:11px;font-weight:650;color:var(--ws-muted,#587484);margin-top:2px}
