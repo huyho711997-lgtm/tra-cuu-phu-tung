@@ -2075,3 +2075,12 @@ html.dark .tp-dg-kc-diff{background:#533d21;color:#ffdca1}
 html.dark .tp-wh-choices button[aria-pressed=true]{background:#204747;color:#b2ece5;border-color:#326260}
 .tp-wh-model-hint{font-size:10.5px;line-height:1.35;color:var(--ws-muted,#587484);margin:0}
 .tp-wh-year-sheet .dr-sheet-h h4 small{display:block;font-size:11px;font-weight:650;color:var(--ws-muted,#587484);margin-top:2px}
+
+/* Xác nhận hồ sơ nhận trước khi đẩy, đồng bộ với thẻ định tuyến. */
+.tp-rp-cands button{border:1px solid var(--ws-line,#dce5ef);background:var(--ws-surface,#fff)}
+.tp-rp-cands button b{overflow-wrap:anywhere;color:var(--ws-text,#14304f)}
+.tp-rp-cands svg{grid-row:1/4}
+.tp-rp-target-confirm{display:grid;gap:8px}
+.tp-rp-target-confirm>.dt-btn{min-height:36px;justify-self:end;padding:5px 10px;font-size:12px}
+.tp-rp-target-confirm>label{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;background:var(--ws-soft,#eef5f6);border:1px solid var(--ws-line,#dce5ef);border-radius:13px;font-size:12px;font-weight:700;color:var(--ws-text,#14304f);overflow-wrap:anywhere}
+.tp-rp-target-confirm>label input{accent-color:#237d89;width:18px;height:18px;flex:none}

@@ -111,6 +111,20 @@
     return /^TPAX\/[A-Z0-9-]+\/\d{4}\/\d{3,}$/.test(s)?s:'';
   }
 
+  // Mã VTT nhập/dán vào hồ sơ nguồn chỉ là gợi ý; không dùng để tự chọn đích.
+  function sourceIdentity(kase){
+    return {plate:plateKey(kase?.bienSo),linked:soOf(kase),date:parseDate(kase?.thongTinVuTonThat?.ngayVTT)};
+  }
+  function targetIdentity(kase,row){
+    const source=sourceIdentity(kase),so=String(row?.so_hs||'').toUpperCase().trim(),id=String(row?.so_id??'').trim();
+    if(!source.plate||!samePlate(source.plate,row?.bien_xe)||!/^TPAX\/[A-Z0-9-]+\/\d{4}\/\d{3,}$/.test(so)||!/^\d+$/.test(id)||/^0+$/.test(id)||row.in_zone!==true)return null;
+    const date=parseDate(row.ngay_tai_nan);
+    return {so_hs:so,so_id:id,plate:source.plate,date,source_so:source.linked,source_date:source.date,
+      conflict:(!source.linked||source.linked!==so||!source.date||!date||source.date!==date)};
+  }
+  function sameTarget(a,b){
+    return Boolean(a&&b&&['so_hs','so_id','plate','date','source_so','source_date','conflict'].every(k=>a[k]===b[k]));
+  }
   /* Mục giấy tờ đã có ảnh trên TPAX, theo danh sách ảnh máy trung gian vừa lấy (mã TPAX/GTTL/xx của ảnh, hoặc tên nhóm ảnh) */
   function haveFromTpax(list){
     const have=new Set();
@@ -289,5 +303,5 @@
   }
   /* Hạng mục đã có ảnh trên TPAX (ảnh tổn thất gắn theo mã hạng mục) */
   function ttHaveFromTpax(list){const s=new Set();(Array.isArray(list)?list:[]).forEach(x=>{if(x&&x.loai==='TT'&&x.ma_file)s.add(String(x.ma_file));});return s;}
-  return {suggest,DOCS,NAME_PICK,isTpaxName,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState};
+  return {suggest,DOCS,NAME_PICK,isTpaxName,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,sourceIdentity,targetIdentity,sameTarget,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState};
 });

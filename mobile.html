@@ -31301,14 +31301,14 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
      Không thêm giá trị trangThai mới (webapp coi mọi giá trị khác 'Đã điền' là đang chờ và mở lại link garage).
      Mốc "Đã đẩy lên TPAX" lấy từ nhật ký lệnh TPAX (Supabase tpax_jobs, changes.src='remote:<mã>'), không ghi thêm vào Firebase. */
   let tpxDone=new Map(),tpxDoneAt=0,tpxDoneBusy=false;
-  const tpxDoneHtml=id=>{const x=tpxDone.get(id);return x?'<p class="rm-tpx-done" data-tpx-done><i aria-hidden="true">'+I.ok+'</i><span><b>Đã đẩy lên TPAX</b><small>'+esc(fmtDate(x.at))+(x.n>1?' · '+x.n+' mục':'')+'</small></span></p>':'<p data-tpx-done hidden></p>';};
+  const tpxDoneHtml=id=>{const x=tpxDone.get(id);return x?'<p class="rm-tpx-done" data-tpx-done><i aria-hidden="true">'+I.ok+'</i><span><b>Đã đẩy lên TPAX</b><small>'+esc(fmtDate(x.at))+(x.n>1?' · '+x.n+' mục':'')+(x.targets?.length?' · '+esc(x.targets.join(', ')):'')+'</small></span></p>':'<p data-tpx-done hidden></p>';};
   async function tpxLoad(force){
     const T=window.TascoTpaxClaims;if(!isAdm()||!T?.remotePushed||tpxDoneBusy)return;
     if(!force&&Date.now()-tpxDoneAt<60000)return;
     tpxDoneBusy=true;tpxDoneAt=Date.now();
     try{const m=await T.remotePushed();if(m&&typeof m.get==='function'){
       /* b123: chỉ vẽ lại khi mốc "Đã đẩy lên TPAX" thật sự đổi; dải trên thẻ đầu đổi chiều cao thì bù vào vị trí cuộn */
-      const sig=x=>[...x.entries()].map(([k,v])=>k+':'+v.at+':'+v.n).sort().join('|');
+      const sig=x=>[...x.entries()].map(([k,v])=>k+':'+v.at+':'+v.n+':'+(v.targets||[]).join(',')).sort().join('|');
       if(sig(m)===sig(tpxDone))return;
       tpxDone=m;render();
       const el=detEl&&detEl.querySelector('[data-tpx-done]');
@@ -31369,7 +31369,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       const du=await (sm?fmImg(sm,d,2200,.88).catch(()=>fmImg(url,d,2200,.88)):fmImg(url,d,2200,.88));
       return (await fetch(du)).blob();
     };
-    T.pushRemote({id,kase:r,vals:dvOcrVals(r),photo,onDone:()=>tpxLoad(true)});
+    T.pushRemote({id,kase:r,current:()=>fmRow(id),vals:dvOcrVals(r),photo,onDone:()=>tpxLoad(true)});
   }
   async function reopen(id){
     const r=(rows||[]).find(x=>x.idCa===id);if(!r||!canManage(r))return;
@@ -32853,13 +32853,13 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=167-dk-vehicle">
-<script src="tasco-remote-push.js?v=8-master"></script>
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=171-target">
+<script src="tasco-remote-push.js?v=9-target"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=9"></script>
 <script src="tasco-tpax-sync.js?v=3"></script>
 <script src="tasco-tpax-gcn.js?v=4-pdf-ready"></script>
-<script src="tasco-tpax-claims.js?v=170-item-catalog"></script>
+<script src="tasco-tpax-claims.js?v=171-target"></script>
 </body>
 </html>
 

@@ -148,9 +148,9 @@ test('app nạp mô-đun, nút chỉ cho admin ở hồ sơ đã xong, lệnh gh
   assert.match(html,/\{const t=tpxState\(r\);if\(!t\.ok\)return toast\(t\.why\);\}/);
   assert.match(html,/else if\(k==='tpax'\)tpaxPush\(/);
   assert.match(js,/pushRemote,remotePushed\};/);
-  assert.match(js,/insert\(\{kind,so_hs:so,changes:\{\.\.\.changes,src:'remote:'\+id\}\}\)/,'b128: mọi lệnh đẩy giao qua queue() đều kèm nguồn');
+  assert.match(js,/insert\(\{kind,so_hs:so,changes:\{\.\.\.changes,src:'remote:'\+id,target\}\}\)/,'b128: mọi lệnh đẩy giao qua queue() đều kèm nguồn');
   assert.match(js,/queue\('doc_upload',\{k:d\.k,ma:d\.ma,label:d\.l,paths\}\)/);
-  assert.match(js,/kind:'accident_edit',so_hs:so,changes:\{\.\.\.changes,src:'remote:'\+id\}/);
+  assert.match(js,/kind:'accident_edit',so_hs:so,changes:\{\.\.\.changes,src:'remote:'\+id,target\}/);
   assert.match(sw,/tasco-remote-push\.js\?v=/);
   assert.ok(!/gia-han-phien/.test(js));
   assert.match(js,/queue\('tt_photo',ch\)/);
