@@ -1,7 +1,7 @@
 /* Shared by the TASCO service worker and the Windows sender. */
 (function(root){
   'use strict';
-  const kinds=new Set(['received','returned','photos','ocr','demo','tpax_error','tpax_stale','tpax_ok','tpax_ai','tpax_push']);
+  const kinds=new Set(['received','returned','photos','ocr','demo','tpax_error','tpax_stale','tpax_ok','tpax_ai','tpax_push','tpax_pasc']);
   /* AI đọc xong hồ sơ TPAX (máy trung gian đọc nền): kèm biển số, mã lượt đọc (để app tìm lại hồ sơ) và số ảnh. Không gửi số hồ sơ. */
   const aiJob=v=>typeof v==='string'&&/^[0-9]{13}_[a-f0-9]{16}$/.test(v)?v:'';
   const count=v=>Number.isInteger(v)&&v>=0&&v<=99?v:0;
@@ -74,6 +74,11 @@
     return kind==='tpax_error'?last+'Extension trên máy trung gian báo lỗi khi lấy hồ sơ.':last+'Máy trung gian không gửi dữ liệu mới quá 30 phút.';
   }
   function render(raw){
+    if(raw?.kind==='tpax_pasc'){
+      const p=payload('tpax_pasc',raw.plate,raw.garage,raw.group);
+      if(!p||!p.group||!/^[a-f0-9]{32}$/.test(raw.noticeRef||''))return null;
+      return {title:'Hồ sơ mới chờ duyệt PASC',body:[p.plate,p.garage].filter(Boolean).join(' · ')||'Có hồ sơ mới cần duyệt.',tag:'tasco-pasc-'+p.group,pasc:raw.noticeRef};
+    }
     if(raw?.kind==='tpax_push'){
       const a=pushPayload(raw.plate,raw.job,raw);if(!a)return null;
       return {...pushText(a),tag:'tasco-tpax-push-'+a.job,push:a.job};

@@ -5,12 +5,12 @@
  *  - Mọi thứ khác (Supabase, Cloudinary, API, POST...) đi thẳng ra mạng, KHÔNG bao giờ cache.
  * Đổi CACHE_VERSION khi cần buộc làm mới toàn bộ cache.
  */
-importScripts('./tasco-case-notice.js?v=case-card-8');
+importScripts('./tasco-case-notice.js?v=case-card-9');
 importScripts('./tasco-notice-handoff.js?v=1');
-const CACHE_VERSION = 'v221';
+const CACHE_VERSION = 'v222';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
-const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=10', './tasco-home-highlights.js?v=9', './tasco-case-inbox.css?v=4', './tasco-case-inbox.js?v=6', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-remote-push.js?v=7', './tasco-tpax-review.js?v=2', './tasco-tpax-dg.js?v=9', './tasco-tpax-sync.js?v=3', './tasco-tpax-gcn.js?v=4-pdf-ready', './tasco-tpax-items.js?v=2', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
+const SHELL_URLS = ['./mobile', './tailwind.css', './tasco-home-highlights.css?v=10', './tasco-home-highlights.js?v=9', './tasco-case-inbox.css?v=4', './tasco-case-inbox.js?v=7', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-remote-push.js?v=7', './tasco-tpax-review.js?v=2', './tasco-tpax-dg.js?v=9', './tasco-tpax-sync.js?v=3', './tasco-tpax-gcn.js?v=4-pdf-ready', './tasco-tpax-items.js?v=2', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
 const CDN_HOSTS = new Set([
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
@@ -89,7 +89,7 @@ function caseNotice(payload) {
   if(!notice)return Promise.resolve();
   return self.registration.showNotification(notice.title,{
     body:notice.body,icon:CASE_ICON,tag:notice.tag,...(notice.tpax||notice.ai||notice.push?{renotify:true}:{}),
-    data:notice.ai?{tascoTpaxAi:true,job:notice.ai}:notice.push?{tascoTpaxPush:true}:notice.tpax?{tascoTpaxSync:true}:{tascoCaseNotice:true,...(payload?.kind!=='demo'&&self.TascoNoticeHandoff?.ref(payload?.noticeRef)?{ref:payload.noticeRef}:{})}
+    data:notice.pasc?{tascoTpaxPasc:true,ref:notice.pasc}:notice.ai?{tascoTpaxAi:true,job:notice.ai}:notice.push?{tascoTpaxPush:true}:notice.tpax?{tascoTpaxSync:true}:{tascoCaseNotice:true,...(payload?.kind!=='demo'&&self.TascoNoticeHandoff?.ref(payload?.noticeRef)?{ref:payload.noticeRef}:{})}
   });
 }
 self.addEventListener('message',event=>{
@@ -112,6 +112,12 @@ async function focusMobile(url,message){
   else await self.clients.openWindow(url.href);
 }
 self.addEventListener('notificationclick',event=>{
+  if(event.notification.data?.tascoTpaxPasc===true){
+    event.notification.close();
+    const ref=self.TascoNoticeHandoff?.ref(event.notification.data.ref);
+    if(ref){const url=new URL('./mobile',self.registration.scope);url.searchParams.set('tpax-pasc',ref);event.waitUntil(focusMobile(url,{type:'TASCO_OPEN_TPAX_PASC',ref}));}
+    return;
+  }
   // AI đọc xong hồ sơ TPAX (thông báo do chính app tạo khi đang ở nền): mở đúng hồ sơ, tab Bổ sung.
   if(event.notification.data?.tascoTpaxAi===true){
     event.notification.close();

@@ -12,6 +12,7 @@ const {allPhotos,ocrStamp,extraEvents}=require('./extra-events.cjs');
 const push=require('web-push');
 const {safeKey,changeTracker,parseFrame,eligible}=require('./core.cjs');
 const tpaxSync=require('./tpax-sync.cjs');
+const tpaxPasc=require('./tpax-pasc.cjs');
 const tpaxAi=require('./tpax-ai-worker.cjs');
 const {point,bytes}=require('../core');
 const KEY='AIzaSyCZoQ3_YFxGLPb7eRJ6Ming0mghMUafSKI'; // Existing public Firebase web config. Not an admin credential.
@@ -135,6 +136,21 @@ async function run(){
      catch(e){if(e.statusCode!==404&&e.statusCode!==410)log('Dịch vụ Push chưa nhận thông báo đồng bộ TPAX.');}
    }
  }}).start();
+ // PASC: nhận dữ liệu tối thiểu sau lần đồng bộ thành công, cùng bộ gửi đã xác thực.
+ tpaxPasc.start({log,notify:async p=>{
+   const ref=await handoff.reference(uid,p.so,webcrypto);
+   const group=createHmac('sha256',cfg.privateKey).update('pasc:'+p.so+':'+p.at).digest('hex').slice(0,24);
+   const data=caseNotice.payload('tpax_pasc',p.plate,p.garage,group);
+   const devices=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
+   const freshDevices=[];
+   for(const d of devices){const fresh=eligible({[d.id]:await db.raw(base+'/devices/'+d.id)})[0];if(fresh&&fresh.at===d.at&&fresh.sub.endpoint===d.sub.endpoint)freshDevices.push(fresh);}
+   // Firebase history trước, để mở lại trong chuông nếu thiết bị không có push.
+   try{await inbox.record(db,uid,data,ref);}catch(_){log('Chưa lưu được lịch sử thông báo PASC.');}
+   for(const fresh of freshDevices){
+     try{await push.sendNotification(fresh.sub,JSON.stringify({...data,noticeRef:ref}),{...sendOpts,TTL:1800});log('Đã gửi thông báo hồ sơ mới chờ duyệt PASC.');}
+     catch(e){if(e.statusCode!==404&&e.statusCode!==410)log('Dịch vụ Push chưa nhận thông báo PASC.');}
+   }
+ }});
  /* AI đọc hồ sơ TPAX chạy nền trên máy này: app giao lượt rồi có thể thoát; đọc xong gửi thông báo (bấm vào mở đúng hồ sơ). */
  tpaxAi.watcher({db,base,log,notifyPush:async(job,n)=>{
    /* b128: đẩy hồ sơ giám định từ xa lên TPAX xong (app đã giao lệnh rồi thoát) */
