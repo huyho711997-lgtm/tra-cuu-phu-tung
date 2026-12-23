@@ -3553,12 +3553,20 @@
     return out;
   }
   /* b109: danh mục mã hạng mục TPAX theo tên, học từ bảng tổn thất các hồ sơ đã đồng bộ (đọc 1 lần mỗi phiên) */
-  let rpBook=null;
+  let rpBook=null,rpBookAt=0;
   async function rpCodes(){
+    if(rpBook&&Date.now()-rpBookAt<5*60000)return rpBook;
+    try{
+      const r=await client.from('tpax_catalog').select('v').eq('k','hang_muc_ton_that').maybeSingle();
+      if(!r.error&&Array.isArray(r.data?.v)){
+        const book=RP().masterCodeBook(r.data.v);
+        if(book.size){rpBook=book;rpBookAt=Date.now();return rpBook;}
+      }
+    }catch(_){}
     if(rpBook)return rpBook;
     const all=[];
     for(let s0=0;s0<3000;s0+=300){const r=await client.from('tpax_claims').select('ton_that').not('ton_that','is',null).range(s0,s0+299);if(r.error)throw r.error;(r.data||[]).forEach(x=>{if(Array.isArray(x.ton_that))all.push(...x.ton_that);});if((r.data||[]).length<300)break;}
-    rpBook=RP().codeBook(all);return rpBook;
+    rpBook=RP().codeBook(all);rpBookAt=Date.now();return rpBook;
   }
   /* Đối tượng xe của hồ sơ (để tạo hạng mục mới): lấy từ bảng tổn thất, không có thì từ danh sách đối tượng nhóm XE */
   function rpObject(rec){
@@ -3974,7 +3982,7 @@
       const plainCh=[...t].map(c=>rpPlainName(c)||' ');let mark=new Array(t.length).fill(false);
       const flat=plainCh.join('');toks.forEach(tk=>{let k=flat.indexOf(tk);while(k>=0){for(let j=k;j<k+tk.length;j++)mark[j]=true;k=flat.indexOf(tk,k+tk.length);}});
       let out='',on=false;[...t].forEach((c,j)=>{if(mark[j]!==on){out+=on?'</mark>':'<mark>';on=mark[j];}out+=esc(c);});return out+(on?'</mark>':'');};
-    const row=(v,toks,tag)=>'<button type="button" role="option" data-code="'+esc(v.code)+'" data-ten="'+esc(v.ten)+'"><span>'+(toks.length?hl(v.ten,toks):esc(v.ten))+'</span>'+(tag?'<em>'+tag+'</em>':'')+I.chev+'</button>';
+    const row=(v,toks,tag)=>'<button type="button" role="option" data-code="'+esc(v.code)+'" data-ten="'+esc(v.ten)+'"><span>'+(toks.length?hl(v.ten,toks):esc(v.ten))+'</span>'+(v.ambiguous?'<small>'+esc(v.code)+'</small>':'')+(tag?'<em>'+tag+'</em>':'')+I.chev+'</button>';
     const draw=()=>{
       const q=rpPlainName(inp.value),toks=q.split(' ').filter(Boolean);clr.hidden=!inp.value;
       if(q){
