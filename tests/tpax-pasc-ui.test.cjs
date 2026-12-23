@@ -69,8 +69,8 @@ test('b185 Làm PASC: gộp dòng chi tiết vào hạng mục chính; chỉ c�
   assert.match(h,/tp-pasc-phutag">Gộp vào<\/span><span class="tp-dg-severity">Cản trước/);
   assert.doesNotMatch(h,/tp-pasc-c is-warn/);
   assert.match(h,/1 điểm cần xác nhận/);
-  assert.match(src,/data-ephu-v="1">Gộp vào hạng mục<\/button>/);
-  assert.match(src,/const pv=e\.target\.closest\('\[data-ephu-v\]'\);if\(pv\)\{l\.phu=pv\.dataset\.ephuV==='1';/);
+  assert.match(src,/<b>Gộp vào hạng mục<\/b>[^]*?data-ephu-sw/);
+  assert.match(src,/if\(e\.target\.matches\('\[data-ephu-sw\]'\)\)\{l\.phu=e\.target\.checked;/);
 });
 
 test('b187 Làm PASC: cách ghép luôn hiện (trừ hạng mục phụ TPAX), danh sách có nút "Gộp vào" từng mục', ()=>{
@@ -81,7 +81,7 @@ test('b187 Làm PASC: cách ghép luôn hiện (trừ hạng mục phụ TPAX), 
   assert.match(src,/querySelectorAll\('\[data-map-row\]'\)\.forEach\(r=>r\.hidden=/);
 });
 
-test('b188 Làm PASC: bảng Hạng mục phụ (mục loại PHU của TPAX) tách riêng; mục phụ có trên TPAX chưa có giá hiện để thêm', ()=>{
+test('b189 Làm PASC: hạng mục phụ (loại PHU của TPAX) nằm chung một danh sách, có thẻ nhỏ; mục phụ trên TPAX chưa có giá ở cuối danh sách', ()=>{
   const r=rec();const sdt=r.ton_that[0].so_id_doi_tuong;
   r.ton_that.push({ten:'Công thay thế phụ tùng',hang_muc:'TPAX/HMTT/XCG/1371',so_id_doi_tuong:sdt,lh_nv:'VCX_MAIN',muc_do_ten:'Chưa xác định',loai:'PHU'});
   r.ton_that.push({ten:'Keo kính',hang_muc:'TPAX/HMTT/XCG/0584',so_id_doi_tuong:sdt,lh_nv:'VCX_MAIN',muc_do_ten:'Chưa xác định',loai:'PHU'});
@@ -91,12 +91,15 @@ test('b188 Làm PASC: bảng Hạng mục phụ (mục loại PHU của TPAX) t�
   const state={s,loaded:true,ref:new Map(),saved:R.stamp(s)};
   const ctx={RV:()=>R,RVI:{shield:'',ai:'',cam:'',warn:'',save:'',ok:''},esc:String,rvGet:()=>state,openSo:'X',rvBgPhotos:()=>[],LOAI_S:{}};
   vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvRefHtml('),src.indexOf('  function rvPaint(')),ctx);
-  const h=ctx.rvHtml(r),phu=h.slice(h.indexOf('tp-pasc-phusec'));
-  assert.match(h,/<span>Hạng mục chính<\/span><em class="tp-ck-n">1<\/em>/);
-  assert.match(phu,/<span>Hạng mục phụ<\/span><em class="tp-ck-n">2<\/em>/);
-  assert.match(phu,/Công thay thế phụ tùng/);
-  assert.match(phu,/data-rv-addphu="TPAX\/HMTT\/XCG\/0584\|[^"]+"[\s\S]*Keo kính[\s\S]*Chưa có dòng báo giá/);
-  assert.match(phu,/data-rv-phupick/);
+  const h=ctx.rvHtml(r);
+  assert.doesNotMatch(h,/tp-pasc-phusec|<span>Hạng mục phụ<\/span><em|<span>Hạng mục chính<\/span>|data-rv-phupick/);
+  assert.equal((h.match(/<ol class="tp-dg-ls">/g)||[]).length,1);
+  assert.equal((h.match(/data-rv-add[ >]/g)||[]).length,1,'một nút thêm dòng chung');
+  assert.match(h,/<b>Công thay thế phụ tùng<\/b><span class="tp-dg-meta">[^]*?tp-pasc-hmptag">Hạng mục phụ<\/span>/);
+  const ol=h.slice(h.indexOf('<ol class="tp-dg-ls">'),h.indexOf('</ol>'));
+  assert.ok(ol.indexOf('Cản trước')<ol.indexOf('Công thay thế phụ tùng')&&ol.indexOf('Công thay thế phụ tùng')<ol.indexOf('Keo kính'),'giữ thứ tự báo giá, mục chưa có giá ở cuối');
+  assert.match(ol,/data-rv-addphu="TPAX\/HMTT\/XCG\/0584\|[^"]+"[\s\S]*Keo kính[\s\S]*Có trên TPAX, chưa có dòng báo giá/);
+  assert.match(src,/data-map-cat>Hạng mục phụ trong danh mục TPAX…<\/button>/,'vẫn chọn được mục phụ trong danh mục từ bảng sửa dòng');
 });
 
 test('b188 Làm PASC: hạng mục phụ chọn từ danh mục TPAX (chưa có trong tổn thất) vẫn lập phương án, gắn đối tượng chính, báo cần thêm khi ghi', ()=>{
@@ -110,4 +113,28 @@ test('b188 Làm PASC: hạng mục phụ chọn từ danh mục TPAX (chưa có 
   assert.match(p.notes.join(' '),/chưa có trong tổn thất TPAX, cần thêm khi ghi/);
   assert.equal(R.sheet(JSON.parse(JSON.stringify(s))).lines[0].hmp,true,'giữ cờ hạng mục phụ danh mục khi lưu nháp');
   assert.match(src,/if\(e\.target\.closest\('\[data-map-cat\]'\)\)\{rvPhuPick\(/);
+});
+
+test('b189 Làm PASC: giảm giá chung hoặc theo Phụ tùng / Nhân công / Sơn; % riêng của dòng ưu tiên; cập nhật tổng ngay khi gõ', ()=>{
+  const r=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000000},{ten:'Sơn cản trước',loai:'SON',sl:1,tien:500000},{ten:'Công gò cản',loai:'NC',sl:1,tien:200000}]},r);
+  s.gg=10;
+  assert.equal(R.pascRate(s,s.lines[0]),10);assert.equal(R.pascRate(s,s.lines[1]),10);
+  s.ggBy={SON:20};
+  assert.equal(R.pascRate(s,s.lines[0]),10,'Phụ tùng để trống theo chung');
+  assert.equal(R.pascRate(s,s.lines[1]),20,'Sơn theo mức riêng của loại');
+  s.lines[2].rate=0;assert.equal(R.pascRate(s,s.lines[2]),0,'% riêng của dòng ưu tiên');
+  const saved=R.sheet(JSON.parse(JSON.stringify(s)));assert.deepEqual(saved.ggBy,{SON:20});
+  assert.notEqual(R.stamp(s),R.stamp({...s,ggBy:{}}),'đổi giảm theo loại là thay đổi cần lưu');
+  const {h}=render(s);
+  for(const k of ['data-rv-gg ','data-rv-ggk="PT"','data-rv-ggk="NC"','data-rv-ggk="SON"'])assert.ok(h.includes(k),k);
+  assert.match(h,/>Chung<\/span>[^]*>Phụ tùng<\/span>[^]*>Nhân công<\/span>[^]*>Sơn<\/span>/);
+  assert.match(src,/el\.addEventListener\('input',e=>\{if\(typeof rvFormatInput==='function'\)rvFormatInput\(e\);if\(typeof rvGgLive==='function'\)rvGgLive\(e\);\}\);/);
+  assert.match(src,/\['\.tp-pasc-hero','\.tp-pasc-list','\.tp-dg-notices'\]\.forEach/);
+});
+
+test('b189 bảng Chỉnh dòng báo giá gọn: không còn khối đánh số, gộp bằng công tắc, hai nút đáy bằng nhau', ()=>{
+  assert.doesNotMatch(src,/section\('0[123]'/);
+  assert.match(src,/class="pe-card pe-money"/);
+  assert.match(src,/<input type="checkbox" role="switch" data-ephu-sw>/);
+  assert.match(css,/\.tp-pasc-editor \.pe-footer\{grid-template-columns:1fr 1fr\}/);
 });

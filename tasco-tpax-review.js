@@ -101,7 +101,7 @@
         phu:!!x.phu,muc_do_ten:clean(x.muc_do_ten)||'Chưa xác định',duyet:num(x.duyet??x.gia_duyet),kh:num(x.kh??x.khau_hao_pt)||0,
         ch:x.ch||x.chinh_hang||'',ghi_chu:clean(x.ghi_chu),ai:!!x.ai,rate:num(x.rate),hmp:!!x.hmp};
     });
-    return {at:v.at||'',src:clean(v.src)||'app',gara:clean(v.gara),gg:num(v.gg)??0,lines,tpax:v.tpax||''};
+    return {at:v.at||'',src:clean(v.src)||'app',gara:clean(v.gara),gg:num(v.gg)??0,ggBy:ggByNorm(v.ggBy),lines,tpax:v.tpax||''};
   }
   /* Khấu hao chỉ áp cho phụ tùng (thay mới) */
   const khOn=l=>l.loai==='PT';
@@ -142,10 +142,13 @@
     const t=totals(s);
     return {lines,items:[...g.values()],giam_gia_pt:t.gg,tong_trinh:t.trinh,tong_duyet:t.duyet,tien_giam:t.giam,tong_sau:t.sau,unmatched:lines.filter(l=>!l.hang_muc).map(l=>l.ten_bg)};
   }
-  function stamp(s){return JSON.stringify((s?.lines||[]).map(l=>[l.ten_bg,l.loai,l.sl,l.don_gia,l.tien,l.hang_muc,l.so_id_doi_tuong,l.lh_nv,l.phu,l.duyet,l.kh,l.ch,l.rate,l.ghi_chu,!!l.hmp]))+'|'+(s?.gg||0);}
+  function stamp(s){return JSON.stringify((s?.lines||[]).map(l=>[l.ten_bg,l.loai,l.sl,l.don_gia,l.tien,l.hang_muc,l.so_id_doi_tuong,l.lh_nv,l.phu,l.duyet,l.kh,l.ch,l.rate,l.ghi_chu,!!l.hmp]))+'|'+(s?.gg||0)+'|'+JSON.stringify(ggByNorm(s?.ggBy));}
 
   /* PASC là báo giá/đề xuất trước phê duyệt. Chỉ dựng bản xem trước, không phải payload ghi API. */
-  const pascRate=(s,l)=>l.rate==null?(s?.gg||0):l.rate;
+  /* b189: giảm giá chung (gg) hoặc theo từng loại tiền (ggBy.PT/NC/SON, để trống = theo chung); % riêng của dòng được ưu tiên */
+  const ggOf=(s,loai)=>{const v=s?.ggBy?.[loai];return v!=null&&Number.isFinite(v)?v:(s?.gg||0);};
+  const ggByNorm=o=>{const out={};['PT','NC','SON'].forEach(k=>{const v=num(o&&o[k]);if(v!=null)out[k]=Math.max(0,Math.min(100,v));});return out;};
+  const pascRate=(s,l)=>l.rate==null?ggOf(s,l.loai):l.rate;
   const pascAfter=(s,l)=>l.duyet==null?null:Math.round(l.duyet*(1-Math.max(0,Math.min(100,pascRate(s,l)))/100));
   // Form báo giá: số lượng/% là số thập phân, tiền VND là số nguyên có phân cách hàng nghìn.
   function pascDecimal(v) {
@@ -296,5 +299,5 @@
   function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
   const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
   const KINDS=['price_get','price_save','claim_approve'];
-  return {isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
+  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });

@@ -37,3 +37,7 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - "+ Thêm hạng mục phụ" mở bảng chọn: mục phụ trên hồ sơ trước, rồi danh mục TPAX (đọc `tpax_catalog` k=`hang_muc_ton_that`, lọc `loai=PHU`, bỏ xe máy). Bảng sửa dòng cũng có "Hạng mục phụ trong danh mục TPAX…" cuối danh sách chọn.
 - Mục chọn từ danh mục chưa có trong tổn thất: gắn đối tượng chính (VCX), cờ `hmp`, vẫn lập phương án và báo "cần thêm khi ghi" (điểm cần xác nhận).
 - Lựa chọn b185/b187 đổi tên thành "Cách ghép: Dòng chính / Gộp vào hạng mục" (chi tiết ốp, pát, ke… gộp tiền vào hạng mục chính) để không nhầm với hạng mục phụ của TPAX; ẩn khi đã chọn mục phụ.
+## Một danh sách, giảm giá theo loại, bảng sửa gọn (b189)
+- Bỏ tách hai bảng: mọi dòng báo giá nằm chung một danh sách theo thứ tự báo giá; dòng ghép mục PHU có thẻ nhỏ "Hạng mục phụ"; mục PHU có trên TPAX mà chưa có giá nằm cuối danh sách ("Thêm giá"). Một nút "+ Thêm dòng báo giá"; chọn mục phụ trong danh mục ở cuối danh sách chọn hạng mục của bảng sửa dòng.
+- Giảm giá: ô Chung (`gg`) và ô theo loại Phụ tùng / Nhân công / Sơn (`ggBy.PT/NC/SON`, để trống = theo chung). Thứ tự ưu tiên: % riêng của dòng > % theo loại > % chung. Cập nhật thẻ đầu tab, danh sách và tổng ngay khi gõ (trước đây chỉ khi rời ô, nên vẫn hiện số cũ).
+- Bảng "Chỉnh dòng báo giá": bỏ ba khối đánh số 01/02/03, còn hai khối (hạng mục; tiền). "Cách ghép" thành công tắc "Gộp vào hạng mục". Số lượng / Đơn giá / Gara báo một hàng, Đề xuất / Giảm % một hàng, giảm nhanh một hàng. Sau giảm và tiền đã giảm ở thanh đáy; hai nút Xóa dòng và Lưu dòng bằng nhau.
