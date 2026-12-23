@@ -2105,3 +2105,16 @@ html.dark .tp-wh-choices button[aria-pressed=true]{background:#204747;color:#b2e
 html:is(.dark,[data-theme="dark"]) .tp-rp-pr{background:#172537;color:#edf5ff;border-color:#314359}
 html:is(.dark,[data-theme="dark"]) .tp-rp-pr .is-ok{background:#183e35;color:#a6ecd2}
 html:is(.dark,[data-theme="dark"]) .tp-rp-pr .is-no{background:#49361e;color:#ffe2b4}
+/* Compact, equal-weight list actions; source sync has the primary teal treatment. */
+.tp-refresh-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:3px 0 9px}
+.tp-refresh-btn{min-width:0;min-height:36px;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 7px;border:1px solid var(--ws-line,#c5dde3);border-radius:10px;background:var(--ws-soft,#edf4f6);color:var(--ws-text,#173155);font-size:12px;font-weight:750;line-height:1.2}
+.tp-refresh-btn .ws-icon{width:15px;height:15px;flex:none}
+.tp-refresh-btn.is-sync{background:#daeeeb;color:#176366;border-color:#a6d3ce}
+.tp-refresh-btn:disabled,.tp-head-item[data-tp-refresh]:disabled{opacity:.65;cursor:wait}
+[data-tp-refresh].is-busy .ws-icon{animation:tp-refresh-spin 1.2s linear infinite}
+@keyframes tp-refresh-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){[data-tp-refresh].is-busy .ws-icon{animation:none}}
+html:is(.dark,[data-theme="dark"]) .tp-refresh-btn{color:#d9eaf5;background:#1d3045;border-color:#38516b}
+html:is(.dark,[data-theme="dark"]) .tp-refresh-btn.is-sync{color:#b8ede4;background:#1e494a;border-color:#356b6c}
+.tp-head-trigger.is-refreshing::after{content:"";position:absolute;left:3px;bottom:3px;width:12px;height:12px;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;background:var(--ws-soft,#edf4f6);animation:tp-refresh-spin .9s linear infinite}
+@media(prefers-reduced-motion:reduce){.tp-head-trigger.is-refreshing::after{animation:none}}

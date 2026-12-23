@@ -43,7 +43,7 @@ test('mở bộ chọn trạng thái vẫn hiện đúng tập chờ duyệt và
 });
 test('nút trực tiếp nằm sau bộ lọc và trước danh sách; sự kiện được nối vào chế độ nhanh',()=>{
   const el={innerHTML:'',setAttribute(){},addEventListener(){}};
-  const ctx={ov:null,document:{createElement:()=>el,body:{appendChild(){}},getElementById:()=>null},$:()=>({addEventListener(){}}),handle(){},onChange(){},clearSearch(){}};
+  const ctx={ov:null,document:{createElement:()=>el,body:{appendChild(){}},getElementById:()=>null},$:()=>({addEventListener(){}}),handle(){},onChange(){},clearSearch(){},tpRefreshListHtml(){return '';}};
   vm.createContext(ctx);
   vm.runInContext(take('  const svg=','  const CATS=')+take('  function build(){','  function open(){')+'\nbuild();',ctx);
   assert.match(el.innerHTML,/<button[^>]*data-tp-waiting aria-pressed="false"/);

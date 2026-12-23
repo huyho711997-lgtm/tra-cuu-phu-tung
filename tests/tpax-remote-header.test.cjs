@@ -7,21 +7,21 @@ const take=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf
 function fixture(enabled){
   const row={so_hs:'TPAX/TEST',bien_xe:'48A30764',gara:'Gara mẫu',pt_hoan_thanh:40,trang_thai:'Đã giám định chi tiết'};
   const el={innerHTML:'',addEventListener(){}};const calls=[];
-  const ctx={root:enabled?{TascoRemote:{create:p=>calls.push(['create',p])},tascoGo:v=>calls.push(['go',v])}:{},
+  const ctx={svg:()=>'<svg/>',ov:null,root:enabled?{TascoRemote:{create:p=>calls.push(['create',p])},tascoGo:v=>calls.push(['go',v])}:{},
     rows:[row],openSo:'',dvTab:'',edSec:0,edBusy:false,
     document:{createElement:()=>el,body:{appendChild(){}},documentElement:{classList:{add(){}}}},
-    I:{back:'<svg/>',imgs:'<svg/>',up:'<svg/>',gear:'<svg/>'},RMI:'<svg/>',TI:{},esc:String,gname:()=>'',dmy:()=>'',closeDetail(){},inSeg:()=>'',inApply(){},inView:'hd',onChange(){},paintFiles(){},loadExtra(){},phLoad(){},
+    I:{back:'<svg/>',imgs:'<svg/>',up:'<svg/>',gear:'<svg/>'},RMI:'<svg/>',refreshIcons:{reload:'<svg/>',sync:'<svg/>'},tpRefreshControls(){},TI:{},esc:String,gname:()=>'',dmy:()=>'',closeDetail(){},inSeg:()=>'',inApply(){},inView:'hd',onChange(){},paintFiles(){},loadExtra(){},phLoad(){},
     recBySo:{[row.so_hs]:{data:{}}},tnVals:{},edOver:{},remotePrefill:r=>({bienSo:r.bien_xe,gara:r.gara}),close:()=>calls.push(['close'])};
   vm.createContext(ctx);
   vm.runInContext(take('  function tpHeadMenuHtml(){','  function closeDetail()')+take('  async function remoteNew(){','  /* ---------- Xem tất cả ảnh/tệp'),ctx);
   ctx.openDetail(row.so_hs);
   return {el,ctx,calls};
 }
-test('một nút ba chấm trong header, 5 công cụ nằm trong menu ẩn',()=>{
+test('một nút ba chấm trong header, 7 công cụ nằm trong menu ẩn',()=>{
   const {el}=fixture(true),header=el.innerHTML.match(/<header[\s\S]*?<\/header>/)[0],body=el.innerHTML.split('</header>')[1];
   assert.match(header,/data-head-toggle[\s\S]*aria-expanded="false"/);
   assert.match(header,/data-head-menu hidden/);
-  assert.equal((header.match(/class="tp-head-item"/g)||[]).length,5);
+  assert.equal((header.match(/class="tp-head-item"/g)||[]).length,7);
   assert.equal((header.match(/class="rb-ic/g)||[]).length,2);
   assert.match(header,/data-rm-new aria-label="Tạo hồ sơ giám định từ xa"/);
   assert.equal((el.innerHTML.match(/data-rm-new/g)||[]).length,1);
@@ -29,7 +29,7 @@ test('một nút ba chấm trong header, 5 công cụ nằm trong menu ẩn',()=
   for(const attr of ['data-dclose','data-all-open','data-up-open','data-an-settings'])assert.ok(header.includes(attr));
   assert.match(body,/data-dp="duyet"/);
   assert.doesNotMatch(fixture(false).el.innerHTML,/data-rm-new/);
-  assert.equal((fixture(false).el.innerHTML.match(/class="tp-head-item"/g)||[]).length,4);
+  assert.equal((fixture(false).el.innerHTML.match(/class="tp-head-item"/g)||[]).length,6);
 });
 test('nút vẫn mở form điền sẵn, không tự lưu',async()=>{
   const {ctx,calls}=fixture(true);
