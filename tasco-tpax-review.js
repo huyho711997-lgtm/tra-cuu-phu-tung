@@ -147,6 +147,30 @@
   /* PASC là báo giá/đề xuất trước phê duyệt. Chỉ dựng bản xem trước, không phải payload ghi API. */
   const pascRate=(s,l)=>l.rate==null?(s?.gg||0):l.rate;
   const pascAfter=(s,l)=>l.duyet==null?null:Math.round(l.duyet*(1-Math.max(0,Math.min(100,pascRate(s,l)))/100));
+  // Form báo giá: số lượng/% là số thập phân, tiền VND là số nguyên có phân cách hàng nghìn.
+  function pascDecimal(v) {
+    const t=String(v??'').trim().replace(',','.');
+    if(!/^\d+(?:\.\d{0,6})?$/.test(t))return null;
+    const x=Number(t);return Number.isFinite(x)?x:null;
+  }
+  function pascQuoteTotal(l){
+    if(!Number.isFinite(l.sl)||l.sl<=0||!Number.isSafeInteger(l.don_gia)||l.don_gia<0)return null;
+    const n=Math.round(l.sl*l.don_gia);return Number.isSafeInteger(n)?n:null;
+  }
+  function pascRecalc(l){
+    const before=l.tien,next=pascQuoteTotal(l),follows=l.duyet==null||l.duyet===before;
+    l.tien=next;if(follows)l.duyet=next;return l;
+  }
+  function pascEditErrors(s,l){
+    const errors=[];
+    const total=pascQuoteTotal(l),rate=pascRate(s,l);
+    if(!String(l.ten_bg||'').trim())errors.push('Nhập tên dòng báo giá.');
+    if(total==null)errors.push('Kiểm tra số lượng và đơn giá gara.');
+    else if(l.tien!==total)errors.push('Thành tiền gara chưa khớp số lượng × đơn giá.');
+    if(!Number.isSafeInteger(l.duyet)||l.duyet<0||total==null||l.duyet>total)errors.push('Đề xuất phải từ 0 đến thành tiền gara.');
+    if(!Number.isFinite(rate)||rate<0||rate>100)errors.push('Giảm giá phải từ 0 đến 100%.');
+    return errors;
+  }
   function pascPlan(s,rec){
     const groups=new Map(),issues=[],notes=[],lines=s?.lines||[],items=rec?.ton_that||[];
     const key=h=>JSON.stringify([h.hang_muc,String(h.so_id_doi_tuong??''),h.lh_nv||'']);
@@ -248,5 +272,5 @@
   function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
   const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
   const KINDS=['price_get','price_save','claim_approve'];
-  return {LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
+  return {LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });

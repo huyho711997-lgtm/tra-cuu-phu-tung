@@ -53,7 +53,7 @@ test('b161 Làm PASC: giá kho trên thẻ không có nút (thẻ là một nút
   assert.match(k,/<small class="tp-pasc-kho is-high" data-rv-ref="[^"]+">Kho 1\.500\.000 · cao hơn 500\.000<\/small>/);
   assert.doesNotMatch(k,/<button/);
   assert.match(src,/data-e-kho="'\+a\.price\+'">Dùng<\/button>/);
-  assert.match(src,/const kb=e\.target\.closest\('\[data-e-kho\]'\);if\(kb\)\{read\(\);l\.duyet=Number\(kb\.dataset\.eKho\);paintE\(\);return;\}/);
+  assert.match(src,/const kb=e\.target\.closest\('\[data-e-kho\]'\);if\(kb\)\{l\.duyet=Number\(kb\.dataset\.eKho\);setField\('duyet'\);refresh\(\);return;\}/);
   assert.match(css,/\.tp-rv-es \.tp-in,\.tp-rv-es input\{font-size:16px\}/);
   assert.match(css,/\.tp-pasc-gg-in input\{[^}]*font-size:16px/);
 });
@@ -70,6 +70,6 @@ test('b185 Làm PASC: chọn được hạng mục phụ; dòng phụ cộng và
   assert.doesNotMatch(h,/tp-pasc-c is-warn/);
   assert.match(h,/1 điểm cần xác nhận/);
   assert.match(src,/data-ephu-v="1">Hạng mục phụ<\/button>/);
-  assert.match(src,/const pv=e\.target\.closest\('\[data-ephu-v\]'\);if\(pv\)\{read\(\);l\.phu=pv\.dataset\.ephuV==='1';/);
-  assert.match(src,/const h=found\[0\];[^\n]*l\.lh_nv=h\.lh_nv\|\|'';l\.muc_do_ten=l\.phu\?'Chưa xác định'/,'chọn hạng mục không xoá lựa chọn phụ');
+  assert.match(src,/const pv=e\.target\.closest\('\[data-ephu-v\]'\);if\(pv\)\{l\.phu=pv\.dataset\.ephuV==='1';/);
+  assert.match(src,/const h=found\[0\],[^\n]*l\.lh_nv=h\.lh_nv\|\|'';l\.muc_do_ten=l\.phu\?'Chưa xác định'/,'chọn hạng mục không xoá lựa chọn phụ');
 });

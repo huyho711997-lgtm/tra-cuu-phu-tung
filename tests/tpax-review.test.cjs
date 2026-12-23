@@ -176,3 +176,17 @@ test('PASC bản nháp có bố cục đề xuất và xem trước, không hi�
   assert.doesNotMatch(h,/Duyệt hồ sơ|Lưu lên TPAX|Lấy từ TPAX|Khấu hao|<select/);
   state.loadError=true;assert.match(ctx.rvHtml(record),/Tải lại bản nháp/);assert.doesNotMatch(ctx.rvHtml(record),/data-rv-add/);
 });
+
+test('PASC form tính trực tiếp tiền gara, giữ số lượng thập phân và đề xuất đã chỉnh',()=>{
+  assert.equal(R.pascDecimal('3,6'),3.6);assert.equal(R.pascDecimal('3.600'),3.6);
+  for(const bad of ['', '-1','3..6','1,2,3','99x'])assert.equal(R.pascDecimal(bad),null);
+  const l={ten_bg:'Sơn cản',sl:3.6,don_gia:250000,tien:900000,duyet:900000,rate:10};
+  assert.equal(R.pascQuoteTotal(l),900000);assert.equal(R.pascAfter({},l),810000);
+  l.sl=4;R.pascRecalc(l);assert.deepEqual([l.tien,l.duyet],[1000000,1000000]);
+  l.duyet=800000;l.don_gia=300000;R.pascRecalc(l);assert.deepEqual([l.tien,l.duyet],[1200000,800000]);
+  assert.equal(R.pascEditErrors({},l).length,0);
+  l.duyet=1300000;assert.match(R.pascEditErrors({},l).join(' '),/Đề xuất/);
+  l.duyet=0;l.rate=0;assert.equal(R.pascEditErrors({},l).length,0);
+  l.rate=NaN;assert.match(R.pascEditErrors({},l).join(' '),/Giảm giá/);
+  l.rate=0;l.tien=100;assert.match(R.pascEditErrors({},l).join(' '),/chưa khớp/);
+});

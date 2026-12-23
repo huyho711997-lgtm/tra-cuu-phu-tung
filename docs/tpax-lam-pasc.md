@@ -21,3 +21,9 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Dòng phụ (ốp, pát, ke… của hạng mục) được cộng vào hạng mục đã chọn theo loại tiền, như extension gộp các dòng cùng hạng mục; mức độ "Chưa xác định".
 - Dòng phụ không còn bị chặn như lỗi: chỉ hiện trong "điểm cần xác nhận" để đối chiếu khi xem trước. Trên danh sách, dòng phụ có thẻ "Phụ · của <hạng mục>".
 - Nguyên nhân lỗi: bản nháp #127 bỏ ô "Ghép theo hạng mục phụ" khỏi bảng sửa dòng, khi chọn hạng mục luôn đặt phụ = không, và tính phương án coi mọi dòng phụ là lỗi.
+
+## Form dòng báo giá (b186)
+- Thứ tự hạng mục / ghép chính-phụ → giá gara → đề xuất và giảm giá. Tổng sau giảm cố định trên chân form.
+- Tiền gara = số lượng × đơn giá (làm tròn VND); trường hợp OCR ghi khác phải bấm Tính lại rõ ràng. Khi chưa sửa đề xuất, đề xuất tự theo giá gara; nếu đã sửa thì giữ nguyên và cảnh báo nếu vượt giá gara.
+- Số lượng, phần trăm nhận dấu phẩy thập phân; tiền định dạng hàng nghìn khi nhập, nút xóa bên phải; không vẽ lại toàn form khi nhập.
+- Các lựa chọn chính/phụ và mức độ được giữ khi đổi hạng mục; không thay đổi luồng ghi TPAX (chỉ lưu nháp).
