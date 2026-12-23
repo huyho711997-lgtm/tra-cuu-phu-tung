@@ -171,7 +171,7 @@ test('PASC bản nháp có bố cục đề xuất và xem trước, không hi�
   const ctx={RV:()=>R,RVI:{shield:'<svg/>',ai:'',cam:'',warn:'',save:''},esc:String,rvGet:()=>state,openSo:record.so_hs,rvBgPhotos:()=>[],rvRefHtml:()=>'',LOAI_S:{PT:'PT',NC:'NC',SON:'Sơn'}};
   vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvSummaryHtml('),src.indexOf('  function rvPaint(')),ctx);
   const h=ctx.rvHtml(record);
-  assert.match(h,/Đề xuất/);assert.match(h,/Lưu nháp/);assert.match(h,/Xem trước TPAX/);assert.match(h,/Đã lưu nháp/);assert.match(h,/data-rv-rate/);
+  assert.match(h,/Đề xuất/);assert.match(h,/Lưu nháp/);assert.match(h,/Xem trước TPAX/);assert.match(h,/Đã lưu nháp/);assert.match(h,/data-rv-edit=/);assert.match(h,/data-rv-gg/);
   assert.doesNotMatch(h,/Duyệt hồ sơ|Lưu lên TPAX|Lấy từ TPAX|Khấu hao|<select/);
   state.loadError=true;assert.match(ctx.rvHtml(record),/Tải lại bản nháp/);assert.doesNotMatch(ctx.rvHtml(record),/data-rv-add/);
 });

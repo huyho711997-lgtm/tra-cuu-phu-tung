@@ -10,3 +10,9 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 2. App hiển thị bảng giá snapshot, từng thay đổi có nguồn; tách riêng giá gara, đề xuất và tỷ lệ. Dòng khóa vật tư đối chiếu ô khóa thực tế. Không gộp mơ hồ hoặc ghi đè dòng không xuất hiện trong bản nháp. Người dùng xác nhận.
 3. Ngay trước ghi, so sánh lại hồ sơ/gara/đối tượng/trạng thái và snapshot; bất kỳ khác biệt nào dừng, cho xem chênh lệch. Chỉ điền các trường được chọn theo đúng logic extension và đọc lại DOM.
 4. Xác minh và sử dụng đúng handler nút Lưu báo giá gara, đọc lại từ máy chủ và so sánh từng trường/số lượng/tổng. Timeout: chỉ đọc lại để xác định kết quả trước khi cho ghi lại. Không tự bấm Kết thúc báo giá, Trình PASC hay Duyệt hồ sơ.
+## Giao diện (b184)
+- Thẻ đầu tab: Gara báo / Đề xuất / Sau giảm; khi còn dòng chưa hợp lệ ghi "Chưa tính" thay cho dấu gạch, kèm thẻ trạng thái (số dòng, số dòng cần ghép, đã lưu nháp).
+- Thông báo và các điểm cần kiểm tra gom vào một khối, cùng kiểu khối thông báo của Duyệt giá.
+- Danh sách dòng báo giá dùng thẻ như Duyệt giá: số thứ tự, tên gara báo, loại tiền (Phụ tùng / Nhân công / Sơn), hạng mục TPAX đang ghép hoặc "Chưa ghép hạng mục", giá kho; bên phải tiền đề xuất, giá gara gạch ngang, % giảm. Dòng cần xử lý viền cam. Bấm cả thẻ để sửa.
+- Bỏ ô nhập nhỏ trong danh sách (iPhone tự phóng to khi chữ dưới 16px). Sửa Đề xuất / Giảm % / dùng giá kho trong bảng sửa dòng, ô nhập 16px, nút Xong cố định dưới bảng.
+- Chưa có dòng: màn trống với nút Đọc báo giá bằng AI, Ảnh từ máy, Nhập tay.
