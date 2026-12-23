@@ -1392,14 +1392,29 @@
     if(out.v!==1||out.scope!==scope||(scope==='case'&&out.so!==so))throw Error('Kết quả đồng bộ không khớp phạm vi.');
     return out;
   }
+  // Use the same full-screen navy loading treatment as dossier photos.
+  function tpRefreshOverlayBegin(scope,so){
+    if(scope==='case')return tpLoadBegin(so,'Đang đồng bộ hồ sơ');
+    if(!ov||typeof document==='undefined')return ()=>{};
+    const host=ov,scroll=host.scrollTop,wasInert=host.inert,focused=document.activeElement;
+    const mask=document.createElement('div');mask.className='tp-load-overlay tp-refresh-mask';
+    mask.setAttribute('role','status');mask.setAttribute('aria-live','polite');mask.tabIndex=-1;
+    mask.innerHTML='<div class="tp-load-card"><span class="tp-load-orbit" aria-hidden="true"><i></i>'+TI.ho_so+'</span><b>Đang đồng bộ hồ sơ</b><small>Đang lấy dữ liệu từ TPAX</small></div>';
+    for(const type of ['wheel','touchmove'])mask.addEventListener(type,e=>e.preventDefault(),{passive:false});
+    const unlock=tpScrollLock();host.classList.add('tp-refresh-locked');host.inert=true;
+    document.body.appendChild(mask);mask.focus({preventScroll:true});
+    let ended=false;
+    return ()=>{if(ended)return;ended=true;mask.remove();host.classList.remove('tp-refresh-locked');host.inert=wasInert;unlock();host.scrollTop=scroll;if(focused?.isConnected)focused.focus({preventScroll:true});};
+  }
   async function tpRefreshAction(mode,scope){
     if(!['reload','sync'].includes(mode)||!['zone','case'].includes(scope))return;
     const so=scope==='case'?openSo:'',key=scope==='zone'?REFRESH_ZONE:so;
     if(!key||refreshOps.has(key))return;
     if(so&&(edBusy||edSec>=0))return tpToast('Lưu hoặc hủy thông tin đang sửa trước khi tải lại.');
     refreshOps.set(key,mode);tpRefreshControls();
-    if(mode==='sync'&&scope==='case')tpToast('Đang yêu cầu máy trung gian đồng bộ hồ sơ…');
+    let stop=()=>{};
     try{
+      if(mode==='sync')stop=tpRefreshOverlayBegin(scope,so);
       const result=mode==='sync'?await tpRequestSourceSync(scope,so):null;
       // Read the mirror after the relay confirms success (never treat queueing as success).
       if(!await load(true,true))throw Error(err||'Chưa đọc được dữ liệu đồng bộ.');
@@ -1412,7 +1427,7 @@
       }
       if(ov&&!ov.hidden)tpToast(mode==='reload'?'Đã tải lại dữ liệu đang có trên app.':result?.partial?'Đã đồng bộ thông tin; chưa đọc được bảng tổn thất.':scope==='zone'?'Đã đồng bộ '+result.total+' hồ sơ từ TPAX.':'Đã đồng bộ hồ sơ từ TPAX.');
     }catch(e){if(ov&&!ov.hidden)tpToast(anMsg(e)||'Không thể cập nhật dữ liệu.');}
-    finally{refreshOps.delete(key);tpRefreshControls();}
+    finally{stop();refreshOps.delete(key);tpRefreshControls();}
   }
   function tpRefreshListHtml(){
     const btn=(mode,l,full)=>'<button type="button" class="tp-refresh-btn is-'+mode+'" data-tp-refresh="'+mode+'" data-tp-refresh-scope="zone" aria-label="'+full+'" title="'+full+'">'+refreshIcons[mode]+'<span data-tp-refresh-label>'+l+'</span></button>';

@@ -72,3 +72,28 @@ test('compact toolbar keeps timestamp and two labeled actions in one row, with l
  assert.match(css,/\.tp-refresh-actions\{display:flex;align-items:center/);
  assert.match(css,/max-width:360px/);
 });
+test('sync shows shared navy loader, locks the list and restores scroll on success or failure',async()=>{
+ const block=app.slice(app.indexOf('  const REFRESH_ZONE='),app.indexOf('  /* Menu công cụ thu gọn'));
+ for(const fail of [false,true]){
+  const classes=new Set(),listeners={},msgs=[];let shown=false,released=0,focus=0,finish;
+  const mask={setAttribute(){},addEventListener(k,f,o){listeners[k]={f,o}},focus(){},remove(){shown=false}};
+  const host={inert:false,scrollTop:284,hidden:false,classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)},querySelectorAll:()=>[]};
+  const ctx={ov:host,dEl:()=>null,openSo:'',TI:{ho_so:'<svg/>'},document:{activeElement:{isConnected:true,focus(){focus++}},createElement:()=>mask,body:{appendChild(){shown=true}}},tpScrollLock:()=>()=>released++,load:async()=>true,tpToast:x=>msgs.push(x),anMsg:e=>e.message};
+  vm.runInNewContext(block,ctx);
+  ctx.tpRequestSourceSync=()=>new Promise((res,rej)=>{finish=()=>fail?rej(Error('Không đồng bộ được')):res({total:15})});
+  const pending=ctx.tpRefreshAction('sync','zone');assert.ok(shown&&host.inert&&classes.has('tp-refresh-locked'));
+  assert.match(mask.innerHTML,/class="tp-load-card"[\s\S]*class="tp-load-orbit"[\s\S]*Đang đồng bộ hồ sơ/);
+  let blocked=0;for(const key of ['wheel','touchmove']){assert.equal(listeners[key].o.passive,false);listeners[key].f({preventDefault:()=>blocked++});}assert.equal(blocked,2);
+  host.scrollTop=0;await ctx.tpRefreshAction('sync','zone');finish();await pending;
+  assert.equal(shown,false);assert.equal(host.inert,false);assert.equal(host.scrollTop,284);assert.equal(released,1);assert.equal(focus,1);assert.equal(classes.has('tp-refresh-locked'),false);
+  assert.match(msgs[0],fail?/Không đồng bộ được/:/Đã đồng bộ 15/);
+ }
+});
+test('case sync shares the existing detail loader and list overlay covers full viewport',()=>{
+ const block=app.slice(app.indexOf('  const REFRESH_ZONE='),app.indexOf('  /* Menu công cụ thu gọn'));
+ let args,stopped=false;const ctx={tpLoadBegin:(...a)=>{args=a;return()=>stopped=true}};
+ vm.runInNewContext(block,ctx);ctx.tpRefreshOverlayBegin('case','CASE')();assert.deepEqual(args,['CASE','Đang đồng bộ hồ sơ']);assert.ok(stopped);
+ const css=fs.readFileSync('tasco-tpax-claims.css','utf8');
+ assert.match(css,/\.tp-refresh-mask\{position:fixed;inset:0;[^}]*backdrop-filter:blur\(7px\)/);
+ assert.match(css,/\.tp-ov\.tp-refresh-locked\{overflow:hidden;touch-action:none/);
+});
