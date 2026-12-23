@@ -80,7 +80,6 @@ html.dark .tp-waiting-quick[aria-pressed=true] .tp-waiting-text small{color:#b2e
 .tp-tt-p.is-thay{--c:#c27c00}.tp-tt-p.is-sua{--c:#18884a}
 .tp-tt-thu{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#1f8aa0}
 .tp-tt-thu::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.tp-tt-note{margin:-4px 2px 0;font-size:11px;font-weight:600;color:var(--ws-muted)}
 
 /* Sửa thông tin tai nạn */
 .tp-ed{display:grid;gap:8px}.tp-ed:has(.tp-ed-msg[hidden]){display:none}.tp-ed{margin-bottom:10px;position:sticky;top:0;z-index:4;background:var(--ws-bg,#edf5f7);border-radius:12px}
