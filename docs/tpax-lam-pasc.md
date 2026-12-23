@@ -58,3 +58,8 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 
 - Khối Giảm giá (Chung, Phụ tùng, Nhân công, Sơn) chuyển từ khối Báo giá gara xuống thẻ tổng cuối danh sách, theo thứ tự: Tổng gara báo, Tổng đề xuất, Giảm giá, Sau giảm. Bỏ dòng "Giảm giá theo hạng mục" vì khối Giảm giá đã ghi tổng tiền giảm.
 - Khi gõ %, chỉ thay danh sách dòng và hai bảng tổng, ô đang gõ giữ nguyên nên không mất bàn phím.
+
+## Tổng bản nháp và xem trước TPAX (b193)
+- Tổng đề xuất, giảm giá theo loại và sau giảm của thẻ tổng tính trên cùng các dòng giá, làm tròn từng dòng theo % hiệu lực (riêng dòng, riêng loại, chung). Dữ liệu tiền thiếu/sai không hiện tổng giảm chắc chắn.
+- Ví dụ cùng hạng mục: đề xuất 500.000 ở 20% và 1.000.000 ở 0% riêng => tổng đề xuất 1.500.000, giảm 100.000, sau giảm 1.400.000. Mức giảm riêng 0% khác với bỏ trống.
+- Màn xem trước giữ cách gộp có trọng số giá gara của extension: cùng ví dụ trên có số tạm tính 1.350.000. Hiển thị hai giá trị có nhãn khác nhau; chưa xác minh cách TPAX lưu và tính lại, không bật ghi TPAX.

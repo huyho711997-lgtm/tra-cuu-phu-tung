@@ -197,14 +197,31 @@
     if(!l||!l.hang_muc)return false;if(l.hmp)return true;
     return (Array.isArray(items)?items:[]).some(h=>isPhuItem(h)&&h.hang_muc===l.hang_muc&&String(h.so_id_doi_tuong??'')===String(l.so_id_doi_tuong??''));
   }
+  /* Bản nháp tính từng dòng chính xác theo % mà người dùng thấy.
+     Xem trước TPAX dùng riêng cách gộp của extension, chưa xác minh kết quả ghi. */
+  function pascMoneyValid(s,l){
+    const cash=v=>Number.isSafeInteger(v)&&v>=0,rate=pascRate(s,l);
+    return Object.prototype.hasOwnProperty.call(LOAI,l.loai)&&cash(l.tien)&&cash(l.duyet)&&Number.isFinite(l.sl)&&l.sl>0&&Number.isFinite(rate)&&rate>=0&&rate<=100&&l.duyet<=l.tien;
+  }
+  function pascDraftTotals(s){
+    const by=Object.fromEntries(Object.keys(LOAI).map(k=>[k,{n:0,own:0,cut:0,missing:0}]));
+    const t={gara:0,proposal:0,discount:0,net:0,missing:0,by};
+    for(const l of s?.lines||[]){
+      const b=Object.prototype.hasOwnProperty.call(by,l.loai)?by[l.loai]:null;if(b){b.n++;if(l.rate!=null)b.own++;}
+      if(!pascMoneyValid(s,l)){t.missing++;if(b)b.missing++;continue;}
+      const cut=l.duyet-pascAfter(s,l);t.gara+=l.tien;t.proposal+=l.duyet;t.discount+=cut;b.cut+=cut;
+    }
+    for(const b of Object.values(by))if(b.missing)b.cut=null;
+    t.net=t.missing?null:t.proposal-t.discount;if(t.missing)t.discount=null;
+    return t;
+  }
   function pascPlan(s,rec){
     const groups=new Map(),issues=[],notes=[],lines=s?.lines||[],items=rec?.ton_that||[];
     const key=h=>JSON.stringify([h.hang_muc,String(h.so_id_doi_tuong??''),h.lh_nv||'']);
-    const cash=v=>Number.isSafeInteger(v)&&v>=0;
     const total={gara:0,proposal:0,discount:0,net:0,missing:0};
     for(const l of lines){
       const label=l.ten_bg||'Dòng báo giá',rate=pascRate(s,l);
-      if(!cash(l.tien)||!cash(l.duyet)||!(Number.isFinite(l.sl)&&l.sl>0)||!Number.isFinite(rate)||rate<0||rate>100||l.duyet>l.tien){
+      if(!pascMoneyValid(s,l)){
         issues.push(label+': kiểm tra số lượng, số tiền và % giảm.');total.missing++;continue;
       }
       total.gara+=l.tien;total.proposal+=l.duyet;
@@ -303,5 +320,5 @@
   function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
   const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
   const KINDS=['price_get','price_save','claim_approve'];
-  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
+  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDraftTotals,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });

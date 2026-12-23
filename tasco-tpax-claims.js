@@ -2725,22 +2725,16 @@
       (n?'<dl class="tp-rv-summary-values">'+metric('Gara báo',t.gara)+metric('Đề xuất',t.proposal)+metric('Sau giảm',t.net,'is-main')+'</dl><p class="tp-rv-summary-src tp-pasc-state"><span>'+n+' dòng</span>'+(need?'<span class="is-warn">'+need+' cần ghép hạng mục</span>':'')+'<span class="'+(saved?'is-ok':'is-wait')+'">'+(saved?'Đã lưu nháp':'Chưa lưu thay đổi')+'</span></p>':'')+'</section>';
   }
   /* b190: khối Giảm giá — hàng Chung nổi bật; từng loại tiền một hàng: số dòng, "theo chung" hay mức riêng, tiền giảm của loại, ô % riêng */
-  function rvGgParts(s){
-    const R=RV(),out={PT:{n:0,cut:0},NC:{n:0,cut:0},SON:{n:0,cut:0}};
-    Object.values(out).forEach(o=>{o.own=0;});
-    (s?.lines||[]).forEach(l=>{const o=out[l.loai];if(!o)return;o.n++;if(l.rate!=null)o.own++;const a=R.pascAfter(s,l);if(l.duyet!=null&&a!=null)o.cut+=l.duyet-a;});
-    return out;
-  }
   function rvGgInfo(s){
-    const R=RV(),p=rvGgParts(s),by=s.ggBy||{},pct=v=>String(v).replace('.',',')+'%';
+    const R=RV(),draft=R.pascDraftTotals(s),p=draft.by,by=s.ggBy||{},pct=v=>String(v).replace('.',',')+'%';
     const rows=[['PT','Phụ tùng'],['NC','Nhân công'],['SON','Sơn']].map(([k,label])=>{const own=by[k]!=null;return {k,label,own,n:p[k].n,cut:p[k].cut,sub:p[k].n?(own?'Mức riêng '+pct(by[k]):'Theo chung '+pct(s.gg||0))+' · '+p[k].n+' dòng'+(p[k].own?', '+p[k].own+' dòng có % riêng':''):'Chưa có dòng'};});
-    return {rows,cut:rows.reduce((a,r)=>a+r.cut,0),fmt:R.fmt};
+    return {rows,cut:draft.discount,fmt:R.fmt};
   }
   function rvGgHtml(s,dis){
     const g=rvGgInfo(s),by=s.ggBy||{},num=v=>esc(String(v).replace('.',','));
-    const row=r=>'<div class="tp-pasc-ggr'+(r.own?' is-own':'')+(r.n?'':' is-none')+'"><div class="tp-pasc-ggr-t"><b>'+r.label+'</b><small data-gg-sub="'+r.k+'">'+esc(r.sub)+'</small></div><span class="tp-pasc-ggr-amt" data-gg-amt="'+r.k+'">'+(r.cut?'− '+g.fmt(r.cut):'0')+'</span><label class="tp-pasc-ggr-in"><input data-rv-ggk="'+r.k+'" inputmode="decimal" enterkeyhint="done" value="'+(by[r.k]!=null?num(by[r.k]):'')+'" placeholder="–" aria-label="Giảm giá '+r.label+' (%), để trống theo chung"'+dis+'><i>%</i></label></div>';
-    return '<section class="tp-pasc-gg"><div class="tp-pasc-gg-top"><div><span class="tp-pasc-gg-k">Giảm giá</span><b data-gg-tot>'+(g.cut?'− '+g.fmt(g.cut)+' đ':'Chưa giảm')+'</b></div><label class="tp-pasc-gg-all"><span>Chung</span><span class="tp-pasc-ggr-in is-all"><input data-rv-gg inputmode="decimal" enterkeyhint="done" value="'+num(s.gg||0)+'" aria-label="Giảm giá chung (%)"'+dis+'><i>%</i></span></label></div>'+
-      '<div class="tp-pasc-ggrows">'+g.rows.map(row).join('')+'</div><p class="tp-pasc-gg-note">Để trống ô của loại thì dùng mức chung. % riêng của từng dòng vẫn được ưu tiên.</p></section>';
+    const row=r=>'<div class="tp-pasc-ggr'+(r.own?' is-own':'')+(r.n?'':' is-none')+'"><div class="tp-pasc-ggr-t"><b>'+r.label+'</b><small data-gg-sub="'+r.k+'">'+esc(r.sub)+'</small></div><span class="tp-pasc-ggr-amt" data-gg-amt="'+r.k+'">'+(r.cut==null?'Chưa tính':r.cut?'− '+g.fmt(r.cut):'0')+'</span><label class="tp-pasc-ggr-in"><input data-rv-ggk="'+r.k+'" inputmode="decimal" enterkeyhint="done" value="'+(by[r.k]!=null?num(by[r.k]):'')+'" placeholder="–" aria-label="Giảm giá '+r.label+' (%), để trống theo chung"'+dis+'><i>%</i></label></div>';
+    return '<section class="tp-pasc-gg"><div class="tp-pasc-gg-top"><div><span class="tp-pasc-gg-k">Giảm giá</span><b data-gg-tot>'+(g.cut==null?'Chưa tính':g.cut?'− '+g.fmt(g.cut)+' đ':'Chưa giảm')+'</b></div><label class="tp-pasc-gg-all"><span>Chung</span><span class="tp-pasc-ggr-in is-all"><input data-rv-gg inputmode="decimal" enterkeyhint="done" value="'+num(s.gg||0)+'" aria-label="Giảm giá chung (%)"'+dis+'><i>%</i></span></label></div>'+
+      '<div class="tp-pasc-ggrows">'+g.rows.map(row).join('')+'</div><p class="tp-pasc-gg-note">Tính theo từng dòng báo giá. Để trống ô của loại thì dùng mức chung; % riêng của dòng được ưu tiên.</p></section>';
   }
   const rvNote=(kind,ic,title,sub)=>'<div class="tp-dg-note is-'+kind+'"><span class="tp-dg-note-icon">'+(ic||'')+'</span><div class="tp-dg-note-copy">'+(sub==null?esc(title):'<b>'+esc(title)+'</b><small>'+esc(sub)+'</small>')+'</div></div>';
   const RV_TYPE={PT:['Phụ tùng','pt'],NC:['Nhân công','nc'],SON:['Sơn','son']};
@@ -2754,7 +2748,7 @@
   }
   function rvHtml(rec){
     const R=RV();if(!R||!rec)return '<div class="dr-skel"><i></i><i></i></div>';
-    const st=rvGet(openSo),s=st.s,i=R.info(rec),p=R.pascPlan(s,rec),t=p.total,bg=rvBgPhotos().length,dis=st.busy?' disabled':'';
+    const st=rvGet(openSo),s=st.s,i=R.info(rec),p=R.pascPlan(s,rec),d=R.pascDraftTotals(s),t={...d,missing:p.total.missing,net:p.complete?d.net:null},bg=rvBgPhotos().length,dis=st.busy?' disabled':'';
     const hero=rvSummaryHtml(rec,st,i,t,R);
     const mk=['ok','err','wait'].includes(st.mk)?st.mk:'info';
     const msg=st.msg?rvNote(mk,mk==='ok'?RVI.ok:mk==='wait'?RVI.ai:RVI.warn,st.msg.replace(/^[✓⚠]\s*/u,'')):'';
@@ -2967,10 +2961,10 @@
   /* Xem trước riêng cho bước báo giá. Không gửi price_save/claim_approve (thuộc bước phê duyệt). */
   function rvDone(){
     const so=openSo,st=rvGet(so),rec=recBySo[so],R=RV();if(!rec||st.busy||document.querySelector('.tp-rv-ds'))return;
-    const p=R.pascPlan(st.s,rec),i=R.info(rec),bg=document.createElement('div');
+    const p=R.pascPlan(st.s,rec),d=R.pascDraftTotals(st.s),i=R.info(rec),bg=document.createElement('div');
     bg.className='dr-sheet-bg tp-view tp-rv-ds';
-    bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Xem trước phương án</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-pasc-preview"><dl class="rm-dv-info"><div><dt>Hồ sơ</dt><dd>'+esc(i.bien+' · '+so)+'</dd></div><div><dt>Gara</dt><dd>'+esc(i.gara||'Chưa xác định')+'</dd></div><div><dt>Đề xuất sau giảm</dt><dd>'+R.fmt(p.total.net)+' đ</dd></div></dl>'+
-      '<p class="tp-rv-warn">Chưa bật ghi TPAX. Cần xác minh bảng báo giá và nút Lưu báo giá gara trên đúng hồ sơ.</p>'+
+    bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Xem trước phương án</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-pasc-preview"><dl class="rm-dv-info"><div><dt>Hồ sơ</dt><dd>'+esc(i.bien+' · '+so)+'</dd></div><div><dt>Gara</dt><dd>'+esc(i.gara||'Chưa xác định')+'</dd></div><div><dt>Sau giảm bản nháp (từng dòng)</dt><dd>'+(p.complete&&d.net!=null?R.fmt(d.net)+' đ':'Chưa tính')+'</dd></div><div><dt>Tạm tính theo cách gộp TPAX</dt><dd>'+(p.total.net!=null?R.fmt(p.total.net)+' đ':'Chưa tính')+'</dd></div></dl>'+
+      '<p class="tp-rv-warn">Chưa bật ghi TPAX. Số tạm tính theo cách gộp của extension có thể khác tổng từng dòng; chưa xác minh cách TPAX lưu và tính lại.</p>'+
       (p.issues.length||p.notes.length?'<div class="tp-rv-warn"><b>Cần kiểm tra</b><ul>'+p.issues.concat(p.notes).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
       p.rows.map(r=>'<section class="tp-pasc-preview-row"><b>'+esc(r.ten)+'</b>'+Object.entries(r.cost).map(([k,c])=>'<div><span>'+R.LOAI[k]+'</span><strong>'+R.fmt(c.gara)+' → '+R.fmt(c.proposal)+' · '+c.rate+'%</strong></div>').join('')+'</section>').join('')+
       '<button class="dt-btn is-main tp-pasc-add" data-x>Quay lại chỉnh sửa</button></div></div>';
