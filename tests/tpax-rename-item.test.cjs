@@ -22,7 +22,7 @@ test('choosing name never enqueues, save projects name and same photos before ba
  assert.equal(c.ttRenamePhoto({...photo,so_id_dt:'OTHER'},so,rec).ma_file,'A');
  assert.equal(c.ttRenamePhoto(photo,'OTHER',rec).ma_file,'A');
  resolveGate();await new Promise(setImmediate);assert.equal(jobs.length,1);assert.equal(versions[0],108);assert.equal(jobs[0].changes.rename.dry,false);
- assert.match(src,/bg.remove\(\);ttRenameStart\(so,payload\)/);assert.match(src,/ttRenamePhoto\(x\)/);assert.match(css,/\.tp-rename-picker\.is-keyboard/);assert.match(css,/safe-area-inset-top/);
+ assert.match(src,/ttCloseEdit\(bg\);ttRenameStart\(so,payload\)/);assert.match(src,/ttRenamePhoto\(x\)/);assert.match(css,/\.tp-rename-picker\.is-keyboard/);assert.match(css,/safe-area-inset-top/);
 });
 test('native compensation row type CHINH is eligible before PASC and exact search ranks first',()=>{
  const c=context(),rec={detail:{ho_so:{ma_trang_thai:'TPAX/TTHS/04',so_id:123}}},h={bt:1,hang_muc:'OLD',so_id_doi_tuong:'10',loai:'CHINH',lh_nv:'VCX_MAIN'};
@@ -53,4 +53,12 @@ test('pending name matches unique logical row when TPAX changes sequential row I
  assert.match(src,/inspection_bt:h\.inspection_bt==null/);
  assert.match(src,/await tpRefreshRelay\(108\)/);
  assert.match(css,/\.tp-tte-options/);
+});
+test('catalog search caches unicode normalization and caps results without losing exact matches',()=>{
+ let calls=0;const c=context({plain:t=>{calls++;return String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}});
+ const list=[...Array.from({length:10000},(_,i)=>({ma:'P'+i,ten:'Ốp cản sau trái mẫu '+i})),{ma:'EXACT',ten:'Ốp cản sau trái'}];
+ assert.equal(c.ttRenameSearch(list,'op can sau trai')[0].ma,'EXACT');
+ const initial=calls;
+ for(let i=0;i<20;i++)assert.equal(c.ttRenameSearch(list,'op can').length,60);
+ assert.equal(calls-initial,20);
 });
