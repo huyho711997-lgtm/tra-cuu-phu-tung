@@ -299,11 +299,13 @@ test('sửa hạng mục giữ tên, ảnh đúng nhóm và vị trí mở trìn
   assert.match(env.out,/data-rm="hm-name-clear"[^>]* hidden>/);
   assert.match(env.out,/id="rmHmMatch" role="status" aria-live="polite"><\/small>/);
   const badge=name=>{env.name=name;return vm.runInNewContext('hmNameMatchHtml(name)',env);};
+  assert.match(badge('CỐP SAU'),/is-muted.*chưa đối chiếu danh mục gốc/);
+  const items=env.TPX();items.setMaster([{ma:'TPAX/HMTT/1',ten:'Cốp sau',scope:'car'},{ma:'TPAX/HMTT/2',ten:'Capo',scope:'car'}]);
   assert.match(badge('CỐP SAU'),/is-ok.*Đã khớp tên TPAX/);
   assert.match(badge('nắp capo'),/is-warn.*Tên TPAX gợi ý: <b>Capo<\/b>/);
   assert.doesNotMatch(badge('cốp'),/is-ok/,'biệt danh không được đánh dấu khớp nguyên tên');
   assert.match(badge('abc-không-có-trong-danh-mục-987'),/Chưa thấy tên/);
-  env.TPX=()=>null;
+  items.clearMaster();env.TPX=()=>null;
   assert.match(badge('Cốp sau'),/Chưa tải được danh mục TPAX/);
   vm.runInNewContext(block('  function hmCancel(){','  async function hmSave(')+'\n hmCancel(); out=galleryHtml([group],2);',env);
   assert.doesNotMatch(env.out,/class="rm-hm-f"/);

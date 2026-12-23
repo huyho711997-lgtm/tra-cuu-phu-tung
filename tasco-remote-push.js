@@ -152,6 +152,21 @@
     const out=new Map();cnt.forEach((m,n)=>{out.set(n,{code:[...m].sort((a,b)=>b[1]-a[1])[0][0],ten:names.get(n)||n});});
     return out;
   }
+  // Danh mục trực tiếp từ objDanhMuc, chỉ dùng mã hạng mục chính của ô tô.
+  // Các tên trùng mã khác nhau không tự chọn; vẫn cho người dùng chọn mã trong picker.
+  function masterCodeBook(rows){
+    const grouped=new Map(),out=new Map();
+    for(const r of rows||[]){
+      const code=String(r?.ma||''),ten=clip(r?.ten,200),n=plain(ten);
+      if(!n||r.scope!=='car'||!/^TPAX\/HMTT\//.test(code)||(r.loai?r.loai!=='CHINH':r.list!=='hang_muc_chinh'))continue;
+      const m=grouped.get(n)||new Map();m.set(code,{code,ten});grouped.set(n,m);
+    }
+    for(const [n,m] of grouped){
+      if(m.size===1)out.set(n,[...m.values()][0]);
+      else for(const [code,v] of m)out.set(n+'|'+code,{...v,ambiguous:true});
+    }
+    return out;
+  }
   /* b112: tên garage/GĐV đặt không trùng danh mục TPAX (vd "Cửa cốp sau" ~ "Cốp sau"). Gợi ý hạng mục TPAX gần nhất:
      phải cùng các từ chỉ vị trí (trước/sau/trái/phải/trên/dưới); "chắc" khi mọi từ của tên TPAX nằm trong tên garage. */
   const SIDE=new Set(['truoc','sau','trai','phai','tren','duoi','giua']);
@@ -167,6 +182,7 @@
     const aSides=a.filter(w=>SIDE.has(w)),aSide=aSides.slice().sort().join(' ');
     let best=null;
     book.forEach((v,n)=>{
+      if(v?.ambiguous)return;
       const b=n.split(' ').filter(Boolean);if(b.length<2)return;
       const bb=toks(v&&v.ten),bStrict=bb.length===b.length&&marked(v&&v.ten),strict=aStrict&&bStrict;
       const bSides=b.filter(w=>SIDE.has(w));
@@ -198,7 +214,7 @@
   function lossPlan(it,name,ph,t,pushed){
     const rows=Array.isArray(t.rows)?t.rows:[],n=plain(name);
     const row=rows.find(r=>plain(r&&r.ten)===n&&(!r.loai||r.loai==='CHINH'))||null;
-    const hit=!row&&t.codes?t.codes.get(n):null,sg=!row&&!hit&&t.codes?suggest(name,t.codes):null;
+    const hit=!row&&t.codes?t.codes.get(n):null,ambiguous=!row&&!hit&&t.codes&&[...t.codes.keys()].some(k=>k.startsWith(n+'|')),sg=!row&&!hit&&!ambiguous&&t.codes?suggest(name,t.codes):null;
     const code=row?String(row.hang_muc||''):hit?hit.code:sg&&sg.sure?sg.code:'';
     const md=mdOf(it.mucDoHuHong,it.mucDoMa),pa=planOf(it.phuongAnDeXuat);
     const x={name,photos:ph,match:row?clip(row.ten,120):'',code,tpName:row?clip(row.ten,120):hit?hit.ten:sg&&sg.sure?sg.ten:'',guess:!!(sg&&sg.sure),hint:sg&&!sg.sure?{code:sg.code,ten:sg.ten}:null,exists:!!row,so_id_doi_tuong:String(row&&row.so_id_doi_tuong||t.object&&t.object.so_id_doi_tuong||''),lh_nv:String(row&&row.lh_nv||t.object&&t.object.lh_nv||''),md,pa,mota:clip(it.mucDoHuHong,200)};
@@ -273,5 +289,5 @@
   }
   /* Hạng mục đã có ảnh trên TPAX (ảnh tổn thất gắn theo mã hạng mục) */
   function ttHaveFromTpax(list){const s=new Set();(Array.isArray(list)?list:[]).forEach(x=>{if(x&&x.loai==='TT'&&x.ma_file)s.add(String(x.ma_file));});return s;}
-  return {suggest,DOCS,NAME_PICK,isTpaxName,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,plan,picked,relayState};
+  return {suggest,DOCS,NAME_PICK,isTpaxName,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState};
 });

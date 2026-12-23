@@ -51,7 +51,7 @@ test('Giám định từ xa dùng danh mục TPAX: bộ mẫu, ô thêm hạng m
   assert.ok(rm.includes("const ten=fmCl(tpxName(box.querySelector('[data-hm=tenHangMuc]').value),200);"),'sửa hạng mục: đổi về tên TPAX');
   assert.ok(rm.includes("'+mdPick(it)+'")&&rm.includes('data-hm="mucDoMa"'),'b122: mô tả hư hỏng chọn từ danh mục mức độ TPAX (danh sách thả xuống), lưu cả mã');
   assert.ok(rm.includes("matches('[data-rm-add],[data-rm-it],[data-hm=\"tenHangMuc\"]'))tpsShow"),'gợi ý khi gõ');
-  assert.ok(html.includes('<script src="tasco-tpax-items.js?v=2"></script>'));
+  assert.ok(html.includes('<script src="tasco-tpax-items.js?v=3-master"></script>'));
   assert.ok(html.includes("if(window.TascoTpaxItems)window.TascoTpaxItems.client=()=>supabase;"));
-  assert.match(fs.readFileSync('sw.js','utf8'),/'\.\/tasco-tpax-items\.js\?v=2'/);
+  assert.match(fs.readFileSync('sw.js','utf8'),/'\.\/tasco-tpax-items\.js\?v=3-master'/);
 });

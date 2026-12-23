@@ -14009,6 +14009,7 @@ window.TascoScene=(()=>{
         let AUTH_VIEW_REVISION = 0;
         onAuthStateChanged(auth, async (user, event) => {
             const authRevision = ++AUTH_VIEW_REVISION;
+            window.TascoTpaxItems?.setOwner(user?.uid||user?.id||'');
             window.TascoBootSplash.observeSession(user, event);
             if (window.IS_REGISTERING) return;
             if (user) {
@@ -31065,7 +31066,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
     const name=String(value||'').trim();if(!name)return '';
     const T=TPX();if(!T)return '<span class="is-muted">Chưa tải được danh mục TPAX</span>';
     const canonical=T.canon(name);
-    if(!canonical)return '<span class="is-warn">Chưa thấy tên này trong danh mục TPAX</span>';
+    if(!canonical)return T.masterSize?'<span class="is-warn">Chưa thấy tên này trong danh mục TPAX</span>':'<span class="is-muted">Chưa tải danh mục gốc TPAX</span>';
+    if(!T.masterSize)return '<span class="is-muted">Tên từng sử dụng trên TPAX · chưa đối chiếu danh mục gốc</span>';
     // Giữ dấu khi xác nhận khớp: cách gọi gần giống chỉ được hiển thị như gợi ý.
     const literal=v=>String(v).normalize('NFC').toLocaleLowerCase('vi').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
     if(literal(name)===literal(canonical))return '<span class="is-ok">'+I.ok+'<span>Đã khớp tên TPAX</span></span>';
@@ -31514,12 +31516,23 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
      tên khớp với TPAX (kể cả cách gọi quen như "nắp ca pô" → "Capo") thì tự đổi về đúng tên TPAX. */
   const TPX=()=>window.TascoTpaxItems||null;
   const tpxName=n=>{const T=TPX(),c=T&&T.canon(n);return c||n;};
-  let tpxAsked=false;
-  async function tpxRefresh(){
-    if(tpxAsked)return;tpxAsked=true;
-    const T=TPX(),c=T&&typeof T.client==='function'?T.client():null;if(!c||!c.from)return;
-    try{const r=await c.from('tpax_claims').select('ton_that').not('ton_that','is',null).order('synced_at',{ascending:false}).limit(300);
-      if(!r.error&&Array.isArray(r.data))T.merge(r.data.map(x=>x.ton_that));}catch(_){}   /* không có quyền xem hồ sơ TPAX thì dùng danh mục có sẵn */
+  let tpxAt=0,tpxPending=null,tpxMasterAt='',tpxOwnerRev=-1;
+  function tpxRefresh(){
+    const T=TPX(),c=T&&typeof T.client==='function'?T.client():null;if(!c||!c.from)return Promise.resolve(false);
+    if(tpxOwnerRev!==T.ownerRev){tpxOwnerRev=T.ownerRev;tpxAt=0;tpxMasterAt='';tpxPending=null;}
+    if(tpxPending)return tpxPending;
+    if(Date.now()-tpxAt<(T.masterSize?5*60000:30000))return Promise.resolve(false);
+    tpxAt=Date.now();const rev=T.ownerRev;
+    const pending=(async()=>{
+      try{
+        const r=await c.from('tpax_catalog').select('v,updated_at').eq('k','hang_muc_ton_that').maybeSingle();
+        if(rev===T.ownerRev&&!r.error&&Array.isArray(r.data?.v)&&r.data.updated_at!==tpxMasterAt&&T.setMaster(r.data.v)){
+          tpxMasterAt=r.data.updated_at;return true;
+        }
+      }catch(_){}
+      return false;
+    })().finally(()=>{if(tpxPending===pending)tpxPending=null;});
+    tpxPending=pending;return pending;
   }
   let tpsFor=null,tpsInteracting=false;
   const rmKeyboardField='.rm-ov .rb-body :is(textarea,input:not([type]),input[type=text],input[type=search],input[type=tel],input[type=number],input[type=email],input[type=url])';
@@ -31581,7 +31594,11 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   function tpsHide(){const b=tpsEl();if(b)b.remove();tpsFor=null;tpsInteracting=false;}
   function tpsShow(inp){
     const T=TPX();if(!T||!inp||!inp.isConnected){tpsHide();return;}
-    tpxRefresh();
+    tpxRefresh().then(changed=>{
+      if(!changed||!inp.isConnected||document.activeElement!==inp)return;
+      const badge=inp.closest('.rm-hm-name')?.querySelector('.rm-hm-match');if(badge)badge.innerHTML=hmNameMatchHtml(inp.value);
+      tpsShow(inp);
+    });
     const q=inp.value||'',exclude=inp.matches('[data-rm-add]')&&form?form.items.map(i=>i.name):[];
     const list=q.trim()?T.search(q,{limit:8,exclude}).map(x=>x.t):(inp.matches('[data-rm-add]')?T.top(6,{exclude}):[]);
     if(!list.length||(list.length===1&&T.fold(list[0])===T.fold(q))){tpsHide();return;}
@@ -32756,7 +32773,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <link rel="stylesheet" href="registration-ocr.css?v=models-ui-20261125">
 <script src="registration-ocr.js?v=models-ui-20261125"></script>
 <script src="tasco-remote-check.js?v=9"></script>
-<script src="tasco-tpax-items.js?v=2"></script>
+<script src="tasco-tpax-items.js?v=3-master"></script>
 <script src="tasco-case-web-push-config.js"></script>
 <script src="tasco-case-web-push.js?v=handoff-1"></script>
 <link rel="stylesheet" href="tasco-notice-open.css?v=2">
@@ -32770,12 +32787,12 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
 <link rel="stylesheet" href="tasco-tpax-claims.css?v=167-dk-vehicle">
-<script src="tasco-remote-push.js?v=7"></script>
+<script src="tasco-remote-push.js?v=8-master"></script>
 <script src="tasco-tpax-review.js?v=2"></script>
 <script src="tasco-tpax-dg.js?v=9"></script>
 <script src="tasco-tpax-sync.js?v=3"></script>
 <script src="tasco-tpax-gcn.js?v=4-pdf-ready"></script>
-<script src="tasco-tpax-claims.js?v=169-pasc-notice"></script>
+<script src="tasco-tpax-claims.js?v=170-item-catalog"></script>
 </body>
 </html>
 

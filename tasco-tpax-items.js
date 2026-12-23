@@ -15,6 +15,34 @@
   const LABOR=/^(cong |nhan cong|thao lap|hut |thay cau chi|gas\b|dau |nuoc lam mat|keo|bang dan|chat tao|vat tu)/;
   let list=RAW.split(';').map(x=>{const [t,n]=x.split('|');return {t,n:+n||1,k:fold(t)};});
   let byKey=new Map(list.map(x=>[x.k,x]));
+  // Danh mục gốc lấy từ extension. Tách chữ có dấu để không nhầm đèn/đen, cửa/cua.
+  const literal=s=>String(s??'').normalize('NFC').toLocaleLowerCase('vi').replace(/[^\p{L}\p{N}/]+/gu,' ').trim();
+  let master=[],masterNames=new Map(),masterFold=new Map(),owner='',ownerRev=0;
+  function clearMaster(){master=[];masterNames=new Map();masterFold=new Map();}
+  function setOwner(uid){uid=String(uid||'');if(owner!==uid){owner=uid;ownerRev++;clearMaster();}}
+  function setMaster(rows){
+    if(!Array.isArray(rows)||!rows.length)return 0;
+    const names=new Map(),folded=new Map(),clean=[];
+    for(const row of rows){
+      const t=String(row?.ten||'').trim(),ma=String(row?.ma||'').trim(),k=fold(t),l=literal(t);
+      if(!ma||!t||!k||!l||t.length>200||row.loai==='TOAN_CANH')continue;
+      if(!['car','motorcycle','property'].includes(row.scope))continue;
+      // Giám định xe ô tô: không tự đổi tên theo danh mục xe máy.
+      if(row.scope==='motorcycle')continue;
+      clean.push({...row,ten:t,ma});
+      if(!names.has(l)){const x={t,k,l,n:byKey.get(k)?.n||0,source:'master'};names.set(l,x);const a=folded.get(k)||[];a.push(x);folded.set(k,a);}
+    }
+    if(!names.size)return 0;
+    master=clean;masterNames=names;masterFold=folded;return names.size;
+  }
+  function masterMatch(name){
+    const exact=masterNames.get(literal(name));if(exact)return exact.t;
+    const same=masterFold.get(fold(name));return same?.length===1?same[0].t:null;
+  }
+  function candidates(){
+    if(!master.length)return list;
+    return [...masterNames.values()];
+  }
   /* cách gọi quen thuộc → tên TPAX (chỉ những cặp chắc chắn) */
   const ALIAS={'nap capo':'Capo','capo xe':'Capo','nap may':'Capo','mat ca lang':'Ca lăng','calang':'Ca lăng','luoi ca lang':'Ca lăng',
     'guong trai':'Cụm gương chiếu hậu trái','guong phai':'Cụm gương chiếu hậu phải','guong chieu hau phai':'Cụm gương chiếu hậu phải',
@@ -57,26 +85,32 @@
   const labor=name=>LABOR.test(fold(name));
   function canon(name){
     const k=fold(name);if(!k)return null;
+    if(master.length){
+      const hit=masterMatch(name);if(hit)return hit;
+      // Khi danh mục gốc đã tải, không coi tên lịch sử hay alias chưa kiểm chứng là đúng TPAX.
+      const a=ALIAS[k];return a?masterMatch(a):null;
+    }
     const hit=byKey.get(k);if(hit)return hit.t;
     const a=ALIAS[k];return a||null;
   }
   const toks=q=>fold(q).split(' ').filter(Boolean).map(t=>SYN[t]||t);
   /* tìm theo từng chữ (không dấu), ưu tiên tên bắt đầu bằng chữ gõ, rồi tên hay dùng */
   function search(q,{limit=8,exclude=[]}={}){
-    const ts=toks(q),ex=new Set(exclude.map(fold));if(!ts.length)return [];
+    const ts=toks(q),raw=fold(q).split(' ').filter(Boolean),ex=new Set(exclude.map(fold));if(!ts.length)return [];
     const out=[];
-    for(const x of list){
+    for(const x of candidates()){
       if(ex.has(x.k))continue;
       const words=x.k.split(' ');
-      if(!ts.every(t=>words.some(w=>w.startsWith(t))||x.k.includes(t)))continue;
-      const s=(x.k.startsWith(ts.join(' '))?3:0)+(words[0].startsWith(ts[0])?2:0)+ts.filter(t=>words.includes(t)).length*0.5+Math.log2(1+x.n)*0.4;
+      const match=t=>words.some(w=>w.startsWith(t))||x.k.includes(t);
+      if(!ts.every((t,i)=>match(t)||(master.length&&match(raw[i]))))continue;
+      const s=(x.k.startsWith(ts.join(' '))?3:0)+(words[0].startsWith(ts[0])?2:0)+ts.filter(t=>words.includes(t)).length*0.5+Math.log2(1+x.n)*0.4+(x.source==='master'?1:0)+(x.l===literal(q)?12:0);
       out.push({t:x.t,n:x.n,s,g:group(x.t)});
     }
-    const a=ALIAS[fold(q)];if(a&&!ex.has(fold(a))&&!out.some(o=>o.t===a))out.push({t:a,n:(byKey.get(fold(a))||{n:1}).n,s:9,g:group(a)});
+    const a=ALIAS[fold(q)],alias=a&&(master.length?masterMatch(a):a);if(alias&&!ex.has(fold(alias))&&!out.some(o=>o.t===alias))out.push({t:alias,n:(byKey.get(fold(alias))||{n:1}).n,s:9,g:group(alias)});
     return out.sort((x,y)=>y.s-x.s||y.n-x.n).slice(0,limit);
   }
   /* tên hay dùng nhất (ảnh tổn thất), có thể lọc theo nhóm bộ phận */
-  function top(n=8,{exclude=[],grp=''}={}){const ex=new Set(exclude.map(fold));return list.filter(x=>!ex.has(x.k)&&(!grp||group(x.t)===grp)).slice(0,n).map(x=>x.t);}
+  function top(n=8,{exclude=[],grp=''}={}){const ex=new Set(exclude.map(fold));return candidates().filter(x=>!ex.has(x.k)&&(!grp||group(x.t)===grp)).sort((a,b)=>b.n-a.n).slice(0,n).map(x=>x.t);}
   /* thêm tên mới từ dữ liệu TPAX đồng bộ (mảng ton_that của các hồ sơ) */
   function merge(rows){
     let added=0;
@@ -95,5 +129,5 @@
     return parts.join(', ');
   }
   const hasMucDo=(text,word)=>String(text||'').split(/\s*[,;]\s*/).some(p=>fold(p)===fold(word));
-  return {fold,canon,search,top,group,labor,merge,toggleMucDo,hasMucDo,MUC_DO,MUC_DO_TPAX,mucDo,PHUONG_AN,GROUPS,get size(){return list.length;}};
+  return {fold,canon,search,top,group,labor,merge,setMaster,masterMatch,clearMaster,setOwner,get ownerRev(){return ownerRev;},get masterSize(){return masterNames.size;},get masterRows(){return master.slice();},toggleMucDo,hasMucDo,MUC_DO,MUC_DO_TPAX,mucDo,PHUONG_AN,GROUPS,get size(){return list.length;}};
 });
