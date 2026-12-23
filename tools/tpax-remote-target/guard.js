@@ -14,3 +14,11 @@ async function verifyRemoteTarget(job,request,auth) {
   const conflict=!t.source_so||t.source_so!==t.so_hs||!t.source_date||!t.date||t.source_date!==t.date;
   if(conflict&&t.override!==true)throw Error('Chưa xác nhận khác biệt mã/ngày tổn thất. Không đẩy dữ liệu.');
 }
+
+function remoteAccidentChanges(job) {
+  const c=job?.changes||{};
+  return typeof c.src==='string'&&c.src.startsWith('remote:')?Object.fromEntries(Object.entries(c).filter(([key])=>key!=='src'&&key!=='target')):c;
+}
+function verifyRemoteSoId(job,soId) {
+  if(typeof job?.changes?.src==='string'&&job.changes.src.startsWith('remote:')&&['doc_upload','accident_edit','tt_photo'].includes(job.kind)&&String(soId)!==job.changes?.target?.so_id)throw Error('ID hồ sơ nhận đã thay đổi. Không đẩy dữ liệu.');
+}

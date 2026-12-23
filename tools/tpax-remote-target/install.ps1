@@ -15,6 +15,23 @@ $fn='async function hosoSync(reason) {'
 if(([regex]::Matches($old,[regex]::Escape($fn))).Count -ne 1){throw 'Function anchor not found.'}
 $new=$old.Replace($fn,$guard+"`r`n  "+$fn)
 $new=$new.Replace($anchor,"await verifyRemoteTarget(job,request,auth);`r`n          "+$anchor)
+# Audit fields must never be passed to the TPAX accident edit business method.
+$edit='func: jobAccidentInTab, args: [item, job.changes || {}, job.before || {}, false]'
+if(([regex]::Matches($new,[regex]::Escape($edit))).Count -ne 1){throw 'Accident edit anchor not found.'}
+$new=$new.Replace($edit,'func: jobAccidentInTab, args: [item, remoteAccidentChanges(job), job.before || {}, false]')
+# Check actual so_id immediately after the handler's own lookup, including the second lookup.
+$verify='if (!Array.isArray(cl) || !cl[0] || !cl[0].so_id) throw Error('
+$lines=$new -split "`r?`n"
+$matched=0
+for($i=0;$i -lt $lines.Length;$i++){
+  if($lines[$i].Contains($verify)){
+    $lines[$i]+=" verifyRemoteSoId(job,cl[0].so_id);"
+    $matched++
+  }
+}
+if($matched -lt 3){throw 'Missing case lookup anchors.'}
+$new=$lines -join "`r`n"
+
 $mf2=[regex]::Replace($mf,'"version"\s*:\s*"1\.35\.100"','"version": "1.35.101"')
 if(($mf2|ConvertFrom-Json).version -ne '1.35.101'){throw 'Manifest validation failed.'}
 $backup=Join-Path $Extension ('backup-remote-target-'+(Get-Date -Format 'yyyyMMddHHmmss'))
