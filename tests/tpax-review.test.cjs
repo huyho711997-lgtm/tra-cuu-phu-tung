@@ -127,7 +127,8 @@ test('app: tab Làm PASC, nạp file, lệnh có trong migration',()=>{
   assert.ok(i>0&&i<j);
   const js=fs.readFileSync(path.join(root,'tasco-tpax-claims.js'),'utf8');
   assert.ok(js.includes("['pasc','Làm PASC']")&&js.includes('data-dp="pasc"')&&js.includes('if(rvHandle(e))return;'));
-  for(const k of R.KINDS)assert.ok(js.includes("'"+k+"'"),k);
+  const pasc=js.slice(js.indexOf('  const RV=()=>root.TascoTpaxReview'),js.indexOf('  const DG=()=>root.TascoTpaxDg'));
+  assert.doesNotMatch(pasc,/rvJob\(|['"](?:price_get|price_save|claim_approve)['"]/);
   const mig=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>/review/.test(f)).map(f=>fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8')).join('\n');
   for(const k of R.KINDS.concat(['tt_photo','photos_cloud','doc_upload']))assert.ok(mig.includes("'"+k+"'"),k);
   assert.ok(fs.readFileSync(path.join(root,'sw.js'),'utf8').includes('./tasco-tpax-review.js?v='));
@@ -137,11 +138,40 @@ test('tổng quan PASC gọn: không có dòng thì không hiển thị ba số 
   const ctx={RVI:{shield:'<svg/>'},esc:String,ago:()=>''};vm.createContext(ctx);
   vm.runInContext(src.slice(src.indexOf('  function rvSummaryHtml('),src.indexOf('  function rvHtml(')),ctx);
   const record=rec(),info=R.info(record);
-  let st={loaded:true,s:null},h=ctx.rvSummaryHtml(record,st,info,R.totals(null),R);
+  let st={loaded:true,s:null},h=ctx.rvSummaryHtml(record,st,info,R.pascPlan(null,record).total,R);
   assert.match(h,/Chưa có báo giá/);assert.doesNotMatch(h,/tp-rv-summary-values|<dd>/);
-  st.loaded=false;assert.match(ctx.rvSummaryHtml(record,st,info,R.totals(null),R),/Đang tải/);
+  st.loaded=false;assert.match(ctx.rvSummaryHtml(record,st,info,R.pascPlan(null,record).total,R),/Đang tải/);
   const s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,don_gia:2000000,tien:2000000}]},record,{src:'AI'});
-  s.lines[0].duyet=1700000;st={loaded:true,s};const t=R.totals(s);h=ctx.rvSummaryHtml(record,st,info,t,R);
-  assert.match(h,/1 dòng báo giá/);assert.match(h,/AI đọc báo giá/);
-  for(const n of [t.trinh,t.sau,t.chenh])assert.ok(h.includes('<dd>'+R.fmt(n)+'</dd>'));
+  s.lines[0].duyet=1700000;st={loaded:true,s};const t=R.pascPlan(s,record).total;h=ctx.rvSummaryHtml(record,st,info,t,R);
+  assert.match(h,/1 dòng/);assert.match(h,/Bản nháp/);
+  for(const n of [t.gara,t.proposal,t.net])assert.ok(h.includes('<dd>'+R.fmt(n)+'</dd>'));
+});
+
+test('PASC gộp đúng đối tượng/hạng mục, giảm có trọng số giá gara và không dùng khấu hao',()=>{
+  const record=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000000},{ten:'Cản trước',loai:'PT',sl:2,tien:3000000}]},record);
+  s.lines[0].rate=10;s.lines[1].rate=20;s.lines[0].duyet=900000;s.lines[0].kh=50;
+  const plan=R.pascPlan(s,record),c=plan.rows[0].cost.PT;
+  assert.equal(plan.complete,true);assert.deepEqual(c,{gara:4000000,proposal:3900000,rate:17.5,discount:682500});
+  assert.equal(plan.total.net,3217500);assert.equal(R.sheet(s).lines[0].rate,10);
+  record.ton_that[0].thay_the_sc='S';
+  assert.equal(R.pascPlan(s,record).rows[0].cost.NC.gara,4000000);
+  assert.equal(R.pascPlan(s,record).notes.length,2);
+});
+test('PASC chặn dòng chưa ghép, dòng phụ, sai số tiền và khóa trùng',()=>{
+  const record=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000}]},record);
+  for(const patch of [{phu:true},{duyet:2000},{rate:101},{so_id_doi_tuong:''},{hang_muc:''}]){
+    const d=JSON.parse(JSON.stringify(s));Object.assign(d.lines[0],patch);assert.equal(R.pascPlan(d,record).complete,false);assert.equal(R.pascPlan(d,record).total.net,null);
+  }
+  record.ton_that.push({...record.ton_that[0]});assert.equal(R.pascPlan(s,record).complete,false);
+});
+test('PASC bản nháp có bố cục đề xuất và xem trước, không hiển thị thao tác duyệt/ghi TPAX cũ',()=>{
+  const vm=require('node:vm'),src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  const record=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000000}]},record);
+  const state={s,loaded:true,ref:new Map(),saved:R.stamp(s)};
+  const ctx={RV:()=>R,RVI:{shield:'<svg/>',ai:'',cam:'',warn:'',save:''},esc:String,rvGet:()=>state,openSo:record.so_hs,rvBgPhotos:()=>[],rvRefHtml:()=>'',LOAI_S:{PT:'PT',NC:'NC',SON:'Sơn'}};
+  vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvSummaryHtml('),src.indexOf('  function rvPaint(')),ctx);
+  const h=ctx.rvHtml(record);
+  assert.match(h,/Đề xuất/);assert.match(h,/Lưu nháp/);assert.match(h,/Xem trước TPAX/);assert.match(h,/Đã lưu nháp/);assert.match(h,/data-rv-rate/);
+  assert.doesNotMatch(h,/Duyệt hồ sơ|Lưu lên TPAX|Lấy từ TPAX|Khấu hao|<select/);
+  state.loadError=true;assert.match(ctx.rvHtml(record),/Tải lại bản nháp/);assert.doesNotMatch(ctx.rvHtml(record),/data-rv-add/);
 });

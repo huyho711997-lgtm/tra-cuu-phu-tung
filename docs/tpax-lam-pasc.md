@@ -1,0 +1,12 @@
+# Làm PASC — tách khỏi Duyệt giá
+## Nguồn đã khảo sát
+Extension 1.35.108, file `bao-gia-ocr.js`: modal #CarCompensationQuotation, gara được chọn tại #garaBaoGia tr.selected, có data-ma-gara, data-bt-gara, data-so-id-doi-tuong. Các dòng tại #tableDsHMTTBaoGia tbody tr.gara_bg_ctiet. Ba nhóm tiền gara: tien_vtu, tien_nhan_cong, tien_khac; đề xuất trước giảm: các trường *_dx; tỷ lệ riêng tl_giam_gia_*.
+Extension ghép OCR theo hạng mục, giữ số lượng, gộp các dòng cùng loại tiền, dùng giá gara làm trọng số tỷ lệ giảm, chuyển vật tư sang nhân công nếu ô vật tư bị khóa tại hạng mục sửa (có cảnh báo). Điền bốn bước và kiểm tra lại ô. Không tự bấm lưu máy chủ.
+Ở trạng thái 05 thấy bảng báo giá và hai nút riêng btnLuuBaoGiaGara, btnKetThucBaoGia. Trạng thái 04 chưa kết thúc giám định không nhận PASC. Chưa xác minh endpoint lưu chính thức; không sử dụng API Manager/Approved (price_get/price_save/claim_approve).
+## Phiên bản bản nháp
+App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa số lượng/giá/% riêng, lưu nháp price:<so_hs> như trước, xem trước tổng theo hạng mục (không ghi TPAX). Giá bắt buộc là số nguyên không âm, đề xuất không vượt giá gara; dòng phụ/không duy nhất được báo để người dùng xác nhận. Bản nháp cũ giữ số liệu và khấu hao cũ nhưng không áp khấu hao vào bản xem trước PASC. Giá sau giảm là tạm tính, chưa phải tiền bồi thường. Ghi TPAX chưa bật.
+## Bước tích hợp chính thức cần xác minh
+1. Máy trung gian đọc thật đúng số hồ sơ và đối tượng, trạng thái 05, đúng gara được chọn từ data-ma-gara/data-bt-gara/data-so-id-doi-tuong. Snapshot các khóa dòng và giá hiện tại, phiên đăng nhập còn hợp lệ, không đoán gara từ tên.
+2. App hiển thị bảng giá snapshot, từng thay đổi có nguồn; tách riêng giá gara, đề xuất và tỷ lệ. Dòng khóa vật tư đối chiếu ô khóa thực tế. Không gộp mơ hồ hoặc ghi đè dòng không xuất hiện trong bản nháp. Người dùng xác nhận.
+3. Ngay trước ghi, so sánh lại hồ sơ/gara/đối tượng/trạng thái và snapshot; bất kỳ khác biệt nào dừng, cho xem chênh lệch. Chỉ điền các trường được chọn theo đúng logic extension và đọc lại DOM.
+4. Xác minh và sử dụng đúng handler nút Lưu báo giá gara, đọc lại từ máy chủ và so sánh từng trường/số lượng/tổng. Timeout: chỉ đọc lại để xác định kết quả trước khi cho ghi lại. Không tự bấm Kết thúc báo giá, Trình PASC hay Duyệt hồ sơ.

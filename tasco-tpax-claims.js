@@ -1694,6 +1694,7 @@
     el.addEventListener('click',e=>{if(tpHeadClick(el,e))return;if(e.target===el)closeDetail();else handle(e);});
     el.addEventListener('keydown',e=>{const p=el.querySelector('[data-head-menu]');if(!p||p.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tpHeadMenuSet(el,false,true);}else if(e.key==='Tab'){const buttons=[el.querySelector('[data-head-toggle]'),...p.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);if(i>=0){e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus({preventScroll:true});}}});
     el.addEventListener('change',onChange);
+    el.addEventListener('input',e=>{if(typeof rvFormatInput==='function')rvFormatInput(e);});
     document.body.appendChild(el);document.documentElement.classList.add('rb-lock');
     inApply();tpRefreshControls();paintFiles(so);loadExtra(so);phLoad(so);
   }
@@ -2639,21 +2640,12 @@
   const rvGet=so=>rvS[so]||(rvS[so]={s:null,loaded:false,saved:'',pushed:'',busy:'',msg:'',mk:'',after:'',ref:new Map(),t:0});
   const RVI={zalo:svg('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/>'),ai:svg('<path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/>'),cam:svg('<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/>'),dl:svg('<path d="M12 4v12m0 0-4-4m4 4 4-4"/><path d="M4 18v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"/>'),ok:svg('<path d="m5 12 5 5 9-10"/>'),warn:svg('<path d="M12 8v5m0 3.5h.01"/><circle cx="12" cy="12" r="9"/>'),save:svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>'),shield:svg('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>')};
   const LOAI_S={PT:'PT',NC:'NC',SON:'Sơn'};
-  async function rvJob(kind,changes,tries){
-    const r=await client.from('tpax_jobs').insert({kind,so_hs:openSo,changes:changes||{},before:{}}).select('id').single();
-    if(r.error){
-      if(/tpax_jobs_kind_check|violates check/i.test(r.error.message||''))throw Error('Máy chủ chưa nhận loại lệnh này.');
-      throw Error(/row-level|42501|policy/i.test(r.error.message||'')?'Chỉ tài khoản quản trị mới được thao tác lên TPAX.':(r.error.message||'Không gửi được lệnh.'));
-    }
-    const w=await phWait(r.data.id,tries||120,1500);
-    if(!w.ok&&/bản cũ, chưa hỗ trợ/.test(w.msg))w.msg='Extension trên máy trung gian chưa có lệnh này. Cần cập nhật extension theo lời giao b132 (docs/tpax-duyet-ho-so.md), rồi tải lại extension và F5 tab TPAX.';
-    return w;
-  }
   async function rvLoad(so,force){
     const st=rvGet(so);if(st.loaded&&!force)return;
     try{const r=await client.from('tpax_catalog').select('v').eq('k','price:'+so).maybeSingle();
+      if(r.error)throw r.error;st.loadError=false;st.msg='';
       const s=RV().sheet(r.data&&r.data.v);if(s||force||!st.s){st.s=s;st.saved=RV().stamp(s);if(s&&s.tpax)st.pushed=st.saved;st.ref=new Map();}
-    }catch(_){}
+    }catch(_){st.loadError=true;st.msg='Chưa tải được bản nháp. Thử lại để tránh ghi đè dữ liệu.';st.mk='err';}
     st.loaded=true;if(openSo===so)rvPaint();
   }
   /* Tự lưu khung lên Supabase sau mỗi lần sửa (để mở lại trên máy khác vẫn còn); lỗi thì báo, giữ bản trong máy */
@@ -2662,9 +2654,9 @@
     st.t=setTimeout(()=>rvStore(so),900);
   }
   async function rvStore(so,extra){
-    const st=rvGet(so);if(!st.s)return true;
-    const v={...st.s,...(extra||{}),at:new Date().toISOString()};
-    try{const r=await client.from('tpax_catalog').upsert({k:'price:'+so,v},{onConflict:'k'});if(r.error)throw r.error;st.saved=RV().stamp(st.s);if(extra&&extra.tpax)st.s.tpax=extra.tpax;return true;}
+    const st=rvGet(so);if(st.loadError)return false;if(!st.s)return true;
+    const savedStamp=RV().stamp(st.s),v=JSON.parse(JSON.stringify({...st.s,...(extra||{}),at:new Date().toISOString()}));
+    try{const r=await client.from('tpax_catalog').upsert({k:'price:'+so,v},{onConflict:'k'});if(r.error)throw r.error;st.saved=savedStamp;if(extra&&extra.tpax)st.s.tpax=extra.tpax;return true;}
     catch(e){if(openSo===so){st.msg='⚠ Chưa lưu được PASC: '+(e.message||e);st.mk='err';rvPaint();}return false;}
   }
   /* Ảnh mục "Báo giá" của hồ sơ trên TPAX (ảnh Cloudinary b130, không có thì ảnh gốc qua máy trung gian) -> dataURL ≤ 2000px cho AI */
@@ -2690,20 +2682,14 @@
       st.msg='AI đang đọc '+imgs.length+' ảnh báo giá…';rvPaint();
       const res=await window.TascoAsk.readVision({prompt:R.PROMPT,intro:'Đọc '+imgs.length+' ảnh báo giá sửa chữa dưới đây (cùng một báo giá, theo thứ tự trang).',images:imgs,label:'Trang ',maxTokens:Math.min(6000,900+imgs.length*900),timeout:180000});
       const read=R.parseAi(res.text);
-      st.s=R.build(read,rec,{ai:true,src:'AI',canon:root.TascoTpaxItems?.canon});st.ref=new Map();st.pushed='';
-      await rvStore(so);
-      st.busy='';st.msg='✓ AI đọc được '+st.s.lines.length+' dòng báo giá ('+(res.engine||'AI')+'). Hãy đối chiếu ảnh rồi nhập giá duyệt.';st.mk='ok';
+      st.s=R.build(read,rec,{ai:true,src:'AI',canon:root.TascoTpaxItems?.canon});st.s.gg=0;st.ref=new Map();st.pushed='';
+      const saved=await rvStore(so);
+      st.busy='';if(saved){st.msg='✓ AI đọc được '+st.s.lines.length+' dòng báo giá ('+(res.engine||'AI')+'). Hãy đối chiếu ảnh rồi chỉnh giá đề xuất.';st.mk='ok';}
     }catch(e){st.busy='';st.msg='⚠ '+(e?.message||e);st.mk='err';}
     if(openSo===so){rvPaint();rvRefAll(so);}
   }
   async function rvTpax(){
-    const so=openSo,st=rvGet(so);if(st.busy)return;
-    if(st.s&&st.s.lines.length&&!await askDel({title:'Lấy PASC từ TPAX?',text:'PASC hiện có '+st.s.lines.length+' dòng trên app sẽ được thay bằng phương án đang lưu trên TPAX.',ok:'Lấy từ TPAX'}))return;
-    st.busy='get';st.msg='Chờ máy trung gian lấy phương án từ TPAX…';st.mk='wait';rvPaint();
-    try{const w=await rvJob('price_get',{ai:false},120);if(!w.ok)throw Error(w.msg);
-      st.busy='';await rvLoad(so,true);st.msg='✓ '+(w.msg||'Đã lấy phương án từ TPAX.');st.mk='ok';
-    }catch(e){st.busy='';st.msg='⚠ '+(e.message||e);st.mk='err';}
-    if(openSo===so){rvPaint();rvRefAll(so);}
+    tpToast('Đọc bảng báo giá gốc TPAX đang chờ xác minh. Có thể đọc ảnh hoặc sửa bản nháp.');
   }
   /* Kho giá tham khảo cho dòng phụ tùng: cùng hãng + dòng xe, tên khớp hạng mục đang ghép (hoặc tên gara báo) */
   async function rvRef(so,l){
@@ -2729,49 +2715,27 @@
     return '<p class="tp-rv-ref" data-rv-ref="'+esc(l.id)+'"><span>Kho giá <b>'+R.fmt(a.price)+'</b> · '+a.n+'/'+a.total+' báo giá'+(a.min!==a.max?' · '+R.fmt(a.min)+'–'+R.fmt(a.max):'')+'</span><button type="button" data-rv-use="'+esc(l.id)+'|'+a.price+'">Dùng</button></p>';
   }
   function rvSummaryHtml(rec,st,i,t,R){
-    const s=st.s,n=s?.lines?.length||0,car=[i.hang,i.hieu,i.nam].filter(Boolean).join(' ');
-    const label=!st.loaded?'Đang tải':n?n+' dòng báo giá':'Chưa có báo giá';
-    const metric=(l,v,cls='')=>'<div class="'+cls+'"><dt>'+l+'</dt><dd>'+R.fmt(v)+'</dd></div>';
-    const amounts=n?'<dl class="tp-rv-summary-values" aria-label="Tổng tiền PASC">'+metric('Gara trình',t.trinh)+metric(t.gg?'Duyệt sau giảm':'Duyệt',t.sau,'is-main')+metric('Chênh lệch',t.chenh,t.chenh?'is-diff':'')+'</dl>':'';
-    const source=n?'<p class="tp-rv-summary-src">'+esc((s.src==='AI'?'AI đọc báo giá':s.src==='TPAX'?'Lấy từ TPAX':'Nhập trên app')+(s.at?' · '+ago(s.at):'')+(st.pushed&&st.pushed===R.stamp(s)?' · đã lưu lên TPAX':''))+'</p>':'';
-    return '<section class="tp-rv-summary" aria-label="Tổng quan Làm PASC"><div class="tp-rv-summary-head"><span class="tp-rv-summary-icon">'+RVI.shield+'</span><div class="tp-rv-summary-title"><b>Làm PASC</b><small>'+esc([i.gara||rec.gara,car].filter(Boolean).join(' · '))+'</small></div><em class="tp-rv-summary-tag'+(n?' is-ready':'')+'">'+label+'</em></div>'+amounts+source+'</section>';
+    const n=st.s?.lines?.length||0;
+    const metric=(label,v,cl='')=>'<div class="'+cl+'"><dt>'+label+'</dt><dd>'+R.fmt(v)+'</dd></div>';
+    return '<section class="tp-rv-summary tp-pasc-hero"><div class="tp-rv-summary-head"><span class="tp-rv-summary-icon">'+RVI.shield+'</span><div class="tp-rv-summary-title"><b>Phương án sửa chữa</b><small>'+esc([i.gara||rec.gara,i.hang,i.hieu,i.nam].filter(Boolean).join(' · '))+'</small></div><em class="tp-rv-summary-tag">'+(!st.loaded?'Đang tải':n?'Bản nháp':'Chưa có báo giá')+'</em></div>'+
+      (n?'<dl class="tp-rv-summary-values">'+metric('Gara báo',t.gara)+metric('Đề xuất',t.proposal)+metric('Sau giảm',t.net,'is-main')+'</dl><p class="tp-rv-summary-src">'+n+' dòng · '+(st.saved===R.stamp(st.s)?'Đã lưu nháp':'Chưa lưu thay đổi')+'</p>':'')+'</section>';
   }
   function rvHtml(rec){
-    const R=RV();if(!R)return '<p class="tp-hint">Đang tải PASC…</p>';
-    if(!rec)return '<div class="dr-skel"><i></i><i></i></div>';
-    const so=openSo,st=rvGet(so),s=st.s,i=R.info(rec),t=R.totals(s),bg=rvBgPhotos().length,dis=st.busy?' disabled':'';
+    const R=RV();if(!R||!rec)return '<div class="dr-skel"><i></i><i></i></div>';
+    const st=rvGet(openSo),s=st.s,i=R.info(rec),p=R.pascPlan(s,rec),t=p.total,bg=rvBgPhotos().length,dis=st.busy?' disabled':'';
     const hero=rvSummaryHtml(rec,st,i,t,R);
     const msg=st.msg?'<p class="tp-rv-msg is-'+esc(st.mk)+'" role="status">'+esc(st.msg)+'</p>':'';
-    const src='<div class="tp-rv-srcb"><button type="button" class="dt-btn" data-rv-ai'+dis+'>'+RVI.ai+(st.busy==='ai'?'AI đang đọc…':'AI đọc báo giá'+(bg?' ('+bg+' ảnh)':''))+'</button><button type="button" class="dt-btn" data-rv-pick'+dis+'>'+RVI.cam+'Chọn ảnh báo giá</button><input type="file" accept="image/*" multiple data-rv-file hidden><button type="button" class="dt-btn" data-rv-get'+dis+'>'+RVI.dl+(st.busy==='get'?'Đang lấy…':'Lấy từ TPAX')+'</button></div>';
     if(!st.loaded)return hero+'<div class="dr-skel"><i></i><i></i></div>';
-    if(!s||!s.lines.length)return hero+msg+'<section class="rb-sec rm-dv-sec tp-rv-sec"><h4><span>Dòng báo giá</span></h4><p class="tp-hint">Chưa có PASC. AI đọc ảnh báo giá của gara và chép đúng từng dòng (không gộp), tự ghép với hạng mục trên bảng đánh giá thiệt hại'+(bg?'':' — hồ sơ chưa có ảnh mục Báo giá trên TPAX, hãy chọn ảnh từ máy')+'.</p>'+src+'<button type="button" class="tp-rv-lnk" data-rv-add>+ Nhập tay dòng báo giá</button></section>';
-    const items=Array.isArray(rec.ton_that)?rec.ton_that:[];
-    const line=(l,ix)=>{
-      const af=R.lineAfter(l),ref=st.ref.get(l.id);
-      return '<li class="tp-rv-ql'+(l.duyet==null?' is-empty':'')+(!l.hang_muc?' is-nomatch':'')+'" data-k="'+l.loai+'"><div class="tp-rv-qh"><span class="tp-rv-qi">'+(ix+1)+'</span><button type="button" class="tp-rv-qn" data-rv-edit="'+esc(l.id)+'"><b>'+esc(l.ten_bg||'—')+(l.sl>1?' <i>×'+l.sl+'</i>':'')+'</b><small>'+
-        (l.hang_muc?'<span class="tp-rv-hm'+(l.phu?' is-phu':'')+'">'+esc(l.ten_hm)+(l.phu?' · hạng mục phụ':'')+'</span>':'<span class="tp-rv-hm is-no">Chưa ghép hạng mục</span>')+
-        ' · Mức độ: '+esc(l.muc_do_ten||'Chưa xác định')+(l.ch?' · '+(l.ch==='C'?'Chính hãng':'Không chính hãng'):'')+'</small></button><em class="tp-rv-lo is-'+l.loai+'">'+LOAI_S[l.loai]+'</em></div>'+
-        '<div class="tp-rv-qm"><span class="tp-rv-tr"><small>Trình</small><b>'+R.fmt(l.tien)+'</b>'+(l.sl>1&&l.don_gia!=null?'<small>'+l.sl+' × '+R.fmt(l.don_gia)+'</small>':'')+'</span>'+
-        '<label class="tp-rv-in"><small>Duyệt</small><input type="text" inputmode="numeric" data-rv-duyet="'+esc(l.id)+'" value="'+(l.duyet==null?'':R.fmt(l.duyet))+'" placeholder="Nhập"'+dis+'></label>'+
-        (R.khOn(l)?'<label class="tp-rv-in is-kh"><small>Khấu hao</small><span><input type="text" inputmode="decimal" data-rv-kh="'+esc(l.id)+'" value="'+(l.kh||'')+'" placeholder="0"'+dis+'>%</span></label>':'<span class="tp-rv-in is-na"></span>')+
-        '<span class="tp-rv-af"><small>Thành tiền</small><b>'+R.fmt(af)+'</b></span></div>'+(l.ghi_chu?'<p class="tp-rv-gc">'+esc(l.ghi_chu)+'</p>':'')+(l.loai==='PT'?rvRefHtml(l,ref===undefined?0:ref):'')+'</li>';
-    };
-    const allC=s.lines.every(l=>l.ch==='C'),allK=s.lines.every(l=>l.ch==='K');
-    const tools='<div class="tp-rv-bulk"><span>Nơi sửa tất cả</span><div class="tp-tte-seg"><button type="button" data-rv-bulk="C" aria-pressed="'+allC+'"'+dis+'>Chính hãng</button><button type="button" data-rv-bulk="K" aria-pressed="'+allK+'"'+dis+'>Không chính hãng</button></div></div>'+
-      (t.empty?'<button type="button" class="tp-rv-lnk" data-rv-fill'+dis+'>Điền giá duyệt bằng giá trình cho '+t.empty+' dòng trống</button>':'');
-    const warn=[];if(t.unmatched)warn.push(t.unmatched+' dòng chưa ghép hạng mục hệ thống');if(t.phu)warn.push(t.phu+' dòng ghép theo hạng mục phụ (mức độ Chưa xác định)');
-    const by=['PT','NC','SON'].filter(k=>t.by[k].trinh||t.by[k].duyet);
-    const tot='<dl class="tp-rv-tot">'+by.map(k=>'<div><dt>'+R.LOAI[k]+'</dt><dd><small>'+R.fmt(t.by[k].trinh)+' →</small> '+R.fmt(t.by[k].duyet)+'</dd></div>').join('')+
-      (t.kh?'<div><dt>Đã trừ khấu hao</dt><dd>− '+R.fmt(t.kh)+'</dd></div>':'')+
-      '<div><dt>Tổng duyệt</dt><dd>'+R.fmt(t.duyet)+'</dd></div>'+
-      '<div><dt><label class="tp-rv-gg">Giảm giá <input type="text" inputmode="decimal" data-rv-gg value="'+(s.gg||'')+'" placeholder="0"'+dis+'>%</label></dt><dd>− '+R.fmt(t.giam)+'</dd></div>'+
-      '<div class="is-sum"><dt>Sau giảm giá</dt><dd>'+R.fmt(t.sau)+' đ</dd></div><div><dt>Gara trình</dt><dd>'+R.fmt(t.trinh)+' đ</dd></div><div class="is-diff"><dt>Chênh lệch</dt><dd>'+R.fmt(t.chenh)+' đ</dd></div></dl>';
-    const list='<section class="rb-sec rm-dv-sec tp-rv-sec"><h4><span>Dòng báo giá</span><em class="tp-ck-n">'+s.lines.length+' dòng</em></h4>'+tools+(warn.length?'<p class="tp-rv-w">'+RVI.warn+esc(warn.join(' · '))+'</p>':'')+'<ol class="tp-rv-qls">'+s.lines.map(line).join('')+'</ol><button type="button" class="tp-rv-lnk" data-rv-add'+dis+'>+ Thêm dòng báo giá</button>'+tot+'<details class="tp-more tp-rv-again"><summary>Đọc lại hoặc lấy lại dòng báo giá</summary>'+src+'</details></section>';
-    const pushedNow=st.pushed&&st.pushed===R.stamp(s);
-    const after=st.after==='approved'?'<div class="tp-rv-after"><p>'+RVI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-rv-zalo="submitter">'+RVI.zalo+'Gửi người trình qua Zalo</button></div>':'';
-    const act='<div class="tp-rv-act">'+after+'<div class="tp-rv-ar"><button type="button" class="dt-btn" data-rv-zalo="docs">'+RVI.zalo+'Gửi Zalo</button><button type="button" class="dt-btn" data-rv-push'+dis+'>'+RVI.save+(st.busy==='push'?'Đang lưu…':pushedNow?'Đã lưu lên TPAX':'Lưu lên TPAX')+'</button></div>'+
-      (R.closed(rec)?'':'<button type="button" class="dt-btn is-main tp-rv-done" data-rv-done'+dis+'>'+RVI.shield+(st.busy==='approve'?'Đang duyệt trên TPAX…':'Hoàn tất &amp; duyệt hồ sơ')+'</button>')+'</div>';
-    return hero+msg+list+act;
+    if(st.loadError)return hero+msg+'<button class="dt-btn tp-pasc-add" data-rv-retry>Tải lại bản nháp</button>';
+    const src='<div class="tp-pasc-source"><button type="button" class="dt-btn" data-rv-ai'+dis+'>'+RVI.ai+(st.busy==='ai'?'AI đang đọc…':'Đọc báo giá'+(bg?' ('+bg+')':''))+'</button><button type="button" class="dt-btn" data-rv-pick'+dis+'>'+RVI.cam+'Chọn ảnh</button><input type="file" accept="image/*" multiple data-rv-file hidden></div>';
+    const n=s?.lines?.length||0;
+    const line=(l,ix)=>'<li class="tp-rv-ql tp-pasc-row'+(!l.hang_muc||l.phu?' is-nomatch':'')+'"><div class="tp-rv-qh"><span class="tp-rv-qi">'+(ix+1)+'</span><button class="tp-rv-qn" type="button" data-rv-edit="'+esc(l.id)+'"><b>'+esc(l.ten_bg||'—')+'</b><small>'+esc(l.hang_muc&&!l.phu?l.ten_hm:'Cần ghép đúng hạng mục')+' · SL '+esc(l.sl)+'</small></button><em class="tp-rv-lo is-'+l.loai+'">'+LOAI_S[l.loai]+'</em></div><div class="tp-pasc-money"><span><small>Gara báo</small><b>'+R.fmt(l.tien)+'</b></span><label><small>Đề xuất</small><input inputmode="numeric" data-rv-duyet="'+esc(l.id)+'" value="'+(l.duyet==null?'':R.fmt(l.duyet))+'"'+dis+'></label><label><small>Giảm %</small><input inputmode="decimal" data-rv-rate="'+esc(l.id)+'" value="'+esc(R.pascRate(s,l))+'"'+dis+'></label></div>'+(l.ghi_chu?'<p class="tp-rv-gc">'+esc(l.ghi_chu)+'</p>':'')+(l.loai==='PT'?rvRefHtml(l,st.ref.get(l.id)||0):'')+'</li>';
+    const warn=n&&p.issues.length?'<p class="tp-rv-w">'+RVI.warn+esc(p.issues.length+' điểm cần kiểm tra trước khi ghi')+'</p>':'';
+    return hero+msg+'<section class="rb-sec rm-dv-sec tp-rv-sec tp-pasc-sec"><h4><span>Nguồn báo giá</span></h4>'+src+'<p class="tp-hint">Đọc bảng giá TPAX trực tiếp chưa bật. Bản nháp giữ nguyên khi bạn đối chiếu ảnh.</p></section><section class="rb-sec rm-dv-sec tp-rv-sec tp-pasc-sec"><h4><span>Hạng mục đề xuất</span><em class="tp-ck-n">'+n+'</em></h4>'+warn+
+      (n?'<div class="tp-pasc-tools"><label>Giảm chung <input data-rv-gg inputmode="decimal" value="'+esc(s.gg||0)+'">%</label><button type="button" class="tp-rv-lnk" data-rv-fill'+dis+'>Điền dòng trống</button></div><ol class="tp-rv-qls">'+s.lines.map(line).join('')+'</ol>':'<p class="tp-hint">Chọn ảnh hoặc nhập dòng báo giá.</p>')+
+      '<button type="button" class="dt-btn tp-pasc-add" data-rv-add'+dis+'>+ Thêm dòng</button>'+
+      (n?'<dl class="tp-rv-tot"><div><dt>Tổng gara báo</dt><dd>'+R.fmt(t.gara)+'</dd></div><div><dt>Tổng đề xuất</dt><dd>'+R.fmt(t.proposal)+'</dd></div><div><dt>Giảm theo hạng mục</dt><dd>− '+R.fmt(t.discount)+'</dd></div><div class="is-sum"><dt>Sau giảm (tạm tính)</dt><dd>'+R.fmt(t.net)+' đ</dd></div></dl>':'')+'</section>'+
+      (n?'<div class="tp-rv-act tp-pasc-act"><div class="tp-rv-ar"><button type="button" class="dt-btn" data-rv-push'+dis+'>'+RVI.save+'Lưu nháp</button><button type="button" class="dt-btn is-main" data-rv-done'+dis+'>Xem trước TPAX</button></div></div>':'');
   }
   function rvPaint(){
     if(ttEditing()){ttDeferredReview=true;return;}
@@ -2780,7 +2744,7 @@
     const rec=recBySo[openSo]||null,body=dEl().querySelector('.rb-body'),sc=body?.scrollTop;
     box.innerHTML=rvHtml(rec);
     const st=rvGet(openSo),c=dEl().querySelector('[data-cnt="pasc"]');
-    if(c&&st.s){const t=RV().totals(st.s);const n=t.empty+t.unmatched;c.textContent=n;c.hidden=!n;}
+    if(c&&st.s){const n=RV().pascPlan(st.s,rec).issues.length;c.textContent=n;c.hidden=!n;}
     if(sc!=null&&dvTab==='pasc'&&body)body.scrollTop=sc;
     if(rec&&!st.loaded)rvLoad(openSo);
   }
@@ -2790,7 +2754,7 @@
   function rvEdit(id){
     const so=openSo,st=rvGet(so),rec=recBySo[so],R=RV();if(!rec||st.busy||document.querySelector('.tp-rv-es'))return;
     const isNew=!id;
-    if(isNew){if(!st.s)st.s={at:new Date().toISOString(),src:'app',gara:clean(rec.gara),gg:R.ggDefault(rec),lines:[]};}
+    if(isNew){if(!st.s)st.s={at:new Date().toISOString(),src:'app',gara:clean(rec.gara),gg:0,lines:[]};}
     const l0=isNew?{id:R.newId(),ten_bg:'',loai:'PT',sl:1,don_gia:null,tien:null,hang_muc:'',ten_hm:'',so_id_doi_tuong:'',lh_nv:'',phu:false,muc_do_ten:'Chưa xác định',duyet:null,kh:0,ch:'',ghi_chu:''}:rvLine(so,id);
     if(!l0)return;
     const l={...l0},items=Array.isArray(rec.ton_that)?rec.ton_that:[];
@@ -2802,11 +2766,10 @@
         '<label class="rm-oc-i tp-wide"><span>Tên gara báo</span><input class="tp-in" data-e="ten_bg" value="'+esc(l.ten_bg)+'" maxlength="200" autocomplete="off"></label>'+
         '<div class="tp-tte-f"><label>Loại tiền</label><div class="tp-tte-seg" role="radiogroup">'+['PT','NC','SON'].map(k=>'<button type="button" role="radio" aria-checked="'+(l.loai===k)+'" data-eloai="'+k+'">'+R.LOAI[k]+'</button>').join('')+'</div></div>'+
         '<div class="tp-rv-e3"><label class="rm-oc-i"><span>Số lượng</span><input class="tp-in" data-e="sl" inputmode="decimal" value="'+esc(l.sl??1)+'"></label><label class="rm-oc-i"><span>Đơn giá trình</span><input class="tp-in" data-e="don_gia" inputmode="numeric" value="'+(l.don_gia==null?'':R.fmt(l.don_gia))+'"></label><label class="rm-oc-i"><span>Thành tiền trình</span><input class="tp-in" data-e="tien" inputmode="numeric" value="'+(l.tien==null?'':R.fmt(l.tien))+'"></label></div>'+
-        '<label class="rm-oc-i tp-wide"><span>Hạng mục hệ thống đang ghép</span><select class="tp-in" data-e="hm"><option value="">Chưa ghép</option>'+items.filter(h=>h&&h.hang_muc).map(h=>'<option value="'+esc(hmKey(h))+'"'+(l.hang_muc&&hmKey(h)===l.hang_muc+'|'+l.so_id_doi_tuong?' selected':'')+'>'+esc(clean(h.ten))+(clean(h.muc_do_ten)?' · '+esc(clean(h.muc_do_ten)):'')+'</option>').join('')+'</select></label>'+
-        (l.hang_muc?'<label class="tp-rv-chk"><input type="checkbox" data-ephu'+(l.phu?' checked':'')+'> Ghép theo hạng mục phụ (mức độ "Chưa xác định")</label>':'')+
+        '<div class="tp-pasc-map"><label>Hạng mục TPAX</label><button type="button" class="dt-btn tp-pasc-add" data-map>'+esc(l.ten_hm||'Chọn hạng mục')+'</button><div class="tp-pasc-choices" hidden><input class="tp-in" data-map-search placeholder="Tìm hạng mục…" autocomplete="off"><div>'+items.filter(h=>h&&h.hang_muc).map(h=>'<button type="button" data-map-key="'+esc(hmKey(h))+'" data-map-lh="'+esc(h.lh_nv||'')+'">'+esc(clean(h.ten))+' · '+esc(clean(h.muc_do_ten))+'</button>').join('')+'</div></div></div>'+
         '<div class="tp-tte-f"><label>Nơi sửa</label><div class="tp-tte-seg" role="radiogroup"><button type="button" role="radio" aria-checked="'+(l.ch==='C')+'" data-ech="C">Chính hãng</button><button type="button" role="radio" aria-checked="'+(l.ch==='K')+'" data-ech="K">Không chính hãng</button></div></div>'+
-        '<div class="tp-rv-e3"><label class="rm-oc-i"><span>Tiền duyệt</span><input class="tp-in" data-e="duyet" inputmode="numeric" value="'+(l.duyet==null?'':R.fmt(l.duyet))+'" placeholder="Chưa duyệt"></label>'+(R.khOn(l)?'<label class="rm-oc-i"><span>Khấu hao %</span><input class="tp-in" data-e="kh" inputmode="decimal" value="'+(l.kh||'')+'" placeholder="0"></label>':'')+'<label class="rm-oc-i"><span>Thành tiền duyệt</span><output class="tp-in tp-rv-out">'+R.fmt(R.lineAfter(l))+'</output></label></div>'+
-        '<label class="rm-oc-i tp-wide"><span>Ghi chú (đi kèm tin Gửi Zalo)</span><input class="tp-in" data-e="ghi_chu" value="'+esc(l.ghi_chu)+'" maxlength="200" placeholder="Ví dụ: chỉ duyệt sửa chữa, phụ tùng không chính hãng"></label>'+
+        '<div class="tp-rv-e3"><label class="rm-oc-i"><span>Đề xuất</span><input class="tp-in" data-e="duyet" inputmode="numeric" value="'+(l.duyet==null?'':R.fmt(l.duyet))+'"></label><label class="rm-oc-i"><span>Giảm %</span><input class="tp-in" data-e="rate" inputmode="decimal" value="'+esc(R.pascRate(st.s,l))+'"></label><label class="rm-oc-i"><span>Sau giảm</span><output class="tp-in tp-rv-out">'+R.fmt(R.pascAfter(st.s,l))+'</output></label></div>'+
+        '<label class="rm-oc-i tp-wide"><span>Ghi chú bản nháp</span><input class="tp-in" data-e="ghi_chu" value="'+esc(l.ghi_chu)+'" maxlength="200" placeholder="Ví dụ: chỉ duyệt sửa chữa, phụ tùng không chính hãng"></label>'+
         '<div class="tp-ck-x">'+(isNew?'<button type="button" class="tp-ck-v" data-x>Hủy</button>':'<button type="button" class="tp-ck-v is-del" data-edel>Xoá dòng</button>')+'<button type="button" class="dt-btn is-main" data-eok>'+(isNew?'Thêm dòng':'Xong')+'</button></div></div></div>';
     };
     const read=()=>{bg.querySelectorAll('[data-e]').forEach(f=>{const k=f.dataset.e,v=f.value;
@@ -2818,10 +2781,16 @@
       if(f.matches('[data-e="sl"],[data-e="don_gia"]')){read();if(l.don_gia!=null)l.tien=Math.round(l.don_gia*(l.sl||1));paintE();return;}
       if(f.matches('[data-e="hm"]')){read();paintE();return;}
       if(f.matches('[data-ephu]')){read();l.phu=f.checked;const h=items.find(x=>x.hang_muc===l.hang_muc&&String(x.so_id_doi_tuong??'')===l.so_id_doi_tuong);l.muc_do_ten=l.phu?'Chưa xác định':clean(h?.muc_do_ten)||'Chưa xác định';paintE();return;}
-      if(f.matches('[data-e]')){read();const o=bg.querySelector('.tp-rv-out');if(o)o.textContent=R.fmt(R.lineAfter(l));}
+      if(f.matches('[data-e]')){read();const o=bg.querySelector('.tp-rv-out');if(o)o.textContent=R.fmt(R.pascAfter(st.s,l));}
+    });
+    bg.addEventListener('input',e=>{
+      if(e.target.matches('[data-map-search]')){const q=R.fold(e.target.value);bg.querySelectorAll('[data-map-key]').forEach(b=>b.hidden=!R.fold(b.textContent).includes(q));}
+      if(e.target.matches('[data-e="don_gia"],[data-e="tien"],[data-e="duyet"]')){let v=e.target.value.replace(/\D/g,'');e.target.value=v?R.fmt(Number(v)):'';}
     });
     bg.addEventListener('click',async e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return bg.remove();
+      if(e.target.closest('[data-map]')){const box=bg.querySelector('.tp-pasc-choices');box.hidden=!box.hidden;if(!box.hidden)box.querySelector('input').focus();return;}
+      const mb=e.target.closest('[data-map-key]');if(mb){read();const found=items.filter(x=>hmKey(x)===mb.dataset.mapKey&&(x.lh_nv||'')===mb.dataset.mapLh);if(found.length!==1)return tpToast('Hạng mục không xác định duy nhất.');const h=found[0];l.hang_muc=h.hang_muc;l.ten_hm=clean(h.ten);l.so_id_doi_tuong=String(h.so_id_doi_tuong??'');l.lh_nv=h.lh_nv||'';l.phu=false;l.muc_do_ten=clean(h.muc_do_ten)||'Chưa xác định';paintE();return;}
       const lo=e.target.closest('[data-eloai]');if(lo){read();l.loai=lo.dataset.eloai;if(l.loai!=='PT')l.kh=0;paintE();return;}
       const ch=e.target.closest('[data-ech]');if(ch){read();l.ch=l.ch===ch.dataset.ech?'':ch.dataset.ech;paintE();return;}
       if(e.target.closest('[data-edel]')){if(!await askDel({title:'Xoá dòng báo giá?',text:'Xoá "'+(l.ten_bg||'dòng này')+'" khỏi PASC.',ok:'Xoá dòng'}))return;st.s.lines=st.s.lines.filter(x=>x.id!==l.id);bg.remove();return rvChanged(so);}
@@ -2831,28 +2800,14 @@
     swipeClose(bg,()=>{bg.remove();},()=>!(document.activeElement&&bg.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)));
   }
   async function rvBulk(val){
-    const so=openSo,st=rvGet(so),rec=recBySo[so],R=RV();if(!rec||!st.s||st.busy)return;
-    const name=val==='C'?'Chính hãng':'Không chính hãng';
-    const preview=R.bulkCh(JSON.parse(JSON.stringify(st.s)),rec,val);
-    if(!preview.lines&&!preview.rows.length)return tpToast('Mọi dòng đã là '+name+'.');
-    if(!await askDel({title:'Gán '+name+' cho tất cả?',text:'Đổi nơi sửa của '+st.s.lines.length+' dòng báo giá'+(preview.rows.length?' và '+preview.rows.length+' hạng mục trên TPAX':'')+' sang '+name+'.',ok:'Gán '+name}))return;
-    const res=R.bulkCh(st.s,rec,val);rvDirty(so);st.ref=new Map();
-    if(!res.rows.length){rvPaint();rvRefAll(so);return;}
-    st.busy='bulk';st.msg='Chờ máy trung gian gán '+name+' cho '+res.rows.length+' hạng mục trên TPAX…';st.mk='wait';rvPaint();
-    try{const w=await rvJob('tt_edit',{rows:res.rows},160);if(!w.ok)throw Error(w.msg);
-      (rec.ton_that||[]).forEach(h=>{if(res.rows.some(r=>r.hang_muc===h.hang_muc&&String(r.so_id_doi_tuong)===String(h.so_id_doi_tuong??''))){h.chinh_hang=val;h.chinh_hang_ten=name;}});
-      st.busy='';st.msg='✓ '+(w.msg||'Đã gán '+name+'.');st.mk='ok';
-      const tt=dEl()?.querySelector('[data-tt]');if(tt&&openSo===so){ttRender(tt,rec);phAttach(true);}
-    }catch(e){st.busy='';st.msg='⚠ Đã đổi trên PASC, nhưng TPAX chưa nhận: '+(e.message||e);st.mk='err';}
-    if(openSo===so){rvPaint();rvRefAll(so);}
+    const st=rvGet(openSo);if(!st.s)return;
+    st.s.lines.forEach(l=>{l.ch=val;});st.ref=new Map();rvChanged(openSo);rvRefAll(openSo);
   }
   async function rvPush(){
-    const so=openSo,st=rvGet(so),R=RV();if(!st.s||!st.s.lines.length||st.busy)return false;
-    st.busy='push';st.msg='Chờ máy trung gian lưu PASC lên TPAX…';st.mk='wait';rvPaint();
-    try{await rvStore(so);const w=await rvJob('price_save',R.saveRows(st.s),200);if(!w.ok)throw Error(w.msg);
-      st.pushed=R.stamp(st.s);await rvStore(so,{tpax:new Date().toISOString()});
-      st.busy='';st.msg='✓ '+(w.msg||'Đã lưu PASC lên TPAX.');st.mk='ok';rvPaint();return true;
-    }catch(e){st.busy='';st.msg='⚠ '+(e.message||e);st.mk='err';rvPaint();return false;}
+    const so=openSo,st=rvGet(so);if(!st.s||st.busy)return false;
+    clearTimeout(st.t);st.busy='save';rvPaint();
+    const ok=await rvStore(so);st.busy='';
+    if(ok){st.msg='Đã lưu bản nháp, chưa ghi TPAX.';st.mk='ok';}if(openSo===so)rvPaint();return ok;
   }
   function rvZalo(kind){
     const so=openSo,st=rvGet(so),rec=recBySo[so],R=RV();if(!rec||document.querySelector('.tp-rv-zs'))return;
@@ -2871,38 +2826,22 @@
     });
     swipeClose(bg,()=>{bg.remove();},()=>document.activeElement?.tagName!=='TEXTAREA');
   }
-  /* Hoàn tất: cảnh báo nếu còn giấy tờ chưa hợp lệ/thiếu hoặc dòng giá chưa xong, lưu khung lên TPAX nếu chưa lưu,
-     rồi máy trung gian điền "Đồng ý phê duyệt" và bấm Duyệt hồ sơ (dừng nếu số tiền TPAX khác app) */
+  /* Xem trước riêng cho bước báo giá. Không gửi price_save/claim_approve (thuộc bước phê duyệt). */
   function rvDone(){
     const so=openSo,st=rvGet(so),rec=recBySo[so],R=RV();if(!rec||st.busy||document.querySelector('.tp-rv-ds'))return;
-    const g=R.gate(rec,st.s),t=g.total;let yk=R.APPROVE_TEXT;
-    const need=!!(st.s&&st.s.lines.length)&&st.pushed!==R.stamp(st.s);
-    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-rv-ds';
-    bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Hoàn tất &amp; duyệt hồ sơ</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb">'+
-      (g.warn.length||g.price.length?'<div class="tp-rv-warn"><b>Còn điểm chưa ổn</b><ul>'+g.price.concat(g.warn).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+(g.warn.length?'<button type="button" class="tp-rv-lnk" data-rv-zgo>Gửi Zalo yêu cầu bổ sung</button>':'')+'</div>':'<p class="tp-rv-okline">'+RVI.ok+'Giấy tờ đủ, mọi dòng báo giá đã duyệt và ghép hạng mục.</p>')+
-      '<dl class="rm-dv-info"><div><dt>Hồ sơ</dt><dd>'+esc((rec.bien_xe||'')+' · '+so)+'</dd></div><div><dt>Gara trình</dt><dd>'+R.fmt(t.trinh)+' đ</dd></div><div><dt>Duyệt'+(t.gg?' (sau giảm '+t.gg+'%)':'')+'</dt><dd><b>'+R.fmt(t.sau)+' đ</b></dd></div></dl>'+
-      '<label class="rm-oc-i tp-wide"><span>Ý kiến phê duyệt</span><textarea class="tp-in" rows="2" maxlength="300" data-rv-yk>'+esc(yk)+'</textarea></label>'+
-      (need?'<p class="tp-hint">PASC chưa lưu lên TPAX: app lưu trước rồi mới duyệt.</p>':'')+
-      '<p class="tp-hint">Máy trung gian điền ý kiến ở màn Phê duyệt và bấm <b>Duyệt hồ sơ</b> trên TPAX; nếu tổng tiền trên TPAX khác '+R.fmt(t.sau)+' đ thì dừng, không duyệt. Bước này không hoàn tác từ app.</p>'+
-      '<div class="tp-ck-x"><button type="button" class="tp-ck-v" data-x>Hủy</button><button type="button" class="dt-btn is-main" data-rv-go>'+(g.ok?'Duyệt hồ sơ':'Vẫn duyệt hồ sơ')+'</button></div></div></div>';
-    document.body.appendChild(bg);
-    bg.addEventListener('input',e=>{if(e.target.matches('[data-rv-yk]'))yk=e.target.value;});
-    bg.addEventListener('click',async e=>{
-      if(e.target===bg||e.target.closest('[data-x]'))return bg.remove();
-      if(e.target.closest('[data-rv-zgo]')){bg.remove();return rvZalo('docs');}
-      if(!e.target.closest('[data-rv-go]'))return;
-      const text=String(yk||'').trim()||R.APPROVE_TEXT;bg.remove();
-      if(need&&!(await rvPush()))return;
-      st.busy='approve';st.msg='Chờ máy trung gian duyệt hồ sơ trên TPAX…';st.mk='wait';rvPaint();
-      try{const w=await rvJob('claim_approve',{y_kien:text,so_tien:st.s&&st.s.lines.length?t.sau:null,warn:g.warn.concat(g.price)},160);if(!w.ok)throw Error(w.msg);
-        st.busy='';st.after='approved';st.msg='✓ '+(w.msg||'Đã duyệt hồ sơ trên TPAX.');st.mk='ok';setTimeout(()=>{if(openSo===so)loadExtra(so);load(true);},8000);
-      }catch(e2){st.busy='';st.msg='⚠ '+(e2.message||e2);st.mk='err';}
-      if(openSo===so)rvPaint();
-    });
-    swipeClose(bg,()=>{bg.remove();},()=>document.activeElement?.tagName!=='TEXTAREA');
+    const p=R.pascPlan(st.s,rec),i=R.info(rec),bg=document.createElement('div');
+    bg.className='dr-sheet-bg tp-view tp-rv-ds';
+    bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Xem trước phương án</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-pasc-preview"><dl class="rm-dv-info"><div><dt>Hồ sơ</dt><dd>'+esc(i.bien+' · '+so)+'</dd></div><div><dt>Gara</dt><dd>'+esc(i.gara||'Chưa xác định')+'</dd></div><div><dt>Đề xuất sau giảm</dt><dd>'+R.fmt(p.total.net)+' đ</dd></div></dl>'+
+      '<p class="tp-rv-warn">Chưa bật ghi TPAX. Cần xác minh bảng báo giá và nút Lưu báo giá gara trên đúng hồ sơ.</p>'+
+      (p.issues.length||p.notes.length?'<div class="tp-rv-warn"><b>Cần kiểm tra</b><ul>'+p.issues.concat(p.notes).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
+      p.rows.map(r=>'<section class="tp-pasc-preview-row"><b>'+esc(r.ten)+'</b>'+Object.entries(r.cost).map(([k,c])=>'<div><span>'+R.LOAI[k]+'</span><strong>'+R.fmt(c.gara)+' → '+R.fmt(c.proposal)+' · '+c.rate+'%</strong></div>').join('')+'</section>').join('')+
+      '<button class="dt-btn is-main tp-pasc-add" data-x>Quay lại chỉnh sửa</button></div></div>';
+    document.body.appendChild(bg);bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))bg.remove();});
+    swipeClose(bg,()=>bg.remove());
   }
   function rvHandle(e){
     if(!e.target.closest('[data-dv]')&&!e.target.closest('[data-rv-zalo]'))return false;
+    if(e.target.closest('[data-rv-retry]')){rvLoad(openSo,true);return true;}
     if(e.target.closest('[data-rv-ai]')){rvAi();return true;}
     if(e.target.closest('[data-rv-pick]')){dEl()?.querySelector('input[data-rv-file]')?.click();return true;}
     if(e.target.closest('[data-rv-get]')){rvTpax();return true;}
@@ -2921,6 +2860,7 @@
     if(f.matches('input[data-rv-file]')){const fs=[...f.files];f.value='';if(fs.length)rvAi(fs);return true;}
     const so=openSo,st=rvGet(so),R=RV();if(!st.s)return false;
     if(f.matches('[data-rv-duyet]')){const l=rvLine(so,f.dataset.rvDuyet);if(l){const v=f.value.trim();l.duyet=v===''?null:R.num(v);}}
+    else if(f.matches('[data-rv-rate]')){const l=rvLine(so,f.dataset.rvRate);if(l)l.rate=f.value.trim()===''?null:Math.max(0,Math.min(100,R.num(f.value)||0));}
     else if(f.matches('[data-rv-kh]')){const l=rvLine(so,f.dataset.rvKh);if(l)l.kh=Math.max(0,Math.min(100,R.num(f.value)||0));}
     else if(f.matches('[data-rv-gg]'))st.s.gg=Math.max(0,Math.min(100,R.num(f.value)||0));
     else return false;
@@ -3841,6 +3781,12 @@
     const dl=e.target.closest('[data-del]');if(dl){if(confirm('Xóa tệp này? Tệp cũng sẽ bị xóa trên Drive.'))removeFile(dl.dataset.del,dl);return;}
     const cp=e.target.closest('[data-copy]');if(cp){try{navigator.clipboard.writeText(cp.dataset.copy);cp.textContent='Đã sao chép';}catch(_){}}
   }
+  function rvFormatInput(e){
+    const f=e.target;if(!f.matches?.('[data-rv-duyet]'))return;
+    const raw=f.value.replace(/\D/g,'');if(raw.length>15)return;
+    const right=f.value.slice(f.selectionStart??f.value.length).replace(/\D/g,'').length;
+    f.value=raw?RV().fmt(Number(raw)):'';let pos=f.value.length,count=0;while(pos&&count<right){if(/\d/.test(f.value[--pos]))count++;}try{f.setSelectionRange(pos,pos);}catch(_){}
+  }
   function onChange(e){if(rvInput(e)||dgInput(e))return;{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
@@ -3901,9 +3847,9 @@
   function rpPrereqCard(m){
     const x=m.prereq,ok=rpPrereqOK(x),draft=m.prDraft||{},conflict=Boolean(m.target?.conflict||m.otherDone?.length);
     const line=(flag,title,sub)=>'<div class="tp-rp-pr-row"><i class="'+(flag===true?'is-ok':flag===false?'is-no':'')+'">'+(flag===true?'✓':flag===false?'!':'·')+'</i><div><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></div></div>';
-    const checks=line(x?.status,'Chờ giám định chi tiết',x?.status?'Đúng trạng thái':'Cần chuyển đúng trạng thái trên TPAX')
-      +line(x?.person,'Bên tham gia giám định',x?.person?'Đã có ở lần giám định chi tiết':x?.round?'Chưa có ở lần giám định chi tiết':'Chưa xác định lần giám định chi tiết')
-      +line(x?.garage,'Gara giám định',x?.garage?'Đã chọn trên TPAX':'Cần chọn gara giám định');
+    const checks=line(x?.status,'Chờ giám định chi tiết',!x?'Chưa xác minh trực tiếp từ TPAX':x.status?'Đúng trạng thái':'Cần chuyển đúng trạng thái trên TPAX')
+      +line(x?.person,'Bên tham gia giám định',!x?'Chưa xác minh trực tiếp từ TPAX':x.person?'Đã có ở lần giám định chi tiết':x.round?'Chưa có ở lần giám định chi tiết':'Chưa xác định lần giám định chi tiết')
+      +line(x?.garage,'Gara giám định',!x?'Chưa xác minh trực tiếp từ TPAX':x.garage?'Đã chọn trên TPAX':'Cần chọn gara giám định');
     let form='';
     if(x&&!ok){
       const fld=(key,label,type='text',max=120)=>'<label>'+label+'<input data-rp-pr="'+key+'" type="'+type+'" maxlength="'+max+'" value="'+esc(draft[key]||'')+'"></label>';
