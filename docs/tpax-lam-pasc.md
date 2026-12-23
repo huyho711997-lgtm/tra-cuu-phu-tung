@@ -16,3 +16,8 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Danh sách dòng báo giá dùng thẻ như Duyệt giá: số thứ tự, tên gara báo, loại tiền (Phụ tùng / Nhân công / Sơn), hạng mục TPAX đang ghép hoặc "Chưa ghép hạng mục", giá kho; bên phải tiền đề xuất, giá gara gạch ngang, % giảm. Dòng cần xử lý viền cam. Bấm cả thẻ để sửa.
 - Bỏ ô nhập nhỏ trong danh sách (iPhone tự phóng to khi chữ dưới 16px). Sửa Đề xuất / Giảm % / dùng giá kho trong bảng sửa dòng, ô nhập 16px, nút Xong cố định dưới bảng.
 - Chưa có dòng: màn trống với nút Đọc báo giá bằng AI, Ảnh từ máy, Nhập tay.
+## Hạng mục phụ (b185)
+- Bảng sửa dòng có lựa chọn "Ghép vào hạng mục này là: Hạng mục chính / Hạng mục phụ" ngay dưới ô Hạng mục TPAX. Chọn hạng mục khác không xoá lựa chọn phụ.
+- Dòng phụ (ốp, pát, ke… của hạng mục) được cộng vào hạng mục đã chọn theo loại tiền, như extension gộp các dòng cùng hạng mục; mức độ "Chưa xác định".
+- Dòng phụ không còn bị chặn như lỗi: chỉ hiện trong "điểm cần xác nhận" để đối chiếu khi xem trước. Trên danh sách, dòng phụ có thẻ "Phụ · của <hạng mục>".
+- Nguyên nhân lỗi: bản nháp #127 bỏ ô "Ghép theo hạng mục phụ" khỏi bảng sửa dòng, khi chọn hạng mục luôn đặt phụ = không, và tính phương án coi mọi dòng phụ là lỗi.

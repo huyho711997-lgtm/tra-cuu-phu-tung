@@ -35,7 +35,7 @@ test('b161 Làm PASC: tổng chưa đủ dữ liệu ghi "Chưa tính" và lý d
   assert.match(h,/Còn 1 dòng cần xử lý/);
   assert.match(h,/1 cần ghép hạng mục/);
   assert.doesNotMatch(h,/<dd>—<\/dd>|− —/);
-  assert.match(h,/điểm cần kiểm tra trước khi ghi/);
+  assert.match(h,/điểm cần sửa trước khi ghi/);
 });
 
 test('b161 Làm PASC: chưa có dòng thì có màn trống với nút đọc bằng AI, ảnh từ máy, nhập tay', ()=>{
@@ -56,4 +56,20 @@ test('b161 Làm PASC: giá kho trên thẻ không có nút (thẻ là một nút
   assert.match(src,/const kb=e\.target\.closest\('\[data-e-kho\]'\);if\(kb\)\{read\(\);l\.duyet=Number\(kb\.dataset\.eKho\);paintE\(\);return;\}/);
   assert.match(css,/\.tp-rv-es \.tp-in,\.tp-rv-es input\{font-size:16px\}/);
   assert.match(css,/\.tp-pasc-gg-in input\{[^}]*font-size:16px/);
+});
+
+test('b185 Làm PASC: chọn được hạng mục phụ; dòng phụ cộng vào hạng mục đã chọn, chỉ cần xác nhận', ()=>{
+  const r=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:2000000},{ten:'Ốp cản trước',loai:'PT',sl:1,tien:300000}]},r);
+  assert.equal(s.lines[1].phu,true,'AI ghép Ốp cản trước là hạng mục phụ của Cản trước');
+  const p=R.pascPlan(s,r);
+  assert.equal(p.issues.length,0);assert.equal(p.complete,true);
+  assert.equal(p.rows.length,1);assert.equal(p.rows[0].cost.PT.gara,2300000);
+  assert.match(p.notes.join(' '),/Ốp cản trước: hạng mục phụ, cộng vào "Cản trước"/);
+  const {h}=render(s);
+  assert.match(h,/tp-pasc-phutag">Phụ<\/span><span class="tp-dg-severity">của Cản trước/);
+  assert.doesNotMatch(h,/tp-pasc-c is-warn/);
+  assert.match(h,/1 điểm cần xác nhận/);
+  assert.match(src,/data-ephu-v="1">Hạng mục phụ<\/button>/);
+  assert.match(src,/const pv=e\.target\.closest\('\[data-ephu-v\]'\);if\(pv\)\{read\(\);l\.phu=pv\.dataset\.ephuV==='1';/);
+  assert.match(src,/const h=found\[0\];[^\n]*l\.lh_nv=h\.lh_nv\|\|'';l\.muc_do_ten=l\.phu\?'Chưa xác định'/,'chọn hạng mục không xoá lựa chọn phụ');
 });

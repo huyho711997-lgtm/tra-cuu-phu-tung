@@ -2273,3 +2273,9 @@ html.dark .tp-dg-cm .tp-pasc-kho{color:#7fd0cf}html.dark .tp-dg-cm .tp-pasc-kho.
 .tp-rv-es .tp-ck-x .dt-btn{min-width:120px;min-height:46px}
 html.dark .tp-rv-es .tp-ck-x{background:#16222d;border-color:rgba(255,255,255,.1)}
 html.dark .tp-rv-es .rm-oc-i>span,html.dark .tp-rv-es .tp-pasc-map>label{color:#9fb3bf}
+/* b185: ghép dòng báo giá là hạng mục phụ */
+.tp-pasc-phutag{color:#24507f;background:#e3edf9}
+.tp-pasc-phu{margin-top:2px}
+.tp-pasc-phu-hint{display:block;text-align:left;font-size:12px;line-height:1.4;color:var(--ws-muted,#587484)}
+.tp-pasc-notes .tp-dg-conf-items li:before{background:#5f8fb5}
+html.dark .tp-pasc-phutag{background:#1f3550;color:#b8d4f5}

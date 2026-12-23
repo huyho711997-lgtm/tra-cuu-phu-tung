@@ -159,8 +159,10 @@
       }
       total.gara+=l.tien;total.proposal+=l.duyet;
       const matches=items.filter(h=>key(h)===key(l));
-      if(!l.hang_muc||!l.so_id_doi_tuong||matches.length!==1||l.phu){issues.push(label+': cần chọn đúng một hạng mục TPAX.');total.missing++;continue;}
+      if(!l.hang_muc||!l.so_id_doi_tuong||matches.length!==1){issues.push(label+': cần chọn đúng một hạng mục TPAX.');total.missing++;continue;}
       const h=matches[0],k=key(h);
+      /* Dòng phụ (ốp, pát, ke… của hạng mục): cộng vào hạng mục đã chọn theo loại tiền như extension, báo để người dùng xác nhận */
+      if(l.phu)notes.push(label+': hạng mục phụ, cộng vào "'+clean(h.ten)+'".');
       if(!groups.has(k))groups.set(k,{hang_muc:h.hang_muc,ten:clean(h.ten),so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv||'',cost:{}});
       const r=groups.get(k),repair=(h.thay_the_sc??h.phuong_an??h.pa)==='S'||fold(h.thay_the_sc_ten??h.phuong_an_ten)==='sua chua';
       let type=l.loai;
