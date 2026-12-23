@@ -94,19 +94,44 @@
     const a=ALIAS[k];return a||null;
   }
   const toks=q=>fold(q).split(' ').filter(Boolean).map(t=>SYN[t]||t);
+  const sides=new Set(['trai','phai','truoc','sau','tren','duoi','giua']);
+  const fill=new Set(['ben','phia','xe']);
+  // Tìm gần đúng chỉ để gợi ý: không đi qua canon, không tự lưu mã.
+  function related(q,ex,limit){
+    const tokens=fold(q).split(' ').filter(Boolean).filter(w=>!fill.has(w));
+    const body=tokens.filter(w=>!sides.has(w)),pos=tokens.filter(w=>sides.has(w));
+    if(body.length<2)return [];
+    const opposites={trai:'phai',phai:'trai',truoc:'sau',sau:'truoc',tren:'duoi',duoi:'tren'};
+    const sideWords=w=>w==='lai'||w==='tai'?'trai':w==='phu'?'phai':w;
+    const alt=(a,b)=>a===b||(a==='tru'&&b==='cot')||(a==='cot'&&b==='tru')||SYN[a]===b;
+    const out=[];
+    for(const x of masterNames.values()){
+      if(ex.has(x.k))continue;
+      const words=x.k.split(' '),p=words.map(sideWords);
+      if(pos.some(w=>opposites[w]&&p.includes(opposites[w])&&!p.includes(w)))continue;
+      if(pos.some(w=>w==='trai'||w==='phai')&&!pos.filter(w=>w==='trai'||w==='phai').every(w=>p.includes(w)))continue;
+      const matches=body.filter(w=>words.some(v=>alt(w,v))).length;
+      if(matches<Math.max(2,Math.ceil(body.length*.6)))continue;
+      const position=pos.filter(w=>p.includes(w)).length;
+      const score=matches*4+position*2+Math.log2(1+x.n)*.15-(words.length-matches-position)*.1;
+      out.push({t:x.t,n:x.n,s:score,g:group(x.t),near:true});
+    }
+    return out.sort((a,b)=>b.s-a.s||b.n-a.n||a.t.localeCompare(b.t,'vi')).slice(0,limit);
+  }
   /* tìm theo từng chữ (không dấu), ưu tiên tên bắt đầu bằng chữ gõ, rồi tên hay dùng */
   function search(q,{limit=8,exclude=[]}={}){
-    const ts=toks(q),raw=fold(q).split(' ').filter(Boolean),ex=new Set(exclude.map(fold));if(!ts.length)return [];
+    const raw=fold(q).split(' ').filter(Boolean).filter(t=>!master.length||!fill.has(t)),ts=raw.map(t=>SYN[t]||t),ex=new Set(exclude.map(fold)),lit=literal(q);if(!ts.length)return [];
     const out=[];
     for(const x of candidates()){
       if(ex.has(x.k))continue;
       const words=x.k.split(' ');
       const match=t=>words.some(w=>w.startsWith(t))||x.k.includes(t);
       if(!ts.every((t,i)=>match(t)||(master.length&&match(raw[i]))))continue;
-      const s=(x.k.startsWith(ts.join(' '))?3:0)+(words[0].startsWith(ts[0])?2:0)+ts.filter(t=>words.includes(t)).length*0.5+Math.log2(1+x.n)*0.4+(x.source==='master'?1:0)+(x.l===literal(q)?12:0);
+      const s=(x.k.startsWith(ts.join(' '))?3:0)+(words[0].startsWith(ts[0])?2:0)+ts.filter(t=>words.includes(t)).length*0.5+Math.log2(1+x.n)*0.4+(x.source==='master'?1:0)+(x.l===lit?12:0);
       out.push({t:x.t,n:x.n,s,g:group(x.t)});
     }
     const a=ALIAS[fold(q)],alias=a&&(master.length?masterMatch(a):a);if(alias&&!ex.has(fold(alias))&&!out.some(o=>o.t===alias))out.push({t:alias,n:(byKey.get(fold(alias))||{n:1}).n,s:9,g:group(alias)});
+    if(!out.length&&master.length)return related(q,ex,limit);
     return out.sort((x,y)=>y.s-x.s||y.n-x.n).slice(0,limit);
   }
   /* tên hay dùng nhất (ảnh tổn thất), có thể lọc theo nhóm bộ phận */

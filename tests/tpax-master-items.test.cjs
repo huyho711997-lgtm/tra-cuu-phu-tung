@@ -39,3 +39,11 @@ test('app tải master qua quyền sẵn có; làm mới gợi ý và badge đan
  assert.match(html,/tpxRefresh\(\)\.then\(changed=>/);
  assert.match(html,/if\(!T.masterSize\)return/);
 });
+test('tên ghép không có nguyên văn: gợi ý từ danh mục, không tự đổi trái thành phải',()=>{
+ T.setMaster([make('Ốp trụ hông sau phải','1'),make('Ốp trụ C trên trái','2'),make('Ốp hông xe trái','3'),make('Trụ hông xe trái','4'),make('Ốp trụ cửa trái','5'),make('Ốp trụ hông trước trái','6'),make('Ốp khung kính cột C cửa sau trái','7')]);
+ const q='Ốp trụ hông sau bên trái',results=T.search(q,{limit:10});
+ assert.equal(T.canon(q),null);assert.ok(results.length>=3);
+ assert.ok(results.every(r=>r.near&&/trái/i.test(r.t)&&!/phải|trước/i.test(r.t)));
+ assert.ok(results.some(r=>r.t==='Ốp trụ C trên trái'));
+ assert.ok(results.some(r=>r.t==='Ốp hông xe trái'));
+});
