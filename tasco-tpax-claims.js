@@ -1293,7 +1293,7 @@
     return '<div class="tp-tt" data-ttbox><div class="tp-tt-pb" data-ttpb></div><div class="tp-tt-sum">'+tile('all','Hạng mục')+tile('thay','Thay thế')+tile('sua','Sửa chữa')+tile('thu','Thu hồi')+'</div>'+
       [...groups].map(([dt,rs])=>'<section class="tp-tt-g" data-ttg><h5>'+esc(dt)+'</h5><ol class="tp-tt-ls">'+rs.map(x=>
         '<li class="tp-tt-r" data-k="'+x.k+'" data-thu="'+x.t+'" data-hm="'+esc(x.hm)+'"><span class="tp-tt-i">'+x.i+'</span><div class="tp-tt-m"><b>'+esc(x.ten)+'</b>'+(x.pending?'<span class="tp-tt-sync-tag" role="status"><i></i>'+esc(x.pending)+'</span>':'')+'<div class="tp-tt-meta">'+meta('Mức độ',x.md)+meta('Sửa tại',x.nsc)+'</div></div><div class="tp-tt-s"><button type="button" class="tp-tt-ed" data-tted="'+x.ix+'" aria-label="Sửa hạng mục '+esc(x.ten)+'"'+(x.pending?' disabled':'')+'>'+I.edit+'</button>'+(x.pa?'<em class="tp-tt-p is-'+x.k+'">'+esc(x.pa)+'</em>':'')+(x.t?'<small class="tp-tt-thu">'+esc(x.thu)+'</small>':'')+'</div><div class="tp-tt-ph" data-hmph="'+esc(x.hm)+'" hidden></div></li>').join('')+'</ol></section>').join('')+
-      '<p class="tp-tt-note">Hạng mục không thu hồi không hiển thị nhãn riêng.</p></div>';
+      '</div>';
   }
 
   // Keep decoded image elements and scroll position while the mirror changes.
@@ -1660,6 +1660,7 @@
     return '<div class="tp-head-actions" data-head-actions><button type="button" class="rb-ic tp-head-trigger" data-head-toggle aria-label="Công cụ hồ sơ" aria-expanded="false" aria-controls="tp-head-menu">'+dots+'<em data-head-count hidden></em></button><div class="tp-head-menu" id="tp-head-menu" role="group" aria-label="Công cụ hồ sơ" data-head-menu hidden><small class="tp-head-caption">Công cụ hồ sơ</small>'+
       item('data-tp-refresh="reload" data-tp-refresh-scope="case" aria-label="Tải lại dữ liệu đã có trên app"',refreshIcons.reload,'<span data-tp-refresh-label>Tải lại dữ liệu</span>')+
       item('data-tp-refresh="sync" data-tp-refresh-scope="case" aria-label="Đồng bộ ngay hồ sơ này từ TPAX"',refreshIcons.sync,'<span data-tp-refresh-label>Đồng bộ ngay</span>')+
+      item('data-ph-load aria-label="Tải lại ảnh từ TPAX"',I.imgs,'Tải lại ảnh TPAX')+
       '<div class="tp-head-divider" aria-hidden="true"></div>'+
       (root.TascoRemote?.create?item('data-rm-new aria-label="Tạo hồ sơ giám định từ xa" aria-haspopup="dialog"',RMI,'Tạo giám định từ xa'):'')+
       item('data-all-open aria-label="Xem tất cả ảnh trên Drive"',I.imgs,'Xem tất cả ảnh')+
@@ -2286,9 +2287,15 @@
       }
       delete bx.dataset.sk;bx.hidden=false;ttPhotoStrip(bx,arr);
     });
-    const pb=d.querySelector('[data-ttpb]');
-    if(pb&&phWorking())phLdPut(pb);
-    else if(pb){const n=tt.length;pb.innerHTML=(n?'<span class="tp-ph-m">'+n+' ảnh theo hạng mục</span> <button type="button" class="tp-ph-rl" data-ph-load>Tải lại</button>':(ph.msg?'<span class="tp-ph-m">'+esc(ph.msg)+'</span> ':'')+'<button type="button" class="dt-btn" data-ph-load>Tải ảnh các hạng mục</button>')+(sh.so===ph.so&&(sh.err||(cl.so===ph.so&&cl.err))?'<span class="tp-ph-m">⚠ Chưa làm nét được ảnh: '+esc((cl.so===ph.so&&cl.err)||sh.err)+'</span>':'');}
+    ttPhotoBar(d.querySelector('[data-ttpb]'),tt.length);
+  }
+  // Khi đã có ảnh, không chiếm thêm dòng đếm ảnh; nút tải lại nằm trong menu ⋯.
+  // Chỉ hiện tiến trình lấy danh sách thật sự hoặc phần hướng dẫn khi chưa có ảnh.
+  function ttPhotoBar(pb,n){
+    if(!pb)return;
+    if(phWorking()&&(!n||ph.busy)){phLdPut(pb);return;}
+    if(n){if(pb.firstChild)pb.replaceChildren();return;}
+    pb.innerHTML=(ph.msg?'<span class="tp-ph-m">'+esc(ph.msg)+'</span> ':'')+'<button type="button" class="dt-btn" data-ph-load>Tải ảnh các hạng mục</button>'+(sh.so===ph.so&&(sh.err||(cl.so===ph.so&&cl.err))?'<span class="tp-ph-m">⚠ Chưa làm nét được ảnh: '+esc((cl.so===ph.so&&cl.err)||sh.err)+'</span>':'');
   }
   function phPaint(){if(ttEditing()){ttDeferredPhoto=true;return;}phAttach();phGrid();phCommit();}
   function phGrid(){
