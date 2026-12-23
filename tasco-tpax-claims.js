@@ -4025,7 +4025,7 @@
   /* ---------- mở từ thông báo "Đồng bộ TPAX bị lỗi / đã chạy lại" ----------
    * Thông báo đẩy mở mobile?tpax-sync=1 (hoặc gửi TASCO_OPEN_TPAX nếu app đang mở). Chờ app sẵn sàng
    * (đã mở khoá, đã đăng nhập, đã biết quyền) rồi mới mở; open() vẫn tự chặn tài khoản không phải admin. */
-  let noticeWant=0,noticeSo='';
+  let noticeWant=0,noticeSo='',noticeRef='',noticeSeq=0;
   function noticeReady(){
     const d=document.documentElement,sh=root.TascoAppShell,F=root.TascoFeatures;
     return !document.hidden&&!d.matches('.tasco-locked,.tasco-cover,.tasco-boot-pending')&&!!sh?.page&&sh.page!=='login'&&!!getClient&&!!getClient()&&(!F?.known||F.known());
@@ -4035,7 +4035,8 @@
     if(Date.now()-noticeWant>5*60000){noticeWant=0;return;} // quá lâu chưa sẵn sàng (chưa đăng nhập...) thì thôi
     if(!noticeReady())return;
     noticeWant=0;try{root.updateView&&root.TascoAppShell.page!=='home'&&root.updateView('home');}catch(_){}
-    const so=noticeSo;noticeSo='';
+    const so=noticeSo,ref=noticeRef,seq=noticeSeq;noticeSo='';noticeRef='';
+    if(ref){if(root.TascoFeatures?.known?.()&&!root.TascoFeatures.isAdmin())return;open();void goPasc(ref,seq);return;}
     if(so&&openSo===so&&dEl()&&ov&&!ov.hidden)return setTab('bo_sung');
     open();if(so)goCase(so);
   }
@@ -4050,18 +4051,37 @@
     };
     tick();
   }
-  function noticeOpen(so){noticeSo=typeof so==='string'&&anSoOk(so)?so:'';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
+  async function goPasc(ref,seq){
+    const t0=Date.now();
+    while(seq===noticeSeq&&!ov?.hidden&&Date.now()-t0<60000){
+      try{
+        const ctx=await fbCtx();
+        if(!loading){
+          const matches=await Promise.all(rows.map(async r=>[r.so_hs,await root.TascoNoticeHandoff.reference(ctx.uid,r.so_hs)]));
+          if(seq!==noticeSeq||ov?.hidden)return;
+          const hit=matches.find(x=>x[1]===ref);
+          if(hit){if(openSo!==hit[0])openDetail(hit[0]);setTab('duyet');return;}
+          if(rows.length&&Date.now()-t0>4000)break;
+        }
+      }catch(_){}
+      await new Promise(r=>setTimeout(r,800));
+    }
+    if(seq===noticeSeq&&!ov?.hidden)tpToast('Không tìm thấy hồ sơ từ thông báo. Kiểm tra danh sách TPAX.');
+  }
+  function openPasc(ref){if(!/^[a-f0-9]{32}$/.test(ref||''))return;noticeSeq++;noticeRef=ref;noticeSo='';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
+  function noticeOpen(so){noticeSeq++;noticeRef='';noticeSo=typeof so==='string'&&anSoOk(so)?so:'';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
   try{
     const u=new URL(location.href);
     if(u.searchParams.get('tpax-sync')==='1'){u.searchParams.delete('tpax-sync');history.replaceState(history.state,'',u);noticeOpen();}
+    {const ref=u.searchParams.get('tpax-pasc');if(ref){u.searchParams.delete('tpax-pasc');history.replaceState(history.state,'',u);openPasc(ref);}}
     {const ai=u.searchParams.get('tpax-ai');if(ai){u.searchParams.delete('tpax-ai');history.replaceState(history.state,'',u);anPend=null;noticeOpen(ai);}}
     {const jb=u.searchParams.get('tpax-ai-job');if(jb){u.searchParams.delete('tpax-ai-job');history.replaceState(history.state,'',u);anPend=null;anOpenJob(jb);}}
-    navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='TASCO_OPEN_TPAX')noticeOpen();else if(e.data?.type==='TASCO_OPEN_TPAX_AI'){anPend=null;if(e.data.job)anOpenJob(String(e.data.job));else noticeOpen(String(e.data.so||''));}});
+    navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='TASCO_OPEN_TPAX_PASC')openPasc(e.data.ref);else if(e.data?.type==='TASCO_OPEN_TPAX')noticeOpen();else if(e.data?.type==='TASCO_OPEN_TPAX_AI'){anPend=null;if(e.data.job)anOpenJob(String(e.data.job));else noticeOpen(String(e.data.so||''));}});
     document.addEventListener('visibilitychange',anBack);
     new MutationObserver(noticePump).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     document.addEventListener('visibilitychange',noticePump);
     ['tasco:cloud-access','tasco:features','tasco:notice-view'].forEach(ev=>root.addEventListener(ev,()=>setTimeout(noticePump,0)));
     const iv=setInterval(()=>{if(noticeWant)noticePump();else if(Date.now()-boot>6*60000)clearInterval(iv);},1500),boot=Date.now();
   }catch(_){}
-  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;noticePump();},open,close,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),pushRemote,remotePushed};
+  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;noticePump();},open,close,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
 })(window);
