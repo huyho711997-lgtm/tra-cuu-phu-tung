@@ -53,3 +53,22 @@ test('two separate controls in both list and detail and app reload never enqueue
  assert.match(app,/loadExtra\(so,true\)/);assert.match(app,/scope==='case'\?openSo/);
  assert.match(app,/out\.v!==1\|\|out\.scope!==scope/);
 });
+test('compact toolbar keeps timestamp and two labeled actions in one row, with live progress',()=>{
+ const block=app.slice(app.indexOf('  const REFRESH_ZONE='),app.indexOf('  /* Menu công cụ thu gọn'));
+ const progress={textContent:''},classes=new Set(),live={classList:{toggle:(x,on)=>on?classes.add(x):classes.delete(x)},querySelector:()=>progress};
+ const attrs={},buttons=['reload','sync'].map(mode=>({dataset:{tpRefresh:mode},classList:{toggle(){}},setAttribute:(k,v)=>attrs[mode+'-'+k]=v,querySelector:()=>({})}));
+ const ctx={ov:{querySelector:()=>live,querySelectorAll:()=>buttons},dEl:()=>null};vm.runInNewContext(block,ctx);
+ const html=ctx.tpRefreshListHtml();
+ assert.match(html,/class="tp-refresh-bar"[\s\S]*data-tp-live role="status"[\s\S]*class="tp-refresh-actions"/);
+ assert.match(html,/aria-label="Tải lại dữ liệu"[\s\S]*>Tải lại<\/span>/);
+ assert.match(html,/aria-label="Đồng bộ ngay"[\s\S]*>Đồng bộ<\/span>/);
+ vm.runInNewContext("refreshOps.set(REFRESH_ZONE,'sync');tpRefreshControls()",ctx);
+ assert.equal(progress.textContent,'Đang đồng bộ…');assert.ok(classes.has('is-refreshing'));
+ assert.ok(buttons.every(b=>b.disabled));assert.equal(attrs['sync-aria-label'],'Đang đồng bộ…');
+ vm.runInNewContext("refreshOps.clear();tpRefreshControls()",ctx);
+ assert.equal(progress.textContent,'');assert.ok(!classes.has('is-refreshing'));assert.ok(buttons.every(b=>!b.disabled));
+ const css=fs.readFileSync('tasco-tpax-claims.css','utf8');
+ assert.match(css,/\.tp-refresh-bar\{display:flex;align-items:center/);
+ assert.match(css,/\.tp-refresh-actions\{display:flex;align-items:center/);
+ assert.match(css,/max-width:360px/);
+});
