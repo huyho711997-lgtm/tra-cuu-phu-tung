@@ -26,5 +26,4 @@ test('b208: đủ cách gọi 4 góc xe; ảnh hạng mục tổn thất cùng t
 test('b208: số máy vào chung mục thông số lốp, số khung giữ mục riêng, lốp tổn thất không tính',()=>{
   assert.equal(ctx.docOf({loai:'TL',nhom_anh:'Số máy'}).k,'lop');assert.equal(ctx.docOf({loai:'TL',nhom_anh:'Thông số lốp'}).k,'lop');
   assert.equal(ctx.docOf({loai:'TL',nhom_anh:'Số khung '}).k,'sk');assert.equal(ctx.xOf({loai:'TT',nhom_anh:'Lốp trước phải'}),null);
-  assert.match(src,/names\.push\('Chưa có '\+lack\.join/);
 });
