@@ -193,7 +193,7 @@
       const ctl=t==='gplx'?'<button type="button" class="tp-in tp-pk" data-tp-pk="gplx" data-label="'+esc(l)+'" data-val="'+esc(v||'')+'" aria-haspopup="dialog"><span>'+(v?esc(gplxText(v)):'Chọn hạng GPLX')+'</span>'+I.chev+'</button>'
         :pk?'<button type="button" class="tp-in tp-pk" data-tp-pk="'+t+'" data-label="'+esc(l)+'" data-val="'+esc(v||'')+'"><span>'+(v?esc(v):(t==='time'?'Chọn giờ':'Chọn ngày'))+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ico+'</svg></button>'
         :big?'<textarea'+at+' rows="2" maxlength="300">'+esc(val)+'</textarea>'
-        :'<input'+at+' type="'+({date:'date',time:'time',tel:'tel',email:'email'}[t]||'text')+'" value="'+esc(val)+'"'+(t==='text'?' maxlength="300"':'')+(t==='tel'?' inputmode="tel"':'')+'>';
+        :'<input'+at+' type="'+({date:'date',time:'time',tel:'tel',email:'email'}[t]||'text')+'" value="'+esc(val)+'"'+(t==='text'?' maxlength="300"':'')+(t==='tel'?' inputmode="tel"':'')+(e[0]==='gplx_so'?' inputmode="numeric" pattern="[0-9]*"':'')+'>';
       return '<label class="rm-oc-i'+(t==='date'||t==='time'?'':' tp-wide')+'" data-fk="'+e[0]+'" data-ft="'+t+'" data-req="'+(e[2]?1:0)+'" data-orig="'+esc(v||'')+'"><span>'+l+(e[2]?' *':'')+'</span>'+ctl+'</label>';
     };
     const anMiss=[],anAll=[],anReq=[],tv={};
