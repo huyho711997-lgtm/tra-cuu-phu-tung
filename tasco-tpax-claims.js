@@ -345,7 +345,7 @@
   let backBusy='';
   function backBar(rec){
     const b=BACK[String(rec?.detail?.ho_so?.ma_trang_thai||'')];if(!b)return '';const on=backBusy===openSo;
-    return '<section class="tp-back"><div><b>'+b.t+'</b><small>'+(on?'Máy trung gian đang xử lý trên TPAX…':b.s)+'</small></div><button type="button" data-case-back'+(on?' disabled':'')+'>'+(on?'Đang xử lý':b.b)+'</button></section>';
+    return '<section class="tp-back"><div><b>'+b.t+'</b><small>'+(on?'Máy trung gian đang xử lý trên TPAX…':b.s)+'</small></div><button type="button" class="dt-btn is-main" data-case-back'+(on?' disabled':'')+'>'+(on?'Đang xử lý':b.b)+'</button></section>';
   }
   async function caseBack(){
     const so=openSo,rec=lastRec,h=rec?.detail?.ho_so,from=String(h?.ma_trang_thai||''),b=BACK[from];if(!so||!b||backBusy)return;
@@ -381,12 +381,12 @@
   const gplxText=v=>gplxList(v).map(x=>x==='HOC_VIEN'?'Học viên':x).join(', ');
   function gplxPick(title,cur,set){
     if(document.querySelector('.tp-gplx'))return;document.activeElement?.blur?.();
-    const old=gplxList(cur),on=new Set(old.filter(x=>GPLX.includes(x))),bad=old.filter(x=>!GPLX.includes(x)),bg=document.createElement('div');bg.className='dr-sheet-bg tp-pick is-multi tp-gplx';
+    const old=gplxList(cur),on=new Set(old.filter(x=>GPLX.includes(x))),bad=old.filter(x=>!GPLX.includes(x)),bg=document.createElement('div');bg.className='dr-sheet-bg tp-pick tp-gplx';
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="dr-sheet-h"><h4>'+esc(title)+'<small data-gsum aria-live="polite"></small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
       (bad.length?'<p class="tp-gplx-w">"'+esc(bad.join(', '))+'" không có trong danh mục TPAX, sẽ bị bỏ khi bạn bấm Xong.</p>':'')+
       '<div class="tp-gplx-g" role="group" aria-label="Danh mục hạng GPLX trên TPAX">'+GPLX_VIEW.map(x=>'<button type="button" data-g="'+x+'" aria-pressed="'+on.has(x)+'"><span>'+esc(gplxText(x))+'</span></button>').join('')+'</div>'+
-      '<div class="tp-pick-f"><button type="button" class="tp-gplx-c" data-gclear>Bỏ chọn</button><button type="button" class="tp-pick-done" data-gok>Xong</button></div></div>';
-    const val=()=>GPLX.filter(x=>on.has(x)).join(','),sync=()=>{bg.querySelector('[data-gsum]').textContent=on.size?'Đã chọn: '+gplxText(val()):'Chọn một hoặc nhiều hạng';bg.querySelector('[data-gclear]').hidden=!on.size;};
+      '<div class="tp-gplx-f"><button type="button" class="dt-btn" data-gclear>Bỏ chọn</button><button type="button" class="dt-btn is-main" data-gok>Xong</button></div></div>';
+    const val=()=>GPLX.filter(x=>on.has(x)).join(','),sync=()=>{bg.querySelector('[data-gsum]').textContent=on.size?'Đã chọn: '+gplxText(val()):'Chọn một hoặc nhiều hạng';bg.querySelector('[data-gclear]').disabled=!on.size;};
     const close=()=>bg.remove();
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
