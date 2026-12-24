@@ -214,3 +214,10 @@ Phần duyệt giá từng hạng mục và đánh giá giấy tờ giờ đồn
 - Trước `dg_save`, `dg_approve`, `dg_return`, `dgGuard` đọc lại trạng thái trên Supabase; không còn chờ duyệt thì không gửi lệnh.
 - Lùi trạng thái (`case_back`) nằm ở nhãn trạng thái trên thẻ đầu (`stChipHtml`, `stSheet`), thay cho thanh ở tab Thông tin.
 - b223 / extension 1.35.121: `case_back` thêm bước `ket_thuc` (04 -> 05) gọi `CarInvestigation/endinspection` như nút "Kết thúc HSGĐ", rồi đọc lại xác nhận.
+
+## Trình lại (b224 / extension 1.35.122)
+
+- Mỗi lần trình TPAX cấp mã tờ trình (`bt`) mới. `dgLoad` so `at` của bản đọc với lệnh `pasc_submit`/`case_back` gần nhất; bản đọc cũ hơn (`st.stale`) thì khóa duyệt và tự `dg_load` một lần khi mở tab.
+- Trình lại trực tiếp trên TPAX: lệnh báo không thấy tờ trình / khác tờ trình thì `dgGone` tự đọc bản mới, người dùng soát rồi bấm lại. Không tự duyệt lại.
+- `dg_load` gửi kèm `loai`, `hanh_dong`. Loại duyệt: `pasc`, `pasc_bt`, `pasc_bl`, `pasc_bt_bl`, `bt`, `bt_bl`, `bl`; extension chọn nút theo `ma` trong `layPhamViDuyet`.
+- `tpaxCaseApi.resolve(code, true)` bỏ qua bản nhớ 5 phút và tờ trình đang mở.

@@ -60,7 +60,7 @@
     const t=v?.tinh_toan||{},mt=Array.isArray(t.ls_duyet_pt_ad_thue_mien_thuong)?t.ls_duyet_pt_ad_thue_mien_thuong:[];
     const tt=(Array.isArray(t.ls_duyet_ttoan)&&t.ls_duyet_ttoan[0])||{};
     const vcx=v?.bang_gia?.vcx||{};
-    return {so_hs:clean(v?.so_hs),so_id:String(v?.so_id??''),bt:String(v?.bt??''),at:v?.at||'',
+    return {so_hs:clean(v?.so_hs),hanh_dong:clean(v?.hanh_dong),so_id:String(v?.so_id??''),bt:String(v?.bt??''),at:v?.at||'',
       approved:!!(t.ls_duyet&&t.ls_duyet.ngay_duyet),ngay_duyet:clean(t.ls_duyet?.ngay_duyet),nsd_duyet:clean(t.ls_duyet?.nsd_duyet_ten||t.ls_duyet?.nsd_duyet),
       nguoi_trinh:clean(v?.ten_nguoi_trinh),nguoi_trinh_mail:clean(v?.nguoi_trinh),
       vu:mt.map(x=>({lh_nv:String(x.lh_nv||''),sdt:String(x.so_id_doi_tuong??''),so_vu:num(x.so_vu)||1,tien_mien_thuong:num(x.tien_mien_thuong)})),
@@ -322,23 +322,32 @@
      Vai trò người duyệt: ls_duyet.phe_duyet ("Duyệt chính" / "Phối hợp/kiểm tra"). */
   const LOAI_DUYET={
     pasc:{label:'Duyệt phương án (giá)',desc:'Chỉ duyệt giá khắc phục tổn thất. Bồi thường và bảo lãnh trình sau.'},
+    pasc_bt:{label:'Duyệt phương án kèm bồi thường',desc:'Duyệt giá, đồng thời duyệt bồi thường. Bảo lãnh trình sau.'},
+    pasc_bl:{label:'Duyệt phương án kèm bảo lãnh',desc:'Duyệt giá, đồng thời duyệt bảo lãnh thanh toán cho gara.'},
     pasc_bt_bl:{label:'Duyệt phương án kèm bồi thường, bảo lãnh',desc:'Duyệt giá, đồng thời duyệt bồi thường và bảo lãnh thanh toán cho gara.'},
-    bt_bl:{label:'Duyệt bồi thường kèm bảo lãnh',desc:'Duyệt chi phí bồi thường và bảo lãnh thanh toán cho gara.'}
+    bt_bl:{label:'Duyệt bồi thường kèm bảo lãnh',desc:'Duyệt chi phí bồi thường và bảo lãnh thanh toán cho gara.'},
+    bt:{label:'Duyệt bồi thường',desc:'Duyệt chi phí bồi thường.'},
+    bl:{label:'Duyệt bảo lãnh',desc:'Duyệt bảo lãnh thanh toán cho gara.'}
   };
+  /* b224: loại tờ trình đọc thẳng từ TPAX (extension 1.35.122 gửi kèm hanh_dong), chắc hơn đoán theo dòng nhật ký */
+  const HANH_DONG={PHUONG_AN:'pasc',PHUONG_AN_BOI_THUONG:'pasc_bt',PHUONG_AN_BAO_LANH:'pasc_bl',PHUONG_AN_BOI_THUONG_BAO_LANH:'pasc_bt_bl',BOI_THUONG:'bt',BOI_THUONG_BAO_LANH:'bt_bl'};
   function trinhOf(rec){
     const q=Array.isArray(rec?.detail?.qua_trinh_xu_ly)?rec.detail.qua_trinh_xu_ly:[];
     const x=q.find(e=>/^\s*trinh (phe duyet|duyet)/.test(fold(e?.nd)));
     if(!x)return {k:'',text:''};
     const f=fold(x.nd),text=clean(x.nd);
-    if(/chi phi boi thuong/.test(f))return {k:'bt_bl',text,at:clean(x.ngay)};
-    if(/kem boi thuong|bao lanh/.test(f))return {k:'pasc_bt_bl',text,at:clean(x.ngay)};
-    return {k:'pasc',text,at:clean(x.ngay)};
+    const bl=/bao lanh/.test(f),at=clean(x.ngay);
+    if(/chi phi boi thuong/.test(f))return {k:bl?'bt_bl':'bt',text,at};
+    if(/kem boi thuong/.test(f))return {k:bl?'pasc_bt_bl':'pasc_bt',text,at};
+    if(bl)return {k:/khac phuc|phuong an/.test(f)?'pasc_bl':'bl',text,at};
+    return {k:'pasc',text,at};
   }
   /* Lựa chọn loại duyệt cho tờ trình: chỉ đưa các loại nằm trong phạm vi đã trình; mặc định là đủ phạm vi đã trình */
   function approvalChoices(rec,c){
-    const tr=trinhOf(rec);
-    let keys=tr.k==='pasc_bt_bl'?['pasc_bt_bl','pasc']:tr.k==='bt_bl'?['bt_bl']:tr.k==='pasc'?['pasc']:['pasc','pasc_bt_bl','bt_bl'];
-    return {trinh:tr,role:c?.vai_tro||'',phoiHop:/phoi hop|kiem tra/.test(fold(c?.vai_tro)),options:keys.map(k=>({k,...LOAI_DUYET[k]})),def:keys[0],guarantee:(k)=>k==='pasc_bt_bl'||k==='bt_bl'};
+    let tr=trinhOf(rec);const real=HANH_DONG[c?.hanh_dong]||'';
+    if(real&&real!==tr.k)tr={k:real,text:LOAI_DUYET[real].label.replace(/^Duyệt/,'Trình duyệt')};
+    const keys=/^pasc_/.test(tr.k)?[tr.k,'pasc']:tr.k?[tr.k]:['pasc','pasc_bt','pasc_bt_bl','bt_bl'];
+    return {trinh:tr,role:c?.vai_tro||'',phoiHop:/phoi hop|kiem tra/.test(fold(c?.vai_tro)),options:keys.map(k=>({k,...LOAI_DUYET[k]})),def:keys[0],guarantee:(k)=>/(^|_)bl$/.test(k)};
   }
   /* b137: diễn giải câu extension trả về cho người dùng không ngồi máy trung gian.
      Không bao giờ yêu cầu thao tác tay trên máy trung gian; nói đúng TPAX đã ghi gì / chưa ghi gì. */
@@ -351,6 +360,7 @@
         return 'Máy trung gian đã bấm Duyệt nhưng TPAX chưa xác nhận kết quả. Hãy bấm Tải lại để xem tờ trình đã được duyệt chưa trước khi duyệt lại.';
       if(/mo man phe duyet|hay mo man/.test(f))
         return 'Chưa duyệt: máy trung gian chưa tự mở được màn Phê duyệt tờ trình trên TPAX nên chưa bấm Duyệt. Bạn không cần làm gì trên máy trung gian; phần tự mở màn và tự duyệt đang chờ cập nhật extension.';
+      if(/loai duyet app chon khong khop/.test(f))return 'Loại duyệt đã chọn không khớp tờ trình trên TPAX, chưa duyệt. Nếu chọn đúng loại đã trình mà vẫn báo vậy, extension trên máy trung gian cần bản 1.35.122.';
       if(/da duyet|ngay_duyet/.test(f)&&/to trinh/.test(f))return 'Tờ trình này đã được duyệt trên TPAX, không duyệt lại.';
     }
     if(/ban cu, chua ho tro|chua ho tro lenh/.test(f))return 'Extension trên máy trung gian chưa có lệnh này. Cần cập nhật extension rồi thử lại.';

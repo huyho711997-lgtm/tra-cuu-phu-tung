@@ -52,7 +52,7 @@ test('b160 toRows giữ loại hàng và số lượng của hạng mục; whCom
 
 test('b160 tab Duyệt giá tự tra kho khi mở, theo khoá hãng/dòng xe, năm ±2, có nút áp giá kho', ()=>{
   const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
-  assert.match(src,/if\(rec&&st\.loaded&&st\.v&&dvTab==='duyet'&&dgStage\(openSo\)\.k!=='early'\)dgWarehouse\(openSo\);/);
+  assert.match(src,/if\(rec&&st\.loaded&&st\.v&&dvTab==='duyet'&&!st\.stale&&dgStage\(openSo\)\.k!=='early'\)dgWarehouse\(openSo\);/);
   assert.match(src,/eq\('_kgpt_ai_brand_key',v\.hang\)\.eq\('_kgpt_ai_model_key',v\.hieu\)\.ilike\('ten_phu_tung'/);
   assert.match(src,/gte\('nam_sx',v\.nam-2\)\.lte\('nam_sx',v\.nam\+2\)/);
   assert.match(src,/data-dg-whall/);

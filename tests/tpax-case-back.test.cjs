@@ -6,7 +6,7 @@ const TEN={'04':'Chờ giám định chi tiết','05':'Đã giám định chi ti
 function fx(n,{yes=true,job=async()=>({ok:true,msg:'Đã hủy trình PASC, hồ sơ về "Đã giám định chi tiết".'})}={}){
   const tt=n&&'TPAX/TTHS/'+n,jobs=[],msgs=[],asked=[],tabs=[],chip={outerHTML:''},rec={data:{ma_trang_thai:tt},detail:{ho_so:{ma_trang_thai:tt}}},rows=[{so_hs:'S',bien_xe:'50H71348',trang_thai:TEN[n]}];
   let click;const bg={addEventListener:(_,f)=>click=f,remove(){bg.gone=true;}};
-  const ctx={openSo:'S',lastRec:rec,recBySo:{S:rec},rows,edSec:-1,esc:String,svg:x=>x,I:{x:'',chev:'<svg/>'},swipeClose(){},setTab:t=>tabs.push(t),askDel:async o=>{asked.push(o);return yes;},dgJob:async(k,c)=>{jobs.push([k,c]);return job();},edMsg:(t,k)=>msgs.push([t,k]),edPaint(){},dgPaint(){},tpToast:t=>msgs.push([t,'toast']),
+  const dg={loaded:true},ctx={dgGet:()=>dg,openSo:'S',lastRec:rec,recBySo:{S:rec},rows,edSec:-1,esc:String,svg:x=>x,I:{x:'',chev:'<svg/>'},swipeClose(){},setTab:t=>tabs.push(t),askDel:async o=>{asked.push(o);return yes;},dgJob:async(k,c)=>{jobs.push([k,c]);return job();},edMsg:(t,k)=>msgs.push([t,k]),edPaint(){},dgPaint(){},tpToast:t=>msgs.push([t,'toast']),
     dEl:()=>({querySelector:()=>chip}),loadExtra(){},setTimeout(){},document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}}};
   vm.createContext(ctx);vm.runInContext(code+';this.go=caseBack;this.chip=stChipHtml;this.sheet=stSheet;this.hint=backBar;',ctx);
   return {ctx,jobs,msgs,asked,chip,rec,rows,bg,tabs,tap:s=>click({target:{closest:x=>x===s||null}})};
