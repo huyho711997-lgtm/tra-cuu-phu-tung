@@ -2860,7 +2860,7 @@
     const value=(k)=>k==='rate'?(l.rate==null||!Number.isFinite(l.rate)?'':String(l.rate).replace('.',',')):k==='sl'?String(l.sl??'').replace('.',','):(l[k]==null?'':R.fmt(l[k]));
     const field=(k,label,mode,unit)=>'<label class="pe-field"><span>'+label+'</span><div class="pe-input pe-num"><input class="tp-in" data-e="'+k+'" inputmode="'+mode+'" value="'+esc(value(k))+'" autocomplete="off" aria-label="'+label+'">'+(unit?'<small>'+unit+'</small>':'')+'<button type="button" class="pe-clear" data-clear="'+k+'" aria-label="Xóa '+label+'">'+I.x+'</button></div></label>';
     const textField=(k,label,placeholder)=>'<label class="pe-field pe-full"><span>'+label+'</span><div class="pe-input"><input class="tp-in" data-e="'+k+'" value="'+esc(l[k]||'')+'" maxlength="200" placeholder="'+placeholder+'" autocomplete="off"><button type="button" class="pe-clear" data-clear="'+k+'" aria-label="Xóa '+label+'">'+I.x+'</button></div></label>';
-    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chỉnh dòng báo giá"><div class="dr-sheet-h"><div class="pe-heading"><span class="pe-overline">LÀM PASC · BẢN NHÁP</span><h4>'+(isNew?'Thêm dòng báo giá':'Chỉnh dòng báo giá')+'</h4></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chỉnh dòng báo giá"><div class="dr-sheet-h"><button type="button" class="pe-back" data-map-back aria-label="Quay lại dòng báo giá" hidden>'+icon('<path d="m15 6-6 6 6 6"/>')+'</button><div class="pe-heading"><span class="pe-overline">LÀM PASC · BẢN NHÁP</span><h4>'+(isNew?'Thêm dòng báo giá':'Chỉnh dòng báo giá')+'</h4></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
       '<div class="tp-vb pe-body">'+
       '<section class="pe-card">'+
       textField('ten_bg','Tên theo báo giá','Nhập tên hạng mục gara báo')+
@@ -2896,6 +2896,18 @@
       q('[data-eok]').disabled=!!errors.length;
     };
     const recalc=()=>{R.pascRecalc(l);setField('duyet');refresh();};
+    /* b199: chọn hạng mục là một màn riêng trong bảng (ẩn các ô khác và thanh Xóa/Lưu), không tự bật bàn phím */
+    let bodyTop=0;
+    const setPicking=on=>{
+      const box=q('.tp-pasc-choices'),body=q('.pe-body');
+      if(on)bodyTop=body.scrollTop;else if(box.contains(document.activeElement))document.activeElement.blur();
+      box.hidden=!on;q('[data-map]').setAttribute('aria-expanded',String(on));bg.classList.toggle('is-picking',on);
+      q('[data-map-back]').hidden=!on;q('.dr-sheet-h [data-x]').hidden=on;
+      q('.pe-overline').textContent=on?(l.ten_bg.trim()||'DÒNG BÁO GIÁ'):'LÀM PASC · BẢN NHÁP';
+      q('.pe-heading h4').textContent=on?'Chọn hạng mục TPAX':(isNew?'Thêm dòng báo giá':'Chỉnh dòng báo giá');
+      if(!on){body.scrollTop=bodyTop;return;}
+      const cur=box.querySelector('.pe-pick-main.is-on');if(cur){const list=q('.pe-hm-list');list.scrollTop+=cur.getBoundingClientRect().top-list.getBoundingClientRect().top-8;}
+    };
     const readField=f=>{
       const k=f.dataset.e,v=f.value;
       if(k==='ten_bg'||k==='ghi_chu'){l[k]=v;refresh();return;}
@@ -2911,7 +2923,11 @@
       }
       if(k==='sl'||k==='don_gia')recalc();else refresh();
     };
-    document.body.appendChild(bg);const release=rpPickerViewport(bg);let closed=false;const close=()=>{if(closed)return;closed=true;release();bg.remove();};refresh();
+    /* b199: bàn phím vừa bật làm vùng cuộn thấp lại, kéo ô đang nhập vào giữa tầm nhìn */
+    let revealT=0;
+    const reveal=()=>{clearTimeout(revealT);revealT=setTimeout(()=>{const f=document.activeElement,b=q('.pe-body');if(!bg.classList.contains('is-keyboard')||!f||!f.matches('[data-e]')||!b.contains(f))return;const r=f.getBoundingClientRect(),v=b.getBoundingClientRect();if(r.bottom>v.bottom-12||r.top<v.top+28)b.scrollTop+=(r.top+r.bottom)/2-(v.top+v.bottom)/2;},90);};
+    root.visualViewport?.addEventListener('resize',reveal);root.addEventListener('resize',reveal);
+    document.body.appendChild(bg);const release=rpPickerViewport(bg);let closed=false;const close=()=>{if(closed)return;closed=true;clearTimeout(revealT);root.visualViewport?.removeEventListener('resize',reveal);root.removeEventListener('resize',reveal);release();bg.remove();};refresh();
     bg.addEventListener('input',e=>{
       if(e.target.matches('[data-map-search]')){const v=R.fold(e.target.value);let n=0;bg.querySelectorAll('[data-map-row]').forEach(r=>{r.hidden=!R.fold(r.querySelector('.pe-pick-main')?.textContent||'').includes(v);if(!r.hidden)n++;});const em=q('[data-map-empty]');if(em)em.hidden=!!n;const c=q('[data-map-n]');if(c)c.textContent=v?n+' kết quả':bg.querySelectorAll('[data-map-row]').length+' hạng mục trong tổn thất';}
       else if(e.target.matches('[data-e]'))readField(e.target);
@@ -2922,9 +2938,10 @@
     bg.addEventListener('click',async e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
       const clearBtn=e.target.closest('[data-clear]');if(clearBtn){const f=q('[data-e="'+clearBtn.dataset.clear+'"]');f.value='';f.focus();readField(f);return;}
-      if(e.target.closest('[data-map]')){const box=q('.tp-pasc-choices');box.hidden=!box.hidden;q('[data-map]').setAttribute('aria-expanded',String(!box.hidden));if(!box.hidden)box.querySelector('input').focus();return;}
-      const mb=e.target.closest('[data-map-key]');if(mb){const found=items.filter(x=>hmKey(x)===mb.dataset.mapKey&&(x.lh_nv||'')===mb.dataset.mapLh);if(found.length!==1)return tpToast('Hạng mục không xác định duy nhất.');const h=found[0],wasMapped=!!l.hang_muc;l.hmp=false;l.phu=false;l.hang_muc=h.hang_muc;l.ten_hm=clean(h.ten);l.so_id_doi_tuong=String(h.so_id_doi_tuong??'');l.lh_nv=h.lh_nv||'';l.muc_do_ten=clean(h.muc_do_ten)||'Chưa xác định';if(!wasMapped&&!l.ch&&['C','K'].includes(h.chinh_hang))l.ch=h.chinh_hang;q('.tp-pasc-choices').hidden=true;q('[data-map]').setAttribute('aria-expanded','false');q('[data-pe-kho]').innerHTML='';refresh();return;}
-      if(e.target.closest('[data-map-cat]')){rvPhuPick(x=>{const pr=rvPhuPreset(rec,x);if(!pr)return tpToast('Hồ sơ chưa có đối tượng bảo hiểm để gắn hạng mục phụ.');Object.assign(l,pr);q('.tp-pasc-choices').hidden=true;q('[data-map]').setAttribute('aria-expanded','false');q('[data-pe-kho]').innerHTML='';refresh();});return;}
+      if(e.target.closest('[data-map]'))return setPicking(true);
+      if(e.target.closest('[data-map-back]'))return setPicking(false);
+      const mb=e.target.closest('[data-map-key]');if(mb){const found=items.filter(x=>hmKey(x)===mb.dataset.mapKey&&(x.lh_nv||'')===mb.dataset.mapLh);if(found.length!==1)return tpToast('Hạng mục không xác định duy nhất.');const h=found[0],wasMapped=!!l.hang_muc;l.hmp=false;l.phu=false;l.hang_muc=h.hang_muc;l.ten_hm=clean(h.ten);l.so_id_doi_tuong=String(h.so_id_doi_tuong??'');l.lh_nv=h.lh_nv||'';l.muc_do_ten=clean(h.muc_do_ten)||'Chưa xác định';if(!wasMapped&&!l.ch&&['C','K'].includes(h.chinh_hang))l.ch=h.chinh_hang;setPicking(false);q('[data-pe-kho]').innerHTML='';refresh();return;}
+      if(e.target.closest('[data-map-cat]')){rvPhuPick(x=>{const pr=rvPhuPreset(rec,x);if(!pr)return tpToast('Hồ sơ chưa có đối tượng bảo hiểm để gắn hạng mục phụ.');Object.assign(l,pr);setPicking(false);q('[data-pe-kho]').innerHTML='';refresh();});return;}
       const lo=e.target.closest('[data-eloai]');if(lo){l.loai=lo.dataset.eloai;if(l.loai!=='PT')l.kh=0;q('[data-pe-kho]').innerHTML=l.loai===l0.loai&&l.hang_muc===l0.hang_muc?rvSheetKho(l):'';refresh();return;}
       const ch=e.target.closest('[data-ech]');if(ch){l.ch=ch.dataset.ech;q('[data-pe-kho]').innerHTML=l.ch===l0.ch&&l.hang_muc===l0.hang_muc?rvSheetKho(l):'';refresh();return;}
       const kb=e.target.closest('[data-e-kho]');if(kb){l.duyet=Number(kb.dataset.eKho);setField('duyet');refresh();return;}
@@ -2935,7 +2952,7 @@
         l.ten_bg=l.ten_bg.trim();l.ghi_chu=l.ghi_chu.trim();if(isNew){if(!st.s)st.s=base;st.s.lines.push(l);}else Object.assign(l0,l);
         st.ref.delete(l.id);close();rvChanged(so);rvRef(so,isNew?l:l0);}
     });
-    swipeClose(bg,close,()=>!(document.activeElement&&bg.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)));
+    swipeClose(bg,close,()=>!bg.classList.contains('is-picking')&&!(document.activeElement&&bg.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)));
   }
   async function rvBulk(val){
     const st=rvGet(openSo);if(!st.s)return;

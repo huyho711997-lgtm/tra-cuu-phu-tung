@@ -217,3 +217,12 @@ test('b197 bảng sửa dòng: danh sách chọn Hạng mục TPAX kiểu thẻ,
   assert.match(css,/\.pe-hm \.pe-pick-main\.is-on \.pe-hm-ok\{/);
   assert.match(css,/\.pe-hm-search input\.tp-in\{[^}]*font-size:16px/,'ô tìm 16px để iPhone không phóng to');
 });
+
+test('b199 bảng sửa dòng: bàn phím mở thì ẩn Xóa/Lưu và chừa vùng trạng thái; chọn hạng mục là màn riêng, không tự bật bàn phím', ()=>{
+  assert.match(css,/\.tp-pasc-editor\.is-keyboard \.pe-footer \.dt-btn\{display:none\}/);
+  assert.match(css,/\.tp-pasc-editor\.is-keyboard \.dr-sheet-h\{padding-top:max\(8px,env\(safe-area-inset-top,0px\)\)/);
+  assert.match(css,/\.tp-pasc-editor\.is-picking \.pe-footer\{display:none\}/);
+  assert.match(src,/if\(e\.target\.closest\('\[data-map\]'\)\)return setPicking\(true\);/);
+  assert.match(src,/if\(e\.target\.closest\('\[data-map-back\]'\)\)return setPicking\(false\);/);
+  assert.doesNotMatch(src,/box\.querySelector\('input'\)\.focus\(\)/);
+});

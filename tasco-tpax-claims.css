@@ -2529,3 +2529,62 @@ html.dark .tp-pasc-editor .pe-hm-head{background:rgba(255,255,255,.05);border-co
 html.dark .tp-pasc-editor .pe-hm .pe-pick-main.is-on{background:rgba(30,130,108,.18);border-color:#2f9a83}
 html.dark .tp-pasc-editor .pe-hm .pe-pick-cat{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.18)}
 .tp-pasc-editor .tp-pasc-choices.pe-hm .pe-pick .pe-pick-main{border-bottom:1px solid var(--ws-line,#dbe8ec)}.tp-pasc-editor .tp-pasc-choices.pe-hm .pe-pick .pe-pick-main.is-on{border-bottom-color:#7fc0b6}
+
+/* b199: bảng sửa dòng Làm PASC: thẻ nổi nhẹ, nút chọn kiểu viên trắng, nút chính navy; bàn phím mở thì ẩn Xóa/Lưu; chọn hạng mục là màn riêng */
+.tp-pasc-editor>.dr-sheet{max-height:min(94vh,94dvh,calc(100% - env(safe-area-inset-top,0px) - 6px))}
+.tp-pasc-editor .dr-sheet-h{gap:10px;padding:10px 14px 12px;border-bottom-color:var(--ws-line,#e6eef1)}
+.tp-pasc-editor .pe-heading{flex:1}
+.tp-pasc-editor .pe-overline{color:var(--ws-accent-text,#2f6f78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-pasc-editor .pe-heading h4{font-size:19px;color:var(--ws-text,#183056)}
+.tp-pasc-editor .dr-sheet-h .pe-back{display:grid;place-items:center;flex:none;width:38px;height:38px;padding:0;border:0;border-radius:12px;background:var(--ws-soft,#eef3f6);color:var(--ws-text,#183056)}
+.tp-pasc-editor .pe-back svg{width:20px;height:20px}
+.tp-pasc-editor .pe-body{gap:10px;padding:12px;background:var(--ws-soft,#f0f4f7)}
+.tp-pasc-editor .pe-card{gap:12px;padding:14px;border-color:var(--ws-line,#e3ecf0);border-radius:18px;box-shadow:0 1px 2px rgba(20,48,79,.04),0 8px 22px -16px rgba(20,48,79,.3)}
+.tp-pasc-editor .pe-field>span,.tp-pasc-editor .pe-seg-field>span{margin-bottom:6px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.tp-pasc-editor .pe-input{min-height:46px;border-color:var(--ws-line,#d8e4ea);border-radius:12px;background:var(--ws-surface,#fff)}
+.tp-pasc-editor .pe-input:focus-within{border-color:#4c93a0;box-shadow:0 0 0 3px rgba(49,133,149,.16)}
+.tp-pasc-editor .pe-row2{gap:12px}
+.tp-pasc-editor .pe-map-btn{gap:11px;min-height:60px;padding:9px 12px;border-color:var(--ws-line,#d8e4ea);border-radius:14px;background:var(--ws-surface,#fff)}
+.tp-pasc-editor .pe-map-btn>i{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#22406d,#142a49);color:#fff}
+.tp-pasc-editor .pe-map-btn small{font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.tp-pasc-editor .pe-map-btn span{font-size:11px}
+.tp-pasc-editor .pe-seg{gap:2px;padding:3px;border:0;border-radius:13px;background:var(--ws-soft,#edf2f5)}
+.tp-pasc-editor .pe-seg button{min-height:36px;border-radius:10px}
+.tp-pasc-editor .pe-seg button[aria-checked=true]{border-color:transparent;background:var(--ws-surface,#fff);color:var(--ws-text,#183056);font-weight:800;box-shadow:0 1px 2px rgba(20,48,79,.14),0 3px 10px -4px rgba(20,48,79,.22)}
+.tp-pasc-editor .pe-quick{gap:4px}
+.tp-pasc-editor .pe-quick .pe-quick-auto{flex:2.9;font-size:10.5px}
+.tp-pasc-editor .pe-quick button{min-height:34px;border-color:var(--ws-line,#dbe6eb);border-radius:999px;background:var(--ws-surface,#fff)}
+.tp-pasc-editor .pe-quick button[aria-pressed=true]{border-color:#1b355c;background:#1b355c;color:#fff}
+.tp-pasc-editor .pe-footer{gap:10px;padding:11px 14px calc(11px + env(safe-area-inset-bottom,0px));border-top-color:var(--ws-line,#e6eef1);box-shadow:0 -10px 24px -18px rgba(20,48,79,.35)}
+.tp-pasc-editor .pe-footer .dt-btn{min-height:50px;border-radius:14px}
+.tp-pasc-editor .pe-footer .dt-btn.is-main{border-color:transparent;background:linear-gradient(135deg,#22406d,#142a49);color:#fff}
+.tp-pasc-editor .pe-footer .pe-delete{border-color:#f1d9d6;background:#fdf6f5}
+.tp-pasc-editor .pe-net output{color:var(--ws-text,#183056);font-size:22px}
+/* Bàn phím mở: chừa vùng đồng hồ/pin, ẩn Xóa/Lưu, chỉ còn một dải Sau giảm mỏng */
+.tp-pasc-editor.is-keyboard .dr-sheet-h{padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:8px}
+.tp-pasc-editor.is-keyboard .pe-overline{display:none}
+.tp-pasc-editor.is-keyboard .pe-heading h4{font-size:16px}
+.tp-pasc-editor.is-keyboard .pe-footer{padding:6px 16px 8px}
+.tp-pasc-editor.is-keyboard .pe-footer .dt-btn{display:none}
+.tp-pasc-editor.is-keyboard .pe-footer-total{padding:0}
+.tp-pasc-editor.is-keyboard .pe-footer-total span{display:flex;align-items:baseline;gap:8px}
+.tp-pasc-editor.is-keyboard .pe-footer-total output{font-size:18px}
+/* Màn chọn hạng mục: danh sách chiếm hết bảng */
+.tp-pasc-editor.is-picking:not(.is-keyboard)>.dr-sheet{height:100%}
+.tp-pasc-editor.is-picking .pe-body{gap:0;padding:0;overflow:hidden;background:var(--ws-surface,#fff)}
+.tp-pasc-editor.is-picking .pe-body>.pe-card:not(:first-child),.tp-pasc-editor.is-picking .pe-body>.pe-error,.tp-pasc-editor.is-picking .pe-footer{display:none}
+.tp-pasc-editor.is-picking .pe-body>.pe-card:first-child{display:flex;flex:1;flex-direction:column;gap:0;min-height:0;padding:0;border:0;border-radius:0;box-shadow:none}
+.tp-pasc-editor.is-picking .pe-body>.pe-card:first-child>:not(.pe-map),.tp-pasc-editor.is-picking .pe-map-btn{display:none}
+.tp-pasc-editor.is-picking .pe-map{display:flex;flex:1;flex-direction:column;min-height:0}
+.tp-pasc-editor.is-picking .tp-pasc-choices.pe-hm{display:flex;flex:1;flex-direction:column;min-height:0;margin:0;border:0;border-radius:0;box-shadow:none}
+.tp-pasc-editor.is-picking .pe-hm-head{flex:none;padding:12px 14px 9px;background:var(--ws-surface,#fff)}
+.tp-pasc-editor.is-picking .pe-hm-list{flex:1;align-content:start;grid-auto-rows:max-content;gap:8px;min-height:0;max-height:none;padding:10px 14px}
+.tp-pasc-editor.is-picking .pe-hm .pe-pick-cat{flex:none;width:calc(100% - 28px);margin:6px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+.tp-pasc-editor.is-picking.is-keyboard .pe-hm .pe-pick-cat{margin-bottom:8px;padding-block:8px}
+html.dark .tp-pasc-editor .pe-seg button[aria-checked=true]{background:#274a68;color:#fff}
+html.dark .tp-pasc-editor .pe-quick button[aria-pressed=true]{background:#2f7f86;border-color:#2f7f86;color:#fff}
+html.dark .tp-pasc-editor .pe-input,html.dark .tp-pasc-editor .pe-map-btn,html.dark .tp-pasc-editor .pe-quick button:not([aria-pressed=true]){background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12)}
+html.dark .tp-pasc-editor .pe-footer .pe-delete{background:rgba(255,120,110,.1);border-color:rgba(255,150,140,.3)}
+html.dark .tp-pasc-editor .pe-heading h4,html.dark .tp-pasc-editor .pe-net output{color:#edf5f7}
+html.dark .tp-pasc-editor.is-picking .pe-body,html.dark .tp-pasc-editor.is-picking .pe-hm-head{background:transparent}
+html.dark .tp-pasc-editor .pe-footer .dt-btn.is-main,html.dark .tp-pasc-editor .pe-map-btn>i{background:linear-gradient(135deg,#2f7f86,#23626b)}
