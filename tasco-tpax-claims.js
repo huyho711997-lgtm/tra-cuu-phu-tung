@@ -2141,7 +2141,10 @@
      Tách khỏi REQ vì REQ còn dùng cho AI đọc ảnh và đẩy tự động lên TPAX, hai mục này chưa hỗ trợ. Ảnh tổn thất (TT) không tính. */
   /* b155: Ảnh tổng thể gồm cả 4 góc xe. TPAX đặt tên nhóm "Ảnh bên lái/phụ trước/sau xe" (lái = trái, phụ = phải); gom luôn các tên
      kiểu "góc trước trái", "góc sau phải". Ảnh tổn thất (TT) không tính, "Ảnh hiện trường" không thuộc mục này. */
-  const REQ_X=[{k:'tc',l:'Ảnh tổng thể',re:/toan canh|tong the|\bben (lai|phu) (truoc|sau)\b|\bgoc (truoc|sau)\b|\b(truoc|sau) (trai|phai) xe\b/,x:1},{k:'lop',l:'Ảnh thông số lốp',re:/\blop\b|thong so lop/,x:1}];
+  /* b208: nhận thêm các cách đặt tên góc xe (trước trái, trái sau, trước bên phải, 4 góc, góc chéo); số máy gộp chung mục thông số lốp.
+     parts: các ảnh thành phần, thiếu phần nào thì ghi rõ phần đó. */
+  const REQ_X=[{k:'tc',l:'Ảnh tổng thể',re:/toan canh|tong the|\bben (lai|phu) (truoc|sau)\b|\bgoc (truoc|sau|trai|phai|cheo|xe)\b|\b(4|bon) goc\b|\b(truoc|sau)( ben| phia)? (trai|phai)\b|\b(trai|phai)( phia)? (truoc|sau)\b/,x:1},
+    {k:'lop',l:'Ảnh thông số lốp, số máy',re:/\blop\b|\bso may\b/,x:1,parts:[['thông số lốp',/\blop\b/],['số máy',/\bso may\b/]]}];
   const REQ_ALL=REQ.concat(REQ_X);
   const xOf=x=>{if(!x||x.loai==='TT')return null;const n=nrm(x.nhom_anh||x.ten_file);return REQ_X.find(q=>q.re.test(n))||null;};
   const docOf=x=>reqOf(x)||xOf(x);
@@ -2343,7 +2346,7 @@
     const by={};docs.forEach(x=>{const q=(x.loai==='TL'||x.loai==='CPL'?docOf(x):xOf(x));if(q)(by[q.k]=by[q.k]||[]).push(x);});
     const have=REQ_ALL.filter(q=>by[q.k]?.length||sysPdfStatus(openSo,q.k).present).length,miss=REQ_ALL.length-have;
     b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span><em class="tp-ck-n">'+have+'/'+REQ_ALL.length+' đã có</em></h4>'+'<p class="tp-ck-f '+(miss?'is-miss':'is-full')+'">Bắt buộc: '+have+'/'+REQ_ALL.length+(miss?' · THIẾU '+miss:' · ĐỦ')+'</p><p class="tp-hint">Đối chiếu theo tên tài liệu ảnh trên TPAX. “TPAX” chọn ảnh là tự đẩy thẳng vào mục này trên TPAX (chỉ quản trị).</p>'+shLine(docs)+REQ_ALL.map(q=>{
-      const a=by[q.k]||[],p=sysPdfStatus(openSo,q.k),ok=a.length>0||p.present,names=[...new Set(a.map(x=>String(x.nhom_anh||x.ten_file||'').replace(/\s+/g,' ').trim()))].filter(n=>nrm(n)!==nrm(q.l));
+      const a=by[q.k]||[],p=sysPdfStatus(openSo,q.k),ok=a.length>0||p.present,names=[...new Set(a.map(x=>String(x.nhom_anh||x.ten_file||'').replace(/\s+/g,' ').trim()))].filter(n=>nrm(n)!==nrm(q.l)),lack=a.length?(q.parts||[]).filter(([,re])=>!a.some(x=>re.test(nrm(x.nhom_anh||x.ten_file)))).map(p=>p[0]):[];if(lack.length)names.push('Chưa có '+lack.join(', '));
       return '<div class="tp-ck-r '+(ok?'is-ok':'is-no')+'"><i class="tp-ck-i">'+(ok?'✓':'!')+'</i><div class="tp-ck-m"><div class="tp-ck-title"><b>'+esc(q.l)+'</b><span class="tp-ck-b">'+(a.length?'Có · '+a.length+' ảnh':p.n?p.n+' PDF':p.present?'Đã bổ sung':'Chưa có')+'</span></div>'+(names.length?'<small>'+esc(names.join(' · '))+'</small>':'')+'</div>'+(q.x?'':'<div class="tp-ck-actions"><button type="button" class="tp-ck-a tp-ck-t" data-ck-tp aria-label="Đẩy ảnh '+esc(q.l)+' lên TPAX" title="Đẩy ảnh '+esc(q.l)+' lên TPAX">'+I.up+'</button><input type="file" multiple accept="image/*" data-tpup="'+q.k+'" hidden></div>')+(a.length?'<div class="tp-ck-ph">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>':'')+sysPdfButton(openSo,q.k)+'</div>';
     }).join('')+'</section>';
   }

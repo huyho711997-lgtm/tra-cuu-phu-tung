@@ -17,5 +17,14 @@ test('b155: ảnh hiện trường, ảnh tổn thất và giấy tờ khác kh�
   assert.equal(ctx.xOf({loai:'TC',nhom_anh:'Ảnh hiện trường'}),null);
   assert.equal(ctx.xOf({loai:'TT',nhom_anh:'Cửa trước phải'}),null);
   assert.equal(ctx.docOf({loai:'TL',nhom_anh:'Bằng lái xe'}).k,'gplx');
-  assert.equal(ctx.docOf({loai:'TL',nhom_anh:'Số máy'}),null);
+  for(const n of ['Đăng ký xe - Mặt sau','Bằng lái xe - Mặt sau','Sơ đồ hiện trường'])assert.equal(ctx.xOf({loai:'TL',nhom_anh:n}),null,n);
+});
+test('b208: đủ cách gọi 4 góc xe; ảnh hạng mục tổn thất cùng tên vẫn không tính',()=>{
+  for(const n of ['Góc trước trái','Góc trước phải','Góc sau trái','Góc sau phải','Góc trái trước','Trước bên phải','Ảnh sau trái','4 góc xe','Góc chéo'])assert.equal(ctx.docOf({loai:'TC',nhom_anh:n})?.k,'tc',n);
+  assert.equal(ctx.xOf({loai:'TT',nhom_anh:'Góc cản trước phải'}),null);
+});
+test('b208: số máy vào chung mục thông số lốp, số khung giữ mục riêng, lốp tổn thất không tính',()=>{
+  assert.equal(ctx.docOf({loai:'TL',nhom_anh:'Số máy'}).k,'lop');assert.equal(ctx.docOf({loai:'TL',nhom_anh:'Thông số lốp'}).k,'lop');
+  assert.equal(ctx.docOf({loai:'TL',nhom_anh:'Số khung '}).k,'sk');assert.equal(ctx.xOf({loai:'TT',nhom_anh:'Lốp trước phải'}),null);
+  assert.match(src,/names\.push\('Chưa có '\+lack\.join/);
 });
