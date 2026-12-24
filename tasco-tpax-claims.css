@@ -2952,3 +2952,8 @@ html.dark .tp-cf-sheet.is-go .tp-cf-a .is-danger{background:var(--app-teal);colo
 .tp-detail.rm-ov .rm-st-chip>span{line-height:1.6}
 .tp-hero .rm-dv-ht .rb-hero-t>small{white-space:nowrap}
 html.dark .tp-cf p{color:var(--ws-muted)}
+
+/* b225: hàng lưu GCN vào mục trên TPAX, cùng khuôn với nút xem PDF */
+.tp-gcn-save:disabled{opacity:1}.tp-gcn-save.is-idle{background:var(--ws-surface,#fff)}
+html.dark .tp-sys-gcn.is-ok{border-color:color-mix(in srgb,#3fbf86 45%,var(--ws-line));background:color-mix(in srgb,#3fbf86 14%,var(--ws-surface))}html.dark .tp-sys-gcn.is-ok>i{color:#86dcb0}
+html.dark .tp-sys-gcn.is-error small{color:#f0b95a}
