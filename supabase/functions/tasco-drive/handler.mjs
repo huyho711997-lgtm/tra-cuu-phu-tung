@@ -26,6 +26,9 @@ class HttpError extends Error {
   constructor(status, code, message, extra = {}) { super(message); Object.assign(this, { status, code, ...extra }); }
 }
 
+const rateLimited = (status, text) => status === 429 || (status === 403 && /rateLimitExceeded/i.test(text));
+const busyError = status => new HttpError(429, 'RATE_LIMITED', 'Google Drive đang giới hạn tốc độ. Hãy thử lại sau ít giây.', { googleStatus: status });
+
 const hex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('');
 const randomState = () => hex(crypto.getRandomValues(new Uint8Array(24)));
 const safeEqual = (a, b) => {
@@ -50,6 +53,9 @@ export const cleanName = (name, fallback = 'video.mp4') => {
 
 export function createHandler({ createClient, env, fetchImpl = globalThis.fetch }) {
   let tokenCache = null; // { token, exp } access token trong bộ nhớ instance
+  // b226: mã thư mục hồ sơ đã tìm được, nhớ 2 phút trong bộ nhớ instance. Trước đây mỗi ảnh tìm lại 3 thư mục nên mất ~2 giây mới mở được phiên tải.
+  // Giữ promise (không phải giá trị) để nhiều ảnh đến cùng lúc chỉ tìm / tạo thư mục một lần, không sinh thư mục trùng tên.
+  const folderCache = new Map(); // khóa -> { exp, id: Promise<string> }
   return async req => {
     const origin = req.headers.get('origin');
     const allowed = (env('ALLOWED_ORIGINS') || 'https://huyho711997-lgtm.github.io,https://tra-cuu-phu-tung-pro.vercel.app').split(',').map(s => s.trim()).filter(Boolean);
@@ -103,14 +109,35 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
     const findOrCreateFolder = async (at, name, parent) => {
       const q = "name = '" + name.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "' and '" + parent + "' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
       const found = await google('https://www.googleapis.com/drive/v3/files?pageSize=1&fields=files(id)&q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + at } }, 'tìm thư mục');
-      const fj = found.ok ? await found.json().catch(() => ({})) : {};
-      if (!found.ok) await found.arrayBuffer?.().catch(() => null);
+      // Tìm không được (Google bận, lỗi) khác với chưa có: tạo luôn sẽ sinh thư mục trùng tên
+      if (!found.ok) {
+        const text = await found.text().catch(() => '');
+        if (rateLimited(found.status, text)) throw busyError(found.status);
+        throw new HttpError(502, 'GOOGLE_ERROR', 'Không tìm được thư mục hồ sơ trên Drive (mã ' + found.status + ').', { googleStatus: found.status });
+      }
+      const fj = await found.json().catch(() => ({}));
       if (fj.files?.[0]?.id) return String(fj.files[0].id);
       const res = await google('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ name, parents: [parent], mimeType: 'application/vnd.google-apps.folder' }) }, 'tạo thư mục hồ sơ');
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.id) throw new HttpError(502, 'GOOGLE_ERROR', 'Không tạo được thư mục hồ sơ trên Drive (mã ' + res.status + ').', { googleStatus: res.status });
       return String(data.id);
     };
+
+    const claimFolder = (cfg, claim, cat) => {
+      const key = [cfg.account_email || '', cfg.connected_at || '', claim, cat].join('|'), hit = folderCache.get(key);
+      if (hit && hit.exp > Date.now()) return hit.id;
+      const id = (async () => {
+        const at = await accessToken(cfg);
+        const rootId = await findOrCreateFolder(at, CLAIM_ROOT, 'root');
+        const claimId = await findOrCreateFolder(at, claim.replace(/\//g, '_'), rootId);
+        return findOrCreateFolder(at, CLAIM_CATS[cat], claimId);
+      })();
+      if (folderCache.size >= 200) folderCache.delete(folderCache.keys().next().value);
+      folderCache.set(key, { exp: Date.now() + 2 * 60000, id });
+      id.catch(() => { if (folderCache.get(key)?.id === id) folderCache.delete(key); });
+      return id;
+    };
+    const forgetClaimFolder = (claim, cat) => { for (const k of folderCache.keys()) if (k.endsWith('|' + claim + '|' + cat)) folderCache.delete(k); };
 
     try {
       if (!service || !redirectUri) throw new HttpError(503, 'NOT_CONFIGURED', 'Backend chưa được cấu hình.');
@@ -201,18 +228,15 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
         if (!/^((video|image)\/[a-z0-9.+-]{1,40}|application\/pdf)$/.test(mime)) throw new HttpError(400, 'INVALID_INPUT', 'Chỉ nhận video, ảnh hoặc PDF.');
         const name = cleanName(body.name, mime.startsWith('video/') ? 'video.mp4' : mime === 'application/pdf' ? 'tai-lieu.pdf' : 'anh.jpg');
         // Tải lên cho một hồ sơ TPAX: lưu vào Dữ liệu TPAX/<số hồ sơ>/<Giấy tờ | Ảnh tổn thất>.
-        let targetFolder = cfg.folder_id;
+        let targetFolder = cfg.folder_id, claim = '', cat = '';
         if (body.claim != null && body.claim !== '') {
-          const claim = String(body.claim).trim(), cat = String(body.category || '');
+          claim = String(body.claim).trim(); cat = String(body.category || '');
           if (!CLAIM_RE.test(claim) || !CLAIM_CATS[cat]) throw new HttpError(400, 'INVALID_INPUT', 'Hồ sơ hoặc loại tài liệu không hợp lệ.');
           if (/svg/.test(mime)) throw new HttpError(400, 'INVALID_INPUT', 'Không nhận ảnh SVG.');
           const { data: exists, error: existsError } = await service.from('tpax_claims').select('so_hs').eq('so_hs', claim).maybeSingle();
           if (existsError) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Không kiểm tra được hồ sơ. Hãy thử lại sau.');
           if (!exists) throw new HttpError(404, 'CLAIM_NOT_FOUND', 'Không tìm thấy hồ sơ này.');
-          const at0 = await accessToken(cfg);
-          const rootId = await findOrCreateFolder(at0, CLAIM_ROOT, 'root');
-          const claimId = await findOrCreateFolder(at0, claim.replace(/\//g, '_'), rootId);
-          targetFolder = await findOrCreateFolder(at0, CLAIM_CATS[cat], claimId);
+          targetFolder = await claimFolder(cfg, claim, cat);
         }
         const start = async (folderId) => {
           const at = await accessToken(cfg);
@@ -223,6 +247,12 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
             body: JSON.stringify({ name, parents: [folderId], description: 'Tải lên từ app TASCO DLK bởi ' + String(auth.user.email || actor).slice(0, 120) }) }, 'mở phiên upload');
         };
         let res = await start(targetFolder);
+        if (res.status === 404 && claim) { // thư mục hồ sơ đang nhớ đã bị xoá trên Drive -> tìm / tạo lại một lần
+          await res.arrayBuffer().catch(() => null);
+          forgetClaimFolder(claim, cat);
+          targetFolder = await claimFolder(cfg, claim, cat);
+          res = await start(targetFolder);
+        }
         if (res.status === 404 && targetFolder === cfg.folder_id) { // thư mục đích bị xoá -> tạo lại một lần
           await res.arrayBuffer().catch(() => null);
           const folder = await createFolder(await accessToken(cfg));
@@ -233,6 +263,8 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
         const uploadUrl = res.headers.get('location');
         if (!res.ok || !uploadUrl) {
           const text = await res.text().catch(() => '');
+          // Gửi quá dồn: báo riêng để app tự chờ rồi thử lại, không báo nhầm thành Drive đầy
+          if (rateLimited(res.status, text)) throw busyError(res.status);
           const quota = /storageQuotaExceeded|quota/i.test(text);
           throw new HttpError(quota ? 507 : 502, quota ? 'DRIVE_FULL' : 'GOOGLE_ERROR', quota ? 'Drive của quản trị viên đã đầy dung lượng.' : 'Google chưa mở được phiên tải lên (mã ' + res.status + ').', { googleStatus: res.status });
         }

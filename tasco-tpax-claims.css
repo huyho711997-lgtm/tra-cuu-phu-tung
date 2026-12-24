@@ -2957,3 +2957,14 @@ html.dark .tp-cf p{color:var(--ws-muted)}
 .tp-gcn-save:disabled{opacity:1}.tp-gcn-save.is-idle{background:var(--ws-surface,#fff)}
 html.dark .tp-sys-gcn.is-ok{border-color:color-mix(in srgb,#3fbf86 45%,var(--ws-line));background:color-mix(in srgb,#3fbf86 14%,var(--ws-surface))}html.dark .tp-sys-gcn.is-ok>i{color:#86dcb0}
 html.dark .tp-sys-gcn.is-error small{color:#f0b95a}
+
+/* b226: nhắc giữ app mở khi tải ảnh lên Drive */
+.tp-up-f{flex-wrap:wrap}.tp-up-tip{flex:1 0 100%;margin:2px 0 0;font-size:11.5px;line-height:1.4;text-align:center;color:var(--ws-muted)}
+.tp-up-tip{text-wrap:balance}
+.tp-up-sheet .tp-up-b[data-mode=done] .tp-up-l li.is-err{order:-1}
+html.dark .tp-up-seg{background:#13263d}html.dark .tp-up-seg button{color:#9fb1be}html.dark .tp-up-seg button[aria-selected=true]{background:#24405f;color:#edf5f7;box-shadow:0 2px 8px -3px rgba(0,0,0,.5)}
+html.dark .tp-up-drop{background:#13263d;border-color:#3b6b7c}html.dark .tp-up-drop.is-over,html.dark .tp-up-drop:active{background:#1b3450;border-color:#84e0d2}
+html.dark .tp-up-drop b,html.dark .tp-up-ot b,html.dark .tp-up-l .n{color:#edf5f7}html.dark .tp-up-drop small,html.dark .tp-up-ot small,html.dark .tp-up-l em{color:#a9bccb}
+html.dark .tp-up-opt{background:#13263d;border-color:rgba(255,255,255,.1);box-shadow:none}
+html.dark .tp-up-l li{background:#13263d;border-color:rgba(255,255,255,.1)}html.dark .tp-up-l li.is-ok em{color:#a9ddc3}
+html.dark .tp-up-l li.is-err{background:#3a2230;border-color:#6b3a45}html.dark .tp-up-l li.is-err em{color:#ffb4ab}

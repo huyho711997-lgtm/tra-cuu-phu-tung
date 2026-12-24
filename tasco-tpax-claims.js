@@ -2212,51 +2212,108 @@
     paint();
     me=(await client.auth.getUser()).data?.user?.id;list=(await loadFiles(so))||[];paint();
   }
-  /* ---------- Đẩy ảnh lên Drive: nhiều luồng song song, tự giảm dung lượng ảnh quá lớn ---------- */
-  const UP_PAR=4,UP_MAX=2600,UP_BIG=1500*1024;
+  /* ---------- Đẩy ảnh lên Drive: nhiều luồng song song, tự giảm dung lượng ảnh ----------
+     b226: UP_PAR tệp cùng lúc (gặp giới hạn tốc độ / mạng yếu thì tự giảm, không dưới UP_MIN). Nén tối đa UP_PREP ảnh một lúc vì mỗi ảnh
+     12 MP giải nén ra ~48 MB bộ nhớ. Cỡ ảnh: TPAX tự thu ảnh về 1800 px khi nhận, AI đọc giấy tờ ở 2200 px, nên các mức dưới không mất thông tin. */
+  const UP_PAR=10,UP_MIN=3,UP_PREP=2,UP_BIG=500*1024,UP_IMG={ho_so:[2200,.86],ton_that:[2000,.82]};
   const upMime=f=>(f.type||'').split(';')[0]||(/\.pdf$/i.test(f.name)?'application/pdf':(/\.jpe?g$/i.test(f.name)?'image/jpeg':(/\.png$/i.test(f.name)?'image/png':'')));
   const upSize=n=>n>=1048576?(n/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(n/1024))+' KB';
   const upShrinkOn=()=>{try{return localStorage.getItem('tp_up_shrink')!=='0';}catch(_){return true;}};
-  async function upPrep(f,shrink){
+  /* Nén lại qua canvas làm mất EXIF (giờ chụp, vị trí, máy chụp): lấy nguyên đoạn EXIF của ảnh gốc, chỉ đổi chiều xoay về thẳng vì
+     ảnh nén đã xoay đúng. Không đọc chắc được thì bỏ, tránh ảnh bị xoay sai. */
+  async function upExif(f){
+    try{
+      const b=new Uint8Array(await f.slice(0,196608).arrayBuffer());if(b[0]!==0xFF||b[1]!==0xD8)return null;
+      for(let p=2;p+10<b.length&&b[p]===0xFF;){
+        const m=b[p+1],n=(b[p+2]<<8)|b[p+3];if(m===0xDA||n<2)return null;
+        if(m===0xE1&&String.fromCharCode(b[p+4],b[p+5],b[p+6],b[p+7])==='Exif'){
+          if(p+2+n>b.length)return null;
+          const seg=b.slice(p,p+2+n),v=new DataView(seg.buffer),le=v.getUint16(10)===0x4949,at=10+v.getUint32(14,le);
+          for(let k=0,c=v.getUint16(at,le);k<c;k++){const e=at+2+k*12;if(v.getUint16(e,le)===0x0112)v.setUint16(e+8,1,le);}
+          return seg;
+        }
+        p+=2+n;
+      }
+    }catch(_){}
+    return null;
+  }
+  async function upPrep(f,shrink,cat){
     const mime=upMime(f);
     if(!/^image\/(?!svg)/.test(mime)&&mime!=='application/pdf')throw Error('Chỉ nhận ảnh hoặc PDF');
     if(!shrink||!/^image\/(jpeg|png|webp)$/.test(mime)||f.size<UP_BIG)return {blob:f,name:f.name,mime};
     try{
-      const bm=await createImageBitmap(f),sc=Math.min(1,UP_MAX/Math.max(bm.width,bm.height));
-      if(sc>=1&&f.size<4*1048576){bm.close?.();return {blob:f,name:f.name,mime};}
-      const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);
-      c.getContext('2d').drawImage(bm,0,0,c.width,c.height);bm.close?.();
-      const out=await new Promise(res=>c.toBlob(res,'image/jpeg',0.86));
-      if(out&&out.size<f.size*0.9)return {blob:out,name:f.name.replace(/\.(png|webp|jpe?g)$/i,'')+'.jpg',mime:'image/jpeg'};
+      const [max,q]=UP_IMG[cat]||UP_IMG.ho_so,bm=await createImageBitmap(f),sc=Math.min(1,max/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+      c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);
+      const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(bm,0,0,c.width,c.height);bm.close?.();
+      const out=await new Promise(res=>c.toBlob(res,'image/jpeg',q));c.width=c.height=0;
+      if(out&&out.size<f.size*0.9){
+        const ex=mime==='image/jpeg'?await upExif(f):null;
+        return {blob:ex?new Blob([out.slice(0,2),ex,out.slice(2)],{type:'image/jpeg'}):out,name:f.name.replace(/\.(png|webp|jpe?g)$/i,'')+'.jpg',mime:'image/jpeg'};
+      }
     }catch(_){}
     return {blob:f,name:f.name,mime};
   }
-  /* Tải song song. Tệp đầu tiên mở phiên trước (để Drive tạo thư mục hồ sơ đúng một lần), rồi các tệp còn lại chạy UP_PAR luồng. */
+  /* Tiến độ theo số tệp: dung lượng chỉ biết sau khi nén nên không tính % theo tổng dung lượng gốc */
+  const upFrac=it=>it.st==='ok'||it.st==='err'||it.st==='cancel'?1:it.st==='up'&&it.total?Math.min(.95,it.sent/it.total*.95):0;
+  /* Giữ màn hình sáng khi đang tải: iPhone khóa máy hoặc thoát app là tạm dừng tải */
+  let upLock=null,upRuns=0;
+  const upSent=new WeakMap();   // tệp đã nằm trên Drive nhưng chưa ghi được danh sách: bấm tải tiếp chỉ ghi lại, không tải trùng
+  async function upWake(){
+    try{
+      if(!upRuns){const l=upLock;upLock=null;await l?.release?.();return;}
+      if((upLock&&!upLock.released)||document.hidden||!navigator.wakeLock?.request)return;
+      const l=await navigator.wakeLock.request('screen');if(!upRuns)return void await l.release();upLock=l;
+    }catch(_){upLock=null;}
+  }
+  document.addEventListener('visibilitychange',()=>{if(upRuns)upWake();});
+  /* Tải song song. Tệp đầu tiên mở phiên trước (để Drive tạo thư mục hồ sơ đúng một lần), rồi mở đủ UP_PAR luồng. */
   async function upRun(so,cat,files,o={}){
     const D=root.TascoDrive;if(!D)throw Error('Chưa sẵn sàng tải lên Drive.');
     const s0=await D.status({force:true});if(!s0.connected)throw Error('Quản trị viên chưa kết nối Google Drive cho hệ thống.');
     const email=(await client.auth.getUser()).data?.user?.email||null;
     const items=[...files].map((f,i)=>({i,f,name:f.name,st:'wait',sent:0,total:f.size,msg:''}));
     const emit=it=>o.on&&o.on(it,items);
-    let gate;const opened=new Promise(r=>{gate=r;});
+    let lim=1,opened=false,busyAt=0,good=0,active=0,next=0,prepN=0,finish;const prepQ=[],ended=new Promise(r=>{finish=r;});
+    const open=()=>{if(!opened){opened=true;lim=UP_PAR;pump();}};
+    /* Nhiều tệp cùng báo bận trong một lúc chỉ tính là một lần, để không tụt luồng quá nhanh. Chạy êm trở lại thì tăng dần lên như cũ. */
+    const busy=()=>{good=0;if(!opened||Date.now()-busyAt<4000)return;busyAt=Date.now();lim=Math.max(UP_MIN,lim-2);};
+    const calm=()=>{if(opened&&++good>=6&&lim<UP_PAR&&Date.now()-busyAt>5000){good=0;lim++;}};
+    const prep=async f=>{
+      if(prepN>=UP_PREP)await new Promise(r=>prepQ.push(r));else prepN++;
+      try{return await upPrep(f,o.shrink,cat);}finally{const n=prepQ.shift();if(n)n();else prepN--;}   // nhường thẳng lượt cho ảnh đang chờ
+    };
+    /* Tệp đã nằm trên Drive mà chưa ghi được danh sách thì app không thấy: thử lại vài lần. 23505 = lần trước đã ghi rồi. */
+    const addRow=async row=>{
+      for(let i=0;;i++){
+        let e=null;try{e=(await client.from('tpax_claim_files').insert(row)).error;}catch(x){e=x;}
+        if(!e||e.code==='23505')return;if(i>=4||/^(22|23|42|PGRST(?!30))/.test(e.code||''))throw e;
+        await new Promise(r=>setTimeout(r,700*2**i));
+      }
+    };
     const one=async it=>{
       try{
-        it.st='prep';emit(it);
-        const {blob,name,mime}=await upPrep(it.f,o.shrink);
-        it.name=name;it.total=blob.size;it.st='up';emit(it);
-        const d=await D.upload(blob,{key:'tpax:'+so+':'+cat+':'+name+':'+blob.size,name,mime,extra:{claim:so,category:cat},signal:o.signal,
-          onProgress:(a,t)=>{it.sent=a;it.total=t;gate();emit(it);}});
-        const ins=await client.from('tpax_claim_files').insert({so_hs:so,category:cat,name:String(d.name||name).slice(0,200),mime,size:Number(d.size)||blob.size,drive_file_id:d.id,uploaded_by_email:email});
-        if(ins.error)throw ins.error;
-        it.sent=it.total;it.st='ok';
+        let row=upSent.get(it.f);if(row&&(row.so_hs!==so||row.category!==cat))row=null;
+        if(!row){
+          it.st='prep';emit(it);
+          const {blob,name,mime}=await prep(it.f);if(o.signal?.aborted)throw {code:'ABORTED'};
+          it.name=name;it.total=blob.size;it.st='up';emit(it);
+          const d=await D.upload(blob,{key:'tpax:'+so+':'+cat+':'+name+':'+blob.size,name,mime,extra:{claim:so,category:cat},signal:o.signal,onBusy:busy,
+            onProgress:(a,t)=>{it.sent=a;it.total=t;open();emit(it);}});
+          row={so_hs:so,category:cat,name:String(d.name||name).slice(0,200),mime,size:Number(d.size)||blob.size,drive_file_id:d.id,uploaded_by_email:email};
+          upSent.set(it.f,row);
+        }
+        await addRow(row);upSent.delete(it.f);
+        it.total=row.size;it.sent=it.total;it.st='ok';calm();
       }catch(e){if(e?.code==='ABORTED'||o.signal?.aborted)it.st='cancel';else{it.st='err';it.msg=String(e?.message||'lỗi').slice(0,140);}}
-      finally{gate();emit(it);}
+      finally{emit(it);}
     };
-    let next=1;
-    const worker=async()=>{for(;;){if(o.signal?.aborted)return;const it=items[next++];if(!it)return;await one(it);}};
-    const first=items[0]?one(items[0]).then(worker):Promise.resolve();
-    await Promise.race([opened,first]);
-    await Promise.all([first,...Array.from({length:Math.min(UP_PAR-1,Math.max(items.length-1,0))},worker)]);
+    /* Đủ lượt thì mở thêm tệp; mỗi tệp xong gọi lại, nên số luồng tăng giảm ngay giữa chừng mà không sót tệp nào */
+    const pump=()=>{
+      while(active<lim&&next<items.length&&!o.signal?.aborted){active++;one(items[next++]).then(()=>{active--;open();pump();});}
+      if(!active&&(next>=items.length||o.signal?.aborted))finish();
+    };
+    upRuns++;upWake();
+    try{pump();await ended;}finally{upRuns--;upWake();}
     items.forEach(it=>{if(it.st==='wait'){it.st='cancel';}});
     return items;
   }
@@ -2266,7 +2323,7 @@
     let items;
     try{
       say('Đang chuẩn bị tải '+files.length+' tệp…');
-      items=await upRun(so,cat,files,{shrink:upShrinkOn(),on:(it,all)=>{const ok=all.filter(x=>x.st==='ok').length,sum=all.reduce((a,x)=>a+x.total,0)||1,sent=all.reduce((a,x)=>a+x.sent,0);say('Đang tải '+ok+'/'+all.length+' tệp · '+Math.round(sent*100/sum)+'%');}});
+      items=await upRun(so,cat,files,{shrink:upShrinkOn(),on:(it,all)=>{const ok=all.filter(x=>x.st==='ok').length;say('Đang tải '+ok+'/'+all.length+' tệp · '+Math.floor(all.reduce((a,x)=>a+upFrac(x),0)*100/all.length)+'%');}});
     }catch(e){say(e.message||'Không tải lên được.');return;}
     say('');await paintFiles(so);
     const bad=items.filter(x=>x.st==='err'),ok=items.filter(x=>x.st==='ok').length;
@@ -2279,7 +2336,7 @@
     const seg=()=>CATS.map(([k,l])=>'<button type="button" role="tab" data-uc="'+k+'" aria-selected="'+(k===cat)+'"'+(state!=='idle'?' disabled':'')+'>'+esc(l)+'</button>').join('');
     const IDLE=()=>'<div class="tp-up-seg" role="tablist">'+seg()+'</div>'
         +'<label class="tp-up-drop" data-drop><span class="tp-up-di">'+I.up+'</span><b>Chọn ảnh hoặc PDF</b><small>Có thể chọn nhiều tệp, hoặc kéo thả vào đây</small><input type="file" multiple accept="image/*,application/pdf" hidden></label>'
-        +'<label class="tp-up-opt"><span class="tp-up-oi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></span><span class="tp-up-ot"><b>Tối ưu dung lượng ảnh</b><small>Thu nhỏ ảnh dài hơn '+UP_MAX+' px trước khi tải: nhanh hơn, vẫn rõ nét. PDF giữ nguyên.</small></span><span class="tp-up-tg"><input type="checkbox" data-shrink'+(upShrinkOn()?' checked':'')+'><i></i></span></label>'
+        +'<label class="tp-up-opt"><span class="tp-up-oi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></span><span class="tp-up-ot"><b>Tối ưu dung lượng ảnh</b><small>Giấy tờ '+UP_IMG.ho_so[0]+' px, ảnh tổn thất '+UP_IMG.ton_that[0]+' px: tải nhanh hơn nhiều, vẫn rõ nét, giữ giờ chụp. PDF giữ nguyên.</small></span><span class="tp-up-tg"><input type="checkbox" data-shrink'+(upShrinkOn()?' checked':'')+'><i></i></span></label>'
     const lab=it=>{const pc=it.st==='ok'?100:(it.total?Math.min(100,Math.round(it.sent*100/it.total)):0);
       return {pc,txt:(it.st==='ok'||it.st==='up'?upSize(it.total)+' · ':'')+({wait:'Chờ đến lượt',prep:'Đang nén ảnh',up:pc+'%',ok:'Đã lên Drive',err:it.msg||'Lỗi',cancel:'Đã hủy'}[it.st])};};
     const shell=()=>{
@@ -2293,15 +2350,16 @@
         body.dataset.mode='idle';
         body.innerHTML='<div data-idle>'+IDLE()+'</div>';return;
       }
-      const ok=items.filter(x=>x.st==='ok').length,run=items.filter(x=>x.st==='up'||x.st==='prep').length,sum=items.reduce((a,x)=>a+x.total,0)||1,sent=items.reduce((a,x)=>a+x.sent,0),sec=Math.max(.5,(Date.now()-t0)/1000),pct=Math.round(sent*100/sum);
+      const ok=items.filter(x=>x.st==='ok').length,run=items.filter(x=>x.st==='up'||x.st==='prep').length,sent=items.reduce((a,x)=>a+x.sent,0),sec=Math.max(.5,(Date.now()-t0)/1000),frac=items.reduce((a,x)=>a+upFrac(x),0),pct=state==='run'?Math.floor(frac*100/items.length):Math.round(ok*100/items.length),
+        left=state==='run'&&sec>4&&frac>=1?sec/frac*(items.length-frac):0;
       if(!body.querySelector('.tp-up-l')){
         body.innerHTML='<div class="tp-up-sum"><div class="tp-up-ring"><b><span data-pc></span><small>%</small></b></div><div><strong data-st></strong><em data-sub></em></div></div><ul class="tp-up-l">'+items.map(()=>'<li><span class="n"></span><em></em><i></i></li>').join('')+'</ul><div class="tp-up-f" data-ft></div>';
         body.dataset.mode='';
       }
       body.querySelector('.tp-up-ring').style.setProperty('--p',pct+'%');
       body.querySelector('[data-pc]').textContent=pct;
-      body.querySelector('[data-st]').textContent=state==='run'?'Đang tải lên Drive':(summary||'Hoàn tất');
-      body.querySelector('[data-sub]').textContent=ok+'/'+items.length+' tệp'+(state==='run'?' · '+run+' luồng song song · '+upSize(sent/sec)+'/giây':'');
+      body.querySelector('[data-st]').textContent=state==='run'?'Đang tải lên Drive'+(left?left<60?' · còn dưới 1 phút':' · còn ~'+Math.ceil(left/60)+' phút':''):(summary||'Hoàn tất');
+      body.querySelector('[data-sub]').textContent=ok+'/'+items.length+' tệp'+(state==='run'?' · '+run+' luồng · '+upSize(sent/sec)+'/giây':'');
       const lis=body.querySelectorAll('.tp-up-l li');
       items.forEach((it,k)=>{const li=lis[k];if(!li)return;const L=lab(it),cls='is-'+it.st;
         if(li.className!==cls)li.className=cls;
@@ -2310,11 +2368,13 @@
         li.querySelector('i').style.setProperty('--p',L.pc+'%');});
       if(body.dataset.mode!==state){
         body.dataset.mode=state;
-        body.querySelector('[data-ft]').innerHTML=state==='run'?'<button type="button" class="dt-btn" data-ucancel>Hủy phần còn lại</button>'
-          :'<button type="button" class="dt-btn" data-x>Đóng</button>'+(cat==='ho_so'&&ok?'<button type="button" class="dt-btn is-main" data-ugo>Bổ sung bằng AI</button>':'');
+        body.querySelector('[data-ft]').innerHTML=state==='run'?'<button type="button" class="dt-btn" data-ucancel>Hủy phần còn lại</button><p class="tp-up-tip">Giữ app mở tới khi xong. Thoát ra ngoài thì tạm dừng, mở lại app sẽ tải tiếp.</p>'
+          :'<button type="button" class="dt-btn" data-x>Đóng</button>'+(redo().length?'<button type="button" class="dt-btn is-main" data-uretry>Tải tiếp '+redo().length+' tệp</button>':cat==='ho_so'&&ok?'<button type="button" class="dt-btn is-main" data-ugo>Bổ sung bằng AI</button>':'');
       }
     };
-    const sched=()=>{if(!raf)raf=requestAnimationFrame(paint);};
+    /* vài trăm tệp × 10 luồng: vẽ tối đa ~7 lần/giây để dành máy cho việc nén và gửi ảnh */
+    const sched=()=>{if(!raf)raf=setTimeout(paint,150);};
+    const redo=()=>items.filter(x=>x.f&&(x.st==='err'||x.st==='cancel'));
     const start=async files=>{
       files=[...files];if(!files.length||state!=='idle')return;
       const sh=bg.querySelector('[data-shrink]')?.checked??true;try{localStorage.setItem('tp_up_shrink',sh?'1':'0');}catch(_){}
@@ -2324,7 +2384,7 @@
         items=res;const bad=res.filter(x=>x.st==='err').length,can=res.filter(x=>x.st==='cancel').length;
         summary=bad?'Xong, có '+bad+' tệp lỗi':(can?'Đã dừng':'Đã tải xong');
       }catch(e){items=[];summary='';state='idle';paint();bg.querySelector('.tp-up-b').insertAdjacentHTML('afterbegin','<p class="tp-an-w">⚠ '+esc(e.message||'Không tải lên được.')+'</p>');return;}
-      state='done';if(raf){cancelAnimationFrame(raf);raf=0;}paint();
+      state='done';if(raf){clearTimeout(raf);raf=0;}paint();
       if(openSo===so)paintFiles(so);
     };
     const shut=()=>{if(state==='run'){if(!confirm('Đang tải lên. Đóng sẽ hủy các tệp chưa xong. Đóng?'))return false;ctl?.abort();}bg.remove();return true;};
@@ -2332,6 +2392,7 @@
       if(e.target===bg||e.target.closest('[data-x]'))return shut();
       const c=e.target.closest('[data-uc]');if(c&&state==='idle'){cat=c.dataset.uc;paint();return;}
       if(e.target.closest('[data-ucancel]')){ctl?.abort();return;}
+      if(e.target.closest('[data-uretry]')){const fs=redo().map(x=>x.f);if(state!=='done'||!fs.length)return;state='idle';shell().innerHTML='';return void start(fs);}
       if(e.target.closest('[data-ugo]')){bg.remove();setTab('bo_sung');}
     });
     bg.addEventListener('change',e=>{const f=e.target.closest('input[type=file]');if(f)start(f.files);if(e.target.matches('[data-shrink]'))try{localStorage.setItem('tp_up_shrink',e.target.checked?'1':'0');}catch(_){}});
