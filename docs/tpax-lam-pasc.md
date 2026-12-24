@@ -126,3 +126,9 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Gửi lệnh `tt_photo`: lô đầu tối đa 6 ảnh với `create:true`; các lô sau `create:false, append:true` (cần extension 1.35.114). Bấm Thử lại không gửi lại các lô đã xong.
 - Extension đọc lại bảng tổn thất ngay sau khi tạo; app tải lại hồ sơ và ảnh khi xong, kể cả khi đóng hộp giữa chừng sau lô đầu.
 - Chưa thử ghi thật lên TPAX từ màn này; đường tạo của extension đã chạy thật qua "Đẩy hồ sơ từ xa".
+
+## Extension 1.35.115: đóng tab tự mở sau khi tải ảnh / thêm hạng mục
+
+- Tab "Hồ sơ giám định" do extension mở được đánh dấu bằng `sessionStorage.kgcTtTab` = số hồ sơ. Hết lệnh `tt_photo` của hồ sơ (xong hoặc lỗi) thì đóng, kể cả khi tab đang hiện trước mặt.
+- Extension khởi động lại thì dọn các tab còn dấu, trừ tab đang xem.
+- Không đóng: tab người dùng tự mở, và tab tự mở mà người dùng đã chuyển sang hồ sơ khác.
