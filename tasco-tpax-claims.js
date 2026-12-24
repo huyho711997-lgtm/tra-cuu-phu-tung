@@ -2728,14 +2728,15 @@
   /* b190: khối Giảm giá — hàng Chung nổi bật; từng loại tiền một hàng: số dòng, "theo chung" hay mức riêng, tiền giảm của loại, ô % riêng */
   function rvGgInfo(s){
     const R=RV(),draft=R.pascDraftTotals(s),p=draft.by,by=s.ggBy||{},pct=v=>String(v).replace('.',',')+'%';
-    const rows=[['PT','Phụ tùng'],['NC','Nhân công'],['SON','Sơn']].map(([k,label])=>{const own=by[k]!=null;return {k,label,own,n:p[k].n,cut:p[k].cut,sub:p[k].n?(own?'Mức riêng '+pct(by[k]):'Theo chung '+pct(s.gg||0))+' · '+p[k].n+' dòng'+(p[k].own?', '+p[k].own+' dòng có % riêng':''):'Chưa có dòng'};});
+    const rows=[['PT','Phụ tùng'],['NC','Nhân công'],['SON','Sơn']].map(([k,label])=>{const own=by[k]!=null;return {k,label,own,n:p[k].n,cut:p[k].cut,sub:p[k].n?(own?'Riêng '+pct(by[k]):'Chung '+pct(s.gg||0))+'\n'+p[k].n+' dòng'+(p[k].own?', '+p[k].own+' riêng':''):'Chưa có dòng'};});
     return {rows,cut:draft.discount,fmt:R.fmt};
   }
   function rvGgHtml(s,dis){
     const g=rvGgInfo(s),by=s.ggBy||{},num=v=>esc(String(v).replace('.',','));
-    const row=r=>'<div class="tp-pasc-ggr'+(r.own?' is-own':'')+(r.n?'':' is-none')+'"><div class="tp-pasc-ggr-t"><b>'+r.label+'</b><small data-gg-sub="'+r.k+'">'+esc(r.sub)+'</small></div><span class="tp-pasc-ggr-amt" data-gg-amt="'+r.k+'">'+(r.cut==null?'Chưa tính':r.cut?'− '+g.fmt(r.cut):'0')+'</span><label class="tp-pasc-ggr-in"><input data-rv-ggk="'+r.k+'" inputmode="decimal" enterkeyhint="done" value="'+(by[r.k]!=null?num(by[r.k]):'')+'" placeholder="–" aria-label="Giảm giá '+r.label+' (%), để trống theo chung"'+dis+'><i>%</i></label></div>';
+    const row=r=>'<div class="tp-pasc-ggr'+(r.own?' is-own':'')+(r.n?'':' is-none')+'"><b>'+r.label+'</b><label class="tp-pasc-ggr-in"><input data-rv-ggk="'+r.k+'" inputmode="decimal" enterkeyhint="done" value="'+(by[r.k]!=null?num(by[r.k]):'')+'" placeholder="–" aria-label="Giảm giá '+r.label+' (%), để trống theo chung"'+dis+'><i>%</i></label><span class="tp-pasc-ggr-amt" data-gg-amt="'+r.k+'">'+(r.cut==null?'Chưa tính':r.cut?'− '+g.fmt(r.cut):'0')+'</span><small data-gg-sub="'+r.k+'">'+esc(r.sub)+'</small></div>';
+    /* b198: thẻ tổng gọn: ba loại tiền nằm ngang, "Chung" cùng hàng với tổng giảm */
     return '<section class="tp-pasc-gg"><div class="tp-pasc-gg-top"><div><span class="tp-pasc-gg-k">Giảm giá</span><b data-gg-tot>'+(g.cut==null?'Chưa tính':g.cut?'− '+g.fmt(g.cut)+' đ':'Chưa giảm')+'</b></div><label class="tp-pasc-gg-all"><span>Chung</span><span class="tp-pasc-ggr-in is-all"><input data-rv-gg inputmode="decimal" enterkeyhint="done" value="'+num(s.gg||0)+'" aria-label="Giảm giá chung (%)"'+dis+'><i>%</i></span></label></div>'+
-      '<div class="tp-pasc-ggrows">'+g.rows.map(row).join('')+'</div><p class="tp-pasc-gg-note">Tính theo từng dòng báo giá. Để trống ô của loại thì dùng mức chung; % riêng của dòng được ưu tiên.</p></section>';
+      '<div class="tp-pasc-ggrows">'+g.rows.map(row).join('')+'</div><p class="tp-pasc-gg-note">Để trống thì theo mức chung · % riêng của dòng được ưu tiên</p></section>';
   }
   const rvNote=(kind,ic,title,sub)=>'<div class="tp-dg-note is-'+kind+'"><span class="tp-dg-note-icon">'+(ic||'')+'</span><div class="tp-dg-note-copy">'+(sub==null?esc(title):'<b>'+esc(title)+'</b><small>'+esc(sub)+'</small>')+'</div></div>';
   const RV_TYPE={PT:['Phụ tùng','pt'],NC:['Nhân công','nc'],SON:['Sơn','son']};

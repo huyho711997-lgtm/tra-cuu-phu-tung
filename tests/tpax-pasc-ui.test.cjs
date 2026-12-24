@@ -117,8 +117,8 @@ test('b189 Làm PASC: giảm giá chung hoặc theo Phụ tùng / Nhân công / 
   const {h}=render(s);
   for(const k of ['data-rv-gg ','data-rv-ggk="PT"','data-rv-ggk="NC"','data-rv-ggk="SON"'])assert.ok(h.includes(k),k);
   assert.match(h,/>Chung<\/span>[^]*<b>Phụ tùng<\/b>[^]*<b>Nhân công<\/b>[^]*<b>Sơn<\/b>/);
-  assert.match(h,/data-gg-sub="PT">Theo chung 10% · 1 dòng<\/small>/);
-  assert.match(h,/data-gg-sub="SON">Mức riêng 20% · 1 dòng<\/small>[^]*data-gg-amt="SON">− 100\.000</);
+  assert.match(h,/data-gg-sub="PT">Chung 10%\n1 dòng<\/small>/);
+  assert.match(h,/data-gg-amt="SON">− 100\.000<\/span><small data-gg-sub="SON">Riêng 20%\n1 dòng</);
   assert.match(h,/data-gg-tot>− 200\.000 đ</,'tổng giảm: PT 100.000 + Sơn 100.000 + NC 0 (dòng có % riêng 0)');
   assert.match(h,/data-rv-ggk="PT" [^>]*value="" placeholder="–"/,'ô loại để trống thì không hiện số mờ dễ nhầm');
   assert.match(src,/el\.addEventListener\('input',e=>\{if\(typeof rvFormatInput==='function'\)rvFormatInput\(e\);if\(typeof rvGgLive==='function'\)rvGgLive\(e\);\}\);/);
@@ -144,7 +144,7 @@ test('b191 Làm PASC: dòng không chọn % riêng thì theo loại rồi theo c
   assert.equal(s.lines[2].rate,5);
   s.ggBy={SON:15};assert.equal(R.pascRate(s,s.lines[0]),15,'theo loại trước theo chung');
   const {h}=render(s);
-  assert.match(h,/data-gg-sub="NC">Theo chung 10% · 1 dòng, 1 dòng có % riêng<\/small>/);
+  assert.match(h,/data-gg-sub="NC">Chung 10%\n1 dòng, 1 riêng<\/small>/);
   assert.match(h,/giảm 0% riêng/);
   assert.match(src,/if\(k==='rate'&&!v\.trim\(\)\)\{l\.rate=null;l\.rateOwn=false;\}/,'xoá ô Giảm % = theo chung, không phải lỗi');
   assert.match(src,/data-quick="">Theo chung<\/button>/);
