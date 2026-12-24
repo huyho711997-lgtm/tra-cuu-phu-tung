@@ -169,15 +169,14 @@ test('b193: tổng cuối danh sách đúng từng dòng ngay cả khi cùng h�
   Object.assign(s.lines[1],{duyet:1000000,rate:0,rateOwn:true});
   const draft=R.pascDraftTotals(s),native=R.pascPlan(s,r);
   assert.deepEqual([draft.proposal,draft.discount,draft.net],[1500000,100000,1400000]);
-  assert.deepEqual([native.total.proposal,native.total.discount,native.total.net],[1500000,150000,1350000],'giữ cách gộp của extension trong màn xem trước');
+  assert.deepEqual([native.total.proposal,native.total.discount,native.total.net],[1500000,100050,1399950],'TPAX giảm trên tiền đề xuất của cả hạng mục');
   const {h}=render(s),sum=h.slice(h.indexOf('class="tp-pasc-sum"'));
   assert.match(sum,/Tổng đề xuất[^]*<dd>1\.500\.000<\/dd>/);
   assert.match(sum,/data-gg-tot>− 100\.000 đ/);
   assert.match(sum,/Sau giảm \(tạm tính\)<\/dt><dd>1\.400\.000 đ/);
   assert.match(h,/Sau giảm<\/dt><dd>1\.400\.000<\/dd>/);
   assert.doesNotMatch(h,/1\.350\.000/);
-  assert.match(src,/Sau giảm bản nháp \(từng dòng\)/);
-  assert.match(src,/Tạm tính theo cách gộp TPAX/);
+  assert.match(R.pascPush(native,null).issues.join(' '),/TPAX chỉ nhận % nguyên/,'mức giảm lẻ thì không cho đẩy');
 });
 
 test('b193: tổng từng dòng khớp mức chung, mức loại, 0% riêng, làm tròn và dữ liệu chưa đủ',()=>{
@@ -231,7 +230,27 @@ test('b200 Xem trước phương án: thẻ đầu có biển số không dấu 
   assert.match(src,/\(i\.bien\?'<span class="pv-plate">'\+esc\(i\.bien\)\+'<\/span>':''\)/);
   assert.doesNotMatch(src,/esc\(i\.bien\+' · '\+so\)/,'không còn dấu · thừa khi thiếu biển số');
   assert.match(src,/<span class="pv-cost-v">'\+R\.fmt\(c\.proposal-c\.discount\)/,'số bên phải là sau giảm, không phải đề xuất');
-  assert.match(src,/<b>Chưa ghi lên TPAX<\/b>/);
   assert.match(css,/\.tp-pasc-pv \.tp-pasc-preview\{display:grid;gap:10px;text-align:left\}/);
   assert.match(css,/\.tp-pasc-tools \.tp-pasc-src-btns\{margin-left:auto/);
+});
+
+test('b201 đẩy phương án lên TPAX: gói lệnh đúng, chặn khi chưa đủ điều kiện', ()=>{
+  const r=rec(),k=r.ton_that[0],dt=String(k.so_id_doi_tuong),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:2000000},{ten:'Cản trước',loai:'SON',sl:3.6,tien:900000}]},r);s.gg=10;
+  s.lines.push({...s.lines[1],id:'z',ten_bg:'Công tháo lắp',loai:'NC',tien:400000,duyet:400000,hang_muc:'TPAX/HMTT/XCG/1371',ten_hm:'Công thay thế phụ tùng',hmp:true});
+  const zero={gara:0,dx:0,rate:0,tran:0},row=(hm,ten,o)=>({hang_muc:hm,ten,PT:zero,NC:zero,SON:zero,...o});
+  const g={gara:'GR1',bt_gara:'1',so_id_doi_tuong:dt,ten:'Gara A',closed:false,pasc:0,sig:'x',rows:[row(k.hang_muc,'Cản trước'),row('H9','Đèn pha')]};
+  const snap={ma_trang_thai:'TPAX/TTHS/05',trang_thai:'Đã giám định chi tiết',garas:[g]},plan=R.pascPlan(s,r),go=(x,key)=>R.pascPush(plan,{...snap,...x},key);
+  const p=go({});assert.deepEqual(p.issues,[]);assert.equal(p.ok,true);assert.equal(p.proposal,3300000);
+  assert.deepEqual(p.rows,[{hang_muc:k.hang_muc,ten:'Cản trước',phu:false,so_luong:1,PT:{gara:2000000,dx:2000000,rate:10},SON:{gara:900000,dx:900000,rate:10}},{hang_muc:'TPAX/HMTT/XCG/1371',ten:'Công thay thế phụ tùng',phu:true,so_luong:null,NC:{gara:400000,dx:400000,rate:10}}]);
+  assert.match(p.notes.join(' '),/chưa có báo giá: Đèn pha[^]*Sẽ thêm hạng mục phụ vào TPAX: Công thay thế phụ tùng/);
+  assert.equal(R.pascPush(plan,null).ok,false,'chưa đọc TPAX thì chưa cho ghi');
+  assert.match(go({ma_trang_thai:'TPAX/TTHS/04'}).issues.join(),/Đã giám định chi tiết/);
+  assert.match(go({garas:[]}).issues.join(),/chưa có gara/);
+  assert.match(go({garas:[{...g,closed:true,pasc:1}]}).issues.join(),/đã kết thúc trên TPAX, đã có phương án/);
+  const two={garas:[g,{...g,gara:'GR2',ten:'Gara B'}]};assert.match(go(two).issues.join(),/hãy chọn một gara/);assert.equal(go(two,'GR2|1|'+dt).gara.ten,'Gara B');
+  assert.match(go({garas:[{...g,rows:[g.rows[0],row('H9','Đèn pha',{PT:{gara:5,dx:5,rate:0}})]}]}).issues.join(),/không có trong bản nháp: Đèn pha/);
+  assert.match(go({garas:[{...g,rows:[row(k.hang_muc,'Cản trước',{PT:{gara:1,dx:1,rate:0}})]}]}).notes.join(),/sẽ ghi đè: Cản trước/);
+  assert.match(go({garas:[{...g,rows:[]}]}).issues.join(),/không có trong bảng báo giá TPAX/);
+  assert.match(src,/data-pv-yes\]'\)\)return pvSave\(so,v\.ask==='finish'\)/,'phải xác nhận rồi mới ghi');
+  const mig=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261224130000_tpax_jobs_kind_pasc.sql'),'utf8');for(const x of ['pasc_load','pasc_save','contract_pdf','dg_save'])assert.ok(mig.includes("'"+x+"'"));
 });

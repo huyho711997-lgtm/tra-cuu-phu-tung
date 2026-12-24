@@ -147,15 +147,15 @@ test('tổng quan PASC gọn: không có dòng thì không hiển thị ba số 
   for(const n of [t.gara,t.proposal,t.net])assert.ok(h.includes('<dd>'+R.fmt(n)+'</dd>'));
 });
 
-test('PASC gộp đúng đối tượng/hạng mục, giảm có trọng số giá gara và không dùng khấu hao',()=>{
+test('PASC gộp đúng đối tượng/hạng mục, giảm có trọng số tiền đề xuất như TPAX và không dùng khấu hao',()=>{
   const record=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000000},{ten:'Cản trước',loai:'PT',sl:2,tien:3000000}]},record);
   s.lines[0].rate=10;s.lines[1].rate=20;s.lines[0].duyet=900000;s.lines[0].kh=50;
   const plan=R.pascPlan(s,record),c=plan.rows[0].cost.PT;
-  assert.equal(plan.complete,true);assert.deepEqual(c,{gara:4000000,proposal:3900000,rate:17.5,discount:682500});
-  assert.equal(plan.total.net,3217500);assert.equal(R.sheet(s).lines[0].rate,10);
+  assert.equal(plan.complete,true);assert.deepEqual(c,{gara:4000000,proposal:3900000,rate:17.69,discount:689910});
+  assert.equal(plan.total.net,3210090);assert.equal(R.sheet(s).lines[0].rate,10);
   record.ton_that[0].thay_the_sc='S';
-  assert.equal(R.pascPlan(s,record).rows[0].cost.NC.gara,4000000);
-  assert.equal(R.pascPlan(s,record).notes.length,2);
+  assert.equal(R.pascPlan(s,record).rows[0].cost.PT.gara,4000000,'vật tư giữ nguyên cột dù hạng mục Sửa chữa');
+  assert.equal(R.pascPlan(s,record).rows[0].qty,3);
 });
 test('PASC chặn dòng chưa ghép, dòng khớp một phần, sai số tiền và khóa trùng',()=>{
   const record=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000}]},record);

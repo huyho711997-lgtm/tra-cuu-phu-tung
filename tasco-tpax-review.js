@@ -235,15 +235,16 @@
       const k=key(h);
       /* Dòng phụ (ốp, pát, ke… của hạng mục): cộng vào hạng mục đã chọn theo loại tiền như extension, báo để người dùng xác nhận */
 
-      if(!groups.has(k))groups.set(k,{hang_muc:h.hang_muc,ten:clean(h.ten),so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv||'',cost:{}});
-      const r=groups.get(k),repair=(h.thay_the_sc??h.phuong_an??h.pa)==='S'||fold(h.thay_the_sc_ten??h.phuong_an_ten)==='sua chua';
-      let type=l.loai;
-      if(type==='PT'&&repair&&l.tien){type='NC';notes.push(label+': vật tư sửa chữa chuyển vào nhân công (theo extension); cần đối chiếu ô khóa TPAX.');}
+      if(!groups.has(k))groups.set(k,{hang_muc:h.hang_muc,ten:clean(h.ten),so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv||'',phu:!!l.hmp||isPhuItem(h),qty:0,cost:{}});
+      /* b201: TPAX đã cho nhập vật tư với cả hạng mục Sửa chữa, không chuyển sang nhân công nữa */
+      const r=groups.get(k),type=l.loai;
+      if(type==='PT')r.qty+=l.sl;
       const c=r.cost[type]||(r.cost[type]={gara:0,proposal:0,weight:0,rate:0,discount:0});
-      c.gara+=l.tien;c.proposal+=l.duyet;c.weight+=l.tien*rate;
+      c.gara+=l.tien;c.proposal+=l.duyet;c.weight+=l.duyet*rate;
     }
     for(const r of groups.values())for(const c of Object.values(r.cost)){
-      c.rate=c.gara?Math.round(c.weight/c.gara*100)/100:0;
+      /* b201: TPAX trừ % giảm trên tiền đề xuất của cả hạng mục, nên trung bình theo tiền đề xuất */
+      c.rate=c.proposal?Math.round(c.weight/c.proposal*100)/100:0;
       c.discount=Math.round(c.proposal*c.rate/100);total.discount+=c.discount;
       delete c.weight;
     }
@@ -251,6 +252,49 @@
     if(total.missing)total.discount=null;
     if(!lines.length)issues.push('Chưa có báo giá.');
     return {rows:[...groups.values()],issues,notes,total,complete:issues.length===0};
+  }
+  /* b201: từ phương án đã gộp + bản đọc TPAX (pasc_load) -> gói lệnh pasc_save. issues có gì thì không cho ghi. */
+  function pascPush(plan,snap,garaKey){
+    const issues=plan.issues.slice(),notes=[],pc=v=>String(v).replace('.',',')+'%',T={PT:'Phụ tùng',NC:'Nhân công',SON:'Sơn'};
+    const out={ok:false,issues,notes,garas:[],gara:null,rows:[],proposal:0,done:false};
+    const objs=[...new Set(plan.rows.map(r=>r.so_id_doi_tuong))],seen=new Set();
+    if(objs.length>1)issues.push('Báo giá đang ghép vào '+objs.length+' đối tượng khác nhau, mỗi lần chỉ đẩy được một xe.');
+    for(const r of plan.rows){
+      if(seen.has(r.hang_muc))issues.push(r.ten+': cùng hạng mục nhưng khác nghiệp vụ, TPAX không tách được.');seen.add(r.hang_muc);
+      const o={hang_muc:r.hang_muc,ten:r.ten,phu:!!r.phu,so_luong:null};
+      if(r.cost.PT&&r.qty>0){const q=Math.round(r.qty*1000)/1000;if(Number.isSafeInteger(q))o.so_luong=q;else notes.push(r.ten+': số lượng phụ tùng lẻ ('+String(q).replace('.',',')+'), giữ số lượng đang có trên TPAX.');}
+      for(const [k,c] of Object.entries(r.cost)){
+        if(!Number.isInteger(c.rate))issues.push(r.ten+' · '+T[k]+': các dòng giảm khác nhau, gộp lại thành '+pc(c.rate)+'. TPAX chỉ nhận % nguyên, hãy đặt cùng một mức.');
+        if(c.rate>=50)notes.push(r.ten+' · '+T[k]+': giảm '+pc(c.rate)+', kiểm tra có gõ nhầm không.');
+        o[k]={gara:c.gara,dx:c.proposal,rate:c.rate};out.proposal+=c.proposal;
+      }
+      out.rows.push(o);
+    }
+    if(!snap)return out;
+    if(snap.ma_trang_thai!=='TPAX/TTHS/05')issues.push('Hồ sơ trên TPAX đang "'+(clean(snap.trang_thai)||snap.ma_trang_thai)+'". Chỉ đẩy được khi "Đã giám định chi tiết".');
+    out.garas=(snap.garas||[]).filter(g=>!objs.length||objs.includes(String(g.so_id_doi_tuong)));
+    const id=g=>g.gara+'|'+g.bt_gara+'|'+g.so_id_doi_tuong;
+    const g=out.gara=out.garas.length===1?out.garas[0]:out.garas.find(x=>id(x)===garaKey)||null;
+    if(!out.garas.length)issues.push('TPAX chưa có gara báo giá cho xe này. Hãy thêm gara báo giá trên TPAX rồi đọc lại.');
+    else if(!g)issues.push('Hồ sơ có '+out.garas.length+' gara báo giá, hãy chọn một gara.');
+    if(!g)return out;
+    if(g.closed){out.done=g.pasc>0;issues.push('Báo giá của gara này đã kết thúc trên TPAX'+(g.pasc?', đã có phương án':'')+'. Muốn sửa phải Hủy kết thúc báo giá trên TPAX.');}
+    const by=new Map((g.rows||[]).map(r=>[r.hang_muc,r])),has=r=>['PT','NC','SON'].some(k=>r[k]&&(r[k].gara||r[k].dx)),same=(r,w)=>['PT','NC','SON'].every(k=>{const a=r[k]||{},b=w[k]||{gara:0,dx:0,rate:0};return (a.gara||0)===b.gara&&(a.dx||0)===b.dx&&(!b.dx||(a.rate||0)===b.rate);});
+    const mine=new Map(out.rows.map(r=>[r.hang_muc,r]));
+    const extra=(g.rows||[]).filter(r=>has(r)&&!mine.has(r.hang_muc)).map(r=>r.ten),empty=(g.rows||[]).filter(r=>!has(r)&&!mine.has(r.hang_muc)).map(r=>r.ten);
+    if(extra.length)issues.push('TPAX đang có giá cho hạng mục không có trong bản nháp: '+extra.join(', ')+'.');
+    if(empty.length)notes.push('Hạng mục giám định chưa có báo giá: '+empty.join(', ')+'.');
+    const over=[],add=[];let equal=0;
+    for(const w of out.rows){
+      const r=by.get(w.hang_muc);
+      if(!r){if(w.phu)add.push(w.ten);else issues.push(w.ten+': không có trong bảng báo giá TPAX của gara này.');continue;}
+      if(same(r,w))equal++;else if(has(r))over.push(w.ten);
+      for(const k of ['PT','NC','SON'])if(w[k]&&r[k]&&r[k].tran>0&&w[k].dx>r[k].tran)notes.push(w.ten+' · '+T[k]+': đề xuất vượt giá trần '+fmt(r[k].tran)+' đ.');
+    }
+    if(add.length)notes.push('Sẽ thêm hạng mục phụ vào TPAX: '+add.join(', ')+'.');
+    if(over.length)notes.push('TPAX đang có giá khác, sẽ ghi đè: '+over.join(', ')+'.');
+    out.equal=out.rows.length>0&&equal===out.rows.length;out.ok=!issues.length&&out.proposal>0;
+    return out;
   }
   /* ---------- tham khảo kho giá (lich_su_bao_gia) ----------
      Cùng loại hàng (chính hãng / không), báo giá mới nặng hơn (nửa trọng số sau 60 ngày), gom mức giá gần nhau (≤5%),
@@ -320,5 +364,5 @@
   function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
   const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
   const KINDS=['price_get','price_save','claim_approve'];
-  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDraftTotals,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
+  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDraftTotals,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,pascPush,fold,num,fmt,loaiOf,partName,match,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });

@@ -4,7 +4,7 @@ Extension 1.35.108, file `bao-gia-ocr.js`: modal #CarCompensationQuotation, gara
 Extension ghép OCR theo hạng mục, giữ số lượng, gộp các dòng cùng loại tiền, dùng giá gara làm trọng số tỷ lệ giảm, chuyển vật tư sang nhân công nếu ô vật tư bị khóa tại hạng mục sửa (có cảnh báo). Điền bốn bước và kiểm tra lại ô. Không tự bấm lưu máy chủ.
 Ở trạng thái 05 thấy bảng báo giá và hai nút riêng btnLuuBaoGiaGara, btnKetThucBaoGia. Trạng thái 04 chưa kết thúc giám định không nhận PASC. Chưa xác minh endpoint lưu chính thức; không sử dụng API Manager/Approved (price_get/price_save/claim_approve).
 ## Phiên bản bản nháp
-App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa số lượng/giá/% riêng, lưu nháp price:<so_hs> như trước, xem trước tổng theo hạng mục (không ghi TPAX). Giá bắt buộc là số nguyên không âm, đề xuất không vượt giá gara; dòng phụ/không duy nhất được báo để người dùng xác nhận. Bản nháp cũ giữ số liệu và khấu hao cũ nhưng không áp khấu hao vào bản xem trước PASC. Giá sau giảm là tạm tính, chưa phải tiền bồi thường. Ghi TPAX chưa bật.
+App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa số lượng/giá/% riêng, lưu nháp price:<so_hs> như trước, xem trước tổng theo hạng mục (không ghi TPAX). Giá bắt buộc là số nguyên không âm, đề xuất không vượt giá gara; dòng phụ/không duy nhất được báo để người dùng xác nhận. Bản nháp cũ giữ số liệu và khấu hao cũ nhưng không áp khấu hao vào bản xem trước PASC. Giá sau giảm là tạm tính, chưa phải tiền bồi thường. Ghi TPAX: xem mục b201.
 ## Bước tích hợp chính thức cần xác minh
 1. Máy trung gian đọc thật đúng số hồ sơ và đối tượng, trạng thái 05, đúng gara được chọn từ data-ma-gara/data-bt-gara/data-so-id-doi-tuong. Snapshot các khóa dòng và giá hiện tại, phiên đăng nhập còn hợp lệ, không đoán gara từ tên.
 2. App hiển thị bảng giá snapshot, từng thay đổi có nguồn; tách riêng giá gara, đề xuất và tỷ lệ. Dòng khóa vật tư đối chiếu ô khóa thực tế. Không gộp mơ hồ hoặc ghi đè dòng không xuất hiện trong bản nháp. Người dùng xác nhận.
@@ -85,3 +85,27 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
   2. Lệnh chạy đúng các bước ở mục "Bước tích hợp chính thức cần xác minh" phía trên: mở #CarCompensationQuotation đúng hồ sơ, đúng gara (data-ma-gara/data-bt-gara/data-so-id-doi-tuong), trạng thái 05; điền bằng hàm điền của `bao-gia-ocr.js`; bấm đúng nút Lưu báo giá gara (btnLuuBaoGiaGara); đọc lại từ máy chủ và so từng trường. Không bấm Kết thúc báo giá / Trình PASC / Duyệt.
   3. Hạng mục phụ chưa có trong tổn thất (vd "Công thay thế phụ tùng") phải thêm vào tổn thất trước (như `tt_edit`).
   4. Payload đề xuất: `{gara:{ma,bt,so_id_doi_tuong}, rows:[{hang_muc,so_id_doi_tuong,lh_nv,PT|NC|SON:{gara,proposal,rate}}], lines:[…bản nháp…], total:{gara,proposal,discount,net}, stamp}`; app chỉ gửi sau khi người dùng xác nhận trên màn xem trước, rồi theo dõi `status` như các lệnh khác.
+
+## b201: đẩy phương án lên TPAX
+Đã đọc mã nguồn trang `/CarClaim/CarCompensation` ngày 24/12/2026 (`ModalLapBaoGiaGaraService.js`, `ModalTrinhDuyetService.js`, `ModalLapPhuongAnService.js`). Mục "Bước tích hợp chính thức cần xác minh" ở trên được thay bằng phần này.
+
+### API TPAX (POST qua `new Service(false).postData`, tiền tố `/CarClaim/CarCompensation/`)
+| Việc | Lệnh | Tham số |
+|---|---|---|
+| Danh sách gara báo giá | `layGaraBaoGia` | `ma_doi_tac, so_id` |
+| Bảng báo giá một gara | `layGaraBaoGiaCT` | thêm `bt_gara, gara, so_id_doi_tuong` |
+| Lưu báo giá (nút Lưu) | `suaGaraBaoGiaCT` | như trên + `arr` = **toàn bộ** các dòng, mọi giá trị là chuỗi (như `html2json()`) |
+| Kết thúc báo giá, TPAX tạo phương án | `ketThucBaoGia` | như `layGaraBaoGiaCT` |
+| Danh sách phương án | `layDSPhuongAn` | `ma_doi_tac, so_id` |
+| Trình duyệt (**chưa làm**) | `/CarClaim/CarClaimCommon/trinhDuyet` | `loai: XE_TRINH_DUYET_DUYET_GIA`, `hanh_dong: PHUONG_AN / PHUONG_AN_BOI_THUONG / PHUONG_AN_BOI_THUONG_BAO_LANH`, `ds_so_id_pa`, `arr` người duyệt lấy từ `laythongtinduyethoso` |
+
+- % giảm là **số nguyên**, trừ trên tiền đề xuất của cả hạng mục theo từng cột. App gộp % theo tiền đề xuất; ra số lẻ thì chặn, yêu cầu đặt cùng mức.
+- Vật tư nhập được với cả hạng mục Sửa chữa (`BG_VTU_MOI_LOAI_XL`), nên app không chuyển sang nhân công nữa.
+- `ngay_dong_bg` = 30000101 là chưa kết thúc.
+- Hạng mục phụ mới: `loai_hang_muc 'B'`, `bt 0`, mức độ TPAX/MĐTT/16, có vật tư thì Thay thế, không thì Sửa chữa.
+
+### Lệnh app → extension (`pasc-jobs.js`, từ bản 1.35.113)
+- `pasc_load`: ghi `tpax_catalog` k=`pasc:<so_hs>` `{at, so_id, ma_trang_thai, trang_thai, garas:[{gara, bt_gara, so_id_doi_tuong, ten, closed, pasc, sig, rows}], so_pasc}`.
+- `pasc_save`: `{gara:{gara,bt_gara,so_id_doi_tuong}, sig, rows:[{hang_muc,ten,phu,so_luong,PT|NC|SON:{gara,dx,rate}}], proposal, finish}`.
+- Dừng, không ghi khi: hồ sơ không ở TTHS/05, báo giá đã kết thúc, `sig` khác (có người vừa sửa), TPAX có giá cho hạng mục ngoài bản nháp, tổng đề xuất lệch, lệnh chờ quá 15 phút. Ghi xong đọc lại so từng ô; chưa khớp thì không kết thúc báo giá.
+- Không trình duyệt, không duyệt.
