@@ -63,3 +63,7 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Tổng đề xuất, giảm giá theo loại và sau giảm của thẻ tổng tính trên cùng các dòng giá, làm tròn từng dòng theo % hiệu lực (riêng dòng, riêng loại, chung). Dữ liệu tiền thiếu/sai không hiện tổng giảm chắc chắn.
 - Ví dụ cùng hạng mục: đề xuất 500.000 ở 20% và 1.000.000 ở 0% riêng => tổng đề xuất 1.500.000, giảm 100.000, sau giảm 1.400.000. Mức giảm riêng 0% khác với bỏ trống.
 - Màn xem trước giữ cách gộp có trọng số giá gara của extension: cùng ví dụ trên có số tạm tính 1.350.000. Hiển thị hai giá trị có nhãn khác nhau; chưa xác minh cách TPAX lưu và tính lại, không bật ghi TPAX.
+
+## b195: ô số căn giữa trong bảng sửa dòng
+
+- Số lượng, Đơn giá, Đề xuất, Giảm (%) căn giữa, lề trong hai bên 30px; nút xóa nằm đè bên phải nên số không bị đẩy sát mép khi nút hiện/ẩn. Bỏ chữ % trong ô Giảm vì nhãn đã ghi "Giảm (%)". Gara báo cũng căn giữa.

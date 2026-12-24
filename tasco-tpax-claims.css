@@ -2461,3 +2461,14 @@ html.dark .tp-pasc-ggr-in input{background:rgba(255,255,255,.08);color:inherit}
 .tp-pasc-sum .tp-pasc-gg-top b{font-size:16px}
 html.dark .tp-pasc-sum{background:rgba(255,255,255,.05)}
 html.dark .tp-pasc-sum .tp-pasc-gg{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
+
+/* b195: ô số trong bảng sửa dòng căn giữa, lề trong hai bên bằng nhau (nút xóa nằm đè bên phải, không đẩy số sát mép). Đơn vị % đã có ở nhãn "Giảm (%)" */
+.tp-pasc-editor .pe-input.pe-num{position:relative}
+.tp-pasc-editor .pe-input.pe-num .tp-in,.tp-pasc-editor .pe-grid .pe-input.pe-num input{text-align:center;padding-inline:30px}
+.tp-pasc-editor .pe-input.pe-num .pe-clear{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.tp-pasc-editor .pe-input.pe-num .tp-in::placeholder{font-size:16px;font-weight:600}
+.tp-pasc-editor .pe-ro output{justify-content:center}
+@media(max-width:350px){.tp-pasc-editor .pe-input.pe-num .tp-in,.tp-pasc-editor .pe-grid .pe-input.pe-num input{padding-inline:25px}}
+.tp-pasc-editor .pe-grid3{grid-template-columns:minmax(0,.78fr) minmax(0,1.1fr) minmax(0,.92fr)}
+.tp-pasc-editor .pe-grid3>.pe-field:first-child .pe-input.pe-num input{padding-inline:24px}
+.tp-pasc-editor .pe-grid3>.pe-field:first-child .pe-clear{width:24px}

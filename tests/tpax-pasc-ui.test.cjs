@@ -193,3 +193,10 @@ test('b193: tổng từng dòng khớp mức chung, mức loại, 0% riêng, là
   const {h}=render(reopened);
   assert.match(h,/data-gg-tot>Chưa tính/);assert.match(h,/data-gg-amt="NC">Chưa tính/);
 });
+
+test('b195 bảng sửa dòng: ô số căn giữa, lề hai bên bằng nhau, nút xóa không đẩy số sát mép, ô Giảm không còn % trong ô', ()=>{
+  assert.match(src,/field\('rate','Giảm \(%\)','decimal',''\)/);
+  assert.match(src,/<div class="pe-input pe-num">/);
+  assert.match(css,/\.pe-input\.pe-num input\{text-align:center;padding-inline:30px\}/);
+  assert.match(css,/\.pe-input\.pe-num \.pe-clear\{position:absolute;right:0/);
+});
