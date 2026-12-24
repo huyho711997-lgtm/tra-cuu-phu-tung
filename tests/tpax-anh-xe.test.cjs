@@ -3,12 +3,12 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const src=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8');
 const take=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i,a);return src.slice(i,j);};
 function fx(list=[],extra={}){
-  const box={html:'',n:0,inputs:[],set innerHTML(v){this.html=v;this.n++;this.inputs=[...v.matchAll(/data-xeadd="(\w+)"/g)].map(m=>({dataset:{xeadd:m[1]},addEventListener(_,f){this.fire=f;}}));},get innerHTML(){return this.html;},querySelectorAll(){return this.inputs;}};
+  const box={html:'',n:0,inputs:[],set innerHTML(v){this.html=v;this.n++;this.inputs=[...v.matchAll(/data-xeadd="(\w+)"/g)].map(m=>({dataset:{xeadd:m[1]},addEventListener(_,f){this.fire=f;}}));},get innerHTML(){return this.html;},querySelectorAll(){return this.inputs;},querySelector(){return {scrollLeft:0};}};
   const sent=[],toast=[];
   const ctx={ph:{list,busy:''},dEl:()=>({querySelector:()=>box}),esc:String,I:{plus:'+',addph:'@'},phBtn:x=>'<button data-ph-open="'+x.bt+'"></button>',openSo:'S',recBySo:{S:{}},lastRec:null,document:{querySelector:()=>null},tpToast:t=>toast.push(t),
     ttObjects:()=>[{dt:'20',lh:'VCX_MAIN'},{dt:'30',lh:'TNDS'}],tpUploadBox:(so,f,o)=>sent.push({so,n:f.length,o}),...extra};
   vm.createContext(ctx);
-  vm.runInContext(take('  const REQ=[','  /* ---------- hiệu ứng chờ ảnh TPAX')+take('  function xeUpload(','  /* b203: bổ sung ảnh vào một hạng mục')+';Object.assign(this,{xeSlot,xePaint,xeUpload,XE_SLOTS,REQ_DOC,REQ_ALL});',ctx);
+  vm.runInContext('const svg=x=>x;'+take('  const REQ=[','  /* ---------- hiệu ứng chờ ảnh TPAX')+take('  function xeUpload(','  /* b203: bổ sung ảnh vào một hạng mục')+';Object.assign(this,{xeSlot,xePaint,xeUpload,XE_SLOTS,REQ_DOC,REQ_ALL});',ctx);
   return {ctx,box,sent,toast};
 }
 test('xếp ảnh đúng ô theo mã TPAX, thiếu mã thì theo tên; tổn thất, hiện trường và giấy tờ không lẫn vào',()=>{
@@ -23,7 +23,7 @@ test('Giấy tờ chỉ còn 8 giấy tờ, Duyệt giấy tờ vẫn soát đ�
 });
 test('ô có ảnh mở được cả bộ, ô nào cũng thêm được ảnh, dữ liệu không đổi thì không vẽ lại',()=>{
   const {ctx,box}=fx([{bt:1,loai:'TC',ma_file:'TPAX/GTTL/53'},{bt:2,loai:'TC',ma_file:'TPAX/GTTL/53'},{bt:3,loai:'TL',ma_file:'TPAX/GTTL/15'},{bt:9,loai:'TT',ma_file:'X'}]);
-  ctx.xePaint();ctx.xePaint();assert.equal(box.n,1);assert.match(box.html,/2\/8 đã có/);assert.match(box.html,/data-ph-bts="1,2,3"/);assert.equal(box.inputs.length,8);
+  ctx.xePaint();ctx.xePaint();assert.equal(box.n,1);assert.match(box.html,/Thiếu 6</);assert.equal((box.html.match(/<u class="on">/g)||[]).length,2);assert.match(box.html,/Lái trước <b>2<\/b>/);assert.match(box.html,/data-ph-bts="1,2,3"/);assert.equal(box.inputs.length,8);
   ctx.ph={list:[],busy:'list'};ctx.xePaint();assert.equal(box.n,2);assert.equal(box.inputs.length,0);assert.match(box.html,/Đang tải/);
 });
 test('đẩy ảnh: hỏi trước, đúng mã nhóm, gắn xe VCX; không rõ xe thì để chung',()=>{

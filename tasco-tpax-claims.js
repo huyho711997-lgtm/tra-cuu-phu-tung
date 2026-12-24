@@ -2149,7 +2149,7 @@
      Duyệt giấy tờ vẫn soát đủ REQ_ALL. ma = mã nhóm ảnh của TPAX (danh mục TAI_LIEU / TOAN_CANH). */
   const REQ_DOC=REQ.filter(q=>q.k!=='sk');
   const XE_SLOTS=[{k:'lt',l:'Lái trước',ten:'Ảnh bên lái trước xe',ma:'53'},{k:'pt',l:'Phụ trước',ten:'Ảnh bên phụ trước xe',ma:'55'},{k:'ls',l:'Lái sau',ten:'Ảnh bên lái sau xe',ma:'54'},{k:'ps',l:'Phụ sau',ten:'Ảnh bên phụ sau xe',ma:'56'},
-    {k:'tc',l:'Toàn cảnh',ten:'Ảnh toàn cảnh xe',ma:'58'},{k:'sk',l:'Số khung',ten:'Số khung',ma:'15'},{k:'sm',l:'Số máy',ten:'Số máy',ma:'16'},{k:'lop',l:'Thông số lốp',ten:'Thông số lốp',ma:'18'}];
+    {k:'tc',l:'Toàn cảnh',ten:'Ảnh toàn cảnh xe',ma:'58'},{k:'sk',l:'Số khung',ten:'Số khung',ma:'15'},{k:'sm',l:'Số máy',ten:'Số máy',ma:'16'},{k:'lop',l:'Lốp',ten:'Thông số lốp',ma:'18'}];
   const xeSlot=x=>{
     if(!x||x.loai==='TT')return '';
     const by=XE_SLOTS.find(s=>x.ma_file==='TPAX/GTTL/'+s.ma);if(by)return by.k;
@@ -2233,16 +2233,26 @@
       changes:paths=>({k:'xe_'+k,ma:'TPAX/GTTL/'+s.ma,label:s.ten,...(o?{so_id_doi_tuong:o.dt}:{}),paths}),
       msg:m=>/Mã mục giấy tờ không hợp lệ/.test(m)?'Extension trên máy trung gian là bản cũ, chưa nhận nhóm ảnh này. Cần bản 1.35.119. Chưa tải ảnh nào.':m});
   }
+  /* b210: biểu tượng riêng cho từng góc chụp. Xe nhìn từ trên, đầu xe hướng lên; chấm đặc là góc cần chụp (lái = trái, phụ = phải) */
+  const XE_I=(()=>{
+    const car='<rect x="7.6" y="3" width="8.8" height="18" rx="3.4"/><path d="M9.6 8.8c1.5-.8 3.3-.8 4.8 0M9.6 16.4c1.5.6 3.3.6 4.8 0"/>',dot=(x,y)=>svg(car+'<circle cx="'+x+'" cy="'+y+'" r="2.3" fill="currentColor" stroke="none"/>');
+    return {lt:dot(4.2,5),pt:dot(19.8,5),ls:dot(4.2,19),ps:dot(19.8,19),
+      tc:svg('<path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16"/><path d="M6.8 14.8v-2.2l1.5-3.1h7.4l1.5 3.1v2.2zM6.8 12.6h10.4"/>'),
+      sk:svg('<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M6.5 9.5v5M9 9.5v5M12 9.5v5M14.2 9.5v5M17.5 9.5v5"/>'),
+      sm:svg('<path d="M7 9h2.5l1.5-1.5h4L17 9.5h1.5V12H21v5h-2.5v-1.5H17L15.5 18H9l-2-2zM11 7.5V5M9 5h5M3.5 10.5v5M3.5 13H7"/>'),
+      lop:svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.7"/><circle cx="12" cy="12" r="1"/><path d="M12 7.3V11M16.5 10.5l-3.5 1.2M14.8 15.8l-2.2-3M9.2 15.8l2.2-3M7.5 10.5l3.5 1.2"/>')};
+  })();
   function xePaint(){
     const b=dEl()?.querySelector('[data-tp-xe]');if(!b)return;
     const by={};ph.list.forEach(x=>{const k=xeSlot(x);if(k)(by[k]=by[k]||[]).push(x);});
-    const have=XE_SLOTS.filter(s=>by[s.k]).length,wait=!ph.list.length&&!!ph.busy,all=XE_SLOTS.flatMap(s=>by[s.k]||[]);
-    const html='<section class="tp-xe" aria-label="Ảnh xe"><h5><span>Ảnh xe</span><em class="'+(have===XE_SLOTS.length?'is-full':'')+'">'+(wait?'Đang tải':ph.list.length?have+'/'+XE_SLOTS.length+' đã có':'Chưa tải ảnh từ TPAX')+'</em></h5><div class="tp-xe-g" data-ph-bts="'+esc(all.map(x=>x.bt).join(','))+'">'+XE_SLOTS.map((s,i)=>{
-      const a=by[s.k]||[],pick='<input type="file" accept="image/*" multiple data-xeadd="'+s.k+'" aria-label="Thêm ảnh '+esc(s.l)+'">';
-      return '<div class="tp-xe-t'+(a.length?' is-ok':'')+'"><div class="tp-xe-p">'+(wait?'<span class="tp-sk" style="--i:'+i+'"></span>':a.length?phBtn(a[0],0,'s')+(a.length>1?'<i class="tp-xe-n">'+a.length+'</i>':'')+'<label class="tp-xe-add">'+I.plus+pick+'</label>':'<label class="tp-xe-new">'+I.addph+pick+'</label>')+'</div><span>'+esc(s.l)+'</span></div>';
+    const N=XE_SLOTS.length,have=XE_SLOTS.filter(s=>by[s.k]).length,wait=!ph.list.length&&!!ph.busy,all=XE_SLOTS.flatMap(s=>by[s.k]||[]);
+    const html='<section class="tp-xe" aria-label="Ảnh xe"><h5><span>Ảnh xe</span>'+(wait?'<em>Đang tải</em>':ph.list.length?'<em class="'+(have===N?'is-full':'')+'"><i aria-hidden="true">'+XE_SLOTS.map(s=>'<u'+(by[s.k]?' class="on"':'')+'></u>').join('')+'</i>'+(have===N?'Đủ '+N+' ảnh':'Thiếu '+(N-have))+'</em>':'<em>Chưa tải ảnh từ TPAX</em>')+'</h5><div class="tp-xe-g" data-ph-bts="'+esc(all.map(x=>x.bt).join(','))+'">'+XE_SLOTS.map((s,i)=>{
+      const a=by[s.k]||[],pick='<input type="file" accept="image/*" multiple data-xeadd="'+s.k+'" aria-label="Thêm ảnh '+esc(s.ten)+'">';
+      return '<div class="tp-xe-t'+(a.length?' is-ok':'')+'"><div class="tp-xe-p">'+(wait?'<span class="tp-sk" style="--i:'+i+'"></span>':a.length?phBtn(a[0],0,'s')+'<label class="tp-xe-add"><i>'+I.plus+'</i>'+pick+'</label>':'<label class="tp-xe-new">'+XE_I[s.k]+pick+'</label>')+'</div><span>'+esc(s.l)+(a.length>1?' <b>'+a.length+'</b>':'')+'</span></div>';
     }).join('')+'</div></section>';
-    /* Không vẽ lại khi không đổi: giữ ảnh đã giải mã và ô chọn ảnh đang mở */
-    const sig=html.replace(/ is-(new|up)\b/g,'');if(b._sig===sig)return;b._sig=sig;b.innerHTML=html;
+    /* Không vẽ lại khi không đổi: giữ ảnh đã giải mã, vị trí cuộn và ô chọn ảnh đang mở */
+    const sig=html.replace(/ is-(new|up)\b/g,'');if(b._sig===sig)return;b._sig=sig;
+    const at=b.querySelector('.tp-xe-g')?.scrollLeft||0;b.innerHTML=html;if(at)b.querySelector('.tp-xe-g').scrollLeft=at;
     /* Nghe trực tiếp trên ô chọn: danh sách vẽ lại lúc đang chọn ảnh thì vẫn nhận được ảnh */
     b.querySelectorAll('[data-xeadd]').forEach(f=>f.addEventListener('change',e=>{e.stopPropagation();const fs=[...f.files];f.value='';if(fs.length)xeUpload(f.dataset.xeadd,fs);}));
   }
