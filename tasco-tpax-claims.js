@@ -190,7 +190,8 @@
       const at=' class="tp-in" autocomplete="off" enterkeyhint="next"';
       const pk=(t==='date'&&window.TascoPickDate)||(t==='time'&&window.TascoPickTime);
       const ico=t==='time'?'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>':'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
-      const ctl=pk?'<button type="button" class="tp-in tp-pk" data-tp-pk="'+t+'" data-label="'+esc(l)+'" data-val="'+esc(v||'')+'"><span>'+(v?esc(v):(t==='time'?'Chọn giờ':'Chọn ngày'))+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ico+'</svg></button>'
+      const ctl=t==='gplx'?'<button type="button" class="tp-in tp-pk" data-tp-pk="gplx" data-label="'+esc(l)+'" data-val="'+esc(v||'')+'" aria-haspopup="dialog"><span>'+(v?esc(gplxText(v)):'Chọn hạng GPLX')+'</span>'+I.chev+'</button>'
+        :pk?'<button type="button" class="tp-in tp-pk" data-tp-pk="'+t+'" data-label="'+esc(l)+'" data-val="'+esc(v||'')+'"><span>'+(v?esc(v):(t==='time'?'Chọn giờ':'Chọn ngày'))+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ico+'</svg></button>'
         :big?'<textarea'+at+' rows="2" maxlength="300">'+esc(val)+'</textarea>'
         :'<input'+at+' type="'+({date:'date',time:'time',tel:'tel',email:'email'}[t]||'text')+'" value="'+esc(val)+'"'+(t==='text'?' maxlength="300"':'')+(t==='tel'?' inputmode="tel"':'')+'>';
       return '<label class="rm-oc-i'+(t==='date'||t==='time'?'':' tp-wide')+'" data-fk="'+e[0]+'" data-ft="'+t+'" data-req="'+(e[2]?1:0)+'" data-orig="'+esc(v||'')+'"><span>'+l+(e[2]?' *':'')+'</span>'+ctl+'</label>';
@@ -331,7 +332,7 @@
     run(/^pasc/.test(type)); // tờ trình đổi theo phương án: luôn lấy bản mới
   }
   /* ---------- Sửa thông tin tai nạn từ app -> hàng đợi tpax_jobs -> extension tự lưu lên TPAX ---------- */
-  const EDIT={'Giờ xảy ra':['gio_xr','time',1],'Ngày xảy ra':['ngay_xr','date',1],'Địa điểm xảy ra':['dia_diem','text',1],'Nguyên nhân':['nguyen_nhan','text',1],'Hậu quả':['hau_qua','text',1],'Tên lái xe':['ten_lxe','text',0],'Điện thoại':['dthoai_lxe','tel',0],'Email':['email_lxe','email',0],'Số GPLX':['gplx_so','text',0],'Hạng GPLX':['gplx_hang','text',0],'Ngày cấp GPLX':['gplx_hieu_luc','date',0],'Ngày hết hạn GPLX':['gplx_het_han','date',0],'Số đăng kiểm':['dangkiem_so','text',0],'Đăng kiểm từ ngày':['dangkiem_hieu_luc','date',0],'Đến ngày':['dangkiem_het_han','date',0]};
+  const EDIT={'Giờ xảy ra':['gio_xr','time',1],'Ngày xảy ra':['ngay_xr','date',1],'Địa điểm xảy ra':['dia_diem','text',1],'Nguyên nhân':['nguyen_nhan','text',1],'Hậu quả':['hau_qua','text',1],'Tên lái xe':['ten_lxe','text',0],'Điện thoại':['dthoai_lxe','tel',0],'Email':['email_lxe','email',0],'Số GPLX':['gplx_so','text',0],'Hạng GPLX':['gplx_hang','gplx',0],'Ngày cấp GPLX':['gplx_hieu_luc','date',0],'Ngày hết hạn GPLX':['gplx_het_han','date',0],'Số đăng kiểm':['dangkiem_so','text',0],'Đăng kiểm từ ngày':['dangkiem_hieu_luc','date',0],'Đến ngày':['dangkiem_het_han','date',0]};
   let tnVals={},recBySo={},edState={so:'',txt:'',k:''},lastRec=null,edBusy=false,edSec=-1;const edOver={},edDone={};const edWatching=new Set();
   /* b212: lùi trạng thái hồ sơ. TPAX khóa thông tin tai nạn khi giám định đã kết thúc; đang trình PASC thì phải hủy trình trước.
      Mỗi lần bấm lùi đúng một bước, có hỏi lại. Máy trung gian đọc TPAX kiểm tra trước và sau khi đổi. */
@@ -371,8 +372,32 @@
     dEl()?.querySelector('[data-ed-sec] .tp-in')?.focus({preventScroll:true});
   }
   /* Chọn ngày / giờ bằng bộ chọn có sẵn của app (lịch và bánh xe giờ:phút), không dùng form hệ thống */
+  /* b213: hạng GPLX chỉ chọn trong danh mục HANG_GPLX của TPAX (đọc ngày 24/12/2026), không gõ tay. Chọn được nhiều hạng,
+     lưu dạng "B2,C" theo đúng thứ tự danh mục như cửa sổ "Chọn hạng giấy phép lái xe" của TPAX. */
+  const GPLX=['A','A4','A1','A3','A2','B','B1','BE','B11','B12','B2','C','C1','C1E','CE','D','D1','D1E','D2','D2E','DE','E','F','FB2','FC','FD','FE','HOC_VIEN'];
+  const GPLX_G=[['Hạng A',/^A/],['Hạng B',/^B/],['Hạng C',/^C/],['Hạng D, E',/^[DE]/],['Hạng F',/^F/],['Khác',/^HOC/]];
+  const gplxList=v=>String(v||'').toUpperCase().split(/[,;\s]+/).filter(Boolean);
+  const gplxText=v=>gplxList(v).map(x=>x==='HOC_VIEN'?'Học viên':x).join(', ');
+  function gplxPick(title,cur,set){
+    if(document.querySelector('.tp-gplx'))return;document.activeElement?.blur?.();
+    const old=gplxList(cur),on=new Set(old.filter(x=>GPLX.includes(x))),bad=old.filter(x=>!GPLX.includes(x)),bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-gplx';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="dr-sheet-h"><h4>'+esc(title)+'<small>Danh mục TPAX, chọn được nhiều hạng</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-gplx-b">'+
+      (bad.length?'<p class="tp-gplx-w">"'+esc(bad.join(', '))+'" không có trong danh mục TPAX, sẽ bị bỏ khi bạn bấm Xong.</p>':'')+
+      GPLX_G.map(([l,re])=>'<section><h5>'+l+'</h5><div>'+GPLX.filter(x=>re.test(x)).map(x=>'<button type="button" data-g="'+x+'" aria-pressed="'+on.has(x)+'">'+esc(gplxText(x))+'</button>').join('')+'</div></section>').join('')+
+      '</div><footer class="tp-gplx-f"><button type="button" data-gclear>Bỏ chọn</button><button type="button" data-gok></button></footer></div>';
+    const val=()=>GPLX.filter(x=>on.has(x)).join(','),sync=()=>{bg.querySelector('[data-gok]').textContent=on.size?'Xong · '+gplxText(val()):'Xong';bg.querySelector('[data-gclear]').disabled=!on.size;};
+    const close=()=>bg.remove();
+    bg.addEventListener('click',e=>{
+      if(e.target===bg||e.target.closest('[data-x]'))return close();
+      const g=e.target.closest('[data-g]');if(g){const k=g.dataset.g;on.has(k)?on.delete(k):on.add(k);g.setAttribute('aria-pressed',String(on.has(k)));return sync();}
+      if(e.target.closest('[data-gclear]')){on.clear();bg.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed','false'));return sync();}
+      if(e.target.closest('[data-gok]')){set(val());close();}
+    });
+    document.body.appendChild(bg);sync();swipeClose(bg,()=>{close();return false;});
+  }
   function edPick(b){
     if(b.disabled)return;const t=b.dataset.tpPk,cur=b.dataset.val||'';
+    if(t==='gplx')return gplxPick(b.dataset.label,cur,v=>{b.dataset.val=v;b.querySelector('span').textContent=gplxText(v)||'Chọn hạng GPLX';});
     const set=v=>{b.dataset.val=v;b.querySelector('span').textContent=v;};
     if(t==='time')return window.TascoPickTime(b.dataset.label,/^\d{2}:\d{2}$/.test(cur)?cur:'',set);
     const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(cur);
