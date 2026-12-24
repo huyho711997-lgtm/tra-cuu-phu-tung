@@ -254,3 +254,11 @@ test('b201 đẩy phương án lên TPAX: gói lệnh đúng, chặn khi chưa �
   assert.match(src,/data-pv-yes\]'\)\)return pvSave\(so,v\.ask==='finish'\)/,'phải xác nhận rồi mới ghi');
   const mig=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261224130000_tpax_jobs_kind_pasc.sql'),'utf8');for(const x of ['pasc_load','pasc_save','contract_pdf','dg_save'])assert.ok(mig.includes("'"+x+"'"));
 });
+
+test('b202 bảng sửa dòng: có ảnh giám định theo hạng mục đang ghép, tự cập nhật khi ảnh về', ()=>{
+  assert.match(src,/pe-money"><div class="pe-photos" data-pe-photos><\/div>/,'ảnh nằm ngay trên phần nhập giá');
+  assert.match(src,/mine=l\.hang_muc\?tt\.filter\(x=>x\.ma_file===l\.hang_muc\):\[\]/);
+  assert.match(src,/phOpen\(po\.dataset\.phOpen,phCtx\(po\),\{info:phInfo\}\)/);
+  assert.match(src,/function phPaint\(\)\{document\.querySelector\('\.tp-pasc-editor'\)\?\._photos\?\.\(\);/);
+  assert.match(src,/if\(Math\.abs\(dx\)>Math\.abs\(dy\)&&sideways\(e\.target,dx\)\)return;/,'vuốt ngang dải ảnh không bị chặn');
+});

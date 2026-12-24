@@ -2648,3 +2648,22 @@ html.dark .tp-pasc-pv .pv-foot{background:var(--ws-surface,#14202b)}
 html.dark .tp-pasc-pv .pv-pick button[aria-checked=true]{background:rgba(30,130,108,.18);border-color:#2f9a83}
 html.dark .tp-pasc-pv .pv-foot .dt-btn.is-main{background:linear-gradient(135deg,#2f7f86,#23626b)}
 html.dark .tp-pasc-pv .pv-row-h strong{color:#edf5f7}
+
+/* b202: ảnh giám định trong bảng sửa dòng Làm PASC */
+.tp-pasc-editor .pe-photos{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;padding-bottom:12px;border-bottom:1px solid var(--ws-line,#e6eef1)}
+.tp-pasc-editor .pe-ph-h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+.tp-pasc-editor .pe-ph-h>span{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--ws-muted,#587484);white-space:nowrap}
+.tp-pasc-editor .pe-ph-h em{font-style:normal;font-size:12px;font-weight:700;color:var(--ws-muted,#587484)}
+.tp-pasc-editor .pe-ph-tabs{display:flex;gap:2px;padding:2px;border-radius:10px;background:var(--ws-soft,#edf2f5)}
+.tp-pasc-editor .pe-ph-tabs button{min-height:30px;padding:3px 9px;border:0;border-radius:8px;background:transparent;color:var(--ws-muted,#587484);font:inherit;font-size:11.5px;font-weight:750;white-space:nowrap}
+.tp-pasc-editor .pe-ph-tabs button[aria-pressed=true]{background:var(--ws-surface,#fff);color:var(--ws-text,#183056);font-weight:800;box-shadow:0 1px 3px rgba(20,48,79,.16)}
+.tp-pasc-editor .pe-ph-strip{grid-column:1;display:flex;gap:8px;min-width:0;margin:0;padding:1px 0;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x proximity;touch-action:pan-x pan-y}
+.tp-pasc-editor .pe-ph-strip .tp-ph-s{box-sizing:border-box;flex:0 0 84px;width:84px;height:84px;border:1px solid var(--ws-line,#d6e2e8);border-radius:12px;scroll-snap-align:start}
+.tp-pasc-editor .pe-ph-note{margin:0;font-size:11.5px;line-height:1.4;color:var(--ws-muted,#587484)}
+.tp-pasc-editor .pe-ph-empty{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:12px;background:var(--ws-soft,#f0f4f7);font-size:12.5px;color:var(--ws-muted,#587484)}
+.tp-pasc-editor .pe-ph-empty svg{width:18px;height:18px;flex:none}
+.tp-pasc-editor .pe-ph-empty span{flex:1}
+.tp-pasc-editor .pe-ph-empty button{min-height:36px;padding:4px 12px;border:1px solid var(--ws-line,#c7dce3);border-radius:10px;background:var(--ws-surface,#fff);color:var(--ws-accent-text,#2f6f78);font:inherit;font-size:12.5px;font-weight:800}
+.tp-pasc-editor.is-keyboard .pe-ph-strip .tp-ph-s{flex-basis:64px;width:64px;height:64px}
+@media(max-width:350px){.tp-pasc-editor .pe-ph-tabs button{padding-inline:6px;font-size:11px}.tp-pasc-editor .pe-ph-h{gap:4px}}
+html.dark .tp-pasc-editor .pe-ph-tabs button[aria-pressed=true]{background:#274a68;color:#fff}

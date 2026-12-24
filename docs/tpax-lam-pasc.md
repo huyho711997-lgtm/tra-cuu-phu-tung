@@ -109,3 +109,7 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - `pasc_save`: `{gara:{gara,bt_gara,so_id_doi_tuong}, sig, rows:[{hang_muc,ten,phu,so_luong,PT|NC|SON:{gara,dx,rate}}], proposal, finish}`.
 - Dừng, không ghi khi: hồ sơ không ở TTHS/05, báo giá đã kết thúc, `sig` khác (có người vừa sửa), TPAX có giá cho hạng mục ngoài bản nháp, tổng đề xuất lệch, lệnh chờ quá 15 phút. Ghi xong đọc lại so từng ô; chưa khớp thì không kết thúc báo giá.
 - Không trình duyệt, không duyệt.
+
+## b202: ảnh giám định trong bảng sửa dòng
+- Dải ảnh tổn thất (`ph.list`, `loai='TT'`, `ma_file` = mã hạng mục đang ghép) nằm ngay trên phần nhập giá; đổi hạng mục thì đổi ảnh. Có nút "Hạng mục này / Tất cả"; hạng mục không có ảnh riêng thì hiện toàn bộ ảnh tổn thất.
+- Chạm ảnh mở trình xem chung của app, kèm Gara báo / Đề xuất / Sau giảm của dòng đang sửa. Số đang nhập dở vẫn giữ.
