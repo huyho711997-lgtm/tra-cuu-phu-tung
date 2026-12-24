@@ -113,3 +113,8 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 ## b202: ảnh giám định trong bảng sửa dòng
 - Dải ảnh tổn thất (`ph.list`, `loai='TT'`, `ma_file` = mã hạng mục đang ghép) nằm ngay trên phần nhập giá; đổi hạng mục thì đổi ảnh. Có nút "Hạng mục này / Tất cả"; hạng mục không có ảnh riêng thì hiện toàn bộ ảnh tổn thất.
 - Chạm ảnh mở trình xem chung của app, kèm Gara báo / Đề xuất / Sau giảm của dòng đang sửa. Số đang nhập dở vẫn giữ.
+
+## b203: bổ sung ảnh cho từng hạng mục (tab Tổn thất)
+- Nút máy ảnh ở mỗi hạng mục: chọn tối đa 24 ảnh, xem lại rồi bấm đẩy. App gửi từng lô 6 ảnh bằng lệnh `tt_photo` với `create:false, append:true`; lô đã xác nhận không gửi lại khi thử lại.
+- `append` cần extension 1.35.114: đếm số ảnh mới (không tính ảnh cũ) hoặc theo tên tệp vừa gửi. Không có `append` thì hạng mục đã có ảnh vẫn bị từ chối như cũ (luồng giám định từ xa).
+- TPAX trả `thay_the_sc_ten`, `chinh_hang_ten`, `thu_hoi_ten` dạng biểu tượng HTML, nên nhãn và ô đếm đọc theo mã `T/S`, `C/K` khi không có chữ.

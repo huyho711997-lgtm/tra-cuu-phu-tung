@@ -21,3 +21,13 @@ test('bỏ ghi chú dưới hạng mục, giữ nút tải ảnh thực tế tro
  assert.match(s,/if\(e\.target\.closest\('\[data-ph-load\]'\)\)return phStart\(\)/);
  assert.match(s,/data-ttf=/);assert.match(s,/data-hmph=/);
 });
+test('b203: nhãn biểu tượng của TPAX đọc theo mã, mỗi hạng mục có nút thêm ảnh gửi lệnh append',()=>{
+ const ctx={I:{edit:'',addph:''},esc:String,ttRenameRows:r=>r.ton_that};vm.createContext(ctx);
+ vm.runInContext(s.slice(s.indexOf('  function tonThatHtml('),s.indexOf('  // Keep decoded image elements')),ctx);
+ const i='<i class="fas fa-check" title="x"></i>',h=(pa,th,ch)=>({ten:'A',hang_muc:'H',thay_the_sc:pa,thay_the_sc_ten:i,thu_hoi:th,thu_hoi_ten:i,chinh_hang:ch,chinh_hang_ten:i});
+ let o=ctx.tonThatHtml({ton_that:[h('T','C','C'),h('S','K','K'),h('S','K','C')]});
+ assert.match(o,/<b>1<\/b><span>Thay thế[^]*<b>2<\/b><span>Sửa chữa[^]*<b>1<\/b><span>Thu hồi/);assert.match(o,/Không chính hãng/);
+ assert.equal((o.match(/data-ttadd="/g)||[]).length,3);
+ o=ctx.tonThatHtml({ton_that:[{ten:'A',thay_the_sc:'S',thay_the_sc_ten:'Thay thế',thu_hoi_ten:'Không thu hồi'}]});assert.match(o,/is-thay">Thay thế/,'nhãn chữ vừa sửa trên app được ưu tiên');
+ assert.match(s,/kind:'tt_photo',\s*changes:paths=>\(\{hang_muc:h\.hang_muc,[^}]*create:false,append:true,paths\}\)/);
+});

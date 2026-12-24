@@ -2667,3 +2667,12 @@ html.dark .tp-pasc-pv .pv-row-h strong{color:#edf5f7}
 .tp-pasc-editor.is-keyboard .pe-ph-strip .tp-ph-s{flex-basis:64px;width:64px;height:64px}
 @media(max-width:350px){.tp-pasc-editor .pe-ph-tabs button{padding-inline:6px;font-size:11px}.tp-pasc-editor .pe-ph-h{gap:4px}}
 html.dark .tp-pasc-editor .pe-ph-tabs button[aria-pressed=true]{background:#274a68;color:#fff}
+
+/* b203: nút thêm ảnh cho từng hạng mục tổn thất */
+.tp-tt-acts{display:flex;gap:6px}
+.tp-tt-add{position:relative;overflow:hidden}
+.tp-tt-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.tp-tt-add input::file-selector-button{cursor:pointer}
+.tp-tt-add.is-off{opacity:.45}
+.tp-tt-add:focus-within{outline:2px solid var(--app-teal,#387c89);outline-offset:2px}
+.tp-docup-status[data-state=ask] .tp-docup-state-icon svg{width:20px;height:20px}
