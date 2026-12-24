@@ -2970,10 +2970,7 @@ html.dark .tp-up-l li{background:#13263d;border-color:rgba(255,255,255,.1)}html.
 html.dark .tp-up-l li.is-err{background:#3a2230;border-color:#6b3a45}html.dark .tp-up-l li.is-err em{color:#ffb4ab}
 
 /* b227: lịch sử & chat hồ sơ */
-.tp-lg-open{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
-.tp-lg-open button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:40px;padding:0 10px;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:700 12.5px/1.4 'Plus Jakarta Sans',sans-serif;cursor:pointer}
-.tp-lg-open button:active{background:rgba(255,255,255,.2)}.tp-lg-open svg{flex:none;width:17px;height:17px;color:#a9f0e3}
-.tp-lg-open em{display:grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#84e0d2;color:#06202a;font:800 10.5px/1 'Plus Jakarta Sans',sans-serif}
+.tp-detail .tp-head-actions{gap:7px}.tp-detail .tp-dhdr .rb-sh-t{min-width:0}
 .tp-lg-sheet{top:var(--rp-picker-top,0px);bottom:auto;height:var(--rp-picker-height,100%);overflow:hidden}
 .tp-lg-sheet .dr-sheet{height:92%;max-height:92%;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-inline:0;padding-bottom:0}
 .tp-lg-sheet.is-keyboard .dr-sheet{height:100%;max-height:100%;border-radius:0}.tp-lg-sheet.is-keyboard .dr-sheet::before{display:none}
@@ -3015,5 +3012,6 @@ html.dark .tp-lg-b[data-h=chat]{background:#13263d}html.dark .tp-lg-m.is-me:not(
 html.dark .tp-lg-warn{background:#3b3120;color:#f5d9a4}html.dark .tp-lg-i.is-them{background:#1d4a40;color:#a9ddc3}html.dark .tp-lg-i.is-sua{background:#4a3d22;color:#f2cf8c}html.dark .tp-lg-i.is-xoa{background:#4d2a33;color:#ffb4ab}
 html.dark .tp-lg-m:is(.is-err,.is-unk)>div{background:#3a2230;border-color:#6b3a45;color:#ffe3df}html.dark .tp-lg-m:is(.is-err,.is-unk) time{color:#ffb4ab}html.dark .tp-lg-m button{background:none;border-color:#8a4b56;color:#ffb4ab}
 @media(prefers-reduced-motion:reduce){.tp-lg-re.is-on svg{animation:none}}
-.tp-lg-open button span{white-space:nowrap}@media(max-width:350px){.tp-lg-open button{gap:5px;padding:0 6px;font-size:12px}}
+@media(max-width:380px){.tp-detail .tp-head-actions{gap:5px}.tp-detail .tp-dhdr .tp-head-actions .tp-head-trigger{width:40px}}
+@media(max-width:350px){.tp-detail .tp-head-actions{gap:4px}.tp-detail .tp-dhdr .tp-head-actions .tp-head-trigger{width:36px}}
 .tp-lg-sheet .tp-lg-c textarea:focus,.tp-lg-sheet .tp-lg-c textarea:focus-visible{border-color:var(--app-teal)!important;outline:0!important;box-shadow:none!important}

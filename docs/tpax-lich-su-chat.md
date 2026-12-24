@@ -1,6 +1,6 @@
 # Lịch sử & chat hồ sơ (b227, extension 1.35.124)
 
-Thẻ hồ sơ có hai nút **Lịch sử** và **Chat hồ sơ** (số tin mới của người khác tính từ lần xem cuối trên máy này).
+Đầu trang hồ sơ, cạnh nút ba chấm, có hai nút **Lịch sử** và **Chat hồ sơ** (số tin mới của người khác tính từ lần xem cuối trên máy này).
 
 | Lệnh `tpax_jobs` | Việc làm | TPAX |
 |---|---|---|
