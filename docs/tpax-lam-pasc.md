@@ -151,3 +151,14 @@ Mở bằng nút "Phương án & trình duyệt" ở tab Làm PASC hoặc sau kh
 - Trình: tiền phải đúng số người dùng xác nhận, đủ đánh giá, đúng một phương án chờ trình; chỉ gửi một lần, mất phản hồi thì đọc lại lịch sử trình.
 - Người trình là tài khoản đang đăng nhập TPAX ở máy trung gian. Chưa làm: hủy trình, thuế VAT, chi phí khác, trình riêng từng phương án khi có nhiều xe.
 - Phần ghi và trình chưa chạy thật lần nào tính đến lúc viết.
+
+## b212: lùi trạng thái (extension 1.35.120, `case-back-jobs.js`)
+
+Lệnh `case_back`, `changes={step,from}`, mỗi lệnh lùi đúng một bước, nút nằm đầu phần Thông tin tai nạn:
+
+| step | Từ | API TPAX | Điều kiện |
+| --- | --- | --- | --- |
+| `trinh` | 06 Chờ duyệt PASC | `CarClaimCommon/huyTrinhDuyet` | tài khoản máy trung gian là người trình, chưa ai duyệt, đúng 1 phương án chưa duyệt |
+| `gd` | 05 Đã giám định chi tiết | `CarInvestigation/undoendinspection` | `ngay_ket_thuc_gd` đã có |
+
+Đọc TPAX trước và sau khi đổi; mất mạng thì đọc lại, không gửi lần hai. Kết thúc giám định lại vẫn làm trên TPAX.

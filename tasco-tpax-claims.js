@@ -217,7 +217,7 @@
     }).join('');
     const rest=Object.keys(vu).filter(k=>!used.has(k)&&vu[k]!=null&&vu[k]!==''&&typeof vu[k]!=='object').map(k=>[k,tnVal(vu[k])]).filter(x=>x[1]);
     tnVals[openSo]=tv;an.miss=anMiss;an.all=anAll;an.req=anReq;an.ready=true;setTimeout(bsPaint,0);anBgResume(openSo);if(!an.models&&anMiss.length&&window.TascoAsk?.docModels){an.models={entries:[],selected:'',loading:1};setTimeout(anModels,0);}
-    return edBar()+html;
+    return edBar()+backBar(rec)+html;
   }
   /* b147: tab "Hợp đồng" - khối "Đối tượng bảo hiểm" của claim.tpax.vn (biển xe, số khung/máy, GCN, hiệu lực, STBH...). */
   const HD=[
@@ -333,6 +333,32 @@
   /* ---------- Sửa thông tin tai nạn từ app -> hàng đợi tpax_jobs -> extension tự lưu lên TPAX ---------- */
   const EDIT={'Giờ xảy ra':['gio_xr','time',1],'Ngày xảy ra':['ngay_xr','date',1],'Địa điểm xảy ra':['dia_diem','text',1],'Nguyên nhân':['nguyen_nhan','text',1],'Hậu quả':['hau_qua','text',1],'Tên lái xe':['ten_lxe','text',0],'Điện thoại':['dthoai_lxe','tel',0],'Email':['email_lxe','email',0],'Số GPLX':['gplx_so','text',0],'Hạng GPLX':['gplx_hang','text',0],'Ngày cấp GPLX':['gplx_hieu_luc','date',0],'Ngày hết hạn GPLX':['gplx_het_han','date',0],'Số đăng kiểm':['dangkiem_so','text',0],'Đăng kiểm từ ngày':['dangkiem_hieu_luc','date',0],'Đến ngày':['dangkiem_het_han','date',0]};
   let tnVals={},recBySo={},edState={so:'',txt:'',k:''},lastRec=null,edBusy=false,edSec=-1;const edOver={},edDone={};const edWatching=new Set();
+  /* b212: lùi trạng thái hồ sơ. TPAX khóa thông tin tai nạn khi giám định đã kết thúc; đang trình PASC thì phải hủy trình trước.
+     Mỗi lần bấm lùi đúng một bước, có hỏi lại. Máy trung gian đọc TPAX kiểm tra trước và sau khi đổi. */
+  const BACK={
+    'TPAX/TTHS/06':{step:'trinh',to:'TPAX/TTHS/05',toTen:'Đã giám định chi tiết',t:'Hồ sơ đang chờ duyệt PASC',s:'TPAX khóa sửa thông tin. Bước 1/2: hủy trình, bước 2/2: mở lại giám định.',b:'Hủy trình',
+      q:'Hủy trình PASC?',d:'Tờ trình đang chờ duyệt sẽ được thu hồi trên TPAX, hồ sơ về "Đã giám định chi tiết". Sửa xong phải trình lại.'},
+    'TPAX/TTHS/05':{step:'gd',to:'TPAX/TTHS/04',toTen:'Chờ giám định chi tiết',t:'Giám định đã kết thúc',s:'TPAX khóa sửa thông tin tai nạn, lái xe, GPLX và đăng kiểm.',b:'Mở lại giám định',
+      q:'Mở lại giám định?',d:'TPAX sẽ hủy kết thúc giám định của hồ sơ này. Sửa xong bạn phải vào TPAX kết thúc giám định lại rồi mới trình được.'}
+  };
+  let backBusy='';
+  function backBar(rec){
+    const b=BACK[String(rec?.detail?.ho_so?.ma_trang_thai||'')];if(!b)return '';const on=backBusy===openSo;
+    return '<section class="tp-back"><div><b>'+b.t+'</b><small>'+(on?'Máy trung gian đang xử lý trên TPAX…':b.s)+'</small></div><button type="button" data-case-back'+(on?' disabled':'')+'>'+(on?'Đang xử lý':b.b)+'</button></section>';
+  }
+  async function caseBack(){
+    const so=openSo,rec=lastRec,h=rec?.detail?.ho_so,from=String(h?.ma_trang_thai||''),b=BACK[from];if(!so||!b||backBusy)return;
+    if(!await askDel({title:b.q,text:b.d,ok:b.b})||openSo!==so||backBusy)return;
+    backBusy=so;edMsg('','');edPaint();let w;
+    try{w=await dgJob('case_back',{step:b.step,from},120);if(!w.ok&&/chưa có lệnh Duyệt giá này/.test(w.msg))w.msg='Extension trên máy trung gian là bản cũ. Cần bản 1.35.120. Chưa đổi gì.';}
+    catch(e){w={ok:false,msg:String(e?.message||e)};}
+    backBusy='';
+    if(w.ok){h.ma_trang_thai=b.to;h.trang_thai=/về "([^"]+)"/.exec(w.msg)?.[1]||b.toTen;const r=rows.find(x=>x.so_hs===so);if(r){r.ma_trang_thai=b.to;r.trang_thai=h.trang_thai;}}
+    if(openSo!==so)return tpToast(w.msg);
+    if(w.ok){tpToast(w.msg);const c=dEl()?.querySelector('.tp-hero .rb-chip');if(c)c.textContent=h.trang_thai;setTimeout(()=>{if(openSo===so)loadExtra(so,true,true);},9000);}
+    else edMsg(w.msg,'err');
+    if(edSec<0)edPaint();
+  }
   function edBar(){
     const m=edState.so===openSo&&edState.txt?'<p class="tp-ed-msg is-'+esc(edState.k)+'" data-ed-msg role="status" aria-live="polite">'+esc(edState.txt)+'</p>':'<p class="tp-ed-msg" data-ed-msg role="status" aria-live="polite" hidden></p>';
     return '<div class="tp-ed" data-ed>'+m+'</div>';
@@ -4172,6 +4198,7 @@
     if(e.target.closest('[data-rm-new]'))return remoteNew();
     if(e.target.closest('[data-ed-save]'))return edSave();
     if(e.target.closest('[data-ed-cancel]'))return edCancel();
+    if(e.target.closest('[data-case-back]'))return caseBack();
     if(e.target.closest('[data-ttnew]'))return ttNew();
     {const te=e.target.closest('[data-tted]');if(te)return ttEdit(+te.dataset.tted);}
     const tf=e.target.closest('[data-ttf]');if(tf)return ttFilter(tf);
