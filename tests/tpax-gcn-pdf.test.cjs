@@ -110,3 +110,33 @@ test('rời hồ sơ chỉ hủy yêu cầu đọc đang pending bằng đúng j
  const cache=G.sessionCache(),p=cache.load(client,'user',code,'gcn');cache.leave();release();
  assert((await p).closed);assert.equal(writes.length,1);assert.deepEqual(writes[0].eq,[['id',id],['kind','contract_pdf'],['so_hs',code],['status','pending']]);assert.equal(writes[0].v.status,'error');assert.deepEqual(writes[0].v.changes,{});
 });
+// 1.35.118: hồ sơ chưa trình duyệt không có trong màn Phê duyệt
+const fakeService=(files,log=[],so=code)=>class{async postData(u,b){log.push([u,b]);const ok=d=>({state_info:{status:'OK'},data_info:d});
+ if(u.endsWith('layThongTinChiTietHoSo'))return ok({ho_so:{so_hs:so,so_id:123,so_id_hd:77,so_id_dt:88,ma_doi_tac:'TASCO',ma_chi_nhanh:'TPAX',ma_chi_nhanh_ql:'CN1'}});
+ if(u.endsWith('getfilesthumnail'))return ok(files);return ok({extension:'.pdf',duong_dan:btoa(raw)});}};
+const GCN={loai:'GCN',extension:'.pdf',ma_file:'E_CERT_88',nhom_anh:'Giấy chứng nhận điện tử'};
+test('đọc thẳng GCN theo hợp đồng; TB/BB theo hồ sơ, không nhầm biên bản hiện trường; chặn hồ sơ khác',async()=>{
+ global.window=globalThis;const log=[];
+ try{
+  global.Service=fakeService([GCN,{loai:'GCN',extension:'.jpg',nhom_anh:'Ảnh'}],log);
+  const r=await R.directDocs(code,'123','gcn');assert.equal(r.docs.length,1);assert.equal(atob(r.docs[0].data),raw);
+  assert.deepEqual(log[1][1],{ma_doi_tac:'TASCO',ma_chi_nhanh:'CN1',so_id:77,so_id_dt:88,pm:'BH'});assert.equal(log[2][1].pm,'API');
+  global.Service=fakeService([{bt:5,extension:'.pdf',nhom_anh:'Biên bản giám định hiện trường'}]);
+  assert.match((await R.directDocs(code,'123','bb')).error,/chưa có PDF Biên bản giám định/);
+  global.Service=fakeService([{bt:6,extension:'.pdf',nhom_anh:'Thông báo tai nạn'}],log);
+  assert.equal((await R.directDocs(code,'123','tb')).docs.length,1);assert.deepEqual(log.at(-1)[1],{so_id:123,bt:6});
+  global.Service=fakeService([GCN],[],code+'9');assert.match((await R.directDocs(code,'123','gcn')).error,/khác hồ sơ/);
+ }finally{delete global.window;delete global.Service;}
+});
+test('GCN đọc thẳng không mở tab; TB của hồ sơ chưa trình chuyển sang đọc thẳng; không có thì báo rõ',async()=>{
+ const f=await fixture();let created=0,envelope=null,out={docs};const live=new Set();
+ global.chrome={tabs:{async create({url}){const t=200+ ++created;live.add(t);return {id:t,url};},async get(t){return {id:t,url:'https://claim.tpax.vn/Manager/Approved',status:'complete'};},async remove(t){live.delete(t);}},scripting:{async executeScript({target,func}){
+  if(func.name==='directDocs')return [{result:target.tabId===98?{skip:true}:out}];
+  return [{result:func.name==='ready'?true:{notFound:true,error:'chưa trình'}}];}}};
+ const run=type=>R.run({id,so_hs:code,created_at:new Date().toISOString(),changes:{publicKey:f.pub,documentType:type}},[{id:98},{id:99}],{request:async()=>[{so_id:'123'}],auth:{}},async(_,p)=>{envelope=p.changes.envelope;});
+ try{
+  assert.match(await run('gcn'),/Đọc trực tiếp/);assert.equal(created,0);assert.equal((await G.decrypt(f.req,envelope))[0].name,'GCN mẫu');
+  assert.match(await run('tb'),/Thông báo tai nạn PDF.*Đọc trực tiếp/);assert.equal(live.size,0);
+  out={error:'TPAX chưa có PDF Biên bản giám định của hồ sơ này.'};await assert.rejects(run('bb'),/chưa có PDF Biên bản/);assert.equal(live.size,0);
+ }finally{delete global.chrome;}
+});

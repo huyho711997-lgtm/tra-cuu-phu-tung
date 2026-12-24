@@ -26,3 +26,11 @@ Cần kiểm tra máy trung gian giao tiếp được, mở một hồ sơ có G
 ## BB giám định và Thông báo tai nạn
 
 Cùng lệnh `contract_pdf`, thêm `changes.documentType` = `gcn` (mặc định), `bb`, hoặc `tb`. BBGD/TB đọc nhóm **Giấy tờ / Mẫu in** của tab Ảnh, file (filter 0), trước hết ưu tiên file giấy tờ có tên đúng loại; giao diện TPAX cũ chọn Thông tin tài liệu PDF. Không lấy BB giám định hiện trường thay BB giám định. Bản mã gắn đúng loại vào AAD và client từ chối PDF loại khác. Cập nhật extension qua installer (chỉ nâng cấp relay trước đó có đúng hash, giữ nguyên phần dispatch). Nút trong Giấy tờ/Duyệt giấy tờ; khi TPAX báo Đã bổ sung (trang_thai D, chưa xóa, chon 1) sẽ không báo thiếu chỉ vì chưa có ảnh. Trạng thái này không tự duyệt hợp lệ và không giả định có PDF nếu chưa mở.
+
+## Extension 1.35.118: hồ sơ chưa trình duyệt
+
+Màn `/Manager/Approved` chỉ liệt kê hồ sơ đã trình, nên hồ sơ đang giám định (vd 0008471) luôn báo "Không tìm thấy đúng hồ sơ". Nay:
+
+- `gcn`: gọi thẳng `getfilesthumnail` (`pm='BH'`, theo `so_id_hd` / `so_id_dt`) rồi `getfiles` (`pm='API'`) ngay trong tab TPAX đang mở, không mở tab mới. Không được mới quay về màn Phê duyệt.
+- `tb` / `bb`: vẫn đọc màn Phê duyệt trước vì còn nhóm Mẫu in; hồ sơ chưa có ở đó thì đọc thẳng file PDF của hồ sơ.
+- Luôn đối chiếu `so_hs` + `so_id` trước khi đọc, chỉ gọi API đọc.
