@@ -71,3 +71,7 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 ## b196: thanh nút đáy Làm PASC
 
 - Lưu nháp / Xem trước TPAX chuyển vào thanh đáy cố định (`footer[data-rv-dock]`, cùng kiểu `tp-dg-dock-slot` với tab Duyệt giá): nền trắng liền, viền trên, không còn nổi đè và lộ dòng báo giá bên dưới. Thanh chỉ hiện ở tab Làm PASC khi đã có dòng.
+
+## b197: danh sách chọn Hạng mục TPAX
+
+- Mở "Hạng mục TPAX" trong bảng sửa dòng: thẻ có ô tìm (kính lúp, 16px), dòng đếm "n hạng mục trong tổn thất" / "n kết quả", mỗi hạng mục một thẻ bo tròn với nhãn mức độ (cam) hoặc "Chưa xác định" (xám), "Hạng mục phụ" (xanh), vòng tích bên phải; hạng mục đang ghép có viền xanh và dấu tích. Không khớp thì hiện lời nhắc. Nút "+ Hạng mục phụ trong danh mục TPAX…" ở cuối. Thanh cuộn mảnh, danh sách cao tối đa 300px.

@@ -88,7 +88,7 @@ test('b189 Làm PASC: hạng mục phụ (loại PHU của TPAX) nằm chung m�
   const ol=h.slice(h.indexOf('<ol class="tp-dg-ls">'),h.indexOf('</ol>'));
   assert.ok(ol.indexOf('Cản trước')<ol.indexOf('Công thay thế phụ tùng')&&ol.indexOf('Công thay thế phụ tùng')<ol.indexOf('Keo kính'),'giữ thứ tự báo giá, mục chưa có giá ở cuối');
   assert.match(ol,/data-rv-addphu="TPAX\/HMTT\/XCG\/0584\|[^"]+"[\s\S]*Keo kính[\s\S]*Có trên TPAX, chưa có dòng báo giá/);
-  assert.match(src,/data-map-cat>Hạng mục phụ trong danh mục TPAX…<\/button>/,'vẫn chọn được mục phụ trong danh mục từ bảng sửa dòng');
+  assert.match(src,/data-map-cat>[^\n]*?Hạng mục phụ trong danh mục TPAX…<\/button>/,'vẫn chọn được mục phụ trong danh mục từ bảng sửa dòng');
 });
 
 test('b188 Làm PASC: hạng mục phụ chọn từ danh mục TPAX (chưa có trong tổn thất) vẫn lập phương án, gắn đối tượng chính, báo cần thêm khi ghi', ()=>{
@@ -207,4 +207,13 @@ test('b196 Làm PASC: Lưu nháp / Xem trước TPAX nằm ở thanh đáy cố 
   assert.match(src,/rvd\.hidden=k!=='pasc'\|\|!rvd\.firstElementChild/);
   assert.match(src,/!e\.target\.closest\('\[data-rv-dock\]'\)/,'nút trong thanh đáy vẫn vào rvHandle');
   assert.match(css,/\.tp-pasc-dock-slot \.tp-pasc-act\{position:static;margin:0;padding:0;border:0/);
+});
+
+test('b197 bảng sửa dòng: danh sách chọn Hạng mục TPAX kiểu thẻ, có kính lúp, mức độ, dấu tích hạng mục đang chọn, báo khi không thấy', ()=>{
+  assert.match(src,/<div class="tp-pasc-choices pe-hm" hidden>/);
+  assert.match(src,/class="pe-hm-search"/);
+  assert.match(src,/data-map-empty hidden>Không thấy hạng mục khớp/);
+  assert.match(src,/b\.classList\.toggle\('is-on',yes\);b\.setAttribute\('aria-pressed',String\(yes\)\)/);
+  assert.match(css,/\.pe-hm \.pe-pick-main\.is-on \.pe-hm-ok\{/);
+  assert.match(css,/\.pe-hm-search input\.tp-in\{[^}]*font-size:16px/,'ô tìm 16px để iPhone không phóng to');
 });
