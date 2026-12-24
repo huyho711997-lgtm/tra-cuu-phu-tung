@@ -118,3 +118,11 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Nút máy ảnh ở mỗi hạng mục: chọn tối đa 24 ảnh, xem lại rồi bấm đẩy. App gửi từng lô 6 ảnh bằng lệnh `tt_photo` với `create:false, append:true`; lô đã xác nhận không gửi lại khi thử lại.
 - `append` cần extension 1.35.114: đếm số ảnh mới (không tính ảnh cũ) hoặc theo tên tệp vừa gửi. Không có `append` thì hạng mục đã có ảnh vẫn bị từ chối như cũ (luồng giám định từ xa).
 - TPAX trả `thay_the_sc_ten`, `chinh_hang_ten`, `thu_hoi_ten` dạng biểu tượng HTML, nên nhãn và ô đếm đọc theo mã `T/S`, `C/K` khi không có chữ.
+
+## b204: thêm hạng mục bằng tay (tab Tổn thất)
+
+- Nút "Thêm hạng mục" dưới 4 ô thống kê (có cả khi hồ sơ chưa có hạng mục). Chỉ dùng khi hồ sơ ở bước giám định chi tiết (04/05).
+- Bắt buộc: tên theo danh mục TPAX, mức độ, phương án, ít nhất 1 ảnh (TPAX tạo hạng mục bằng cách phân loại ảnh). Hạng mục đã có trên cùng đối tượng bị khóa trong danh sách chọn.
+- Gửi lệnh `tt_photo`: lô đầu tối đa 6 ảnh với `create:true`; các lô sau `create:false, append:true` (cần extension 1.35.114). Bấm Thử lại không gửi lại các lô đã xong.
+- Extension đọc lại bảng tổn thất ngay sau khi tạo; app tải lại hồ sơ và ảnh khi xong, kể cả khi đóng hộp giữa chừng sau lô đầu.
+- Chưa thử ghi thật lên TPAX từ màn này; đường tạo của extension đã chạy thật qua "Đẩy hồ sơ từ xa".
