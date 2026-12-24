@@ -2849,20 +2849,20 @@ html.dark .tp-xe h5 em.is-full{color:#86dcb0}
 .tp-back button:disabled{opacity:.55;cursor:wait}
 .tp-back button:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:2px}
 html.dark .tp-back button{background:#3f7f8c}
-/* b213: bảng chọn hạng GPLX */
-.tp-gplx .dr-sheet-h h4 small{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ws-muted,#566a76)}
-.tp-gplx-b{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;gap:16px;padding:4px 18px 18px}
-.tp-gplx-b h5{margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--ws-muted,#566a76)}
-.tp-gplx-b section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
-.tp-gplx-b [data-g]{min-height:46px;padding:0 6px;border:0;border-radius:13px;background:var(--ws-soft,#edf5f7);color:var(--ws-text,#183056);font:inherit;font-size:14.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
-.tp-gplx-b [data-g=HOC_VIEN]{grid-column:span 2}
-.tp-gplx-b [data-g][aria-pressed=true]{background:#213468;color:#fff}
-.tp-gplx-b [data-g]:active{transform:scale(.96)}
-.tp-gplx button:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:2px}
-.tp-gplx-w{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#d98a00 14%,transparent);color:#8a5706;font-size:12.5px;font-weight:700;line-height:1.4}
-.tp-gplx-f{flex:none;display:grid;grid-template-columns:auto 1fr;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ws-line,#dbe8ec)}
-.tp-gplx-f button{min-height:50px;padding:0 18px;border:0;border-radius:15px;background:var(--ws-soft,#edf5f7);color:var(--ws-text,#183056);font:inherit;font-size:14px;font-weight:800;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tp-gplx-f button:disabled{opacity:.45}
-.tp-gplx-f [data-gok]{background:#213468;color:#fff}
-html.dark .tp-gplx-b [data-g][aria-pressed=true],html.dark .tp-gplx-f [data-gok]{background:#3f7f8c}
+/* b213, b214: bảng chọn hạng GPLX. Chung khuôn với bảng chọn trạng thái (.tp-pick.is-multi); lưới liền khối kẻ mảnh như thẻ danh sách */
+.tp-gplx .dr-sheet-h{padding-bottom:14px}
+.tp-pick.tp-gplx .dr-sheet-h h4 small{color:var(--ws-muted,#566a76)}
+.tp-gplx-g{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;margin:0 16px 16px;border:1px solid var(--ws-line,#c7dde3);border-radius:18px;background:var(--ws-line,#c7dde3)}
+.tp-gplx-g button{min-width:0;height:52px;padding:4px;border:0;background:var(--ws-surface,#fff);color:var(--ws-text,#183056);font:700 14.5px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tp-gplx-g button:last-child{grid-column:span 3}
+.tp-gplx-g span{display:grid;place-items:center;height:100%;border-radius:12px;transition:background .16s,color .16s,transform .16s}
+.tp-gplx-g button:active span{background:var(--ws-soft,#edf5f7);transform:scale(.95)}
+.tp-gplx-g [aria-pressed=true] span,.tp-gplx-g [aria-pressed=true]:active span{background:linear-gradient(135deg,#2b8a96,#1d6a86);color:#fff;box-shadow:0 6px 12px -7px rgba(29,106,134,.9)}
+.tp-gplx-g button:focus-visible{outline:0}.tp-gplx-g button:focus-visible span{outline:2px solid var(--app-teal,#387c89);outline-offset:-2px}
+.tp-gplx .tp-pick-f{display:flex;gap:10px;padding-top:12px;border-top-color:var(--ws-line,#e3eef1)}
+.tp-gplx .tp-pick-done{flex:1}
+.tp-gplx-c{flex:none;height:48px;padding:0 18px;border:0;border-radius:15px;background:var(--ws-soft,#edf5f7);color:var(--ws-text,#183056);font:800 14px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.tp-gplx-c[hidden]{display:none}
+.tp-gplx-w{flex:none;margin:0 16px 12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#d98a00 14%,transparent);color:#8a5706;font-size:12.5px;font-weight:700;line-height:1.4}
 html.dark .tp-gplx-w{color:#f3c877}
+@media(prefers-reduced-motion:reduce){.tp-gplx-g span{transition:none}}

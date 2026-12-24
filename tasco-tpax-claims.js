@@ -375,17 +375,18 @@
   /* b213: hạng GPLX chỉ chọn trong danh mục HANG_GPLX của TPAX (đọc ngày 24/12/2026), không gõ tay. Chọn được nhiều hạng,
      lưu dạng "B2,C" theo đúng thứ tự danh mục như cửa sổ "Chọn hạng giấy phép lái xe" của TPAX. */
   const GPLX=['A','A4','A1','A3','A2','B','B1','BE','B11','B12','B2','C','C1','C1E','CE','D','D1','D1E','D2','D2E','DE','E','F','FB2','FC','FD','FE','HOC_VIEN'];
-  const GPLX_G=[['Hạng A',/^A/],['Hạng B',/^B/],['Hạng C',/^C/],['Hạng D, E',/^[DE]/],['Hạng F',/^F/],['Khác',/^HOC/]];
+  /* Thứ tự hiển thị: 5 cột x 6 hàng, "Học viên" chiếm 3 ô cuối nên lưới luôn kín */
+  const GPLX_VIEW=['A','A1','A2','A3','A4','B','B1','B2','B11','B12','BE','C','C1','CE','C1E','D','D1','D2','DE','D1E','D2E','E','F','FB2','FC','FD','FE','HOC_VIEN'];
   const gplxList=v=>String(v||'').toUpperCase().split(/[,;\s]+/).filter(Boolean);
   const gplxText=v=>gplxList(v).map(x=>x==='HOC_VIEN'?'Học viên':x).join(', ');
   function gplxPick(title,cur,set){
     if(document.querySelector('.tp-gplx'))return;document.activeElement?.blur?.();
-    const old=gplxList(cur),on=new Set(old.filter(x=>GPLX.includes(x))),bad=old.filter(x=>!GPLX.includes(x)),bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-gplx';
-    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="dr-sheet-h"><h4>'+esc(title)+'<small>Danh mục TPAX, chọn được nhiều hạng</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-gplx-b">'+
+    const old=gplxList(cur),on=new Set(old.filter(x=>GPLX.includes(x))),bad=old.filter(x=>!GPLX.includes(x)),bg=document.createElement('div');bg.className='dr-sheet-bg tp-pick is-multi tp-gplx';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="dr-sheet-h"><h4>'+esc(title)+'<small data-gsum aria-live="polite"></small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
       (bad.length?'<p class="tp-gplx-w">"'+esc(bad.join(', '))+'" không có trong danh mục TPAX, sẽ bị bỏ khi bạn bấm Xong.</p>':'')+
-      GPLX_G.map(([l,re])=>'<section><h5>'+l+'</h5><div>'+GPLX.filter(x=>re.test(x)).map(x=>'<button type="button" data-g="'+x+'" aria-pressed="'+on.has(x)+'">'+esc(gplxText(x))+'</button>').join('')+'</div></section>').join('')+
-      '</div><footer class="tp-gplx-f"><button type="button" data-gclear>Bỏ chọn</button><button type="button" data-gok></button></footer></div>';
-    const val=()=>GPLX.filter(x=>on.has(x)).join(','),sync=()=>{bg.querySelector('[data-gok]').textContent=on.size?'Xong · '+gplxText(val()):'Xong';bg.querySelector('[data-gclear]').disabled=!on.size;};
+      '<div class="tp-gplx-g" role="group" aria-label="Danh mục hạng GPLX trên TPAX">'+GPLX_VIEW.map(x=>'<button type="button" data-g="'+x+'" aria-pressed="'+on.has(x)+'"><span>'+esc(gplxText(x))+'</span></button>').join('')+'</div>'+
+      '<div class="tp-pick-f"><button type="button" class="tp-gplx-c" data-gclear>Bỏ chọn</button><button type="button" class="tp-pick-done" data-gok>Xong</button></div></div>';
+    const val=()=>GPLX.filter(x=>on.has(x)).join(','),sync=()=>{bg.querySelector('[data-gsum]').textContent=on.size?'Đã chọn: '+gplxText(val()):'Chọn một hoặc nhiều hạng';bg.querySelector('[data-gclear]').hidden=!on.size;};
     const close=()=>bg.remove();
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
