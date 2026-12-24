@@ -2908,3 +2908,12 @@ html.dark .tp-ocr-m.is-err{color:#ffb4b4}
 .rm-dv-sec .tp-clr-x:active svg{background:var(--ws-line,#c7dce3)}
 .rm-dv-sec .tp-clr-x:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:-3px}
 .rm-dv-sec .tp-clr>input:placeholder-shown+.tp-clr-x,.rm-dv-sec .tp-clr>input:disabled+.tp-clr-x{display:none}
+
+/* b219: thẻ đầu Hồ sơ TPAX — viên Số HS xuống hàng riêng, chạy hết bề ngang thẻ nên hiện đủ số hồ sơ (trước đây bị nhãn trạng thái chèn và cắt "…"). Tên gara + nhãn trạng thái giữ trên cùng hàng */
+.tp-hero .rm-dv-ht{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:0;align-items:center}
+.tp-hero .rm-dv-ht>.rb-hero-t{display:contents}
+.tp-hero .rm-dv-ht .rb-hero-t>small{grid-column:1;grid-row:1}
+.tp-hero .rm-dv-ht .rb-hero-t>strong{grid-column:1;grid-row:2;min-width:0}
+.tp-hero .rm-dv-ht>.rb-chip{grid-column:2;grid-row:1/3;align-self:center}
+.tp-hero .rm-dv-ht .tp-hero-so{grid-column:1/-1;grid-row:3;justify-self:start;margin-top:10px;max-width:100%;box-sizing:border-box}
+.tp-hero .rm-dv-ht .tp-hero-so b{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
