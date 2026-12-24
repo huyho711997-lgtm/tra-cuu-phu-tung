@@ -226,3 +226,12 @@ test('b199 bảng sửa dòng: bàn phím mở thì ẩn Xóa/Lưu và chừa v�
   assert.match(src,/if\(e\.target\.closest\('\[data-map-back\]'\)\)return setPicking\(false\);/);
   assert.doesNotMatch(src,/box\.querySelector\('input'\)\.focus\(\)/);
 });
+
+test('b200 Xem trước phương án: thẻ đầu có biển số không dấu thừa, mỗi loại tiền ghi số sau giảm thật, báo rõ chưa ghi TPAX', ()=>{
+  assert.match(src,/\(i\.bien\?'<span class="pv-plate">'\+esc\(i\.bien\)\+'<\/span>':''\)/);
+  assert.doesNotMatch(src,/esc\(i\.bien\+' · '\+so\)/,'không còn dấu · thừa khi thiếu biển số');
+  assert.match(src,/<span class="pv-cost-v">'\+R\.fmt\(c\.proposal-c\.discount\)/,'số bên phải là sau giảm, không phải đề xuất');
+  assert.match(src,/<b>Chưa ghi lên TPAX<\/b>/);
+  assert.match(css,/\.tp-pasc-pv \.tp-pasc-preview\{display:grid;gap:10px;text-align:left\}/);
+  assert.match(css,/\.tp-pasc-tools \.tp-pasc-src-btns\{margin-left:auto/);
+});

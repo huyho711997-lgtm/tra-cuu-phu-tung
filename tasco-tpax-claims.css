@@ -2588,3 +2588,42 @@ html.dark .tp-pasc-editor .pe-footer .pe-delete{background:rgba(255,120,110,.1);
 html.dark .tp-pasc-editor .pe-heading h4,html.dark .tp-pasc-editor .pe-net output{color:#edf5f7}
 html.dark .tp-pasc-editor.is-picking .pe-body,html.dark .tp-pasc-editor.is-picking .pe-hm-head{background:transparent}
 html.dark .tp-pasc-editor .pe-footer .dt-btn.is-main,html.dark .tp-pasc-editor .pe-map-btn>i{background:linear-gradient(135deg,#2f7f86,#23626b)}
+/* b199: màn Xem trước phương án đồng bộ thẻ của app, chữ căn trái, số căn phải */
+.tp-pasc-pv .tp-pasc-preview{display:grid;gap:10px;text-align:left}
+.tp-pasc-pv .pv-head{display:grid;gap:8px;padding:12px;border-radius:16px;background:linear-gradient(135deg,#1d3b5e,#14304f);color:#fff}
+.tp-pasc-pv .pv-id{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tp-pasc-pv .pv-plate{padding:3px 9px;border:1.5px solid rgba(255,255,255,.75);border-radius:8px;font-size:15px;font-weight:800;letter-spacing:.04em}
+.tp-pasc-pv .pv-id small{font-size:12px;color:rgba(255,255,255,.75);font-variant-numeric:tabular-nums}
+.tp-pasc-pv .pv-gara{margin:0;font-size:14px;font-weight:750;color:#fff}
+.tp-pasc-pv .pv-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:2px 0 0;padding:8px 0;border-radius:12px;background:rgba(255,255,255,.09)}
+.tp-pasc-pv .pv-nums>div{display:grid;gap:2px;padding:0 10px;border-left:1px solid rgba(255,255,255,.14)}
+.tp-pasc-pv .pv-nums>div:first-child{border-left:0}
+.tp-pasc-pv .pv-nums dt{font-size:11px;color:rgba(255,255,255,.7)}
+.tp-pasc-pv .pv-nums dd{margin:0;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.tp-pasc-pv .pv-nums .is-net dd{color:#8fe3cf}
+.tp-pasc-pv .pv-check{display:grid;gap:3px;margin:0}
+.tp-pasc-pv .pv-check>div{display:flex;justify-content:space-between;gap:10px;font-size:12px}
+.tp-pasc-pv .pv-check dt{color:rgba(255,255,255,.72)}
+.tp-pasc-pv .pv-check dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums}
+.tp-pasc-pv .pv-match{justify-self:start;margin:0;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:750}
+.tp-pasc-pv .pv-match.is-ok{background:rgba(143,227,207,.18);color:#a5ecd9}
+.tp-pasc-pv .pv-match.is-warn{background:rgba(255,206,130,.18);color:#ffd79a}
+.tp-pasc-pv .pv-write,.tp-pasc-pv .pv-checks{margin:0}
+.tp-pasc-pv .pv-sec{display:flex;align-items:center;gap:6px;margin:4px 2px 0;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ws-muted,#587484)}
+.tp-pasc-pv .pv-row{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--ws-line,#d6e2e8);border-radius:14px;background:var(--ws-surface,#fff)}
+.tp-pasc-pv .pv-row-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.tp-pasc-pv .pv-row-h b{font-size:14px;font-weight:800;color:var(--ws-text,#173350);overflow-wrap:anywhere}
+.tp-pasc-pv .pv-row-h strong{flex:none;font-size:14px;font-weight:800;color:var(--app-navy,#183056);font-variant-numeric:tabular-nums}
+.tp-pasc-pv .pv-cost{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding-top:6px;border-top:1px dashed var(--ws-line,#e0eaee);font-size:12px}
+.tp-pasc-pv .pv-cost .tp-dg-tag{margin:0}
+.tp-pasc-pv .pv-cost-d{min-width:0;color:var(--ws-muted,#587484);font-variant-numeric:tabular-nums}
+.tp-pasc-pv .pv-cost-d s{color:#9aaab3}
+.tp-pasc-pv .pv-cost-v{font-weight:800;color:var(--ws-text,#173350);font-variant-numeric:tabular-nums}
+.tp-pasc-pv .pv-empty{margin:0;padding:14px;border-radius:12px;background:var(--ws-soft,#f1f6f7);text-align:center;font-size:12.5px;color:var(--ws-muted,#587484)}
+.tp-pasc-pv .pv-foot{position:sticky;bottom:0;padding:10px 0 calc(4px + env(safe-area-inset-bottom,0px));background:var(--ws-surface,#fff)}
+.tp-pasc-pv .pv-foot .dt-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;border-radius:12px;font-weight:800}
+html.dark .tp-pasc-pv .pv-row{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.12)}
+html.dark .tp-pasc-pv .pv-foot{background:var(--ws-surface,#14202b)}
+/* b199: thẻ Báo giá gara: nhãn bên trái, hai nút Đọc lại / Ảnh từ máy sát bên phải */
+.tp-pasc-tools>.tp-dg-kho-head{flex:1 1 100%;width:100%;justify-content:space-between}
+.tp-pasc-tools .tp-pasc-src-btns{margin-left:auto;flex-wrap:nowrap}

@@ -75,3 +75,13 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 ## b197: danh sách chọn Hạng mục TPAX
 
 - Mở "Hạng mục TPAX" trong bảng sửa dòng: thẻ có ô tìm (kính lúp, 16px), dòng đếm "n hạng mục trong tổn thất" / "n kết quả", mỗi hạng mục một thẻ bo tròn với nhãn mức độ (cam) hoặc "Chưa xác định" (xám), "Hạng mục phụ" (xanh), vòng tích bên phải; hạng mục đang ghép có viền xanh và dấu tích. Không khớp thì hiện lời nhắc. Nút "+ Hạng mục phụ trong danh mục TPAX…" ở cuối. Thanh cuộn mảnh, danh sách cao tối đa 300px.
+
+## b200: màn Xem trước phương án, và vì sao chưa ghi được lên TPAX
+
+- Giao diện: thẻ đầu nền xanh đậm (biển số, số hồ sơ, gara, Gara báo / Đề xuất / Sau giảm, hai cách tính và nhãn khớp/lệch), khối "Chưa ghi lên TPAX", khối điểm cần sửa/xác nhận như tab, mỗi hạng mục một thẻ: từng loại tiền ghi giá gara (gạch nếu khác), đề xuất, % giảm và **số sau giảm** bên phải. Trước đây bên phải là đề xuất (chưa trừ %), nên trông như chưa giảm. Bỏ dấu "·" thừa khi hồ sơ thiếu biển số.
+- Thẻ Báo giá gara: hai nút Đọc lại / Ảnh từ máy canh phải.
+- Ghi lên TPAX: app chưa gửi lệnh nào. Bảng `tpax_jobs` 30 ngày qua không có lệnh lưu báo giá gara nào (chỉ có `dg_save`, `dg_approve` của Duyệt giá, `tt_edit`, ảnh, giấy tờ…), và extension chưa có bộ nhận cho việc này. Muốn ghi được cần:
+  1. Extension (máy trung gian) nhận lệnh mới, đề xuất tên `pasc_save`, chỉ máy đã chọn trong `tpax_relay` nhận, như `tt_edit`.
+  2. Lệnh chạy đúng các bước ở mục "Bước tích hợp chính thức cần xác minh" phía trên: mở #CarCompensationQuotation đúng hồ sơ, đúng gara (data-ma-gara/data-bt-gara/data-so-id-doi-tuong), trạng thái 05; điền bằng hàm điền của `bao-gia-ocr.js`; bấm đúng nút Lưu báo giá gara (btnLuuBaoGiaGara); đọc lại từ máy chủ và so từng trường. Không bấm Kết thúc báo giá / Trình PASC / Duyệt.
+  3. Hạng mục phụ chưa có trong tổn thất (vd "Công thay thế phụ tùng") phải thêm vào tổn thất trước (như `tt_edit`).
+  4. Payload đề xuất: `{gara:{ma,bt,so_id_doi_tuong}, rows:[{hang_muc,so_id_doi_tuong,lh_nv,PT|NC|SON:{gara,proposal,rate}}], lines:[…bản nháp…], total:{gara,proposal,discount,net}, stamp}`; app chỉ gửi sau khi người dùng xác nhận trên màn xem trước, rồi theo dõi `status` như các lệnh khác.
