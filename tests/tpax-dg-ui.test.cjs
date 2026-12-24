@@ -14,14 +14,14 @@ function fixture({pa='S',locked=false,approved=false,kho='',manual=false,photos=
   const st={loaded:true,v,c:{...D.caseOf(v),approved},lines,kho,f:'all',onlyCh:false,conf:[],vuEdit:[],wh:new Map()};
   const listeners={};const bg={innerHTML:'',addEventListener:(k,fn)=>listeners[k]=fn,remove(){}};
   let dirty=0;const opened=[],viewOptions=[];
-  const ctx={openSo:v.so_hs,recBySo:{[v.so_hs]:{}},root:{TascoTpaxReview:{info:()=>({hang:'Ford',hieu:'Ranger',nam:2024})}},dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
+  const ctx={rows:[{so_hs:v.so_hs,trang_thai:'Chờ duyệt PASC'}],plain:x=>D.fold(x),stPaint(){},openSo:v.so_hs,recBySo:{[v.so_hs]:{}},root:{TascoTpaxReview:{info:()=>({hang:'Ford',hieu:'Ranger',nam:2024})}},dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
     document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
     ttEditing:()=>false,dgWarehouse(){},dgDirty(){dirty++},dgPaint(){},swipeClose(){},tpToast(){},
     DGI:{repair:'<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/></svg>',replace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M20 17H4"/></svg>',ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×',imgs:'<svg/>',edit:'<svg/>'},
     TI:{ho_so:'<svg/>',duyet:'<svg/>'},esc:String,clean:String,ago:()=>'',ph:{so:v.so_hs,list:photos},
     phBtn:(x,i,k)=>'<button class="tp-ph-'+k+'" data-ph-open="'+x.bt+'"><span>'+x.bt+'</span></button>',
     phOpen:(bt,ids,options)=>{opened.push([bt,Array.from(ids)]);viewOptions.push(options);}};
-  vm.createContext(ctx);vm.runInContext(take('  const phCtx=b=>','  async function phFullFor(')+take('  function dgHtml(rec){','  function dgPaint()')+take('  function dgOpen(id){','  function dgZalo('),ctx);
+  vm.createContext(ctx);vm.runInContext(take('  const phCtx=b=>','  async function phFullFor(')+take('  const stCode=','  const stBack=')+take('  const isWaitingApproval=','  const pendingStatuses')+take('  function dgStage(','  function dgPaint()')+take('  function dgOpen(id){','  function dgZalo('),ctx);
   ctx.dgOpen(l.id);
   const change=(attr,dataset,value)=>listeners.change({target:{matches:s=>s==='['+attr+']',dataset,value}});
   const click=(attr,dataset)=>listeners.click({target:{closest:s=>s==='['+attr+']'?{dataset}:null}});

@@ -52,7 +52,7 @@ test('b160 toRows giữ loại hàng và số lượng của hạng mục; whCom
 
 test('b160 tab Duyệt giá tự tra kho khi mở, theo khoá hãng/dòng xe, năm ±2, có nút áp giá kho', ()=>{
   const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
-  assert.match(src,/if\(rec&&st\.loaded&&st\.v&&dvTab==='duyet'\)dgWarehouse\(openSo\);/);
+  assert.match(src,/if\(rec&&st\.loaded&&st\.v&&dvTab==='duyet'&&dgStage\(openSo\)\.k!=='early'\)dgWarehouse\(openSo\);/);
   assert.match(src,/eq\('_kgpt_ai_brand_key',v\.hang\)\.eq\('_kgpt_ai_model_key',v\.hieu\)\.ilike\('ten_phu_tung'/);
   assert.match(src,/gte\('nam_sx',v\.nam-2\)\.lte\('nam_sx',v\.nam\+2\)/);
   assert.match(src,/data-dg-whall/);
@@ -75,6 +75,7 @@ test('b160 tra kho nền: mỗi hạng mục có V.tư tra một lần theo kho�
     client:{from:t=>{assert.equal(t,'lich_su_bao_gia');return Object.create(q,{filters:{value:[],writable:true}});}},
     setTimeout:(f)=>{f();return 1;},clearTimeout(){},document:{querySelector:()=>null},dgPaint(){painted++},dgDirty(){dirty++},
     askDel:async()=>{asked++;return true;}};
+  ctx.dgRo=()=>false;
   vm.createContext(ctx);
   vm.runInContext(take('  /* b160: tra kho tự động (như','  /* b160: dòng tóm tắt')+take('  /* Giá kho cho dòng có V.tư (b160)','  /* Màn chi tiết một hạng mục:')+';this.api={dgWarehouse,dgWh,dgWhApplyAll};',ctx);
   ctx.api.dgWarehouse('S1');ctx.api.dgWarehouse('S1');

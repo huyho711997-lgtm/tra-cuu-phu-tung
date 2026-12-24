@@ -12,6 +12,7 @@ function fixture(enabled){
     document:{createElement:()=>el,body:{appendChild(){}},documentElement:{classList:{add(){}}}},
     I:{back:'<svg/>',imgs:'<svg/>',up:'<svg/>',gear:'<svg/>'},RMI:'<svg/>',refreshIcons:{reload:'<svg/>',sync:'<svg/>'},tpRefreshControls(){},TI:{},esc:String,gname:()=>'',dmy:()=>'',closeDetail(){},inSeg:()=>'',inApply(){},inView:'hd',onChange(){},paintFiles(){},loadExtra(){},phLoad(){},
     recBySo:{[row.so_hs]:{data:{}}},tnVals:{},edOver:{},remotePrefill:r=>({bienSo:r.bien_xe,gara:r.gara}),close:()=>calls.push(['close'])};
+  ctx.stChipHtml=r=>'<em class="rb-chip">'+r.trang_thai+'</em>';
   vm.createContext(ctx);
   vm.runInContext(take('  function tpHeadMenuHtml(){','  function closeDetail()')+take('  async function remoteNew(){','  /* ---------- Xem tất cả ảnh/tệp'),ctx);
   ctx.openDetail(row.so_hs);

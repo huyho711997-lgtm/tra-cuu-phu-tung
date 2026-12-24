@@ -206,3 +206,10 @@ Phần duyệt giá từng hạng mục và đánh giá giấy tờ giờ đồn
 - Giá kho của dòng = trung vị × số lượng. V.tư đang duyệt cao hơn quá 5% (và từ 10.000 đ) thì đánh dấu màu cam trên danh sách.
 - Dòng tóm tắt trên danh sách: số hạng mục đã tra, có giá, cao hơn giá kho và tổng chênh. Nút "Áp giá kho" đổi V.tư các dòng đó về giá kho, hỏi trước, chỉ dòng chưa duyệt / chưa trả lại, chưa ghi TPAX cho đến khi Hoàn tất.
 - Chưa đối chiếu với mã `kho-gia-cloud.js` của extension về: có nới năm không, có tự áp giá không, ngưỡng "cao hơn kho". Nếu cần giống hệt, nhờ phiên trên máy trung gian đọc (chỉ đọc) và ghi lại các điểm này.
+
+## Điều kiện trạng thái (b222)
+
+- Bản tờ trình `dg:<so_hs>` vẫn còn trên app sau khi hủy trình, nên quyền duyệt xét theo **trạng thái hồ sơ** (`dgStage`):
+  `early` (01–05: chưa trình / đã hủy trình) khóa cả tab; `wait` (06, 08, hoặc tên "Chờ … duyệt" trừ ĐNTT) được duyệt; còn lại chỉ xem.
+- Trước `dg_save`, `dg_approve`, `dg_return`, `dgGuard` đọc lại trạng thái trên Supabase; không còn chờ duyệt thì không gửi lệnh.
+- Lùi trạng thái (`case_back`) nằm ở nhãn trạng thái trên thẻ đầu (`stChipHtml`, `stSheet`), thay cho thanh ở tab Thông tin.
