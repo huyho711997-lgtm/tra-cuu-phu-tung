@@ -189,11 +189,15 @@
       const val=t==='date'?String(v||'').replace(/^(\d{2})\/(\d{2})\/(\d{4})$/,'$3-$2-$1'):(v||'');
       const at=' class="tp-in" autocomplete="off" enterkeyhint="next"';
       const pk=(t==='date'&&window.TascoPickDate)||(t==='time'&&window.TascoPickTime);
+      /* b218: ô gõ chữ/số một dòng có nút × xoá nhanh (ẩn khi ô trống nhờ placeholder=" " + :placeholder-shown) */
+      const clr=t==='text'||t==='tel'||t==='email';
+      const inp='<input'+at+' type="'+({date:'date',time:'time',tel:'tel',email:'email'}[t]||'text')+'" value="'+esc(val)+'"'+(t==='text'?' maxlength="300"':'')+(t==='tel'?' inputmode="tel"':'')+(e[0]==='gplx_so'?' inputmode="numeric" pattern="[0-9]*"':'')+(clr?' placeholder=" "':'')+'>';
       const ico=t==='time'?'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>':'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>';
       const ctl=t==='gplx'?'<button type="button" class="tp-in tp-pk" data-tp-pk="gplx" data-label="'+esc(l)+'" data-val="'+esc(v||'')+'" aria-haspopup="dialog"><span>'+(v?esc(gplxText(v)):'Chọn hạng GPLX')+'</span>'+I.chev+'</button>'
         :pk?'<button type="button" class="tp-in tp-pk" data-tp-pk="'+t+'" data-label="'+esc(l)+'" data-val="'+esc(v||'')+'"><span>'+(v?esc(v):(t==='time'?'Chọn giờ':'Chọn ngày'))+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ico+'</svg></button>'
         :big?'<textarea'+at+' rows="2" maxlength="300">'+esc(val)+'</textarea>'
-        :'<input'+at+' type="'+({date:'date',time:'time',tel:'tel',email:'email'}[t]||'text')+'" value="'+esc(val)+'"'+(t==='text'?' maxlength="300"':'')+(t==='tel'?' inputmode="tel"':'')+(e[0]==='gplx_so'?' inputmode="numeric" pattern="[0-9]*"':'')+'>';
+        :clr?'<div class="tp-clr">'+inp+'<button type="button" class="tp-clr-x" data-tp-clr tabindex="-1" aria-label="Xóa '+esc(l)+'">'+I.x+'</button></div>'
+        :inp;
       return '<label class="rm-oc-i'+(t==='date'||t==='time'?'':' tp-wide')+'" data-fk="'+e[0]+'" data-ft="'+t+'" data-req="'+(e[2]?1:0)+'" data-orig="'+esc(v||'')+'"><span>'+l+(e[2]?' *':'')+'</span>'+ctl+'</label>';
     };
     const anMiss=[],anAll=[],anReq=[],tv={};
@@ -1847,6 +1851,9 @@
     el.addEventListener('click',e=>{if(tpHeadClick(el,e))return;if(e.target===el)closeDetail();else handle(e);});
     el.addEventListener('keydown',e=>{const p=el.querySelector('[data-head-menu]');if(!p||p.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tpHeadMenuSet(el,false,true);}else if(e.key==='Tab'){const buttons=[el.querySelector('[data-head-toggle]'),...p.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);if(i>=0){e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus({preventScroll:true});}}});
     el.addEventListener('change',onChange);
+    /* b218: bấm × không làm ô mất focus, bàn phím không bị đóng rồi bật lại */
+    const keepFocus=e=>{if(e.target.closest&&e.target.closest('[data-tp-clr]'))e.preventDefault();};
+    el.addEventListener('pointerdown',keepFocus);el.addEventListener('mousedown',keepFocus);
     el.addEventListener('input',e=>{if(typeof rvFormatInput==='function')rvFormatInput(e);if(typeof rvGgLive==='function')rvGgLive(e);});
     document.body.appendChild(el);document.documentElement.classList.add('rb-lock');
     inApply();tpRefreshControls();paintFiles(so);loadExtra(so);phLoad(so);
@@ -4319,6 +4326,7 @@
     if(e.target.closest('[data-an-reset]'))return anSeenReset(openSo);
     {const b=e.target.closest('[data-an-run]');if(b)return anRun({fresh:b.dataset.anRun==='fresh'});}
     if(e.target.closest('[data-an-apply]'))return anApply();
+    {const cx=e.target.closest('[data-tp-clr]');if(cx){const f=cx.parentElement.querySelector('input');if(f&&!f.disabled){f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));f.focus();}return;}}
     {const pk=e.target.closest('[data-tp-pk]');if(pk)return edPick(pk);}
     if(e.target.closest('[data-rm-new]'))return remoteNew();
     if(e.target.closest('[data-ed-save]'))return edSave();

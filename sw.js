@@ -7,7 +7,7 @@
  */
 importScripts('./tasco-case-notice.js?v=case-card-9');
 importScripts('./tasco-notice-handoff.js?v=1');
-const CACHE_VERSION = 'v271';
+const CACHE_VERSION = 'v272';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
 const SHELL_URLS = ['./tasco-session-storage.js?v=180-session','./mobile', './tailwind.css', './tasco-home-highlights.css?v=10', './tasco-home-highlights.js?v=9', './tasco-case-inbox.css?v=4', './tasco-case-inbox.js?v=7', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-remote-push.js?v=9-target', './tasco-tpax-review.js?v=11-pasc-push', './tasco-tpax-plan.js?v=1-trinh-pasc', './tasco-tpax-dg.js?v=9', './tasco-tpax-sync.js?v=3', './tasco-tpax-gcn.js?v=5-to-trinh', './tasco-tpax-items.js?v=4-master', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
