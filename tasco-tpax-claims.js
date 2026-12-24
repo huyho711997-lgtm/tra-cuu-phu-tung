@@ -1843,6 +1843,27 @@
   }
   /* ---------- Xem tất cả ảnh/tệp của hồ sơ trên Drive ---------- */
   const TRASH=svg('<path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>');
+  /* b211: nút thêm ảnh trong Hồ sơ TPAX mở thẳng thư viện Ảnh (app iPhone có tascoPickPhotos). iOS luôn hiện bảng
+     "Thư viện / Chụp ảnh / Chọn tệp" cho ô chọn tệp của web và không cho tắt, nên chặn ô đó rồi gọi bảng chọn native.
+     Trình duyệt hoặc bản app cũ chưa có hàm này: giữ nguyên cách cũ. */
+  const PICK_ATTR=[['data-xeadd',12],['data-tpup',6],['data-ttadd',24],['data-nfile',24],['data-rv-file',24]];
+  let picking=false;
+  const nativePick=()=>{const c=root.Capacitor,p=c?.Plugins?.CameraPreview;return c?.isNativePlatform?.()&&typeof p?.tascoPickPhotos==='function'?p:null;};
+  async function pickClick(e){
+    const inp=e.target,at=inp?.matches?.('input[type=file]')&&PICK_ATTR.find(([a])=>inp.hasAttribute(a)),p=at&&!inp.disabled&&nativePick();if(!p)return;
+    e.preventDefault();if(picking)return;picking=true;
+    try{
+      const r=await p.tascoPickPhotos({limit:inp.multiple?at[1]:1,maxSide:2600}),dt=new DataTransfer();
+      for(const x of r?.photos||[]){const b=atob(x.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);dt.items.add(new File([u],x.name||'anh.jpg',{type:'image/jpeg'}));}
+      if(r?.failed)tpToast(r.failed+' ảnh không đọc được (có thể chưa tải về từ iCloud).');
+      if(!dt.files.length)return;
+      /* Màn hình có thể đã vẽ lại trong lúc chọn: đưa ảnh vào ô đang hiển thị cùng mục */
+      const v=inp.getAttribute(at[0]),to=inp.isConnected?inp:[...document.querySelectorAll('input['+at[0]+']')].find(n=>n.getAttribute(at[0])===v)||inp;
+      to.files=dt.files;to.dispatchEvent(new Event('change',{bubbles:true}));
+    }catch(err){tpToast('Chưa mở được thư viện ảnh: '+String(err?.message||err).slice(0,80));}
+    finally{picking=false;}
+  }
+  document.addEventListener('click',pickClick,true);
   function tpToast(t){if(root.toast){try{return root.toast(t);}catch(_){}}const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3800);}
   /* Hộp xác nhận xoá theo kiểu bottom sheet của app (thay confirm() gốc của trình duyệt). Trả về true khi bấm nút xoá. */
   function askDel({title,text,ok}){

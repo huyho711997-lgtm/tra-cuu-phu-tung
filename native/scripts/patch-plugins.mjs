@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { patchStamp } from './patch-stamp.mjs';
 import { patchPhotos } from './patch-photos.mjs';
+import { patchPicker } from './patch-picker.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const file = path.resolve(here, '..', 'node_modules/@capgo/camera-preview/ios/Sources/CapgoCameraPreviewPlugin/CameraController.swift');
@@ -61,3 +62,4 @@ await patchCamera();
 await patchBiometric();
 await patchStamp();
 await patchPhotos();
+await patchPicker();
