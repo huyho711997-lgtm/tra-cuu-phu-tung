@@ -4044,12 +4044,13 @@
     return {docs:RP().haveFromTpax(list),tt:RP().ttHaveFromTpax(list)};
   }
   const rpPlainName=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-  async function rpPushed(so,id){
+  async function rpPushed(so,id,strict=false){
     const out={docs:new Set(),fields:new Set(),tt:new Set()};
     try{
       const r=await client.from('tpax_jobs').select('kind,changes').eq('so_hs',so).eq('status','done').in('kind',['doc_upload','accident_edit','tt_photo']).eq('changes->>src','remote:'+id);
+      if(r.error)throw r.error;
       (r.data||[]).forEach(j=>{if(j.kind==='doc_upload'&&j.changes?.k)out.docs.add(j.changes.k);else if(j.kind==='tt_photo'&&(j.changes?.ten||j.changes?.ten_goc)){/* b115: ghi cả tên garage (ten_goc) — 'Cửa cốp sau' đẩy thành 'Cốp sau' vẫn nhận là đã đẩy */if(j.changes.ten)out.tt.add(rpPlainName(j.changes.ten));if(j.changes.ten_goc)out.tt.add(rpPlainName(j.changes.ten_goc));}else if(j.kind==='accident_edit')Object.keys(j.changes||{}).forEach(k=>{if(k!=='src'&&k!=='target')out.fields.add(k);});});
-    }catch(_){}
+    }catch(e){if(strict)throw e;}
     return out;
   }
   /* b109: danh mục mã hạng mục TPAX theo tên, học từ bảng tổn thất các hồ sơ đã đồng bộ (đọc 1 lần mỗi phiên) */
@@ -4099,7 +4100,7 @@
     return !r.error&&P.sameTarget(m.target,P.targetIdentity(source,r.data));
   }
   function rpClearTarget(m){
-    m.so='';m.target=null;m.overrideConfirmed=false;m.rec=null;m.row=null;m.plan=null;m.have=null;m.ttHave=null;m.sel={};m.push={};m.relay=null;m.otherDone=[];m.prereq=null;m.prError='';m.prDraft={};
+    m.so='';m.target=null;m.overrideConfirmed=false;m.rec=null;m.row=null;m.plan=null;m.have=null;m.ttHave=null;m.sel={};m.push={};m.relay=null;m.otherDone=[];m.prereq=null;m.prError='';m.prDraft={};m.resume=null;m.retrying=false;m.trackOnly=false;
   }
   async function rpPrepare(m){
     const P=RP(),k=m.src.kase;
@@ -4124,6 +4125,13 @@
     m.otherDone=other.done;
     if(!rec||!P.sameTarget(m.target,P.targetIdentity(rpCurrent(m)||k,rec))){rpClearTarget(m);m.st='err';m.err='Không xác minh được hồ sơ nhận. Hãy chọn lại.';return rpPaint(m);}
     m.rec=rec;m.relay=relay;m.pushed=pushed;m.have=null;m.ttHave=null;m.haveErr='';
+    // Theo dõi lệnh đã giao không cần phiên TPAX mới hoặc điều kiện ghi mới.
+    if(inflight.length){
+      const ttRows=(Array.isArray(rec.ton_that)?rec.ton_that:[]).map(x=>({...x,ten:String(x?.ten||'').replace(/<[^>]*>/g,' ').trim()}));
+      m.plan=P.plan({kase:k,vals:m.src.vals,tpax:{plate:rec.bien_xe,cur:tnCur(rec,m.so)||{},items:ttRows,rows:ttRows,object:rpObject(rec)},have:null,pushed});
+      m.trackOnly=true;m.resume={jobs:rpAttach(m,inflight),ok:[],bad:[]};m.st='done';m.bad=1;m.note='Còn lệnh đang chờ hoặc đang chạy. Chỉ xem tiến độ, không gửi lại.';rpPaint(m);
+      if(!rpRun.has(m.src.id))void rpAgain(m);return;
+    }
     if(!relay.ok){m.st='prereq';m.prereq=null;m.prError=relay.why||'Máy trung gian chưa sẵn sàng.';return rpPaint(m);}
     m.msg='Đang kiểm tra điều kiện phân công giám định trực tiếp từ TPAX…';rpPaint(m);
     if(!await rpCheckPrereq(m)){m.st='prereq';return rpPaint(m);}
@@ -4144,11 +4152,6 @@
     m.codes=codes;
     m.plan=P.plan({kase:k,vals:m.src.vals,tpax:{plate:rec.bien_xe,cur:tnCur(rec,m.so)||{},items:ttRows,rows:ttRows,codes,object:rpObject(rec),ttHave:m.ttHave},have:m.have,pushed});
     m.st='ready';m.msg='';
-    /* b128: còn lệnh đã giao từ lần trước (có thể đã thoát app): hiện tiến độ, không cho đẩy trùng */
-    if(inflight.length&&!rpRun.has(m.src.id)){
-      const jobs=rpAttach(m,inflight);rpRun.add(m.src.id);
-      rpBg(m,jobs,[],[]).finally(()=>rpRun.delete(m.src.id));return;
-    }
     rpPaint(m);
   }
   function rpHtml(m){
@@ -4178,7 +4181,7 @@
     const ready=m.relay?.ok;
     /* b115: tên máy đã có chữ "Máy" (vd "Máy Windows f0af") thì không ghép thêm "Máy trung gian" phía trước */
     const rName=String(m.relay?.name||''),rLbl=/^m[áa]y\b/i.test(rName)?rName:'Máy trung gian '+rName;
-    const relayH=ready?'<div class="tp-rp-relay is-ok"><i aria-hidden="true"></i><span><b>'+esc(rLbl)+'</b> đang mở TPAX, sẵn sàng nhận lệnh</span></div>'
+    const relayH=ready?'<div class="tp-rp-relay is-ok"><i aria-hidden="true"></i><span><b>'+esc(rLbl)+'</b> đang mở TPAX · kiểm tra phiên trước khi đẩy</span></div>'
       :'<div class="tp-rp-relay is-off"><i aria-hidden="true"></i><span>'+esc(m.relay?.why||'Máy trung gian chưa sẵn sàng.')+' Chưa đẩy được lên TPAX.</span><button type="button" data-rp-retry>Kiểm tra lại</button></div>';
     const ST={new:'',have:'Đã có trên TPAX',pushed:'Đã đẩy từ hồ sơ này',empty:'Garage chưa chụp',unknown:'Chưa kiểm tra được TPAX',nosupport:'Extension chưa nhận mục này, GĐV tải tay',noobj:'Chưa xác định được đối tượng xe hoặc nghiệp vụ trên hồ sơ TPAX'};
     const IC={wait:'Chờ đến lượt',run:'Đang tải lên TPAX…',ok:'Đã tải lên TPAX',err:'Lỗi',have:'Đã có trên TPAX, bỏ qua'};
@@ -4259,11 +4262,11 @@
     const pk=P.picked(p,sel),n=(m.have?pk.docs.length:0)+(fu?0:pk.fields.length)+pk.losses.filter(x=>!ps['l:'+x.ix]).length;
     const note=m.st==='done'?'<p class="tp-rp-res is-'+(m.bad?(m.okN?'part':'err'):'ok')+'">'+esc(m.note||'')+'</p>':'';
     /* b113: sau một lần đẩy còn mục lỗi/chưa chọn → "Đẩy tiếp" quay lại màn duyệt, mục đã lên TPAX giữ nguyên dấu ✓ */
-    const left=m.st==='done'?rpLeft(m):0;
+    const left=m.st==='done'&&!m.resume?rpLeft(m):0;
     /* b128: đang gửi ảnh cho máy trung gian (cần mở app) / đã giao hết (thoát app được, máy trung gian đẩy tiếp) */
     const live=m.st==='run'?'<p class="tp-rp-live is-send" role="status"><span class="tp-rp-spin" aria-hidden="true"></span><span><b>Đang gửi ảnh cho máy trung gian '+Math.min((m.sendN||0)+1,m.sendT||1)+'/'+(m.sendT||1)+'</b>Giữ app mở thêm ít giây. Gửi xong là thoát app được.</span></p>'
       :m.st==='bg'?'<p class="tp-rp-live is-bg" role="status"><i aria-hidden="true">'+I.check+'</i><span><b>Có thể thoát app, máy trung gian sẽ đẩy tiếp</b>Máy trung gian đã đẩy '+(m.bgDone||0)+'/'+(m.bgN||0)+' mục. Mở lại màn này để xem tiến độ'+(m.noticeJob?', đẩy xong sẽ có thông báo':'')+'.</span></p>':'';
-    const btn=m.st==='done'?(left?'<button type="button" class="dt-btn" data-rp-again>Đẩy tiếp '+left+' mục còn lại</button>':'')+'<button type="button" class="dt-btn is-main" data-x>Xong</button>'
+    const btn=m.st==='done'?(m.resume?'<button type="button" class="dt-btn" data-rp-again>Xem tiến độ</button>':m.trackOnly?'<button type="button" class="dt-btn" data-rp-again>Kiểm tra mục còn lại</button>':left?'<button type="button" class="dt-btn" data-rp-again>Đẩy tiếp '+left+' mục còn lại</button>':'')+'<button type="button" class="dt-btn is-main" data-x>Xong</button>'
       :m.st==='bg'?'<button type="button" class="dt-btn is-main" disabled>Máy trung gian đang đẩy…</button>'
       :'<button type="button" class="dt-btn is-main" data-rp-go'+(m.st==='run'||!n||!ready||!m.target||!rpPrereqOK(m.prereq)||(conflict&&!m.overrideConfirmed)?' disabled':'')+'>'+(m.st==='run'?'Đang gửi ảnh…':'Duyệt &amp; đẩy lên TPAX ('+n+')')+'</button>';
     return head+'<div class="tp-vb tp-rp">'+hero+safety+(m.st==='ready'?rpPrereqCard(m):'')+(m.st==='bg'||m.st==='run'?'':relayH)+live+warn+html+note+'</div><div class="tp-rp-ft">'+(m.st==='done'?'':'<button type="button" class="dt-btn" data-x'+(m.st==='run'?' disabled':'')+'>'+(m.st==='bg'?'Đóng':'Để sau')+'</button>')+btn+'</div>';
@@ -4274,9 +4277,17 @@
       +(p.losses||[]).filter((x,i)=>['new','create','pick'].includes(x.state)&&!fin(ps['l:'+i])).length
       +(p.fields.some(f=>f.state==='new')&&!fin(ps.fields)?1:0);
   }
-  function rpAgain(m){
-    Object.keys(m.push).forEach(k=>{const v=m.push[k];if(v&&v.st!=='ok'&&v.st!=='have')delete m.push[k];});
-    m.st='ready';m.overrideConfirmed=false;m.note='';m.bad=0;m.okN=0;rpPaint(m);
+  async function rpAgain(m){
+    if(m.st!=='done')return;
+    const id=m.src.id;
+    if(rpRun.has(id))return tpToast('Đang theo dõi lệnh đã giao. Không gửi trùng.');
+    if(m.resume){
+      const {jobs,ok,bad}=m.resume;rpRun.add(id);
+      try{await rpBg(m,jobs,ok,bad,false);}finally{rpRun.delete(id);}return;
+    }
+    // Lần trước đã kết thúc: đọc lại TPAX và nhật ký trước khi cho chọn đẩy tiếp.
+    m.push={};m.trackOnly=false;m.retrying=true;m.overrideConfirmed=false;m.note='';m.bad=0;m.okN=0;
+    try{await rpPrepare(m);}catch(e){m.st='err';m.err=anMsg(e);rpPaint(m);}
     m.bg.querySelector('.tp-vb')?.scrollTo?.({top:0,behavior:'smooth'});
   }
   function rpPaint(m){if(m.dead||!m.bg.isConnected)return;const sc=m.bg.querySelector('.tp-vb')?.scrollTop||0;m.bg.querySelector('.dr-sheet').innerHTML=rpHtml(m);const v=m.bg.querySelector('.tp-vb');if(v)v.scrollTop=sc;}
@@ -4324,23 +4335,23 @@
     if(ok.length){try{m.src.onDone?.();}catch(_){}}
     if(openSo===m.so){ph.busy=false;phStart();setTimeout(()=>{if(openSo===m.so)loadExtra(m.so);},5000);}
   }
-  async function rpBg(m,jobs,ok,bad){
-    m.st='bg';m.bgN=jobs.size;rpPaint(m);
-    rpNotice(m,jobs).then(x=>{if(x)rpPaint(m);}).catch(()=>{});
+  async function rpBg(m,jobs,ok,bad,notify=true){
+    m.resume=null;m.st='bg';m.bgN=jobs.size;rpPaint(m);
+    if(notify)rpNotice(m,jobs).then(x=>{if(x)rpPaint(m);}).catch(()=>{});
     const w=await rpWatch(m,jobs);
-    if(!w){m.st='done';m.bad=1;m.okN=ok.length;m.note='Máy trung gian chưa đẩy xong sau '+Math.round(RP_MAX_WAIT/60000)+' phút. Kiểm tra tab claim.tpax.vn trên máy trung gian, rồi mở lại màn đẩy để xem tiến độ.';rpPaint(m);return;}
+    if(!w){m.resume={jobs,ok,bad};m.st='done';m.bad=1;m.okN=ok.length;m.note='Máy trung gian chưa xác nhận xong sau '+Math.round(RP_MAX_WAIT/60000)+' phút. Xem tiến độ lệnh đã giao, không gửi lại ảnh.';rpPaint(m);return;}
     rpFinish(m,ok.concat(w.ok),bad.concat(w.bad));
   }
   async function rpGo(m){
     if(m.st!=='ready'||!m.relay?.ok||!m.target||!rpPrereqOK(m.prereq)||((m.target.conflict||m.otherDone?.length)&&!m.overrideConfirmed))return;
     const so=m.so,id=m.src.id,P=RP(),pk=P.picked(m.plan,m.sel);
-    let docs=(m.have?pk.docs:[]).filter(d=>!m.push['d:'+d.k]);const fields=m.push.fields?[]:pk.fields;
+    let docs=(m.have?pk.docs:[]).filter(d=>!m.push['d:'+d.k]);let fields=m.push.fields?[]:pk.fields;
     let losses=pk.losses.filter(x=>!m.push['l:'+x.ix]);
     if(!docs.length&&!fields.length&&!losses.length)return;
     if(rpRun.has(id))return tpToast('Hồ sơ này đang được đẩy lên TPAX.');
     const target=Object.freeze({...m.target,confirmed:true,override:Boolean(m.overrideConfirmed)}),li=x=>'l:'+x.ix,ok=[],bad=[],jobs=new Map();
     rpRun.add(id);m.st='run';m.sendN=0;m.sendT=docs.length+losses.length+(fields.length?1:0);
-    docs.forEach(d=>{m.push['d:'+d.k]={st:'wait',txt:'Chờ gửi ảnh'};});losses.forEach(x=>{m.push[li(x)]={st:'wait',txt:'Chờ gửi ảnh'};});rpPaint(m);
+    rpPaint(m);
     const adm=e=>/row-level|policy|permission|not allowed|42501/i.test(e?.message||'');
     const queue=async(kind,changes)=>{
       const j=await client.from('tpax_jobs').insert({kind,so_hs:so,changes:{...changes,src:'remote:'+id,target}}).select('id').single();
@@ -4362,16 +4373,30 @@
       if(!await rpCheckTarget(m)){rpRun.delete(id);rpClearTarget(m);m.st='err';m.err='Hồ sơ nhận hoặc hồ sơ nguồn đã thay đổi; chưa đẩy dữ liệu. Hãy chọn lại.';return rpPaint(m);}
       const other=await rpOtherTargets(so,id);
       if(other.inflight.length||other.done.some(x=>!m.otherDone?.includes(x))){rpRun.delete(id);rpClearTarget(m);m.st='err';m.err='Có lệnh đẩy sang hồ sơ khác. Hãy mở lại để đối chiếu.';return rpPaint(m);}
+      const follow=async()=>{
+        const inflight=await rpInflight(so,id);
+        if(!inflight.length)return false;
+        const attached=rpAttach(m,inflight);
+        try{await rpBg(m,attached,[],[],false);}finally{rpRun.delete(id);}return true;
+      };
+      if(await follow())return;
       /* kiểm tra máy trung gian và TPAX thêm một lần ngay trước khi ghi (GĐV có thể vừa tải giấy tờ lên TPAX) */
       const relay=await rpRelay().catch(e=>({ok:false,why:anMsg(e)}));
       if(!relay.ok)throw Error(relay.why||'Máy trung gian chưa sẵn sàng.');
       if(!await rpCheckPrereq(m)){rpRun.delete(id);Object.keys(m.push).forEach(k=>{if(m.push[k]?.st==='wait')delete m.push[k];});m.st='prereq';return rpPaint(m);}
       if(docs.length||losses.length){
-        let h=null;try{h=await rpHave(so,5*60000);}catch(e){bad.push('Chưa kiểm tra lại được TPAX: '+anMsg(e).slice(0,100));docs.forEach(d=>{m.push['d:'+d.k]={st:'err',txt:'Chưa đẩy vì chưa kiểm tra được TPAX'};});losses.forEach(x=>{m.push[li(x)]={st:'err',txt:'Chưa đẩy vì chưa kiểm tra được TPAX'};});docs=[];losses=[];}
+        let h=null;try{h=await rpHave(so,m.retrying?0:5*60000);}catch(e){bad.push('Chưa kiểm tra lại được TPAX: '+anMsg(e).slice(0,100));docs.forEach(d=>{m.push['d:'+d.k]={st:'err',txt:'Chưa đẩy vì chưa kiểm tra được TPAX'};});losses.forEach(x=>{m.push[li(x)]={st:'err',txt:'Chưa đẩy vì chưa kiểm tra được TPAX'};});docs=[];losses=[];}
         if(h){docs.forEach(d=>{if(h.docs.has(d.k))m.push['d:'+d.k]={st:'have'};});docs=docs.filter(d=>!h.docs.has(d.k));
           losses.forEach(x=>{if(x.exists&&h.tt.has(x.code))m.push[li(x)]={st:'have'};});losses=losses.filter(x=>!(x.exists&&h.tt.has(x.code)));}
         m.sendT=docs.length+losses.length+(fields.length?1:0);rpPaint(m);
       }
+      // Một thiết bị khác có thể giao lệnh trong lúc kiểm tra TPAX. Không tải ảnh nếu chưa biết trạng thái.
+      if(await follow())return;
+      const receipts=await rpPushed(so,id,true);
+      docs.forEach(d=>{if(receipts.docs.has(d.k))m.push['d:'+d.k]={st:'have'};});docs=docs.filter(d=>!receipts.docs.has(d.k));
+      losses.forEach(x=>{if(receipts.tt.has(rpPlainName(x.name)))m.push[li(x)]={st:'have'};});losses=losses.filter(x=>!receipts.tt.has(rpPlainName(x.name)));
+      fields=fields.filter(f=>!receipts.fields.has(f.key));
+      m.sendT=docs.length+losses.length+(fields.length?1:0);rpPaint(m);
       if(fields.length){
         const changes={},before={};fields.forEach(f=>{changes[f.key]=f.value;before[f.key]=f.tpax||'';});
         m.push.fields={st:'run',txt:'Đang gửi '+fields.length+' thông tin…'};rpPaint(m);
@@ -4416,8 +4441,7 @@
   }
   /* b128: lệnh đẩy của hồ sơ từ xa này còn đang chờ / đang chạy trên máy trung gian (đã giao từ lần mở trước, có thể đã thoát app) */
   async function rpInflight(so,id){
-    const since=new Date(Date.now()-6*3600000).toISOString();
-    const r=await client.from('tpax_jobs').select('id,kind,status,changes').eq('so_hs',so).in('status',['pending','running']).in('kind',['doc_upload','accident_edit','tt_photo']).eq('changes->>src','remote:'+id).gte('created_at',since).order('created_at',{ascending:true});
+    const r=await client.from('tpax_jobs').select('id,kind,status,changes').eq('so_hs',so).in('status',['pending','running']).in('kind',['doc_upload','accident_edit','tt_photo']).eq('changes->>src','remote:'+id).order('created_at',{ascending:true});
     if(r.error)throw r.error;return r.data||[];
   }
   function rpAttach(m,rows){
@@ -4428,8 +4452,10 @@
       if(j.kind==='doc_upload'&&c.k){const d=m.plan.docs.find(x=>x.k===c.k);jobs.set(j.id,{key:'d:'+c.k,label:d?.l||String(c.label||'Giấy tờ')});m.push['d:'+c.k]=st;return;}
       if(j.kind==='tt_photo'){
         const n=rpPlainName(c.ten_goc||c.ten),i=(m.plan.losses||[]).findIndex(x=>rpPlainName(x.name)===n);
-        const key=i>=0?'l:'+i:'x:'+j.id;jobs.set(j.id,{key,label:String(c.ten_goc||c.ten||'Hạng mục')});if(i>=0)m.push[key]=st;
+        const key=i>=0?'l:'+i:'x:'+j.id;jobs.set(j.id,{key,label:String(c.ten_goc||c.ten||'Hạng mục')});if(i>=0)m.push[key]=st;return;
       }
+      // Lệnh cũ thiếu tên/mã vẫn phải được theo dõi, không xem như đã kết thúc.
+      jobs.set(j.id,{key:'x:'+j.id,label:'Mục đã giao'});
     });
     return jobs;
   }
