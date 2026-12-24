@@ -2943,3 +2943,12 @@ html.dark .tp-st-sheet .rm-st-o small,html.dark .tp-st-sheet .rm-st-n{color:var(
 .tp-st-hint{margin:0 2px 10px}
 .tp-dg-early p{max-width:34ch;margin-inline:auto}
 @media(max-width:350px){.tp-detail.rm-ov .rm-st-chip{max-width:54vw;gap:6px;padding-left:8px;font-size:10.5px!important}}
+
+/* b223: hộp xác nhận không phải thao tác xóa (kết thúc / mở lại giám định): dùng màu chính của app */
+.tp-cf-sheet.is-go .tp-cf-i{background:var(--ws-soft);color:var(--ws-accent-text)}
+.tp-cf-sheet.is-go .tp-cf-a .is-danger{background:var(--app-navy);color:#fff;box-shadow:none}
+html.dark .tp-cf-sheet.is-go .tp-cf-a .is-danger{background:var(--app-teal);color:#0b1b30}
+/* nhãn trạng thái: chừa chỗ cho dấu nặng (định, duyệt) khỏi bị cắt */
+.tp-detail.rm-ov .rm-st-chip>span{line-height:1.6}
+.tp-hero .rm-dv-ht .rb-hero-t>small{white-space:nowrap}
+html.dark .tp-cf p{color:var(--ws-muted)}

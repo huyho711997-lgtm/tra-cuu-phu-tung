@@ -451,16 +451,20 @@
   }
   /* b212: lùi trạng thái hồ sơ. TPAX khóa thông tin tai nạn khi giám định đã kết thúc; đang trình PASC thì phải hủy trình trước.
      Mỗi lần bấm lùi đúng một bước, có hỏi lại. Máy trung gian đọc TPAX kiểm tra trước và sau khi đổi. */
+  const ST_IC={undo:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/>',ok:'<path d="m5 12 5 5L20 7"/>'};
   const BACK={
-    'TPAX/TTHS/06':{step:'trinh',to:'TPAX/TTHS/05',toTen:'Đã giám định chi tiết',b:'Hủy trình',
+    /* b223: tiến một bước, đúng nút "Kết thúc HSGĐ" của TPAX (cần extension 1.35.121) */
+    'TPAX/TTHS/04':{step:'ket_thuc',to:'TPAX/TTHS/05',toTen:'Đã giám định chi tiết',b:'Kết thúc giám định',ic:'ok',go:1,
+      q:'Kết thúc giám định?',d:'Hồ sơ sang "Đã giám định chi tiết" trên TPAX, các lần giám định đang mở cũng kết thúc. TPAX khóa sửa thông tin tai nạn, lái xe, GPLX và đăng kiểm.'},
+    'TPAX/TTHS/06':{step:'trinh',to:'TPAX/TTHS/05',toTen:'Đã giám định chi tiết',b:'Hủy trình',ic:'undo',
       q:'Hủy trình PASC?',d:'Tờ trình đang chờ duyệt sẽ được thu hồi trên TPAX, hồ sơ về "Đã giám định chi tiết". Sửa xong phải trình lại.'},
-    'TPAX/TTHS/05':{step:'gd',to:'TPAX/TTHS/04',toTen:'Chờ giám định chi tiết',b:'Mở lại giám định',
-      q:'Mở lại giám định?',d:'TPAX sẽ hủy kết thúc giám định của hồ sơ này. Sửa xong bạn phải vào TPAX kết thúc giám định lại rồi mới trình được.'}
+    'TPAX/TTHS/05':{step:'gd',to:'TPAX/TTHS/04',toTen:'Chờ giám định chi tiết',b:'Mở lại giám định',ic:'undo',go:1,
+      q:'Mở lại giám định?',d:'TPAX sẽ hủy kết thúc giám định của hồ sơ này. Sửa xong thì bấm lại nhãn trạng thái để kết thúc giám định rồi mới trình được.'}
   };
   let backBusy='';
   /* b222: trạng thái hồ sơ hiện tại. data (danh sách zone) được đồng bộ thường xuyên hơn detail nên ưu tiên data */
   const stCode=rec=>String(rec?.data?.ma_trang_thai||rec?.detail?.ho_so?.ma_trang_thai||'');
-  const stBack=so=>{const rec=recBySo[so]||(openSo===so?lastRec:null);return BACK[stCode(rec)]||(stCode(rec)==='TPAX/TTHS/04'?{}:null);};
+  const stBack=so=>{const rec=recBySo[so]||(openSo===so?lastRec:null);return BACK[stCode(rec)]||null;};
   /* Nhãn trạng thái trên thẻ đầu, cùng kiểu Giám định từ xa: bước giám định/trình thì bấm được để chuyển trạng thái */
   function stChipHtml(r){
     const t=r?.trang_thai||'—',k=/hủy/i.test(t)?'bad':/hoàn thành|đã duyệt|đã bồi thường|đã thanh toán/i.test(t)?'ok':'wait',on=backBusy===r?.so_hs,can=!!stBack(r?.so_hs);
@@ -473,19 +477,19 @@
   }
   /* TPAX khóa sửa thông tin tai nạn khi giám định đã kết thúc: chỉ một dòng nhắc, thao tác nằm ở nhãn trạng thái */
   function backBar(rec){
-    if(!BACK[stCode(rec)])return '';
+    if(!['TPAX/TTHS/05','TPAX/TTHS/06'].includes(stCode(rec)))return '';
     return '<p class="tp-hint tp-st-hint">TPAX đang khóa sửa phần này. Muốn sửa thì bấm nhãn trạng thái ở thẻ trên để mở lại giám định.</p>';
   }
   function stSheet(){
     const so=openSo,rec=recBySo[so]||lastRec,cur=stCode(rec);if(!so||backBusy||!stBack(so)||document.querySelector('.rm-st-sheet'))return;
     const p='TPAX/TTHS/',at=['04','05','06'].indexOf(cur.slice(-2)),r=rows.find(x=>x.so_hs===so);
     const STEP=[
-      {t:'Chờ giám định chi tiết',ic:'<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v4.5H8"/>',on:'Đang sửa được thông tin, tổn thất và giấy tờ.',d:at===1?'Mở lại giám định để sửa thông tin. Sửa xong phải kết thúc giám định lại trên TPAX.':'Hủy trình trước, sau đó mới mở lại được giám định.'},
-      {t:'Đã giám định chi tiết',ic:'<path d="m5 12 5 5L20 7"/>',on:'Giám định đã kết thúc, TPAX khóa sửa thông tin tai nạn, lái xe, GPLX và đăng kiểm.',d:at===2?'Hủy trình PASC, thu hồi tờ trình đang chờ duyệt.':'Kết thúc giám định trên TPAX, app chưa làm được bước này.'},
+      {t:'Chờ giám định chi tiết',ic:ST_IC.undo,on:'Đang sửa được thông tin, tổn thất và giấy tờ.',d:at===1?'Mở lại giám định để sửa thông tin. Sửa xong phải kết thúc giám định lại.':'Hủy trình trước, sau đó mới mở lại được giám định.'},
+      {t:'Đã giám định chi tiết',ic:ST_IC.ok,on:'Giám định đã kết thúc, TPAX khóa sửa thông tin tai nạn, lái xe, GPLX và đăng kiểm.',d:at===2?'Hủy trình PASC, thu hồi tờ trình đang chờ duyệt.':'Kết thúc giám định, như nút Kết thúc HSGĐ trên TPAX.'},
       {t:'Chờ duyệt PASC',ic:'<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>',on:'Tờ trình đang chờ duyệt, duyệt ở tab Duyệt giá.',d:at===1?'Lập và trình phương án ở tab Làm PASC.':'Có thể trình sau khi kết thúc giám định.'}];
-    const row=(x,i)=>{const on=i===at,back=i===at-1,go=at===1&&i===2;return '<button type="button" class="rm-st-o'+(on?' is-on':'')+'"'+(on?' aria-current="true"':back?' data-st-back':go?' data-st-pasc':' disabled')+'><i class="rm-st-i is-'+(i?'ok':'wait')+'" aria-hidden="true">'+svg(x.ic)+'</i><span><b>'+x.t+(on?' <em>Hiện tại</em>':'')+'</b><small>'+(on?x.on:x.d)+'</small></span></button>';};
+    const row=(x,i)=>{const on=i===at,back=i===at-1||(at===0&&i===1),go=at===1&&i===2;return '<button type="button" class="rm-st-o'+(on?' is-on':'')+'"'+(on?' aria-current="true"':back?' data-st-back':go?' data-st-pasc':' disabled')+'><i class="rm-st-i is-'+(i?'ok':'wait')+'" aria-hidden="true">'+svg(x.ic)+'</i><span><b>'+x.t+(on?' <em>Hiện tại</em>':'')+'</b><small>'+(on?x.on:x.d)+'</small></span></button>';};
     const bg=document.createElement('div');bg.className='dr-sheet-bg rm-st-sheet tp-st-sheet';
-    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chuyển trạng thái hồ sơ"><div class="dr-sheet-h"><h4>Trạng thái hồ sơ '+esc(r?.bien_xe||'')+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="rm-st-b">'+STEP.map(row).join('')+'<p class="rm-st-n">Mỗi lần lùi một bước. Máy trung gian thực hiện trên TPAX.</p></div></div>';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chuyển trạng thái hồ sơ"><div class="dr-sheet-h"><h4>Trạng thái hồ sơ '+esc(r?.bien_xe||'')+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="rm-st-b">'+STEP.map(row).join('')+'<p class="rm-st-n">Mỗi lần chuyển một bước. Máy trung gian thực hiện trên TPAX.</p></div></div>';
     const close=()=>bg.remove();
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
@@ -496,9 +500,11 @@
   }
   async function caseBack(){
     const so=openSo,rec=lastRec,h=rec?.detail?.ho_so||{},from=stCode(rec),b=BACK[from];if(!so||!b||backBusy)return;
-    if(!await askDel({title:b.q,text:b.d,ok:b.b})||openSo!==so||backBusy)return;
+    let text=b.d;
+    if(b.step==='ket_thuc'){const n=(Array.isArray(rec?.ton_that)?rec.ton_that:[]).filter(x=>!x.muc_do_ten).length;if(n)text='Còn '+n+' hạng mục chưa đánh giá mức độ. '+text;}
+    if(!await askDel({title:b.q,text,ok:b.b,icon:ST_IC[b.ic],go:b.go})||openSo!==so||backBusy)return;
     backBusy=so;edMsg('','');stPaint(so);let w;
-    try{w=await dgJob('case_back',{step:b.step,from},120);if(!w.ok&&/chưa có lệnh Duyệt giá này/.test(w.msg))w.msg='Extension trên máy trung gian là bản cũ. Cần bản 1.35.120. Chưa đổi gì.';}
+    try{w=await dgJob('case_back',{step:b.step,from},120);if(!w.ok&&/chưa có lệnh Duyệt giá này|Bước lùi trạng thái không hợp lệ/.test(w.msg))w.msg='Extension trên máy trung gian là bản cũ. Cần bản '+(b.step==='ket_thuc'?'1.35.121':'1.35.120')+'. Chưa đổi gì.';}
     catch(e){w={ok:false,msg:String(e?.message||e)};}
     backBusy='';
     if(w.ok){h.ma_trang_thai=b.to;if(rec.data)rec.data.ma_trang_thai=b.to;h.trang_thai=/về "([^"]+)"/.exec(w.msg)?.[1]||b.toTen;const r=rows.find(x=>x.so_hs===so);if(r){r.ma_trang_thai=b.to;r.trang_thai=h.trang_thai;}}
@@ -2068,10 +2074,10 @@
   document.addEventListener('click',pickClick,true);
   function tpToast(t){if(root.toast){try{return root.toast(t);}catch(_){}}const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3800);}
   /* Hộp xác nhận xoá theo kiểu bottom sheet của app (thay confirm() gốc của trình duyệt). Trả về true khi bấm nút xoá. */
-  function askDel({title,text,ok}){
+  function askDel({title,text,ok,icon,go}){
     return new Promise(res=>{
-      const bg=document.createElement('div');bg.className='dr-sheet-bg tp-cf-sheet';
-      bg.innerHTML='<div class="dr-sheet tp-cf" role="alertdialog" aria-modal="true" aria-labelledby="tpCfT" aria-describedby="tpCfD"><span class="tp-cf-i">'+TRASH+'</span><h4 id="tpCfT">'+esc(title)+'</h4><p id="tpCfD">'+esc(text)+'</p><div class="tp-cf-a"><button type="button" data-cf="0">Hủy</button><button type="button" class="is-danger" data-cf="1">'+esc(ok)+'</button></div></div>';
+      const bg=document.createElement('div');bg.className='dr-sheet-bg tp-cf-sheet'+(go?' is-go':'');
+      bg.innerHTML='<div class="dr-sheet tp-cf" role="alertdialog" aria-modal="true" aria-labelledby="tpCfT" aria-describedby="tpCfD"><span class="tp-cf-i">'+(icon?svg(icon):TRASH)+'</span><h4 id="tpCfT">'+esc(title)+'</h4><p id="tpCfD">'+esc(text)+'</p><div class="tp-cf-a"><button type="button" data-cf="0">Hủy</button><button type="button" class="is-danger" data-cf="1">'+esc(ok)+'</button></div></div>';
       let done=false;
       const end=v=>{if(done)return;done=true;document.removeEventListener('keydown',key,true);bg.remove();res(v);};
       const key=e=>{if(e.key==='Escape'){e.stopPropagation();end(false);}};

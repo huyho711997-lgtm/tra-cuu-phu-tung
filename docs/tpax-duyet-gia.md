@@ -213,3 +213,4 @@ Phần duyệt giá từng hạng mục và đánh giá giấy tờ giờ đồn
   `early` (01–05: chưa trình / đã hủy trình) khóa cả tab; `wait` (06, 08, hoặc tên "Chờ … duyệt" trừ ĐNTT) được duyệt; còn lại chỉ xem.
 - Trước `dg_save`, `dg_approve`, `dg_return`, `dgGuard` đọc lại trạng thái trên Supabase; không còn chờ duyệt thì không gửi lệnh.
 - Lùi trạng thái (`case_back`) nằm ở nhãn trạng thái trên thẻ đầu (`stChipHtml`, `stSheet`), thay cho thanh ở tab Thông tin.
+- b223 / extension 1.35.121: `case_back` thêm bước `ket_thuc` (04 -> 05) gọi `CarInvestigation/endinspection` như nút "Kết thúc HSGĐ", rồi đọc lại xác nhận.
