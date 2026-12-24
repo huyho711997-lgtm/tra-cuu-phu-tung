@@ -132,3 +132,22 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 - Tab "Hồ sơ giám định" do extension mở được đánh dấu bằng `sessionStorage.kgcTtTab` = số hồ sơ. Hết lệnh `tt_photo` của hồ sơ (xong hoặc lỗi) thì đóng, kể cả khi tab đang hiện trước mặt.
 - Extension khởi động lại thì dọn các tab còn dấu, trừ tab đang xem.
 - Không đóng: tab người dùng tự mở, và tab tự mở mà người dùng đã chuyển sang hồ sơ khác.
+
+## b205: phương án & trình duyệt (extension 1.35.116)
+
+Mở bằng nút "Phương án & trình duyệt" ở tab Làm PASC hoặc sau khi đẩy báo giá xong. Mã: `tasco-tpax-plan.js` (app), `pasc-plan-jobs.js` (extension).
+
+| Bước | Lệnh app | Lệnh TPAX |
+|---|---|---|
+| Đọc | `pasc_plan_load` → `tpax_catalog` k=`pasc2:<so_hs>` | `layThongTinChiTietHoSo`, `layDSPhuongAn`, `xemChiTietPhuongAn`, `LayChiTietPAGiamTruTheoQTBH`, `xemthongTinChiTietBTVDanhGiaTemp`, `laythongtinduyethoso` |
+| Phương án | `pasc_plan_save` `{plan}` | `LuuChiTietPAGiamTruTheoQTBH` (chỉ khi đổi giảm trừ) rồi `luuPhuongAnVCX` |
+| Đánh giá | `pasc_plan_save` `{btv}` | `luuThongTinDanhGiaBTVTemp`, 7 tiêu chí bắt buộc + nhận xét |
+| Trình | `pasc_submit` `{hanh_dong, nd, expect}` | `/CarClaim/CarClaimCommon/trinhDuyet` |
+| Tờ trình PDF | `contract_pdf` loại `pasc` / `pascbt` | `/common/printpdf`, in ngay trong tab đang mở |
+
+- Công thức (đối chiếu `tinhPABoiThuongPA`, 24/12/2026), làm tròn từng hạng mục: khấu hao = (vật tư − giảm giá vật tư) × %; giảm trừ = (đề xuất − khấu hao − giảm giá) × %; bồi thường = đề xuất − giảm giá − khấu hao − giảm trừ − miễn thường/vụ × số vụ, không âm. `khau_tru` C/K không làm đổi kết quả.
+- Loại trình mặc định: bồi thường dưới 10 triệu → kèm bồi thường, từ 10 triệu → chỉ phương án (TPAX chặn kèm bồi thường từ 10 triệu).
+- Không ghi khi: phương án đổi sau lúc đọc (`sig`), đã trình, không ở TTHS/05, đã duyệt, nhiều nghiệp vụ, có số tiền giảm trừ nhập tay. Khoản khấu trừ / đối trừ / % trách nhiệm nhập trên TPAX thì app không cho sửa số.
+- Trình: tiền phải đúng số người dùng xác nhận, đủ đánh giá, đúng một phương án chờ trình; chỉ gửi một lần, mất phản hồi thì đọc lại lịch sử trình.
+- Người trình là tài khoản đang đăng nhập TPAX ở máy trung gian. Chưa làm: hủy trình, thuế VAT, chi phí khác, trình riêng từng phương án khi có nhiều xe.
+- Phần ghi và trình chưa chạy thật lần nào tính đến lúc viết.

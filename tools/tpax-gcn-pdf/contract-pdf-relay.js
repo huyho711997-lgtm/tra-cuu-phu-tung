@@ -109,14 +109,34 @@
   let warm=null;
   const ready=()=>document.readyState!=='loading'&&typeof rowClick==='function'&&typeof layDieuKienTimKiem==='function'&&typeof _approvedService!=='undefined';
   async function evict(){const w=warm;warm=null;if(w){clearTimeout(w.timer);await chrome.tabs.remove(w.id).catch(()=>{});}}
+  // MAIN world, chỉ đọc: in tờ trình của phương án đang chờ, cùng lệnh in mà màn Trình duyệt TPAX dùng để xem trước.
+  async function printPasc(code,soId,type){
+    if(typeof window.Service!=='function'||typeof CommonService!=='function')return {skip:true};
+    try{
+      const call=async(u,b)=>{const s=new window.Service(false);s.showErrorMsg=false;const r=await s.postData('/CarClaim/CarCompensation/'+u,b);if(r?.state_info?.status!=='OK')throw r;return r.data_info;};
+      const base={ma_doi_tac:'TASCO',so_id:soId},h=(await call('layThongTinChiTietHoSo',base))?.ho_so;
+      if(h?.so_hs!==code||String(h.so_id)!==soId)return {error:'TPAX trả hồ sơ khác hồ sơ yêu cầu.'};
+      const list=await call('layDSPhuongAn',base)||[],p=[...list].reverse().find(x=>x.da_duyet==='K')||list[list.length-1];
+      if(!p)return {error:'Hồ sơ chưa có phương án trên TPAX.'};
+      const kem=type==='pascbt',pdf=await new CommonService().InPdf({ma_mau_in:kem?'ESCS_TO_TRINH_BOI_THUONG':'ESCS_TO_TRINH_PHUONG_AN_SUA_CHUA',so_id:h.so_id,loai:'XE_TRINH_DUYET_DUYET_GIA',ma_doi_tac:h.ma_doi_tac,ma_doi_tac_ql:h.ma_doi_tac_ql,hanh_dong:kem?'PHUONG_AN_BOI_THUONG':'PHUONG_AN',...(kem?{}:{so_id_pa:[String(p.so_id_pa)]})});
+      if(typeof pdf!=='string'||!pdf)return {error:'TPAX không in được tờ trình.'};
+      return {docs:[{name:kem?'Tờ trình bồi thường':'Tờ trình phương án',data:pdf}]};
+    }catch(e){return {error:'TPAX không in được tờ trình: '+String(e?.state_info?.message_body||e?.message||(e?.status?'HTTP '+e.status:'')).slice(0,200)};}
+  }
   async function run(job,tabs,{request,auth},patchJob){
     const started=Date.now(),code=String(job.so_hs||''),id=String(job.id||''),type=job.changes?.documentType||'gcn';
-    if(!['gcn','tb','bb'].includes(type))throw Error('Loại PDF không hợp lệ.');
+    if(!['gcn','tb','bb','pasc','pascbt'].includes(type))throw Error('Loại PDF không hợp lệ.');
     if(!/^TPAX\/[A-Z0-9-]+\/\d{4}\/\d+$/.test(code)||!id)throw Error('Mã hồ sơ không hợp lệ.');
     if(!(Date.now()-Date.parse(job.created_at)<TTL))throw Error('Yêu cầu xem PDF đã hết hạn; hãy mở lại trên app.');
     const cl=await request('/rest/v1/tpax_claims?so_hs=eq.'+encodeURIComponent(code)+'&select=so_id',{headers:auth});
     const soId=String(cl?.[0]?.so_id||'');if(!soId)throw Error('Không xác định được đúng hồ sơ TPAX.');
     if(!tabs?.length)throw Error('Máy trung gian chưa mở TPAX.');
+    if(type==='pasc'||type==='pascbt'){
+      let r=null;for(const tab of tabs){r=(await chrome.scripting.executeScript({target:{tabId:tab.id},world:'MAIN',func:printPasc,args:[code,soId,type]}))?.[0]?.result;if(!r?.skip)break;}
+      if(!r?.docs?.length)throw Error(r?.error||'Trang TPAX trên máy trung gian chưa nạp xong. Hãy F5 tab claim.tpax.vn.');
+      await patchJob(id,{changes:{envelope:await seal(job.changes?.publicKey,r.docs,code,id,type)}});
+      return 'Đã lấy '+r.docs[0].name+' PDF từ TPAX.';
+    }
     const url='https://claim.tpax.vn/Manager/Approved?so_hs='+encodeURIComponent(code);
     const isApproved=value=>{try{const u=new URL(value);return u.origin==='https://claim.tpax.vn'&&u.pathname.toLowerCase()==='/manager/approved';}catch(_){return false;}};
     const execute=async(tabId,func,world,args=[])=> (await chrome.scripting.executeScript({target:{tabId},world,func,args}))?.[0]?.result;
