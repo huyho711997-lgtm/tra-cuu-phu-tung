@@ -212,9 +212,9 @@
         tv[l]=v;return [l,v];
       });
       const ed=items.filter(([l])=>EDIT[l]&&!(l==='Địa điểm xảy ra'&&!place.dd));
-      if(edSec===si&&ed.length)return '<section class="rb-sec rm-dv-sec is-edit" data-ed-sec="'+si+'"><h4><span>'+title+'</span></h4><div class="rm-oc-f tp-g2">'+ed.map(([l,v])=>fieldHtml(l,v)).join('')+'</div>'+(edState.so===openSo&&edState.txt?'<p class="tp-ed-msg is-'+esc(edState.k)+'" data-ed-msg role="status" aria-live="polite">'+esc(edState.txt)+'</p>':'<p class="tp-ed-msg" data-ed-msg role="status" aria-live="polite" hidden></p>')+'<p class="tp-hint">Lưu xong, extension tự cập nhật lên TPAX (không hỏi lại). Cần mở tab claim.tpax.vn trên máy có extension.</p><div class="rm-oc-a"><button type="button" class="dt-btn" data-ed-cancel>Hủy</button><button type="button" class="dt-btn rb-editb" data-ed-save>Lưu &amp; đẩy lên TPAX</button></div></section>';
+      if(edSec===si&&ed.length)return '<section class="rb-sec rm-dv-sec is-edit" data-ed-sec="'+si+'"><h4><span>'+title+'</span>'+ocrBtn(title)+'</h4><div class="rm-oc-f tp-g2">'+ed.map(([l,v])=>fieldHtml(l,v)).join('')+'</div>'+(edState.so===openSo&&edState.txt?'<p class="tp-ed-msg is-'+esc(edState.k)+'" data-ed-msg role="status" aria-live="polite">'+esc(edState.txt)+'</p>':'<p class="tp-ed-msg" data-ed-msg role="status" aria-live="polite" hidden></p>')+'<p class="tp-hint">Lưu xong, extension tự cập nhật lên TPAX (không hỏi lại). Cần mở tab claim.tpax.vn trên máy có extension.</p><div class="rm-oc-a"><button type="button" class="dt-btn" data-ed-cancel>Hủy</button><button type="button" class="dt-btn rb-editb" data-ed-save>Lưu &amp; đẩy lên TPAX</button></div></section>';
       const btn=ed.length&&edSec<0?'<button type="button" class="rm-dv-more tp-e" data-ed-start="'+si+'">Sửa</button>':'';
-      return '<section class="rb-sec rm-dv-sec"><h4><span>'+title+'</span>'+btn+'</h4><dl class="rm-dv-info">'+items.map(([l,v])=>row(l,v)).join('')+'</dl></section>';
+      return '<section class="rb-sec rm-dv-sec"><h4><span>'+title+'</span>'+(btn&&ocrBtn(title)?'<span class="tp-e-acts">'+ocrBtn(title)+btn+'</span>':btn)+'</h4><dl class="rm-dv-info">'+items.map(([l,v])=>row(l,v)).join('')+'</dl></section>';
     }).join('');
     const rest=Object.keys(vu).filter(k=>!used.has(k)&&vu[k]!=null&&vu[k]!==''&&typeof vu[k]!=='object').map(k=>[k,tnVal(vu[k])]).filter(x=>x[1]);
     tnVals[openSo]=tv;an.miss=anMiss;an.all=anAll;an.req=anReq;an.ready=true;setTimeout(bsPaint,0);anBgResume(openSo);if(!an.models&&anMiss.length&&window.TascoAsk?.docModels){an.models={entries:[],selected:'',loading:1};setTimeout(anModels,0);}
@@ -334,6 +334,104 @@
   /* ---------- Sửa thông tin tai nạn từ app -> hàng đợi tpax_jobs -> extension tự lưu lên TPAX ---------- */
   const EDIT={'Giờ xảy ra':['gio_xr','time',1],'Ngày xảy ra':['ngay_xr','date',1],'Địa điểm xảy ra':['dia_diem','text',1],'Nguyên nhân':['nguyen_nhan','text',1],'Hậu quả':['hau_qua','text',1],'Tên lái xe':['ten_lxe','text',0],'Điện thoại':['dthoai_lxe','tel',0],'Email':['email_lxe','email',0],'Số GPLX':['gplx_so','text',0],'Hạng GPLX':['gplx_hang','gplx',0],'Ngày cấp GPLX':['gplx_hieu_luc','date',0],'Ngày hết hạn GPLX':['gplx_het_han','date',0],'Số đăng kiểm':['dangkiem_so','text',0],'Đăng kiểm từ ngày':['dangkiem_hieu_luc','date',0],'Đến ngày':['dangkiem_het_han','date',0]};
   let tnVals={},recBySo={},edState={so:'',txt:'',k:''},lastRec=null,edBusy=false,edSec=-1;const edOver={},edDone={};const edWatching=new Set();
+  /* b216: đọc GPLX / đăng kiểm bằng AI cho đúng khối đang xem. Nguồn: ảnh đã có trong hồ sơ (TPAX, Drive), thư viện ảnh hoặc chụp mới.
+     Kết quả chỉ điền vào form để người dùng soát, không tự lưu. Dùng đúng mô hình đọc giấy tờ người dùng đã chọn (TascoAsk.readDocument). */
+  const OCR={
+    gplx:{sec:'Giấy phép lái xe',t:'Đọc giấy phép lái xe',docs:['gplx'],map:{gplxSo:'gplx_so',gplxHang:'gplx_hang',gplxTu:'gplx_hieu_luc',gplxDen:'gplx_het_han'},none:'AI không thấy giấy phép lái xe trong ảnh đã chọn.'},
+    dk:{sec:'Đăng kiểm',t:'Đọc giấy đăng kiểm',docs:['dk','tem'],map:{dkSo:'dangkiem_so',dkTu:'dangkiem_hieu_luc',dkDen:'dangkiem_het_han'},none:'AI không thấy giấy hoặc tem đăng kiểm trong ảnh đã chọn.'}
+  };
+  const OCR_MAX=4,OCR_I=svg('<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 9h8M8 12.5h8M8 16h5"/>'),OCR_LIB=svg('<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17 4.6-4 3 2.6 3.2-3.4 4.7 4.6"/>');
+  function ocrBtn(title){
+    const k=Object.keys(OCR).find(x=>OCR[x].sec===title);if(!k||!root.tascoAiAllowed?.()||!root.TascoAsk?.readDocument)return '';
+    return '<button type="button" class="rm-dv-more tp-e tp-ocr-b" data-ocr="'+k+'" aria-haspopup="dialog">'+OCR_I+'Đọc giấy tờ</button>';
+  }
+  const ocrNorm=(key,v)=>key==='gplx_hang'?(x=>GPLX.filter(g=>x.includes(g)).join(','))(gplxList(String(v||'').replace(/h[ạa]ng/ig,' '))):anNorm(key,v);
+  /* Gộp kết quả nhiều ảnh (mặt trước/sau). Ảnh khác biển số thì bỏ; hai ảnh đọc khác nhau thì giữ ảnh đầu và báo. */
+  function ocrMerge(kind,reads,{plate='',driver=''}={}){
+    const o=OCR[kind],out={},warn=[],fold=t=>nrm(t).replace(/[^a-z]/g,'');
+    for(const r of reads){
+      const x=r?.fields||{};if(!Object.keys(o.map).some(k=>x[k]))continue;
+      if(kind==='dk'){const p=anPlate(x.bienSo);if(p&&plate&&p!==plate){warn.push('Bỏ một ảnh vì biển số '+x.bienSo+' khác xe của hồ sơ.');continue;}}
+      if(kind==='gplx'&&x.laiXe&&driver&&fold(x.laiXe)!==fold(driver))warn.push('Tên trên GPLX là "'+x.laiXe+'", khác lái xe của hồ sơ.');
+      for(const [a,key] of Object.entries(o.map)){const v=ocrNorm(key,x[a]);if(!v)continue;if(out[key]&&!anSame(key,out[key],v)){warn.push(AN_LBL[key]+': hai ảnh đọc khác nhau ('+out[key]+' và '+v+').');continue;}out[key]=out[key]||v;}
+    }
+    const f=kind==='gplx'?['gplx_hieu_luc','gplx_het_han']:['dangkiem_hieu_luc','dangkiem_het_han'];
+    if(out[f[0]]&&out[f[1]]&&anKey(out[f[1]])<=anKey(out[f[0]])){warn.push('Ngày hết hạn AI đọc ('+out[f[1]]+') trước ngày cấp nên không điền.');delete out[f[1]];}
+    return {fields:out,warn:[...new Set(warn)]};
+  }
+  /* Điền vào form của khối (mở form nếu chưa mở), đánh dấu ô AI vừa đổi kèm giá trị cũ */
+  function ocrFill(kind,m,n){
+    const si=TN.findIndex(x=>x[0]===OCR[kind].sec);if(edSec!==si){edSec=si;edPaint();}
+    const box=dEl()?.querySelector('[data-ed-sec="'+si+'"]');if(!box)return;let ch=0;
+    for(const [key,v] of Object.entries(m.fields)){
+      const w=box.querySelector('[data-fk="'+key+'"]'),c=w?.querySelector('[data-tp-pk],input,textarea');if(!c)continue;
+      const pk=c.dataset.tpPk,old=String(pk?c.dataset.val:c.value||'').trim(),same=anSame(key,old,v);w.querySelector('.tp-ocr-n')?.remove();
+      if(!same){ch++;if(pk){c.dataset.val=v;c.querySelector('span').textContent=pk==='gplx'?gplxText(v):v;}else c.value=v;}
+      w.classList.toggle('is-ai',!same);
+      const s=document.createElement('small');s.className='tp-ocr-n';s.textContent=same?'Khớp với ảnh':old?'AI đọc · cũ: '+(pk==='gplx'?gplxText(old):old):'AI đọc';w.appendChild(s);
+    }
+    edMsg((ch?'AI điền '+ch+' mục từ '+n+' ảnh. Soát lại rồi bấm Lưu.':'Thông tin trên ảnh khớp với hồ sơ, không có gì cần sửa.')+(m.warn.length?' Lưu ý: '+m.warn.join(' '):''),'notice');
+    box.scrollIntoView({block:'start',behavior:'smooth'});
+  }
+  async function ocrOpen(kind){
+    const o=OCR[kind],so=openSo;if(!o||!so||edBusy||document.querySelector('.tp-ocr'))return;
+    document.activeElement?.blur?.();
+    const list=[],sel=new Set(),ctl=new AbortController();let busy=false,note='',mk='';
+    const hit=x=>o.docs.includes(reqOf(x)?.k);
+    if(ph.so===so)ph.list.filter(x=>x.loai==='TL'||x.loai==='CPL').sort((a,b)=>hit(b)-hit(a)).slice(0,24).forEach(x=>{const co=cloudOf(x);list.push({id:'t'+x.bt,hit:hit(x),name:String(x.nhom_anh||x.ten_file||'Tài liệu').trim(),src:co?co.grid:'data:image/jpeg;base64,'+x.thumb,get:async()=>{const c=cloudOf(x),u=c?.view||await phFullFor(so,x),r=await fetch(u);if(!r.ok)throw Error('Không tải được ảnh ('+r.status+').');return r.blob();}});});
+    list.filter(x=>x.hit).slice(0,OCR_MAX).forEach(x=>sel.add(x.id));
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-pick tp-ocr';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="'+o.t+'"><div class="dr-sheet-h"><h4>'+o.t+'<small>Chọn tối đa '+OCR_MAX+' ảnh, AI đọc rồi điền sẵn để bạn soát</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
+      '<div class="tp-ocr-src"><label class="dt-btn">'+OCR_LIB+'<span>Thư viện ảnh</span><input type="file" accept="image/*" multiple data-ocr-lib="1"></label><label class="dt-btn">'+(RVI.cam||'')+'<span>Chụp ảnh</span><input type="file" accept="image/*" capture="environment" data-ocr-cam></label></div>'+
+      '<div class="tp-ocr-b2" data-ob></div><p class="tp-ocr-m" data-om role="status" aria-live="polite" hidden></p><div class="tp-gplx-f"><button type="button" class="dt-btn" data-x2>Hủy</button><button type="button" class="dt-btn is-main" data-ogo></button></div></div>';
+    const q=s=>bg.querySelector(s),alive=()=>bg.isConnected&&openSo===so;
+    const tile=x=>'<button type="button" class="tp-ocr-t" data-ot="'+esc(x.id)+'" aria-pressed="'+sel.has(x.id)+'"'+(busy?' disabled':'')+'><span class="tp-ocr-i">'+(x.src?'<img alt="" decoding="async" src="'+esc(x.src)+'">':'<i class="tp-sk"></i>')+'<em class="tp-ocr-k">'+I.check+'</em></span><small>'+esc(x.name)+'</small></button>';
+    const paint=()=>{
+      const y=q('[data-ob]').scrollTop,nu=list.filter(x=>x.nu),old=list.filter(x=>!x.nu);
+      q('[data-ob]').innerHTML=(nu.length?'<h5>Ảnh vừa thêm</h5><div class="tp-ocr-g">'+nu.map(tile).join('')+'</div>':'')+'<h5>Giấy tờ có trong hồ sơ</h5>'+(old.length?'<div class="tp-ocr-g">'+old.map(tile).join('')+'</div>':'<p class="tp-ocr-e">'+(ph.busy?'Đang tải ảnh từ TPAX, hãy mở lại sau ít giây.':'Chưa có ảnh giấy tờ trên app. Chọn từ thư viện hoặc chụp mới.')+'</p>');
+      q('[data-ob]').scrollTop=y;const n=sel.size,g=q('[data-ogo]');g.disabled=!n||busy;g.textContent=busy?'AI đang đọc…':n?'Đọc '+n+' ảnh':'Chọn ảnh';
+      bg.querySelectorAll('.tp-ocr-src input').forEach(i=>{i.disabled=busy;});bg.querySelectorAll('.tp-ocr-src label').forEach(l=>l.classList.toggle('is-off',busy));
+      const m=q('[data-om]');m.hidden=!note;m.textContent=note;m.className='tp-ocr-m'+(mk?' is-'+mk:'');
+    };
+    const say=(t,k='')=>{note=t;mk=k;paint();};
+    const close=()=>{ctl.abort();bg.remove();list.forEach(x=>{if(x.nu)URL.revokeObjectURL(x.src);});};
+    const add=files=>{const fs=files.filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name||''));if(!fs.length)return say('Chỉ đọc được ảnh.','err');
+      /* Người dùng tự đưa ảnh vào thì bỏ các ảnh app chọn sẵn */
+      if(!list.some(x=>x.nu))sel.clear();
+      fs.slice(0,OCR_MAX).forEach((f,i)=>{const id='n'+Date.now()+i;list.push({id,nu:1,name:'Ảnh mới',src:URL.createObjectURL(f),get:async()=>f});if(sel.size<OCR_MAX)sel.add(id);});say('');};
+    bg.querySelectorAll('.tp-ocr-src input').forEach(i=>i.addEventListener('change',e=>{e.stopPropagation();const fs=[...i.files];try{i.value='';}catch(_){}if(fs.length&&!busy)add(fs);}));
+    const run=async()=>{
+      const pick=list.filter(x=>sel.has(x.id));if(!pick.length||busy)return;busy=true;let done=0,err='';say('AI đang đọc '+pick.length+' ảnh…','wait');
+      const one=async x=>{
+        try{
+          const sm=await anShrink(await anLimit(()=>x.get(),AN_T.dl,'Tải ảnh')),file=new File([sm],'giay-to.jpg',{type:sm.type||'image/jpeg'});if(!alive())return null;
+          const ask=opt=>anLimit(sg=>{const c=new AbortController(),ab=()=>c.abort();[sg,ctl.signal].forEach(s=>s?.addEventListener('abort',ab,{once:true}));if(ctl.signal.aborted)ab();return root.TascoAsk.readDocument(file,{...opt,signal:c.signal});},AN_T.read,'AI đọc ảnh',' (máy trung gian AI đang bận)');
+          const r=await ask({});
+          if(kind==='dk'&&r?.type==='inspection'&&(!r.fields?.dkTu||!r.fields?.dkDen)&&alive()){try{const d=await ask({focus:'dkDates'});for(const k of ['dkTu','dkDen'])if(!r.fields[k]&&d?.fields?.[k])r.fields[k]=d.fields[k];}catch(e){if(AN_FATAL.test(anMsg(e)))throw e;}}
+          return r;
+        }catch(e){err=err||anMsg(e);return null;}
+        finally{done++;if(alive())say('AI đang đọc, xong '+done+'/'+pick.length+' ảnh…','wait');}
+      };
+      const reads=[];for(let i=0;i<pick.length;i+=2){reads.push(...await Promise.all(pick.slice(i,i+2).map(one)));if(!alive())return;if(AN_FATAL.test(err))break;}
+      busy=false;const cur=tnCur(recBySo[so]||lastRec,so)||{},m=ocrMerge(kind,reads.filter(Boolean),{plate:anPlate(rows.find(r=>r.so_hs===so)?.bien_xe),driver:cur.ten_lxe||''});
+      if(!Object.keys(m.fields).length)return say([m.warn[0]||(reads.some(Boolean)?o.none:''),err].filter(Boolean).join(' ')||o.none,'err');
+      const bad=reads.filter(r=>!r).length;if(bad)m.warn.push(bad+' ảnh chưa đọc được.');
+      close();ocrFill(kind,m,pick.length-bad);
+    };
+    bg.addEventListener('click',e=>{
+      if(e.target===bg||e.target.closest('[data-x],[data-x2]'))return close();
+      const t=e.target.closest('[data-ot]');if(t&&!busy){const id=t.dataset.ot;if(sel.has(id))sel.delete(id);else if(sel.size>=OCR_MAX)return say('Mỗi lần đọc tối đa '+OCR_MAX+' ảnh.','err');else sel.add(id);return say('');}
+      if(e.target.closest('[data-ogo]'))return run();
+    });
+    document.body.appendChild(bg);paint();swipeClose(bg,()=>{close();return false;});
+    /* Ảnh giấy tờ GĐV gửi lên Drive của hồ sơ (chưa chắc đã có trên TPAX) */
+    try{
+      const r=await client.from('tpax_claim_files').select('drive_file_id,name,size').eq('so_hs',so).eq('category','ho_so').like('mime','image/%').order('created_at',{ascending:false}).limit(12);
+      const fs=(r.data||[]).filter(f=>Number(f.size)<=15*1024*1024);if(!fs.length||!alive())return;
+      const its=fs.map(f=>({id:'d'+f.drive_file_id,name:f.name||'Ảnh trên Drive',src:'',get:()=>root.TascoDrive.download(f.drive_file_id)}));list.push(...its);if(!busy)paint();
+      for(const [i,x] of its.entries()){if(!alive())return;try{x.src=await blobUrl(fs[i].drive_file_id);}catch(_){continue;}const im=bg.querySelector('[data-ot="'+CSS.escape(x.id)+'"] .tp-sk');if(im){const n=document.createElement('img');n.alt='';n.src=x.src;im.replaceWith(n);}}
+    }catch(_){}
+  }
   /* b212: lùi trạng thái hồ sơ. TPAX khóa thông tin tai nạn khi giám định đã kết thúc; đang trình PASC thì phải hủy trình trước.
      Mỗi lần bấm lùi đúng một bước, có hỏi lại. Máy trung gian đọc TPAX kiểm tra trước và sau khi đổi. */
   const BACK={
@@ -1898,7 +1996,7 @@
   /* b211: nút thêm ảnh trong Hồ sơ TPAX mở thẳng thư viện Ảnh (app iPhone có tascoPickPhotos). iOS luôn hiện bảng
      "Thư viện / Chụp ảnh / Chọn tệp" cho ô chọn tệp của web và không cho tắt, nên chặn ô đó rồi gọi bảng chọn native.
      Trình duyệt hoặc bản app cũ chưa có hàm này: giữ nguyên cách cũ. */
-  const PICK_ATTR=[['data-xeadd',12],['data-tpup',6],['data-ttadd',24],['data-nfile',24],['data-rv-file',24]];
+  const PICK_ATTR=[['data-xeadd',12],['data-tpup',6],['data-ttadd',24],['data-nfile',24],['data-rv-file',24],['data-ocr-lib',4]];
   let picking=false;
   const nativePick=()=>{const c=root.Capacitor,p=c?.Plugins?.CameraPreview;return c?.isNativePlatform?.()&&typeof p?.tascoPickPhotos==='function'?p:null;};
   async function pickClick(e){
@@ -4209,6 +4307,7 @@
     if(e.target.closest('[data-ph-load]'))return phStart();
     {const tp=e.target.closest('[data-ck-tp]');if(tp){tp.parentElement.querySelector('input[data-tpup]').click();return;}}
     {const po=e.target.closest('[data-ph-open]');if(po)return phOpen(po.dataset.phOpen,phCtx(po));}
+    {const ob=e.target.closest('[data-ocr]');if(ob)return ocrOpen(ob.dataset.ocr);}
     {const sb=e.target.closest('[data-ed-start]');if(sb)return edStart(sb.dataset.edStart);}
     {const g=e.target.closest('[data-go-tab]');if(g)return setTab(g.dataset.goTab);}
     {const o=e.target.closest('[data-an-open]');if(o)return openFile(o.dataset.anOpen);}
