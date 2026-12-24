@@ -63,3 +63,10 @@ Tối đa 400 `bt` một lần. Chữ ký dùng được khoảng 1 giờ; Cloud
 
 Trên máy trung gian mở `brave://extensions`, bấm **Tải lại** ở extension TPAX, rồi F5 tab claim.tpax.vn.
 Mở một hồ sơ trên app: ảnh chuyển dần sang ảnh nét. Bảng `tpax_jobs` có dòng `photos_cloud` trạng thái `done`.
+
+## b206: tài khoản Cloudinary riêng
+
+- Ảnh hồ sơ tạm dùng ba Supabase Secrets riêng: `TPAX_CLOUDINARY_CLOUD_NAME`, `TPAX_CLOUDINARY_API_KEY`, `TPAX_CLOUDINARY_API_SECRET`. Thư viện ảnh cá nhân và `tasco-cloudinary-usage` vẫn dùng `CLOUDINARY_*`.
+- Chưa đủ ba khoá riêng: vẫn dùng tài khoản chung. Đủ ba khoá: bộ ảnh **mới** sang tài khoản riêng ngay, không cần deploy lại, không cần sửa app hay extension.
+- `tpax_cloud_sets.cloud_name` ghi tài khoản giữ bộ ảnh (null = bộ trước b206, tài khoản chung). Bộ cũ vẫn xem và tự xoá ở tài khoản cũ trong 1 ngày.
+- Đổi tài khoản riêng lần nữa: chờ các bộ cũ hết hạn và được dọn trước khi thay khoá, nếu không ảnh cũ nằm lại ở tài khoản đã bỏ và phải xoá tay thư mục `tpax/`.

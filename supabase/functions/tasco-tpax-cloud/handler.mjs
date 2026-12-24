@@ -6,7 +6,10 @@
 //  POST action=sign-upload (admin) {so, bts:[số bt]}  chữ ký tải lên cho từng ảnh (hiệu lực ~1 giờ).
 //  POST action=urls        (admin) {so}               đường dẫn ảnh lưới (≤480px) + ảnh xem (bản lưu ≤2000px).
 //  POST action=cleanup     (admin)                    xoá các bộ hết hạn.
-// Lời gọi nào cũng dọn nền tối đa 3 bộ hết hạn. Khoá Cloudinary chỉ nằm ở Supabase Secrets (CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET).
+// Lời gọi nào cũng dọn nền tối đa 3 bộ hết hạn. Khoá Cloudinary chỉ nằm ở Supabase Secrets.
+// b206: ảnh hồ sơ tạm dùng tài khoản Cloudinary RIÊNG (TPAX_CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET), tách khỏi thư viện ảnh cá nhân
+// (CLOUDINARY_*). Chưa đặt đủ ba khoá riêng thì vẫn dùng tài khoản chung. Mỗi bộ ảnh nhớ cloud_name của mình nên bộ cũ vẫn xem và
+// xoá được ở tài khoản cũ cho đến khi hết hạn.
 export const TTL_MS = 24 * 3600 * 1000;
 export const UPLOAD_T = 'c_limit,h_2600,w_2600,q_90';   // Cloudinary thu ảnh gốc về ≤2600px, chất lượng cao khi nhận, chỉ lưu một bản
 export const GRID_T = 'c_limit,h_480,w_480,q_auto';     // ảnh lưới trong app
@@ -37,6 +40,12 @@ export async function signedUrl({ cloud, secret, publicId, t = '' }) {
   const sig = b64url(await sha1(path + secret)).slice(0, 8);
   return 'https://res.cloudinary.com/' + encodeURIComponent(cloud) + '/image/authenticated/s--' + sig + '--/' + path;
 }
+/* Các tài khoản đã cấu hình; [0] là tài khoản nhận bộ ảnh mới. */
+export function accountsOf(env) {
+  const get = p => { const [cloud, key, secret] = ['CLOUD_NAME', 'API_KEY', 'API_SECRET'].map(k => (env(p + k) || '').trim()); return cloud && key && secret ? { cloud, key, secret } : null; };
+  const own = get('TPAX_CLOUDINARY_'), shared = get('CLOUDINARY_');
+  return { current: own || shared, shared, list: [own, shared].filter(Boolean) };
+}
 export const newToken = () => hex(crypto.getRandomValues(new Uint8Array(12)));
 
 export function createHandler({ createClient, env, fetchImpl = globalThis.fetch, background = p => p, now = () => Date.now() }) {
@@ -47,9 +56,11 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch,
     try {
       if (req.method !== 'POST') throw new HttpError(405, 'METHOD_NOT_ALLOWED', 'Chỉ hỗ trợ POST.');
       const supaUrl = env('SUPABASE_URL'), serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
-      const cloud = (env('CLOUDINARY_CLOUD_NAME') || '').trim(), key = (env('CLOUDINARY_API_KEY') || '').trim(), secret = (env('CLOUDINARY_API_SECRET') || '').trim();
+      const acc = accountsOf(env);
+      /* Bộ tạo trước b206 không ghi cloud_name: nằm ở tài khoản chung. Không còn khoá của tài khoản đó thì trả null. */
+      const accountOf = s => s.cloud_name ? acc.list.find(a => a.cloud.toLowerCase() === String(s.cloud_name).toLowerCase()) || null : acc.shared;
       if (!supaUrl || !serviceKey) throw new HttpError(503, 'NOT_CONFIGURED', 'Máy chủ chưa cấu hình.');
-      if (!cloud || !key || !secret) throw new HttpError(503, 'CLOUDINARY_NOT_CONFIGURED', 'Chưa cấu hình khoá Cloudinary trên máy chủ.');
+      if (!acc.current) throw new HttpError(503, 'CLOUDINARY_NOT_CONFIGURED', 'Chưa cấu hình khoá Cloudinary trên máy chủ.');
       const token = req.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
       if (!token) throw new HttpError(401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập lại.');
       if (Number(req.headers.get('content-length') || 0) > 16 * 1024) throw new HttpError(413, 'BODY_TOO_LARGE', 'Dữ liệu gửi lên quá lớn.');
@@ -65,10 +76,10 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch,
 
       /* Xoá trên Cloudinary rồi mới xoá dòng; lỗi thì giữ dòng để lần sau xoá lại. */
       const cleanup = async (limit = 3) => {
-        const { data: sets } = await service.from('tpax_cloud_sets').select('token').lt('expires_at', nowIso()).order('expires_at', { ascending: true }).limit(limit);
+        const { data: sets } = await service.from('tpax_cloud_sets').select('token,cloud_name').lt('expires_at', nowIso()).order('expires_at', { ascending: true }).limit(50);
         let removed = 0;
-        for (const s of sets || []) {
-          if (!TOKEN_RE.test(s.token)) continue;
+        for (const s of (sets || []).filter(x => TOKEN_RE.test(x.token) && accountOf(x)).slice(0, limit)) {
+          const { cloud, key, secret } = accountOf(s);
           const auth64 = 'Basic ' + btoa(key + ':' + secret);
           let res;
           try { res = await fetchImpl('https://api.cloudinary.com/v1_1/' + encodeURIComponent(cloud) + '/resources/image/authenticated?prefix=' + encodeURIComponent('tpax/' + s.token + '/'), { method: 'DELETE', headers: { Authorization: auth64 }, signal: AbortSignal.timeout(20000) }); }
@@ -82,9 +93,9 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch,
         return removed;
       };
       const activeSet = async so => {
-        const { data, error } = await service.from('tpax_cloud_sets').select('token,created_at,expires_at').eq('so_hs', so).gt('expires_at', nowIso()).order('created_at', { ascending: false }).limit(1);
+        const { data, error } = await service.from('tpax_cloud_sets').select('token,created_at,expires_at,cloud_name').eq('so_hs', so).gt('expires_at', nowIso()).order('created_at', { ascending: false }).limit(5);
         if (error) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Không đọc được danh sách ảnh. Hãy thử lại.');
-        return data?.[0] || null;
+        return (data || []).find(accountOf) || null;
       };
       const soOf = () => { const so = String(body.so || ''); if (!SO_RE.test(so)) throw new HttpError(400, 'INVALID_INPUT', 'Số hồ sơ không hợp lệ.'); return so; };
 
@@ -97,11 +108,12 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch,
         if (!bts.length || bts.length > MAX_BTS || !bts.every(b => Number.isSafeInteger(b) && b > 0)) throw new HttpError(400, 'INVALID_INPUT', 'Danh sách ảnh không hợp lệ.');
         let set = await activeSet(so);
         if (!set) {
-          const row = { token: newToken(), so_hs: so, created_at: nowIso(), expires_at: new Date(now() + TTL_MS).toISOString() };
+          const row = { token: newToken(), so_hs: so, created_at: nowIso(), expires_at: new Date(now() + TTL_MS).toISOString(), cloud_name: acc.current.cloud };
           const { error } = await service.from('tpax_cloud_sets').insert(row);
           if (error) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Không tạo được bộ ảnh. Hãy thử lại.');
           set = row;
         }
+        const { cloud, key, secret } = accountOf(set);
         const timestamp = Math.floor(now() / 1000);
         const items = [];
         for (const bt of bts) {
@@ -115,6 +127,7 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch,
         const so = soOf();
         const set = await activeSet(so);
         if (!set) return reply({ items: [], expiresAt: null });
+        const { cloud, secret } = accountOf(set);
         const { data, error } = await service.from('tpax_cloud_photos').select('bt,public_id,width,height').eq('token', set.token);
         if (error) throw new HttpError(503, 'STORAGE_UNAVAILABLE', 'Không đọc được danh sách ảnh. Hãy thử lại.');
         const items = [];

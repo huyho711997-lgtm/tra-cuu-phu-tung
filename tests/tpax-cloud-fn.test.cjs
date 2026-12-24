@@ -78,3 +78,36 @@ test('hết 1 ngày: xoá ảnh trên Cloudinary theo tiền tố rồi mới xo
   await call(h2,{action:'cleanup'});
   assert.equal(g.db.sets.length,1,'Cloudinary lỗi: giữ bộ để lần sau xoá');
 });
+
+/* b206: tài khoản Cloudinary riêng cho ảnh hồ sơ tạm */
+const OWN={...ENV,TPAX_CLOUDINARY_CLOUD_NAME:'rieng',TPAX_CLOUDINARY_API_KEY:'999',TPAX_CLOUDINARY_API_SECRET:'wxyz'};
+const oldSet=(tok,exp='2026-12-22T14:00:00.000Z',x={})=>({token:tok,so_hs:SO,created_at:'2026-12-21T14:00:00.000Z',expires_at:exp,...x});
+test('b206: đủ khoá riêng thì bộ mới sang tài khoản riêng; thiếu một khoá thì vẫn dùng tài khoản chung',async()=>{
+  const m=await load();
+  let f=fakeDb(),h=m.createHandler({createClient:f.createClient,env:k=>OWN[k],now:()=>T0});
+  let r=await call(h,{action:'sign-upload',so:SO,bts:[5]});
+  assert.equal(r.body.uploadUrl,'https://api.cloudinary.com/v1_1/rieng/image/upload');assert.equal(f.db.sets[0].cloud_name,'rieng');assert.equal(r.body.items[0].fields.api_key,'999');
+  const {signature,api_key,...p}=r.body.items[0].fields;assert.equal(signature,await m.signParams(p,'wxyz'));assert.ok(!/wxyz|abcd/.test(JSON.stringify(r.body)),'không lộ secret');
+  f.db.photos.push({token:r.body.token,so_hs:SO,bt:5,public_id:'tpax/'+r.body.token+'/5'});
+  r=await call(h,{action:'urls',so:SO});assert.match(r.body.items[0].view,/res\.cloudinary\.com\/rieng\//);
+  f=fakeDb();h=m.createHandler({createClient:f.createClient,env:k=>k==='TPAX_CLOUDINARY_API_SECRET'?'':OWN[k],now:()=>T0});
+  r=await call(h,{action:'sign-upload',so:SO,bts:[5]});assert.equal(r.body.uploadUrl,'https://api.cloudinary.com/v1_1/demo/image/upload');assert.equal(f.db.sets[0].cloud_name,'demo');
+});
+test('b206: bộ cũ (chưa ghi tài khoản) vẫn xem, tải thêm và xoá ở tài khoản chung',async()=>{
+  const m=await load(),tok='a'.repeat(24),gone='b'.repeat(24),own='c'.repeat(24);
+  const f=fakeDb({sets:[oldSet(tok)],photos:[{token:tok,so_hs:SO,bt:5,public_id:'tpax/'+tok+'/5'}]});
+  const h=m.createHandler({createClient:f.createClient,env:k=>OWN[k],now:()=>T0});
+  let r=await call(h,{action:'urls',so:SO});assert.equal(r.body.items[0].view,await m.signedUrl({cloud:'demo',secret:'abcd',publicId:'tpax/'+tok+'/5'}));
+  r=await call(h,{action:'sign-upload',so:SO,bts:[6]});assert.equal(r.body.token,tok);assert.match(r.body.uploadUrl,/\/demo\//);
+  const past='2026-12-21T10:00:00.000Z',calls=[],g=fakeDb({sets:[oldSet(gone,past),oldSet(own,past,{cloud_name:'rieng'}),oldSet('d'.repeat(24),past,{cloud_name:'da-bo'})]});
+  const h2=m.createHandler({createClient:g.createClient,env:k=>OWN[k],now:()=>T0,fetchImpl:async(u,i)=>{calls.push([u.split('/')[4],i.headers.Authorization]);return new Response('{"partial":false}',{status:200});}});
+  r=await call(h2,{action:'cleanup'});assert.equal(r.body.removed,2);
+  assert.deepEqual([...new Map(calls)],[['demo','Basic '+btoa('123:abcd')],['rieng','Basic '+btoa('999:wxyz')]]);
+  assert.deepEqual(g.db.sets.map(s=>s.cloud_name),['da-bo'],'tài khoản không còn khoá: giữ dòng, không gọi nhầm tài khoản');
+});
+test('b206: bộ còn hạn ở tài khoản đã bỏ khoá thì tạo bộ mới, không ký nhầm',async()=>{
+  const m=await load(),tok='e'.repeat(24),f=fakeDb({sets:[oldSet(tok,undefined,{cloud_name:'da-bo'})]});
+  const h=m.createHandler({createClient:f.createClient,env:k=>OWN[k],now:()=>T0});
+  assert.deepEqual((await call(h,{action:'urls',so:SO})).body.items,[]);
+  const r=await call(h,{action:'sign-upload',so:SO,bts:[5]});assert.notEqual(r.body.token,tok);assert.match(r.body.uploadUrl,/\/rieng\//);
+});
