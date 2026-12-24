@@ -26,13 +26,20 @@
     const desc=k.length>1&&k[0].w.ts>k[k.length-1].w.ts,s=newest?-1:1;
     return a.sort((x,y)=>(x.w.ts-y.w.ts)*s||(desc?-1:1)*(x.i-y.i)*s);
   }
-  const KIND={ADD:['them','Thêm'],UPDATE:['sua','Sửa'],DELETE:['xoa','Xóa']};
-  const kindOf=a=>KIND[String(a||'').toUpperCase()]||['khac','Khác'];
+  /* TPAX để trống loại thao tác (hanh_dong) nên phân nhóm theo nội dung; nhóm đứng trước được xét trước */
+  const KIND=[
+    ['xoa','Xóa, hủy',/^\s*(đã\s+)?(xóa|xoá|hủy|huỷ)|gỡ bỏ/],
+    ['duyet','Duyệt giá',/trình|duyệt|phương án|báo giá|tính toán|bảo lãnh|thanh toán/],
+    ['giay','Giấy tờ',/chứng từ|giấy tờ|tài liệu|hình ảnh|tải ảnh|bổ sung/],
+    ['nhan','Tiếp nhận',/tiếp nhận|phân công|chuyển|lấy số hồ sơ|mở hồ sơ|tin vụ tổn thất/],
+    ['gd','Giám định',/giám định|hiện trường|tổn thất|hạng mục/],
+    ['khac','Khác',/^/]];
+  const kindOf=e=>{const t=String(e.x||'').normalize('NFC').toLowerCase();return String(e.a||'').toUpperCase()==='DELETE'?KIND[0]:KIND.find(k=>k[2].test(t));};
   function events(list,{kind='',q=''}={}){
     const f=fold(q.trim());
-    return order(list,true).filter(e=>(!kind||kindOf(e.a)[0]===kind)&&(!f||fold(e.x+' '+e.n+' '+e.t).includes(f)));
+    return order(list,true).filter(e=>(!kind||kindOf(e)[0]===kind)&&(!f||fold(e.x+' '+e.n+' '+e.t).includes(f)));
   }
-  const counts=list=>(list||[]).reduce((c,e)=>{const k=kindOf(e.a)[0];c[k]=(c[k]||0)+1;return c;},{});
+  const counts=list=>(list||[]).reduce((c,e)=>{const k=kindOf(e)[0];c[k]=(c[k]||0)+1;return c;},{});
   /* Cùng người, cùng phút, cùng nội dung liền nhau: gộp một dòng "× n" */
   function group(evs){
     const days=[];
@@ -43,16 +50,16 @@
     }
     return days;
   }
-  const IC={them:'<path d="M12 5v14M5 12h14"/>',sua:'<path d="m4 20 4-1L19 8l-3-3L5 16z"/>',xoa:'<path d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12"/>',khac:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>'};
+  const IC={xoa:'<path d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12"/>',duyet:'<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>',giay:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',nhan:'<path d="M4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5h-5l-1.5 2.500h-3L9 13z"/><path d="M12 3v7m-3-3 3 3 3-3"/>',gd:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',khac:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>'};
   const ic=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
   function eventsHtml(list,o={}){
     const g=group(events(list,o));
     if(!g.length)return '<div class="tp-lg-empty">'+ic(IC.khac)+'<b>'+((list||[]).length?'Không có thay đổi nào khớp':'Chưa có thay đổi nào')+'</b></div>';
-    return g.map(d=>'<section class="tp-lg-day"><h5>'+esc(dayLabel(d.day,o.now))+'<small>'+d.items.reduce((n,x)=>n+x.c,0)+'</small></h5><ol>'+d.items.map(e=>{const [k,l]=kindOf(e.a);
+    return g.map(d=>'<section class="tp-lg-day"><h5>'+esc(dayLabel(d.day,o.now))+'<small>'+d.items.reduce((n,x)=>n+x.c,0)+'</small></h5><ol>'+d.items.map(e=>{const [k,l]=kindOf(e);
       return '<li><i class="tp-lg-i is-'+k+'" title="'+l+'">'+ic(IC[k])+'</i><div><p>'+esc(e.x)+(e.c>1?' <em>× '+e.c+'</em>':'')+'</p><small><b>'+esc(e.n||'Hệ thống')+'</b><time>'+esc(e.w.hm||(e.w.day?'':e.w.raw))+'</time></small></div></li>';}).join('')+'</ol></section>').join('');
   }
   function chipsHtml(list,kind){
-    const c=counts(list);return [['','Tất cả',(list||[]).length],['them','Thêm',c.them],['sua','Sửa',c.sua],['xoa','Xóa',c.xoa],['khac','Khác',c.khac]].filter(x=>!x[0]||x[2]).map(([k,l,n])=>'<button type="button" data-lg-k="'+k+'" aria-pressed="'+(k===kind)+'">'+l+'<small>'+(n||0)+'</small></button>').join('');
+    const c=counts(list);return [['','Tất cả',(list||[]).length],...['nhan','gd','giay','duyet','xoa','khac'].map(k=>[k,KIND.find(x=>x[0]===k)[1],c[k]])].filter(x=>!x[0]||x[2]).map(([k,l,n])=>'<button type="button" data-lg-k="'+k+'" aria-pressed="'+(k===kind)+'">'+l+'<small>'+(n||0)+'</small></button>').join('');
   }
   const initials=n=>{const w=String(n||'').split(/[\s@._]+/).filter(Boolean);return ((w.length>1?w[w.length-2][0]:'')+(w[w.length-1]||'?')[0]).toUpperCase();};
   /* pend: tin đang gửi / chưa gửi được từ app, chưa có trong dữ liệu TPAX */
