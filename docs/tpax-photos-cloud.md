@@ -70,3 +70,7 @@ Mở một hồ sơ trên app: ảnh chuyển dần sang ảnh nét. Bảng `tpa
 - Chưa đủ ba khoá riêng: vẫn dùng tài khoản chung. Đủ ba khoá: bộ ảnh **mới** sang tài khoản riêng ngay, không cần deploy lại, không cần sửa app hay extension.
 - `tpax_cloud_sets.cloud_name` ghi tài khoản giữ bộ ảnh (null = bộ trước b206, tài khoản chung). Bộ cũ vẫn xem và tự xoá ở tài khoản cũ trong 1 ngày.
 - Đổi tài khoản riêng lần nữa: chờ các bộ cũ hết hạn và được dọn trước khi thay khoá, nếu không ảnh cũ nằm lại ở tài khoản đã bỏ và phải xoá tay thư mục `tpax/`.
+
+## Extension 1.35.117: bỏ mức cắt 300 ảnh
+
+`photos_list` trước đây chỉ lấy 300 ảnh đầu. TPAX trả ảnh tổn thất (TT) trước, nên hồ sơ nhiều ảnh (vd 0010604) mất hẳn nhóm toàn cảnh / 4 góc xe (TC) và giấy tờ (TL). Nay lấy tối đa 900 ảnh; vượt mức thì chỉ bớt ảnh TT ở cuối, TC / TL / CPL luôn đủ.
