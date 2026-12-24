@@ -67,3 +67,7 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 ## b195: ô số căn giữa trong bảng sửa dòng
 
 - Số lượng, Đơn giá, Đề xuất, Giảm (%) căn giữa, lề trong hai bên 30px; nút xóa nằm đè bên phải nên số không bị đẩy sát mép khi nút hiện/ẩn. Bỏ chữ % trong ô Giảm vì nhãn đã ghi "Giảm (%)". Gara báo cũng căn giữa.
+
+## b196: thanh nút đáy Làm PASC
+
+- Lưu nháp / Xem trước TPAX chuyển vào thanh đáy cố định (`footer[data-rv-dock]`, cùng kiểu `tp-dg-dock-slot` với tab Duyệt giá): nền trắng liền, viền trên, không còn nổi đè và lộ dòng báo giá bên dưới. Thanh chỉ hiện ở tab Làm PASC khi đã có dòng.

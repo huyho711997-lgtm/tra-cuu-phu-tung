@@ -200,3 +200,11 @@ test('b195 bảng sửa dòng: ô số căn giữa, lề hai bên bằng nhau, n
   assert.match(css,/\.pe-input\.pe-num input\{text-align:center;padding-inline:30px\}/);
   assert.match(css,/\.pe-input\.pe-num \.pe-clear\{position:absolute;right:0/);
 });
+
+test('b196 Làm PASC: Lưu nháp / Xem trước TPAX nằm ở thanh đáy cố định như Duyệt giá, bấm được từ thanh đáy', ()=>{
+  assert.match(src,/<footer class="tp-dg-dock-slot tp-pasc-dock-slot" data-rv-dock hidden><\/footer>/);
+  assert.match(src,/dock\.replaceChildren\(\.\.\.\(act\?\[act\]:\[\]\)\);dock\.hidden=dvTab!=='pasc'\|\|!act;/);
+  assert.match(src,/rvd\.hidden=k!=='pasc'\|\|!rvd\.firstElementChild/);
+  assert.match(src,/!e\.target\.closest\('\[data-rv-dock\]'\)/,'nút trong thanh đáy vẫn vào rvHandle');
+  assert.match(css,/\.tp-pasc-dock-slot \.tp-pasc-act\{position:static;margin:0;padding:0;border:0/);
+});
