@@ -262,6 +262,14 @@
   }
   // PDF gốc hệ thống: không lấy ảnh chụp thay PDF, mỗi loại có yêu cầu riêng.
   let gcnCache=null,gcnSheetClose=null,gcnAuth=null,gcnOwner='';const pdfVerified=new Map(),gcnPreloads=new Set();
+  /* b220: GCN lấy từ hợp đồng. Số GCN / số hợp đồng có trong dữ liệu đồng bộ (tpax_claims, detail.ho_so); PDF gốc lấy bằng cùng lệnh
+     contract_pdf (documentType gcn) của nút "Xem GCN PDF". gcnPull: trạng thái tự lấy theo hồ sơ {state:'busy'|'error',msg}. */
+  const gcnPull=new Map();
+  function contractGcn(so){
+    const r=(typeof rows!=='undefined'&&Array.isArray(rows)?rows.find(x=>x.so_hs===so):null)||{},h=(typeof recBySo!=='undefined'?recBySo[so]?.detail?.ho_so:null)||{};
+    const ok=v=>{const t=String(v??'').replace(/\s+/g,' ').trim();return t&&!/^(null|undefined|-|0)$/i.test(t)?t:'';};
+    return {gcn:ok(h.gcn)||ok(h.so_gcn)||ok(r.gcn),hd:ok(h.so_hd)||ok(r.so_hd)};
+  }
   async function gcnSession(so,active){
     const G=root.TascoTpaxGcn,F=root.TascoForms;
     if(!G||!active())return '';
@@ -283,18 +291,24 @@
     if(!G||!active()||!rec||ph.so!==so||!Array.isArray(ph.pdfAbsent))return;
     const reviewing=dvTab==='ho_so'||(dvTab==='duyet'&&dgGet(so).view==='giay');
     if(!reviewing&&(!ph.listAt||Date.now()-ph.listAt>AN_DOC_AGE))return;
-    const types=['tb','bb'].filter(k=>G.supplemented(rec,k)&&ph.pdfAbsent.includes(k)&&!gcnPreloads.has(k));if(!types.length)return;
+    // b220: GCN không nằm trong hồ sơ giấy tờ mà theo hợp đồng: tự lấy khi đang xem giấy tờ, hồ sơ có số GCN/hợp đồng và chưa có ảnh GCN.
+    const hasContract=()=>{const c=contractGcn(so);return !!(c.gcn||c.hd);};
+    const types=['tb','bb','gcn'].filter(k=>(k==='gcn'?reviewing&&hasContract():G.supplemented(rec,k))&&ph.pdfAbsent.includes(k)&&!gcnPreloads.has(k)&&!(k==='gcn'&&sysPdfStatus(so,'gcn').n));if(!types.length)return;
     for(const k of types)gcnPreloads.add(k);
+    if(types.includes('gcn')){gcnPull.set(so,{state:'busy'});ckPaint();}
+    const pullEnd=v=>{if(!types.includes('gcn'))return;if(v)gcnPull.set(so,v);else gcnPull.delete(so);if(openSo===so)ckPaint();};
     try{
-      const owner=await gcnSession(so,active);if(!owner){for(const k of types)if(dEl()===el)gcnPreloads.delete(k);return;}
+      const owner=await gcnSession(so,active);if(!owner){for(const k of types)if(dEl()===el)gcnPreloads.delete(k);pullEnd(null);return;}
       root.TascoForms?.preparePrivatePdf?.();
       for(const k of types){
         gcnCache.load(client,owner,so,k).then(r=>{
+          if(k==='gcn'&&!r.docs?.length){if(r.closed)gcnPreloads.delete('gcn');pullEnd(r.closed?null:{state:'error',msg:r.message||'TPAX chưa có PDF giấy chứng nhận của hợp đồng này.'});return;}
+          if(k==='gcn'){pdfVerified.set(so+'|gcn',{n:r.docs.length,at:Date.now()});pullEnd(null);return;} // cùng hồ sơ, đã xác thực: giữ cả khi vừa đóng
           if(dEl()!==el||openSo!==so||!r.docs?.length)return;
           pdfVerified.set(so+'|'+k,{n:r.docs.length,at:Date.now()});ckPaint();
-        }).catch(()=>{});
+        }).catch(e=>{if(k==='gcn'){pullEnd({state:'error',msg:String(e?.message||'Chưa lấy được GCN từ hợp đồng.')});}});
       }
-    }catch(_){}
+    }catch(e){if(types.includes('gcn')){pullEnd({state:'error',msg:String(e?.message||'Chưa lấy được GCN từ hợp đồng.')});}}
   }
   function gcnOpen(type='gcn'){
     const so=openSo,G=root.TascoTpaxGcn,F=root.TascoForms;if(!so||document.querySelector('.tp-gcn-bg'))return;
@@ -323,10 +337,9 @@
         const r=await gcnCache.load(client,owner,so,type,{refresh,onStatus:s=>{phase=s;progress();}});
         clearInterval(ticker);
         if(!active()||r.closed)return;
-        if(r.failed){status('Chưa lấy được PDF',r.message,true);return;}
-        if(r.waiting){status('Chưa nhận được PDF',r.message,true);return;}
+        if(r.failed||r.waiting){if(type==='gcn'){gcnPull.set(so,{state:'error',msg:r.message});ckPaint();}status(r.failed?'Chưa lấy được PDF':'Chưa nhận được PDF',r.message,true);return;}
         docs=r.docs||[];
-        if(['tb','bb'].includes(type)&&!r.cached){pdfVerified.set(key,{n:docs.length,at:Date.now()});ckPaint();}
+        if(['tb','bb','gcn'].includes(type)&&!r.cached){pdfVerified.set(key,{n:docs.length,at:Date.now()});if(type==='gcn')gcnPull.delete(so);ckPaint();}
         box.innerHTML='<div class="tp-gcn-list"><small>'+docs.length+' tài liệu PDF từ hệ thống'+(r.cached?' · Đã tải':'')+'</small>'+docs.map((d,i)=>'<button type="button" data-gcn-file="'+i+'"><i>'+TI.hop_dong+'</i><span><b>'+esc(d.name)+'</b><small>PDF gốc · '+Math.ceil(d.buffer.byteLength/1024)+' KB</small></span>'+I.chev+'</button>').join('')+'<button type="button" data-gcn-refresh><span><b>Tải bản mới từ TPAX</b><small>Dùng khi tài liệu vừa được cập nhật</small></span>'+I.chev+'</button></div>';
         if(docs.length===1)F.openPrivatePdf(docs[0].name,docs[0].buffer,key+'-0');
       }catch(e){status('Chưa mở được PDF',e.message||'Không lấy được tài liệu.',true);}
@@ -1192,7 +1205,7 @@
     try{const r=await client.from('tpax_jobs').select('created_at').eq('so_hs',so).eq('kind','photos_list').eq('status','done').order('created_at',{ascending:false}).limit(1);
       return r.data?.[0]?Date.parse(r.data[0].created_at)||0:0;}catch(_){return 0;}
   }
-  const docKeysOf=(list,so)=>{const have=new Set();(list||[]).filter(x=>x.loai==='TL'||x.loai==='CPL').forEach(x=>{const q=reqOf(x);if(q)have.add(q.k);});if(so)for(const k of ['tb','bb'])if(sysPdfStatus(so,k).present)have.add(k);return have;};
+  const docKeysOf=(list,so)=>{const have=new Set();(list||[]).filter(x=>x.loai==='TL'||x.loai==='CPL').forEach(x=>{const q=reqOf(x);if(q)have.add(q.k);});if(so)for(const k of ['tb','bb','gcn'])if(sysPdfStatus(so,k).present)have.add(k);return have;};
   /* Trả về các mục giấy tờ ĐÃ có trên TPAX; danh sách cũ quá maxAge thì nhờ máy trung gian lấy lại từ TPAX trước */
   async function anTpaxHave(so,maxAge,say){
     for(let i=0;i<100&&ph.so===so&&ph.busy==='list';i++)await new Promise(r=>setTimeout(r,1500));   // đang có lượt lấy ảnh cho hồ sơ này thì chờ nó
@@ -2562,7 +2575,7 @@
     setTimeout(bsPaint,0);setTimeout(()=>{rvPaint();dgPaint();},0);xePaint();
     const b=dEl()?.querySelector('[data-tp-ck]');if(!b)return;
     const docs=ph.list.filter(x=>isDocPh(x)&&!xeSlot(x));
-    if(!ph.list.length&&!['tb','bb'].some(k=>sysPdfStatus(openSo,k).present)){
+    if(!ph.list.length&&!['tb','bb','gcn'].some(k=>sysPdfStatus(openSo,k).present)){
       if(ph.busy){if(b.dataset.sk==='1')return;b.dataset.sk='1';b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck" aria-busy="true"><h4><span>Giấy tờ bắt buộc</span></h4>'+skRows()+'</section>';return;}
       delete b.dataset.sk;b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span></h4><p class="tp-hint">Chưa có dữ liệu giấy tờ từ TPAX.</p><button type="button" class="dt-btn" data-ph-load>Tải từ TPAX</button></section>';return;
     }
@@ -2571,7 +2584,8 @@
     const have=REQ_DOC.filter(q=>by[q.k]?.length||sysPdfStatus(openSo,q.k).present).length,miss=REQ_DOC.length-have;
     b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span><em class="tp-ck-n">'+have+'/'+REQ_DOC.length+' đã có</em></h4>'+'<p class="tp-ck-f '+(miss?'is-miss':'is-full')+'">Bắt buộc: '+have+'/'+REQ_DOC.length+(miss?' · THIẾU '+miss:' · ĐỦ')+'</p><p class="tp-hint">Đối chiếu theo tên tài liệu ảnh trên TPAX. “TPAX” chọn ảnh là tự đẩy thẳng vào mục này trên TPAX (chỉ quản trị).</p>'+shLine(docs)+REQ_DOC.map(q=>{
       const a=by[q.k]||[],p=sysPdfStatus(openSo,q.k),ok=a.length>0||p.present,names=[...new Set(a.map(x=>String(x.nhom_anh||x.ten_file||'').replace(/\s+/g,' ').trim()))].filter(n=>nrm(n)!==nrm(q.l));
-      return '<div class="tp-ck-r '+(ok?'is-ok':'is-no')+'"><i class="tp-ck-i">'+(ok?'✓':'!')+'</i><div class="tp-ck-m"><div class="tp-ck-title"><b>'+esc(q.l)+'</b><span class="tp-ck-b">'+(a.length?'Có · '+a.length+' ảnh':p.n?p.n+' PDF':p.present?'Đã bổ sung':'Chưa có')+'</span></div>'+(names.length?'<small>'+esc(names.join(' · '))+'</small>':'')+'</div>'+('<div class="tp-ck-actions"><button type="button" class="tp-ck-a tp-ck-t" data-ck-tp aria-label="Đẩy ảnh '+esc(q.l)+' lên TPAX" title="Đẩy ảnh '+esc(q.l)+' lên TPAX">'+I.up+'</button><input type="file" multiple accept="image/*" data-tpup="'+q.k+'" hidden></div>')+(a.length?'<div class="tp-ck-ph">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>':'')+sysPdfButton(openSo,q.k)+'</div>';
+      const busy=!ok&&p.busy,badge=a.length?'Có · '+a.length+' ảnh':q.k==='gcn'&&p.n?'Có · PDF hợp đồng':p.n?p.n+' PDF':p.present?'Đã bổ sung':busy?'Đang lấy':'Chưa có';
+      return '<div class="tp-ck-r '+(ok?'is-ok':'is-no')+(busy?' is-busy':'')+'"><i class="tp-ck-i">'+(ok?'✓':busy?'<i class="tp-docup-spin" aria-hidden="true"></i>':'!')+'</i><div class="tp-ck-m"><div class="tp-ck-title"><b>'+esc(q.l)+'</b><span class="tp-ck-b">'+badge+'</span></div>'+(names.length?'<small>'+esc(names.join(' · '))+'</small>':'')+'</div>'+('<div class="tp-ck-actions"><button type="button" class="tp-ck-a tp-ck-t" data-ck-tp aria-label="Đẩy ảnh '+esc(q.l)+' lên TPAX" title="Đẩy ảnh '+esc(q.l)+' lên TPAX">'+I.up+'</button><input type="file" multiple accept="image/*" data-tpup="'+q.k+'" hidden></div>')+(a.length?'<div class="tp-ck-ph">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>':'')+sysPdfButton(openSo,q.k)+'</div>';
     }).join('')+'</section>';
   }
   function ttPhotoStrip(bx,arr){
@@ -2649,7 +2663,7 @@
       const meta=Array.isArray(m.data)?m.data:[];
       // D alone means only that TPAX has supplied a document. It may be photos, not a PDF.
       // Wait for the lightweight image metadata (no image downloads needed) before prefetching.
-      ph.pdfAbsent=at?['tb','bb'].filter(k=>!meta.some(x=>isDocPh(x)&&docOf(x)?.k===k)):null;
+      ph.pdfAbsent=at?['tb','bb','gcn'].filter(k=>!meta.some(x=>isDocPh(x)&&docOf(x)?.k===k)):null;
       gcnPrefetch(so);
       if([...ttRenameTasks.values()].some(t=>t.so===so&&t.state==='pending')&&meta.length<ph.list.length)return;
       const sig=meta.map(x=>[x.bt,x.tl,x.ma_file,x.loai,x.so_id_dt||x.so_id_doi_tuong].join(':')).join(',');
@@ -3847,17 +3861,28 @@
   /* REQ / reqOf là danh sách giấy tờ bắt buộc dùng chung với tab Giấy tờ (khai báo ở phần ảnh hồ sơ) */
   const dgReq=()=>typeof REQ_ALL!=='undefined'?REQ_ALL:[];
   function sysPdfStatus(so,k){
-    if(!['tb','bb'].includes(k))return {present:false,n:0};
+    if(!['tb','bb','gcn'].includes(k))return {present:false,n:0};
     const known=typeof pdfVerified!=='undefined'?pdfVerified.get(so+'|'+k):null,n=known&&Date.now()-known.at<20*60000?known.n:0;
+    if(k==='gcn'){
+      // b220: GCN chỉ tính "có" khi đã lấy được PDF gốc theo hợp đồng; số GCN đồng bộ về chỉ để hiển thị, không tự coi là đủ.
+      const c=typeof contractGcn==='function'?contractGcn(so):{gcn:'',hd:''},pull=n?null:(typeof gcnPull!=='undefined'?gcnPull.get(so):null);
+      return {present:!!n,n,no:c.gcn,hd:c.hd,busy:pull?.state==='busy',err:pull?.state==='error'?String(pull.msg||''):''};
+    }
     const G=typeof root!=='undefined'?root.TascoTpaxGcn:null,rec=typeof recBySo!=='undefined'?recBySo[so]:null;
     return {present:!!n||!!G?.supplemented(rec,k),n};
   }
   function sysPdfButton(so,k){
+    if(k==='gcn'){
+      // b220: nút GCN theo hợp đồng: đang lấy / xem bản đã lấy / lấy lại khi lỗi / lấy thủ công.
+      const p=sysPdfStatus(so,k),no=p.no?'Số GCN '+p.no:p.hd?'Hợp đồng '+p.hd:'';
+      const [state,title,sub]=p.n?['ok','Xem GCN từ hợp đồng',[no,p.n>1?p.n+' PDF gốc':'PDF gốc từ TPAX'].filter(Boolean).join(' · ')]:p.busy?['busy','Đang lấy GCN từ hợp đồng',[no,'chờ máy trung gian'].filter(Boolean).join(' · ')]:p.err?['error','Lấy lại GCN từ hợp đồng',p.err]:['idle','Lấy GCN từ hợp đồng',no||'Tìm giấy chứng nhận theo hợp đồng trên TPAX'];
+      return '<button type="button" class="tp-sys-pdf tp-sys-gcn is-'+state+'" data-gcn-pdf="gcn"'+(p.busy?' aria-busy="true"':'')+'><i>'+(p.busy?'<i class="tp-docup-spin" aria-hidden="true"></i>':TI.hop_dong)+'</i><span><b>'+esc(title)+'</b><small>'+esc(sub)+'</small></span>'+I.chev+'</button>';
+    }
     if(!['tb','bb'].includes(k))return '';
     const p=sysPdfStatus(so,k);
     return '<button type="button" class="tp-sys-pdf" data-gcn-pdf="'+k+'"><i>'+TI.hop_dong+'</i><span><b>'+(p.present?'Xem PDF hệ thống':'Kiểm tra PDF hệ thống')+'</b><small>'+(p.n?p.n+' PDF gốc':p.present?'TPAX đã bổ sung':'Tìm tài liệu gốc trên TPAX')+'</small></span>'+I.chev+'</button>';
   }
-  function dgDocHave(so){const have={},by={},system={};if(typeof reqOf!=='function')return {have,by,system};(ph.so===so?ph.list:[]).filter(isDocPh).forEach(x=>{const q=(x.loai==='TL'||x.loai==='CPL'?docOf(x):xOf(x));if(q){have[q.k]=(have[q.k]||0)+1;(by[q.k]=by[q.k]||[]).push(x);}});for(const k of ['tb','bb']){const p=sysPdfStatus(so,k);system[k]=p;if(p.present&&!have[k])have[k]=1;}return {have,by,system};}
+  function dgDocHave(so){const have={},by={},system={};if(typeof reqOf!=='function')return {have,by,system};(ph.so===so?ph.list:[]).filter(isDocPh).forEach(x=>{const q=(x.loai==='TL'||x.loai==='CPL'?docOf(x):xOf(x));if(q){have[q.k]=(have[q.k]||0)+1;(by[q.k]=by[q.k]||[]).push(x);}});for(const k of ['tb','bb','gcn']){const p=sysPdfStatus(so,k);system[k]=p;if(p.present&&!have[k])have[k]=1;}return {have,by,system};}
   function dgDocs(so){const st=dgGet(so),h=dgDocHave(so);return DG().docState(dgReq(),h.have,st.docs);}
   function dgDocsHtml(so,ro){
     const st=dgGet(so),D=DG(),h=dgDocHave(so),ds=D.docState(dgReq(),h.have,st.docs);
@@ -3868,7 +3893,7 @@
     const row=r=>{
       const a=h.by[r.k]||[],p=h.system?.[r.k]||{},dis=ro?' disabled':'',cls=r.mark||(r.have?'wait':'no');
       const label=r.mark==='ok'?'Hợp lệ':r.mark==='bad'?'Chưa hợp lệ':r.have?'Chưa soát':'Chưa có';
-      return '<article class="tp-dgd-r is-'+cls+'"><div class="tp-dgd-h"><span><b>'+esc(r.l)+'</b><small>'+ (a.length?a.length+' ảnh trên TPAX'+(p.present?' · Có tài liệu hệ thống':''):p.n?p.n+' PDF trên TPAX':p.present?'TPAX đã bổ sung tài liệu':'Chưa có ảnh trên TPAX')+'</small></span><em class="tp-dgd-status is-'+cls+'">'+(r.mark==='ok'?DGI.ok:r.mark==='bad'?DGI.warn:'')+label+'</em></div>'+
+      return '<article class="tp-dgd-r is-'+cls+'"><div class="tp-dgd-h"><span><b>'+esc(r.l)+'</b><small>'+ (a.length?a.length+' ảnh trên TPAX'+(p.present?' · Có tài liệu hệ thống':''):r.k==='gcn'&&p.n?'PDF giấy chứng nhận theo hợp đồng':p.n?p.n+' PDF trên TPAX':p.present?'TPAX đã bổ sung tài liệu':r.k==='gcn'&&p.busy?'Đang lấy GCN từ hợp đồng':'Chưa có ảnh trên TPAX')+'</small></span><em class="tp-dgd-status is-'+cls+'">'+(r.mark==='ok'?DGI.ok:r.mark==='bad'?DGI.warn:'')+label+'</em></div>'+
         (a.length?'<div class="tp-ck-ph tp-dgd-ph" aria-label="Ảnh '+esc(r.l)+'">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>':'')+
         sysPdfButton(so,r.k)+
         (r.mark==='bad'?'<div class="tp-dgd-reason">'+DGI.warn+'<span>'+esc(r.note||'Chưa nhập lý do')+'</span>'+(!ro?'<button type="button" data-dgd-edit="'+esc(r.k)+'" aria-label="Sửa lý do '+esc(r.l)+'">'+I.edit+'</button>':'')+'</div>':'')+

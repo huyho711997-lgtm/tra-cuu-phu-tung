@@ -1971,6 +1971,11 @@ html.dark .tp-docup-footer [data-tg]{background:#28517b;border-color:#436e95}
 .tp-sys-pdf svg{width:15px;height:15px;flex:none}.tp-sys-pdf>span{display:grid;gap:2px;flex:1;min-width:0}
 .tp-sys-pdf b{font-size:12px;font-weight:750}.tp-sys-pdf small{font-size:10.5px;line-height:1.3;color:var(--ws-muted,#587484)}
 .tp-sys-pdf>svg{color:var(--ws-muted,#587484)}
+/* b220: GCN lấy từ hợp đồng — trạng thái đang lấy / đã có / lỗi, cùng tông với thẻ giấy tờ */
+.tp-ck-r.is-busy .tp-ck-i,.tp-ck-r.is-busy .tp-ck-b{background:var(--ws-soft,#edf3f6);color:var(--ws-accent-text,#276b76)}
+.tp-ck-i .tp-docup-spin{width:13px;height:13px;border-width:2px}.tp-sys-pdf>i .tp-docup-spin{width:15px;height:15px}
+.tp-sys-gcn.is-ok{border-color:#bfe3cf;background:#eef8f2}.tp-sys-gcn.is-ok>i{color:#1d7a4a}
+.tp-sys-gcn.is-busy{cursor:progress}.tp-sys-gcn.is-error small{color:#b4730a}
 /* b160: tra kho giá tự động trong tab Duyệt giá */
 .tp-dg-whsum{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:10px;background:var(--ws-soft,#edf3f6);font-size:12px;line-height:1.35;color:var(--ws-text,#173350)}
 .tp-dg-whsum b{color:#a14a00}

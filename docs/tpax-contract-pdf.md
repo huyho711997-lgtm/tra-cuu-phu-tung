@@ -34,3 +34,11 @@ Màn `/Manager/Approved` chỉ liệt kê hồ sơ đã trình, nên hồ sơ đ
 - `gcn`: gọi thẳng `getfilesthumnail` (`pm='BH'`, theo `so_id_hd` / `so_id_dt`) rồi `getfiles` (`pm='API'`) ngay trong tab TPAX đang mở, không mở tab mới. Không được mới quay về màn Phê duyệt.
 - `tb` / `bb`: vẫn đọc màn Phê duyệt trước vì còn nhóm Mẫu in; hồ sơ chưa có ở đó thì đọc thẳng file PDF của hồ sơ.
 - Luôn đối chiếu `so_hs` + `so_id` trước khi đọc, chỉ gọi API đọc.
+
+## b220: tự lấy GCN theo hợp đồng vào mục Giấy chứng nhận bảo hiểm
+
+Tab Giấy tờ (và Duyệt giấy tờ): khi đang xem giấy tờ, hồ sơ có số GCN hoặc số hợp đồng trong dữ liệu đồng bộ (`tpax_claims.gcn` / `so_hd`, ưu tiên `detail.ho_so`) và chưa có ảnh GCN, app tự gửi một lệnh `contract_pdf` loại `gcn` (cùng lệnh của nút Xem GCN PDF, extension không cần sửa). Mỗi lần mở hồ sơ chỉ tự lấy một lần; lỗi thì hiện "Lấy lại GCN từ hợp đồng" kèm lý do, không tự thử lại liên tục.
+
+- Đang lấy: mục báo "Đang lấy", nút có vòng quay.
+- Lấy được: mục tính là có ("Có · PDF hợp đồng"), nút "Xem GCN từ hợp đồng" mở PDF gốc từ bộ nhớ (không tạo lệnh mới trong 5 phút).
+- Số GCN đồng bộ về chỉ để hiển thị, không tự coi là đủ. Không tự đánh dấu hợp lệ, không ghi gì lên TPAX.

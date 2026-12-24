@@ -100,8 +100,9 @@ test('chỉ chuẩn bị đúng BB/TB của hồ sơ đang mở, không mở vie
  const js=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8'),f=js.slice(js.indexOf('  async function gcnPrefetch'),js.indexOf('  function gcnOpen'));
  assert.match(f,/const active=\(\)=>!!el&&dEl\(\)===el&&openSo===so&&!document.hidden/);
  assert.match(f,/!reviewing&&\(!ph.listAt/);
- assert.match(f,/\['tb','bb'\].filter\(k=>G.supplemented\(rec,k\)/);
- assert.match(f,/ph.pdfAbsent.includes\(k\)/);assert.match(js,/ph.pdfAbsent=at\?\['tb','bb'\].filter\(k=>!meta.some/);
+ // b220: GCN theo hợp đồng chỉ tự lấy khi đang xem giấy tờ; BB/TB vẫn chỉ khi TPAX báo đã bổ sung.
+ assert.match(f,/\['tb','bb','gcn'\].filter\(k=>\(k==='gcn'\?reviewing&&hasContract\(\):G.supplemented\(rec,k\)\)/);
+ assert.match(f,/ph.pdfAbsent.includes\(k\)/);assert.match(js,/ph.pdfAbsent=at\?\['tb','bb','gcn'\].filter\(k=>!meta.some/);
  assert.match(f,/gcnCache.load\(client,owner,so,k\)/);assert.doesNotMatch(f,/openPrivatePdf/);
 });
 test('rời hồ sơ chỉ hủy yêu cầu đọc đang pending bằng đúng job, không chạm job running',async()=>{
