@@ -78,5 +78,5 @@ Mở một hồ sơ trên app: ảnh chuyển dần sang ảnh nét. Bảng `tpa
 ## b209 + extension 1.35.119: ảnh xe ở tab Tổn thất
 
 4 góc xe, toàn cảnh, số khung, số máy, thông số lốp hiện ở khối "Ảnh xe" đầu tab Tổn thất (`XE_SLOTS`, `xePaint`), không còn trong tab Giấy tờ. Duyệt giấy tờ vẫn soát đủ `REQ_ALL`.
-Đẩy ảnh từ máy dùng lệnh `doc_upload` với `ma='TPAX/GTTL/NN'`: 53 lái trước, 55 phụ trước, 54 lái sau, 56 phụ sau, 58 toàn cảnh, 15 số khung, 16 số máy, 18 lốp. `so_id_doi_tuong` (tùy chọn) gắn ảnh vào xe VCX như cửa sổ tải ảnh của TPAX.
+Đẩy ảnh từ máy dùng lệnh `doc_upload` với `ma='TPAX/GTTL/NN'`: 53 lái trước, 55 phụ trước, 54 lái sau, 56 phụ sau, 58 toàn cảnh, 15 số khung, 17 tem đăng kiểm (b240, hiện ở cả Ảnh xe lẫn Giấy tờ), 16 số máy, 18 lốp. `so_id_doi_tuong` (tùy chọn) gắn ảnh vào xe VCX như cửa sổ tải ảnh của TPAX.
 Extension cũ hơn 1.35.119 chỉ nhận mã 15 trong nhóm này; mã khác báo "Mã mục giấy tờ không hợp lệ" và không tải gì.

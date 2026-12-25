@@ -2829,12 +2829,12 @@
      Duyệt giấy tờ vẫn soát đủ REQ_ALL. ma = mã nhóm ảnh của TPAX (danh mục TAI_LIEU / TOAN_CANH). */
   const REQ_DOC=REQ.filter(q=>q.k!=='sk');
   const XE_SLOTS=[{k:'lt',l:'Lái trước',ten:'Ảnh bên lái trước xe',ma:'53'},{k:'pt',l:'Phụ trước',ten:'Ảnh bên phụ trước xe',ma:'55'},{k:'ls',l:'Lái sau',ten:'Ảnh bên lái sau xe',ma:'54'},{k:'ps',l:'Phụ sau',ten:'Ảnh bên phụ sau xe',ma:'56'},
-    {k:'tc',l:'Toàn cảnh',ten:'Ảnh toàn cảnh xe',ma:'58'},{k:'sk',l:'Số khung',ten:'Số khung',ma:'15'},{k:'sm',l:'Số máy',ten:'Số máy',ma:'16'},{k:'lop',l:'Lốp',ten:'Thông số lốp',ma:'18'}];
+    {k:'tc',l:'Toàn cảnh',ten:'Ảnh toàn cảnh xe',ma:'58'},{k:'sk',l:'Số khung',ten:'Số khung',ma:'15'},{k:'tem',l:'Tem ĐK',ten:'Tem đăng kiểm',ma:'17'},{k:'sm',l:'Số máy',ten:'Số máy',ma:'16'},{k:'lop',l:'Lốp',ten:'Thông số lốp',ma:'18'}];
   const xeSlot=x=>{
     if(!x||x.loai==='TT')return '';
     const by=XE_SLOTS.find(s=>x.ma_file==='TPAX/GTTL/'+s.ma);if(by)return by.k;
     const n=nrm(x.nhom_anh||x.ten_file),q=reqOf(x)||xOf(x);if(!q)return '';
-    if(q.k==='sk')return 'sk';if(q.k==='lop')return /\bso may\b/.test(n)?'sm':'lop';if(q.k!=='tc')return '';
+    if(q.k==='sk'||q.k==='tem')return q.k;if(q.k==='lop')return /\bso may\b/.test(n)?'sm':'lop';if(q.k!=='tc')return '';
     const side=/\b(lai|trai)\b/.test(n)?'l':/\b(phu|phai)\b/.test(n)?'p':'',end=/\btruoc\b/.test(n)?'t':/\bsau\b/.test(n)?'s':'';
     return side&&end?side+end:'tc';
   };
@@ -2919,6 +2919,7 @@
     return {lt:dot(4.2,5),pt:dot(19.8,5),ls:dot(4.2,19),ps:dot(19.8,19),
       tc:svg('<path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16"/><path d="M6.8 14.8v-2.2l1.5-3.1h7.4l1.5 3.1v2.2zM6.8 12.6h10.4"/>'),
       sk:svg('<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M6.5 9.5v5M9 9.5v5M12 9.5v5M14.2 9.5v5M17.5 9.5v5"/>'),
+      tem:svg('<path d="M6 3.5h12A2.5 2.5 0 0 1 20.5 6v8.5l-6 6H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"/><path d="M20.5 14.5h-3.5a2.5 2.5 0 0 0-2.5 2.5v3.5M7.5 7.5h9M8 13l2.2 2.2 4.3-4.4"/>'),
       sm:svg('<path d="M7 9h2.5l1.5-1.5h4L17 9.5h1.5V12H21v5h-2.5v-1.5H17L15.5 18H9l-2-2zM11 7.5V5M9 5h5M3.5 10.5v5M3.5 13H7"/>'),
       lop:svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.7"/><circle cx="12" cy="12" r="1"/><path d="M12 7.3V11M16.5 10.5l-3.5 1.2M14.8 15.8l-2.2-3M9.2 15.8l2.2-3M7.5 10.5l3.5 1.2"/>')};
   })();
@@ -3063,7 +3064,7 @@
     if(ttEditing()){ttDeferredPhoto=true;return;}
     setTimeout(bsPaint,0);setTimeout(()=>{rvPaint();dgPaint();},0);xePaint();
     const b=dEl()?.querySelector('[data-tp-ck]');if(!b)return;
-    const docs=ph.list.filter(x=>isDocPh(x)&&!xeSlot(x));
+    const docs=ph.list.filter(x=>isDocPh(x)&&(!xeSlot(x)||xeSlot(x)==='tem'));   // tem đăng kiểm hiện ở cả Ảnh xe lẫn Giấy tờ
     if(!ph.list.length&&!['tb','bb','gcn'].some(k=>sysPdfStatus(openSo,k).present)){
       if(ph.busy){if(b.dataset.sk==='1')return;b.dataset.sk='1';b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck" aria-busy="true"><h4><span>Giấy tờ bắt buộc</span></h4>'+skRows()+'</section>';return;}
       delete b.dataset.sk;b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span></h4><p class="tp-hint">Chưa có dữ liệu giấy tờ từ TPAX.</p><button type="button" class="dt-btn" data-ph-load>Tải từ TPAX</button></section>';return;
