@@ -27,3 +27,7 @@ Cùng kênh mã hóa của `contract_pdf` (docs/tpax-contract-pdf.md): `changes 
 **Đã làm ở extension 1.35.133** (`btDocs` trong `contract-pdf-relay.js`, chỉ đọc): không in mẫu mới. Sau khi duyệt, TPAX đã lưu sẵn các PDF
 trong tài liệu hồ sơ (`CarInvestigation/getfilesthumnail`, tên `BM.TPAX.XCG.01.xx …` và "Giấy chứng nhận bảo hiểm"); lệnh lấy bản có `bt` lớn nhất
 của mỗi mẫu bằng `getfiles`. Hồ sơ không lưu GCN thì lấy GCN theo hợp đồng. Extension cũ hơn trả "Loại PDF không hợp lệ." và app lấy tạm `gcn` + `pascbt`.
+
+## b281–b282
+
+Mở bằng nút tài liệu trên đầu hồ sơ (cạnh Lịch sử), không còn nằm trong tab Duyệt. Thêm **Thông báo tai nạn** (`tb`) và **Biên bản giám định** (`bb`), lấy bằng hai lệnh `contract_pdf` loại `tb`, `bb` sau lệnh `btdocs`.

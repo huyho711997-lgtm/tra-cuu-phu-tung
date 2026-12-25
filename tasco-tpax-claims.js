@@ -454,27 +454,42 @@
     bg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();shut();}});
     document.body.appendChild(bg);swipeClose(bg,shut);paint();
   }
+  /* b282: thêm Thông báo tai nạn và Biên bản giám định, lấy bằng lệnh tb/bb sẵn có (extension hiện tại chạy được) */
+  const BTD_EXTRA=[['tb','Thông báo tai nạn'],['bb','Biên bản giám định']];
+  async function btdMain(owner,so,refresh){
+    const G=root.TascoTpaxGcn,r=await gcnCache.load(client,owner,so,'btdocs',{refresh});
+    if(r.closed)return null;
+    if(r.docs)return {state:'done',docs:r.docs,partial:false,msg:''};
+    if(!BTD_OLD.test(r.message||''))return {state:'error',docs:[],partial:false,msg:r.message||'Máy trung gian chưa lấy được tài liệu.'};
+    /* extension chưa có btdocs: lấy lần lượt hai loại đang có */
+    const docs=[],errs=[];
+    for(const t of ['gcn','pascbt']){
+      const x=await gcnCache.load(client,owner,so,t,{refresh});if(x.closed)return null;
+      if(x.docs)docs.push(...x.docs.map(d=>t==='pascbt'&&!/01\.10/.test(d.name)?{...d,name:'BM.TPAX.XCG.01.10 '+d.name}:d));else errs.push(G.TYPES[t]+': '+(x.message||'chưa lấy được'));
+    }
+    return {state:docs.length?'done':'error',docs,partial:true,msg:errs.join(' · ')};
+  }
   async function btdLoad(so,refresh=false){
     const G=root.TascoTpaxGcn;if(!G?.btSlots||!so)return;
     const cur=btdS.get(so);if(cur?.state==='busy')return;
-    const set=v=>{btdS.set(so,v);btdRepaint(so);};
-    set({state:'busy',docs:cur?.docs||[],partial:!!cur?.partial,msg:''});
+    const set=v=>{btdS.set(so,v);btdRepaint(so);},extra={...cur?.extra};
+    set({state:'busy',docs:cur?.docs||[],partial:!!cur?.partial,msg:'',extra});
     try{
       const owner=await gcnSession(so,()=>openSo===so);
-      if(!owner)return set({state:'error',docs:[],msg:'Phiên đăng nhập đã hết, hãy đăng nhập lại để lấy tài liệu.'});
+      if(!owner)return set({state:'error',docs:[],msg:'Phiên đăng nhập đã hết, hãy đăng nhập lại để lấy tài liệu.',extra:{}});
       root.TascoForms?.preparePrivatePdf?.();
-      const r=await gcnCache.load(client,owner,so,'btdocs',{refresh});
-      if(r.closed)return btdS.delete(so);
-      if(r.docs)return set({state:'done',docs:r.docs,partial:false,msg:'',at:Date.now()});
-      if(!BTD_OLD.test(r.message||''))return set({state:'error',docs:[],partial:false,msg:r.message||'Máy trung gian chưa lấy được tài liệu.'});
-      /* extension chưa có btdocs: lấy lần lượt hai loại đang có */
-      const docs=[],errs=[];
-      for(const t of ['gcn','pascbt']){
+      const res=await btdMain(owner,so,refresh);if(!res)return btdS.delete(so);
+      for(const [t] of BTD_EXTRA){
+        set({...res,state:'busy',extra});
         const x=await gcnCache.load(client,owner,so,t,{refresh});if(x.closed)return btdS.delete(so);
-        if(x.docs)docs.push(...x.docs.map(d=>t==='pascbt'&&!/01\.10/.test(d.name)?{...d,name:'BM.TPAX.XCG.01.10 '+d.name}:d));else errs.push(G.TYPES[t]+': '+(x.message||'chưa lấy được'));
+        extra[t]=x.docs?{docs:x.docs}:{docs:[],msg:x.message||'Chưa lấy được'};
       }
-      set({state:docs.length?'done':'error',docs,partial:true,at:Date.now(),msg:errs.join(' · ')});
-    }catch(e){set({state:'error',docs:[],partial:false,msg:String(e?.message||e||'Chưa lấy được tài liệu.')});}
+      set({...res,extra,at:Date.now()});
+    }catch(e){set({state:'error',docs:[],partial:false,msg:String(e?.message||e||'Chưa lấy được tài liệu.'),extra});}
+  }
+  function btdSlots(st){
+    const [gcn,...rest]=root.TascoTpaxGcn.btSlots(st?.docs);
+    return [gcn,...BTD_EXTRA.flatMap(([k,label])=>{const d=st?.extra?.[k]?.docs||[];return d.length>1?d.map((doc,i)=>({k:k+i,label:label+' ('+(i+1)+')',doc,extra:k})):[{k,label,doc:d[0]||null,extra:k}];}),...rest];
   }
   /* gọi khi trạng thái vừa đổi (sau khi duyệt) hoặc khi vẽ tab: chỉ lấy khi hồ sơ đã duyệt, mỗi hồ sơ một lần mỗi phiên */
   function btdKick(so,force=false){
@@ -485,19 +500,19 @@
   function btdHtml(so){
     const G=root.TascoTpaxGcn;if(!G?.btSlots||!btdDone(so))return '';
     const st=btdS.get(so);if(!st)btdKick(so);
-    const busy=st?.state==='busy',slots=G.btSlots(st?.docs),n=slots.filter(x=>x.doc).length;
+    const busy=st?.state==='busy',slots=btdSlots(st),n=slots.filter(x=>x.doc).length;
     const hm=st?.at?new Date(st.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
     const sub=busy?'Đang lấy PDF gốc từ TPAX…':st?.state==='done'?n+'/'+slots.length+' tài liệu'+(hm?' · lấy lúc '+hm:''):st?.state==='error'?'Chưa lấy được':'PDF TPAX sinh ra sau khi duyệt';
     const share=svg('<path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
-    const why=x=>busy?'Đang lấy…':st?.state==='done'?'Chưa có trên TPAX':st?.state==='error'?'Chưa lấy được':'Chưa lấy';
+    const why=x=>busy?'Đang lấy…':x.extra&&st?.extra?.[x.extra]?.msg?st.extra[x.extra].msg:st?.state==='done'?'Chưa có trên TPAX':st?.state==='error'?'Chưa lấy được':'Chưa lấy';
     return '<section class="tp-btd'+(busy?' is-busy':'')+'" aria-label="Tài liệu bồi thường"><div class="tp-btd-h"><span class="tp-btd-ic" aria-hidden="true">'+TI.hop_dong+'</span><div><b>Tài liệu bồi thường</b><small>'+esc(sub)+'</small></div>'+
       '<button type="button" class="tp-btd-re" data-btd-refresh'+(busy?' disabled':'')+'>'+DGI.sync+'<span>'+(st?'Lấy lại':'Lấy')+'</span></button></div><ul>'+
       /* extension chưa có lệnh đủ: không bày dòng mờ, chỉ ghi gọn mẫu còn thiếu */
-      slots.filter(x=>x.doc||!st?.partial).map(x=>'<li class="'+(x.doc?'is-has':busy?'is-wait':'is-none')+'"><button type="button" class="tp-btd-row" data-btd-open="'+x.k+'"'+(x.doc?'':' disabled')+'><i class="tp-btd-pdf" aria-hidden="true">PDF</i><span><b>'+esc(x.label)+'</b><small>'+esc(x.doc?'PDF gốc · '+Math.max(1,Math.ceil(x.doc.buffer.byteLength/1024))+' KB':why(x))+'</small></span>'+(x.doc?I.chev:'')+'</button>'+
+      slots.filter(x=>x.doc||!st?.partial||x.extra).map(x=>'<li class="'+(x.doc?'is-has':busy?'is-wait':'is-none')+'"><button type="button" class="tp-btd-row" data-btd-open="'+x.k+'"'+(x.doc?'':' disabled')+'><i class="tp-btd-pdf" aria-hidden="true">PDF</i><span><b>'+esc(x.label)+'</b><small>'+esc(x.doc?'PDF gốc · '+Math.max(1,Math.ceil(x.doc.buffer.byteLength/1024))+' KB':why(x))+'</small></span>'+(x.doc?I.chev:'')+'</button>'+
         (x.doc?'<button type="button" class="tp-btd-share" data-btd-share="'+x.k+'" aria-label="Chia sẻ hoặc tải '+esc(x.label)+'">'+share+'</button>':'')+'</li>').join('')+'</ul>'+
-      (st?.partial?'<p class="tp-btd-msg">'+DGI.warn+'<span>App chưa lấy được các mẫu '+slots.filter(x=>!x.doc&&x.k!=='gcn').map(x=>x.k.slice(0,2)+'.'+x.k.slice(2)).join(', ')+'. Cần xem thì mở tab Tài liệu bồi thường trên TPAX.'+(st.msg?' '+esc(st.msg):'')+'</span></p>':st?.msg?'<p class="tp-btd-msg">'+DGI.warn+'<span>'+esc(st.msg)+'</span></p>':'')+'</section>';
+      (st?.partial?'<p class="tp-btd-msg">'+DGI.warn+'<span>App chưa lấy được các mẫu '+slots.filter(x=>!x.doc&&x.k!=='gcn'&&!x.extra).map(x=>x.k.slice(0,2)+'.'+x.k.slice(2)).join(', ')+'. Cần xem thì mở tab Tài liệu bồi thường trên TPAX.'+(st.msg?' '+esc(st.msg):'')+'</span></p>':st?.msg?'<p class="tp-btd-msg">'+DGI.warn+'<span>'+esc(st.msg)+'</span></p>':'')+'</section>';
   }
-  function btdDoc(so,k){const G=root.TascoTpaxGcn;return G?.btSlots?G.btSlots(btdS.get(so)?.docs).find(x=>x.k===k)?.doc||null:null;}
+  function btdDoc(so,k){const G=root.TascoTpaxGcn;return G?.btSlots?btdSlots(btdS.get(so)).find(x=>x.k===k)?.doc||null:null;}
   function btdOpen(k){
     const so=openSo,d=btdDoc(so,k),F=root.TascoForms;if(!d)return;
     if(!F?.openPrivatePdf)return tpToast('Hãy cập nhật app để xem PDF hệ thống.');

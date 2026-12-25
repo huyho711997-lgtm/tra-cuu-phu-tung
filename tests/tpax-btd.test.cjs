@@ -23,22 +23,22 @@ function setup({status='Đã duyệt bảo lãnh',loads={}}={}){
   return {ctx,SO,calls,paints};
 }
 const flush=()=>new Promise(r=>setImmediate(r));
-test('hồ sơ đã duyệt: tự lấy một lần bằng lệnh btdocs, hiện 6 tài liệu, bấm để xem',async()=>{
+test('hồ sơ đã duyệt: tự lấy một lần bằng lệnh btdocs, hiện đủ tài liệu, bấm để xem',async()=>{
   const {ctx,SO,calls}=setup({loads:{btdocs:{docs:NAMES.map(doc)}}});
   ctx.btdHtml(SO);await flush();
-  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs']);
+  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs','tb','bb']);
   const h=ctx.btdHtml(SO);
-  assert.match(h,/Tài liệu bồi thường/);assert.match(h,/6\/6 tài liệu/);assert.equal((h.match(/class="is-has"/g)||[]).length,6);
+  assert.match(h,/Tài liệu bồi thường/);assert.match(h,/6\/8 tài liệu/);assert.equal((h.match(/class="is-has"/g)||[]).length,6);
   assert.equal((h.match(/data-btd-share=/g)||[]).length,6);assert.match(h,/Lấy lại/);
-  ctx.btdHtml(SO);await flush();assert.equal(calls.filter(c=>c[0]==='load').length,1);   // không tự lấy lại
+  ctx.btdHtml(SO);await flush();assert.equal(calls.filter(c=>c[0]==='load').length,3);   // không tự lấy lại
   ctx.btdOpen('0114');assert.deepEqual(calls.at(-1),['open',NAMES[4],SO+'|btd-0114']);
 });
 test('extension chưa có btdocs: lấy tạm GCN và Tờ trình bồi thường, các mẫu khác ghi cần cập nhật extension',async()=>{
   const {ctx,SO,calls}=setup({loads:{btdocs:{failed:true,message:'Loại PDF không hợp lệ.'},gcn:{docs:[doc('Giấy chứng nhận điện tử')]},pascbt:{docs:[doc('Tờ trình bồi thường')]}}});
   await ctx.btdLoad(SO,true);
-  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs','gcn','pascbt']);
+  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs','gcn','pascbt','tb','bb']);
   const h=ctx.btdHtml(SO);
-  assert.match(h,/2\/6 tài liệu/);assert.match(h,/BM\.TPAX\.XCG\.01\.10 Tờ trình bồi thường<\/b><small>PDF gốc/);
+  assert.match(h,/2\/8 tài liệu/);assert.match(h,/BM\.TPAX\.XCG\.01\.10 Tờ trình bồi thường<\/b><small>PDF gốc/);
   assert.doesNotMatch(h,/Cần cập nhật extension|docs\//);assert.match(h,/chưa lấy được các mẫu 01\.07, 01\.08, 01\.13, 01\.14/);
 });
 test('lỗi khác thì báo đúng câu của máy trung gian; hồ sơ còn chờ duyệt thì không hiện khối',async()=>{
@@ -53,4 +53,11 @@ test('nối vào luồng: duyệt xong đọc lại trạng thái thì lấy tà
   assert.doesNotMatch(src,/hs\.top\+btd|return btd\+/);
   for(const r of [/\.tp-btd\{/,/\.tp-btd-pdf\{/,/html\.dark \.tp-btd-pdf/,/prefers-reduced-motion:reduce\)\{\.tp-btd/])assert.match(css,r);
   assert.ok(fs.existsSync(require.resolve('../docs/tpax-tai-lieu-boi-thuong.md')));
+});
+
+test('b282: thông báo tai nạn và biên bản giám định nằm trong bảng, bấm xem được',async()=>{
+  const {ctx,SO,calls}=setup({loads:{btdocs:{docs:NAMES.map(doc)},tb:{docs:[doc('Thông báo tai nạn')]},bb:{docs:[doc('Biên bản giám định')]}}});
+  await ctx.btdLoad(SO);const h=ctx.btdHtml(SO);
+  assert.equal((h.match(/data-btd-share=/g)||[]).length,8);assert.match(h,/8\/8 tài liệu/);
+  ctx.btdOpen('bb');assert.deepEqual(calls.at(-1),['open','Biên bản giám định',SO+'|btd-bb']);
 });
