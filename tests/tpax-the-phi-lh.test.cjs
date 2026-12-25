@@ -41,7 +41,10 @@ test('lhGroup: VCX, TNDS, cả hai theo hạng mục tổn thất; hàng hoá v�
   assert.equal(H.lhGroup({detail:{ho_so:{lh_nv:'TNDS_HH'}}}),null);assert.equal(H.lhGroup({detail:{ho_so:{lh_nv:'NNTX'}}}),null);assert.equal(H.lhGroup({}),null);
 });
 test('giao diện: chỗ đặt thẻ, ẩn khi không có dữ liệu, thoát ký tự, chế độ tối, màn hẹp',()=>{
-  assert.match(src,/<div class="tp-plate-row"><h3>'\+esc\(r\.bien_xe\|\|r\.so_hs\)\+'<\/h3><span class="tp-lh-tag" data-lh-tag hidden><\/span><\/div>/);
+  /* b272: thẻ VCX/TNDS nằm trong thẻ đầu xanh đậm, ngay sau viên Số HS; thanh đầu chỉ còn biển số */
+  assert.match(src,/<small>Hồ sơ TPAX<\/small><h3>'\+esc\(r\.bien_xe\|\|r\.so_hs\)\+'<\/h3><\/div>'\+tpHeadMenuHtml\(\)/);
+  assert.doesNotMatch(src,/tp-plate-row/);
+  assert.match(src,/<\/strong><div class="tp-hero-id">'\+\(r\.so_hs\?'<button type="button" class="tp-hero-so"[^]*?<\/button>':''\)\+'<span class="tp-lh-tag" data-lh-tag hidden><\/span><\/div><\/div>'\+stChipHtml\(r\)/);
   assert.match(src,/\(k==='hd'\?'<b class="tp-phi-tag" data-phi-tag hidden><\/b>':''\)/);
   assert.match(src,/stPaint\(so\);tagsPaint\(so\);/);assert.match(src,/inApply\(\);tagsPaint\(so\);/);
   const vm=require('node:vm'),i=src.indexOf('  const TAGI='),code=src.slice(i,src.indexOf('  function inApply'));
@@ -58,10 +61,18 @@ test('giao diện: chỗ đặt thẻ, ẩn khi không có dữ liệu, thoát k
   ctx.openSo='X';ctx.recBySo.S=R;phiEl.hidden=true;ctx.tagsPaint('S');assert.equal(phiEl.hidden,true);
   ctx.openSo='S';ctx.root={};ctx.tagsPaint('S');
   for(const k of ['ok','warn','bad'])assert.ok(css.includes('.tp-phi-tag.is-'+k+'{')&&css.includes('html.dark .tp-phi-tag.is-'+k+'{'));
-  for(const k of ['vcx','tnds','both'])assert.ok(css.includes('.tp-lh-tag.is-'+k+'{')&&css.includes('html.dark .tp-lh-tag.is-'+k+'{'));
+  for(const k of ['vcx','tnds','both'])assert.ok(css.includes('.tp-hero .tp-lh-tag.is-'+k+'{')&&css.includes('html.dark .tp-hero .tp-lh-tag.is-'+k+'{'));
+  /* b272: hàng Số HS + thẻ xuống dòng khi hẹp, viên Số HS không bị cắt, thẻ cao bằng viên Số HS, nền kính mờ */
+  assert.match(css,/\.tp-hero \.rm-dv-ht \.tp-hero-id\{grid-column:1\/-1;grid-row:3;display:flex;flex-wrap:wrap;/);
+  assert.match(css,/\.tp-hero \.rm-dv-ht \.tp-hero-id>\.tp-hero-so\{flex:0 1 auto;min-width:0;min-height:26px;margin-top:0\}/);
+  assert.match(css,/\.tp-hero \.rm-dv-ht \.tp-hero-so b\{overflow:visible;text-overflow:clip;white-space:normal/);
+  assert.match(css,/\.tp-hero \.tp-hero-id>\.tp-lh-tag\{[^}]*height:26px;[^}]*backdrop-filter:blur/);
   assert.match(css,/\.tp-lh-tag\[hidden\],\.tp-phi-tag\[hidden\]\{display:none!important\}/);assert.match(css,/@media\(max-width:360px\)\{[^}]*:has\(\.tp-phi-tag/);
 });
 test('phiên bản: mobile.html và sw.js cùng bản mới',()=>{
+  /* b272: claims >= 272, bộ nhớ đệm >= v326 (bản sau tăng tiếp vẫn qua) */
+  assert.ok(+(/tasco-tpax-claims\.js\?v=(\d+)/.exec(html)||[])[1]>=272&&+(/tasco-tpax-claims\.css\?v=(\d+)/.exec(html)||[])[1]>=272);
+  assert.ok(+(/CACHE_VERSION = 'v(\d+)'/.exec(sw)||[])[1]>=326);
   /* b269: bản sau được tăng tiếp, chỉ yêu cầu không thấp hơn b268 */
   const jsV=+(/tasco-tpax-claims\.js\?v=(\d+)/.exec(html)||[])[1];assert.ok(jsV>=268,'claims.js v>=268');
   assert.ok(+(/tasco-tpax-claims\.css\?v=(\d+)/.exec(html)||[])[1]>=268,'claims.css v>=268');
