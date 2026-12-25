@@ -3740,9 +3740,75 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     },PHGO_MS.hold);
     return true;
   }
+  /* b283: "AI kiểm tra" trên khung đối chiếu. AI đọc từng ảnh của đúng loại giấy tờ mà KHÔNG được biết giá trị trên hồ sơ,
+     app tự so từng ô nên kết quả không bị "đọc theo" dữ liệu đang hiển thị. Chỉ báo trên màn hình, không sửa và không duyệt gì. */
+  const CHK_MAX=8,chkS=new Map();
+  const chkFold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const chkAlnum=v=>chkFold(v).replace(/ /g,'');
+  const chkDate=v=>{const t=String(v||''),m=/(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/.exec(t);if(m)return m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3];const i=/(\d{4})-(\d{2})-(\d{2})/.exec(t);return i?i[3]+'/'+i[2]+'/'+i[1]:'';};
+  const chkKind=l=>/^ngày|hiệu lực|giá trị đến|^đến ngày/i.test(l)?'date':/^ước|số tiền/i.test(l)?'money':/^(biển số|số |seri|hạng)/i.test(l)?'code':/địa điểm|nguyên nhân|gara|loại/i.test(l)?'text':'name';
+  function chkSame(label,a,b){
+    const k=chkKind(label);
+    if(k==='date')return !!chkDate(a)&&chkDate(a)===chkDate(b);
+    if(k==='money')return String(a).replace(/\D/g,'')===String(b).replace(/\D/g,'');
+    if(k==='code')return chkAlnum(String(a).replace(/h[ạa]ng/ig,''))===chkAlnum(String(b).replace(/h[ạa]ng/ig,''));
+    if(chkAlnum(a)===chkAlnum(b))return true;
+    if(k!=='text')return false;
+    const x=chkFold(a).split(' '),y=new Set(chkFold(b).split(' '));
+    return x.filter(w=>y.has(w)).length/Math.max(x.length,y.size)>=0.7;
+  }
+  /* Một ô "Số GPLX - hạng" hỏi AI thành hai mục để so riêng từng phần */
+  const chkParts=r=>{const m=/^Số GPLX - hạng$/.test(r.l);if(!m)return [[r.l,r.v]];const [so,hang]=String(r.v||'').split(' - ');return [['Số GPLX',/^Chưa/.test(so||'')?'':so||''],['Hạng GPLX',/^Chưa/.test(hang||'')?'':hang||'']];};
+  function chkRow(r,reads){
+    let bad=[],miss=[],hit=0,extra=[];
+    for(const [label,shown] of chkParts(r)){
+      const vals=[...new Set(reads.map(x=>String(x[label]||'').trim()).filter(Boolean))];
+      if(!vals.length)miss.push(label);
+      else if(!shown)extra.push(vals[0]);
+      else if(vals.some(v=>chkSame(label,shown,v)))hit++;
+      else bad.push(vals.join(' | '));
+    }
+    const keep=r.s==='warn'&&r.n?r.n+' · ':'';
+    if(bad.length)return {...r,s:'warn',n:keep+(chkKind(r.l)==='text'?'AI: cần xem lại, ảnh ghi ':'✗ AI: ảnh ghi ')+bad.join(', '),ai:'bad'};
+    if(extra.length)return {...r,s:'warn',n:keep+'AI đọc trên ảnh: '+extra.join(', ')+' (hồ sơ chưa có)',ai:'bad'};
+    if(hit&&!miss.length)return {...r,n:keep+'✓ AI: khớp với ảnh',ai:'ok'};
+    return {...r,n:keep+(hit?'✓ AI: khớp một phần, không thấy '+miss.join(', '):'AI: không thấy trên ảnh'),ai:'none'};
+  }
+  const chkAble=()=>!!(root.tascoAiAllowed?.()&&root.TascoAsk?.readDocument);
+  function chkApply(so,k,d){
+    if(!chkAble()||!d?.rows?.length)return d;
+    const st=chkS.get(so+'|'+k),check={k:'doc-ai|'+k,label:'AI kiểm tra',busy:false,sum:''};
+    if(!st)return {...d,check};
+    if(st.busy)return {...d,check:{...check,busy:true,label:'AI đang đọc '+st.done+'/'+st.total+' ảnh…'}};
+    if(!st.reads.length)return {...d,check:{...check,label:'AI kiểm tra lại',sum:st.msg||'AI chưa đọc được ảnh nào.',bad:true}};
+    const rowsAi=d.rows.map(r=>chkRow(r,st.reads)),n=x=>rowsAi.filter(r=>r.ai===x).length;
+    const sum=[n('ok')+' ô khớp',n('bad')?n('bad')+' ô lệch':'',n('none')?n('none')+' ô không thấy':''].filter(Boolean).join(' · ')+(st.fail?' · '+st.fail+' ảnh chưa đọc được':'')+(st.more?' · còn '+st.more+' ảnh chưa đọc':'');
+    return {...d,rows:rowsAi,check:{...check,label:'AI kiểm tra lại',sum,bad:!!n('bad')}};
+  }
+  async function chkRun(so,k){
+    const key=so+'|'+k;if(!chkAble()||chkS.get(key)?.busy||openSo!==so)return;
+    const all=ph.list.filter(x=>isDocPh(x)&&reqOf(x)?.k===k),pick=all.slice(0,CHK_MAX);if(!pick.length)return;
+    const d=phDocInfo(so,{bt:pick[0].bt});if(!d?.rows?.length)return;
+    const labels=[...new Set(d.rows.flatMap(r=>chkParts(r).map(x=>x[0])))],st={busy:true,done:0,total:pick.length,reads:[],fail:0,more:all.length-pick.length,msg:''};
+    const paint=()=>{if(openSo===so)document.getElementById('cloudLightbox')?.dispatchEvent(new Event('tp-docrefresh'));};
+    chkS.set(key,st);paint();
+    let fatal='';
+    const one=async x=>{
+      try{
+        const blob=await anLimit(async()=>{const c=cloudOf(x),u=c?.view||await phFullFor(so,x).catch(()=>'data:image/jpeg;base64,'+x.thumb),r=await fetch(u);if(!r.ok)throw Error('Không tải được ảnh ('+r.status+').');return r.blob();},AN_T.dl,'Tải ảnh');
+        const sm=await anShrink(blob),file=new File([sm],'giay-to.jpg',{type:sm.type||'image/jpeg'});
+        const r=await anLimit(sg=>root.TascoAsk.readDocument(file,{signal:sg,check:{title:d.title,labels}}),AN_T.read,'AI đọc ảnh',' (máy trung gian AI đang bận)');
+        if(r?.fields&&Object.keys(r.fields).length)st.reads.push(r.fields);
+      }catch(e){st.fail++;st.msg=anMsg(e);if(AN_FATAL.test(st.msg))fatal=st.msg;}
+      finally{st.done++;paint();}
+    };
+    for(let i=0;i<pick.length&&!fatal;i+=2)await Promise.all(pick.slice(i,i+2).map(one));
+    st.busy=false;paint();
+  }
   function phDocReview(so,it){
-    const d=phDocInfo(so,it);if(!d||openSo!==so)return d;
+    let d=phDocInfo(so,it);if(!d||openSo!==so)return d;
     const q=reqOf(ph.list.find(r=>String(r.bt)===String(it.bt))),st=dgGet(so);
+    d=chkApply(so,q.k,d);
     if(!st.loaded)return {...d,actions:[{k:'doc-wait',label:'Đang tải đánh giá…',cls:'is-ghost',off:true}]};
     const next={k:'doc-next|'+q.k,label:'Tiếp theo',cls:'is-ghost is-next',off:!phDocNext(so,q.k)};
     const r=hsOn(so)?hsRow(so,q.k):dgDocs(so).rows.find(x=>x.k===q.k);if(!r)return {...d,actions:[next]};
@@ -3752,6 +3818,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   }
   function phDocAct(so,act,api){
     const [a,k]=String(act).split('|');if(!k||openSo!==so)return;
+    if(a==='doc-ai'){chkRun(so,k);return;}
     if(a==='doc-next'){const g=phDocNext(so,k);if(!g)return;api.close();phOpen(String(g[0].bt),g.map(x=>String(x.bt)));return;}
     if(docRo(so))return;
     const st=dgGet(so);

@@ -3,9 +3,9 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
 const part=src.slice(src.indexOf('  function phDocNext('),src.indexOf('  /* mở ảnh trước khi đọc xong'));
 const make=(o)=>{const st={loaded:o.loaded!==false,docs:{}},calls=[];
-  const api=new Function('phDocInfo','reqOf','ph','openSo','dgGet','hsOn','hsRow','dgDocs','docRo','DG','dgDocDirty','dgPaint','dgDocReason','document','Event','dgReq','isDocPh','phOpen',part+';return {phDocReview,phDocAct};')(
+  const api=new Function('phDocInfo','reqOf','ph','openSo','dgGet','hsOn','hsRow','dgDocs','docRo','DG','dgDocDirty','dgPaint','dgDocReason','document','Event','dgReq','isDocPh','phOpen','root',part+';return {phDocReview,phDocAct};')(
     ()=>({title:'Bằng lái xe',rows:[]}),x=>({k:x?.k||'gplx'}),{list:[{bt:1,k:'gplx'},{bt:2,k:'dk'},{bt:3,k:'dk'}]},'S',()=>st,()=>false,null,()=>({rows:[{k:'gplx',mark:st.docs.gplx||''}]}),()=>!!o.ro,
-    ()=>({setDocMark:(m,k,v)=>({...m,[k]:m[k]===v?'':v})}),()=>calls.push('save'),()=>{},k=>calls.push('reason:'+k),{getElementById:()=>null},class{},()=>[{k:'gplx'},{k:'dkx'},{k:'dk'}],()=>true,(bt,c)=>calls.push('open:'+c.join()));
+    ()=>({setDocMark:(m,k,v)=>({...m,[k]:m[k]===v?'':v})}),()=>calls.push('save'),()=>{},k=>calls.push('reason:'+k),{getElementById:()=>null},class{},()=>[{k:'gplx'},{k:'dkx'},{k:'dk'}],()=>true,(bt,c)=>calls.push('open:'+c.join()),{});
   return {...api,st,calls};};
 test('b256: ảnh giấy tờ có nút Duyệt, bấm thì lưu đánh giá, bấm lại thì bỏ',()=>{
   const a=make({});

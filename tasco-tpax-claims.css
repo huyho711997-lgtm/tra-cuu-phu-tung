@@ -3470,3 +3470,16 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button>small.is-nlk{ba
 .tp-btd-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;text-align:left;padding:0 16px calc(10px + env(safe-area-inset-bottom,0px))}
 .tp-btd-sheet .tp-btd{margin:0;padding-inline:0;border:0;background:transparent}
 
+/* b283: nút AI kiểm tra trong khung đối chiếu giấy tờ */
+.viewer-doc.is-collapsed .viewer-doc-ai{display:none}
+.viewer-doc-ai{flex:none;display:grid;gap:4px;padding:0 10px 6px}
+.viewer-doc-ai p{margin:0;font-size:10px;line-height:1.35;font-weight:700;color:#8fe0c6;text-align:center}
+.viewer-doc-ai.is-bad p{color:#ffc58a}
+.viewer-doc-ai button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:32px;border-radius:10px;border:1px solid rgba(120,215,225,.45);background:linear-gradient(135deg,rgba(45,139,150,.3),rgba(30,104,128,.16));color:#d7f4f6;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.viewer-doc-ai button:active{transform:scale(.98)}
+.viewer-doc-ai button i{width:12px;height:12px;flex:none;background:currentColor;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.viewer-doc-ai.is-busy button{opacity:.8}
+.viewer-doc-ai.is-busy button i{animation:viewerAiSpin 1.1s linear infinite}
+.viewer-doc dl>div.is-ok dd small{color:#8fe0c6}
+@keyframes viewerAiSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.viewer-doc-ai.is-busy button i{animation:none}}
