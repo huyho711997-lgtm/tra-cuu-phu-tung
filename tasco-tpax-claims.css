@@ -3412,3 +3412,12 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-gsel{background:#13263d;border-color:#
 html:is(.dark,[data-theme="dark"]) .tp-rp-gsel.is-set{background:#172e48;border-color:#436e95}
 html:is(.dark,[data-theme="dark"]) .tp-rp-gsel-t em{color:#8fe0cf}
 html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button[aria-selected="true"]{background:#173550;border-color:#436e95}
+/* b277: danh mục gara TPAX: nhãn Liên kết / Chưa liên kết, địa chỉ dưới tên, ghi chú khi danh mục chưa đồng bộ */
+.tp-rp-gpick .tp-rp-pl button>span .tp-rp-gaddr{display:block;margin-top:2px;font-style:normal;font-size:11px;font-weight:550;line-height:1.35;color:#6b8c98;overflow-wrap:anywhere}
+.tp-rp-gpick .tp-rp-pl button>small.is-lk{padding:2px 8px;border-radius:99px;background:#e4f5ef;color:#1f7a63}
+.tp-rp-gpick .tp-rp-pl button>small.is-nlk{padding:2px 8px;border-radius:99px;background:#eef2f5;color:#5d7584}
+.tp-rp-gnote{display:flex;align-items:flex-start;gap:9px;margin:10px 0 4px;padding:10px 12px;border:1px solid #dbe8ee;border-radius:13px;background:#f4f9fb;font-size:12px;font-weight:550;line-height:1.45;color:#46687a}
+.tp-rp-gnote svg{flex:none;width:17px;height:17px;margin-top:1px;color:#2f6f86}
+html:is(.dark,[data-theme="dark"]) .tp-rp-gnote{background:#13263d;border-color:#314359;color:#b9d4de}
+html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button>small.is-lk{background:#183e35;color:#a6ecd2}
+html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button>small.is-nlk{background:#22334a;color:#b9cbd8}

@@ -318,27 +318,44 @@
     return {ok:true,name,why:''};
   }
   /* b276: danh mục gara để chọn ở điều kiện "Gara giám định". tpax = tên gara trên các hồ sơ TPAX đã đồng bộ (đúng cách TPAX ghi),
-     manage = tên trong Quản lý gara của app, hints = gara của hồ sơ nguồn / hồ sơ nhận. Trả về gợi ý, nhóm TPAX (nhiều hồ sơ trước) và nhóm Quản lý gara (bỏ trùng). */
+     manage = tên trong Quản lý gara của app, hints = gara của hồ sơ nguồn / hồ sơ nhận. Trả về gợi ý, nhóm TPAX (nhiều hồ sơ trước) và nhóm Quản lý gara (bỏ trùng).
+     b277: catalog = danh mục gara của TPAX (gara liên kết và chưa liên kết) do máy trung gian đồng bộ về tpax_catalog k='gara_giam_dinh'
+     ({at, items:[{ma, ten, lk, dia_chi}]}, đặc tả docs/tpax-gara-catalog.md). Có danh mục thì gara trong danh mục đứng trước, chia Liên kết / Chưa liên kết. */
   const GARA_STOP=/\b(cong ty|tnhh|mtv|cp|co phan|dich vu|thuong mai|ho kinh doanh|hkd|garage|gara|auto|o to|oto|xe|chi nhanh|cn)\b/g;
   const garaKey=s=>plain(s).replace(GARA_STOP,' ').replace(/\s+/g,' ').trim();
-  function garageList({tpax,manage,hints}={}){
+  const RANK={lk:3,nlk:3,cat:3,tpax:2,manage:1};
+  /* đọc danh mục gara TPAX đã lưu, bỏ dòng hỏng; lk: true liên kết, false chưa liên kết, null chưa rõ */
+  function garaCatalog(v){
+    const list=Array.isArray(v)?v:v&&Array.isArray(v.items)?v.items:[],out=[];
+    for(const x of list.slice(0,8000)){
+      if(!x||typeof x!=='object')continue;const ten=clip(x.ten,160);if(!ten)continue;
+      out.push({ma:clip(x.ma,60),ten,lk:x.lk===true||x.lk===false?x.lk:null,dia_chi:clip(x.dia_chi,200)});
+    }
+    return out;
+  }
+  function garageList({tpax,manage,hints,catalog}={}){
     const by=new Map(),src=v=>Array.isArray(v)?v:[];
-    /* cùng một gara có thể ghi nhiều kiểu (hoa/thường, "Công ty TNHH ..."): gộp theo garaKey, hiện cách ghi gặp nhiều nhất trên TPAX */
-    const put=(raw,kind)=>{const name=clip(raw,120),k=garaKey(name);if(!name||k.length<2)return;let e=by.get(k);
-      if(!e){e={name,k,kind,n:0,raw:new Map()};by.set(k,e);}
-      if(kind==='tpax'){if(e.kind!=='tpax'){e.kind='tpax';e.raw.clear();}e.n++;e.raw.set(name,(e.raw.get(name)||0)+1);}
-      else if(e.kind!=='tpax'&&!e.raw.size)e.raw.set(name,1);};
+    /* cùng một gara có thể ghi nhiều kiểu (hoa/thường, "Công ty TNHH ..."): gộp theo garaKey. Tên hiện: theo danh mục TPAX nếu có,
+       không thì cách ghi gặp nhiều nhất trên hồ sơ TPAX */
+    const put=(raw,kind,extra)=>{const name=clip(raw,160),k=garaKey(name);if(!name||k.length<2)return;let e=by.get(k);
+      if(!e){e={name,k,kind,n:0,raw:new Map(),...(extra||{})};by.set(k,e);}
+      else if(RANK[kind]>RANK[e.kind]){e.kind=kind;e.raw.clear();if(extra)Object.assign(e,extra);}
+      if(kind==='tpax')e.n++;
+      if(kind===e.kind)e.raw.set(name,(e.raw.get(name)||0)+(RANK[kind]===3?1000:1));};
+    garaCatalog(catalog).forEach(x=>put(x.ten,x.lk===true?'lk':x.lk===false?'nlk':'cat',{ma:x.ma,dia_chi:x.dia_chi}));
     src(tpax).forEach(x=>put(x,'tpax'));src(manage).forEach(x=>put(x,'manage'));
-    const all=[...by.values()].map(e=>{const top=[...e.raw.entries()].sort((a,b)=>b[1]-a[1])[0];return {name:top?top[0]:e.name,k:e.k,kind:e.kind,n:e.n};}),cmp=(a,b)=>(b.n-a.n)||a.name.localeCompare(b.name,'vi');
+    const all=[...by.values()].map(e=>{const top=[...e.raw.entries()].sort((a,b)=>b[1]-a[1])[0];return {name:top?top[0]:e.name,k:e.k,kind:e.kind,n:e.n,...(e.ma?{ma:e.ma}:{}),...(e.dia_chi?{dia_chi:e.dia_chi}:{})};});
+    const cmp=(a,b)=>(b.n-a.n)||a.name.localeCompare(b.name,'vi');
     const sug=[];
     for(const h of src(hints)){
       const hk=garaKey(h);if(hk.length<3)continue;const toks=hk.split(' ');
-      const hit=all.filter(e=>e.k===hk).concat(all.filter(e=>e.k!==hk&&(toks.every(t=>e.k.split(' ').includes(t))||e.k.length>=4&&hk.split(' ').length>1&&e.k.split(' ').every(t=>toks.includes(t))))).sort(cmp);
+      const hit=all.filter(e=>e.k===hk).concat(all.filter(e=>e.k!==hk&&(toks.every(t=>e.k.split(' ').includes(t))||e.k.length>=4&&hk.split(' ').length>1&&e.k.split(' ').every(t=>toks.includes(t))))).sort((a,b)=>(RANK[b.kind]-RANK[a.kind])||cmp(a,b));
       hit.slice(0,3).forEach(e=>{if(!sug.includes(e))sug.push(e);});
     }
-    return {sug,tpax:all.filter(e=>e.kind==='tpax').sort(cmp),manage:all.filter(e=>e.kind==='manage').sort(cmp),key:garaKey};
+    const of=k=>all.filter(e=>e.kind===k).sort(cmp);
+    return {sug,lk:of('lk'),nlk:of('nlk'),cat:of('cat'),tpax:of('tpax'),manage:of('manage'),hasCatalog:all.some(e=>RANK[e.kind]===3),key:garaKey};
   }
   /* Hạng mục đã có ảnh trên TPAX (ảnh tổn thất gắn theo mã hạng mục) */
   function ttHaveFromTpax(list){const s=new Set();(Array.isArray(list)?list:[]).forEach(x=>{if(x&&x.loai==='TT'&&x.ma_file)s.add(String(x.ma_file));});return s;}
-  return {suggest,DOCS,NAME_PICK,isTpaxName,pickName,OVERALL_L,SCENE_L,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,sourceIdentity,targetIdentity,sameTarget,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState,garageList,garaKey};
+  return {suggest,DOCS,NAME_PICK,isTpaxName,pickName,OVERALL_L,SCENE_L,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,sourceIdentity,targetIdentity,sameTarget,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState,garageList,garaKey,garaCatalog};
 });

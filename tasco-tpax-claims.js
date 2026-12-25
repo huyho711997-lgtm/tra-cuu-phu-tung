@@ -6201,7 +6201,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         tp.push(...(r.data||[]).map(x=>x.gara));if((r.data||[]).length<1000)break;
       }
       let mg=[];try{const r=await client.from('tasco_rescue_garages').select('name,active').limit(2000);if(!r.error)mg=(r.data||[]).filter(x=>x&&x.active!==false).map(x=>x.name);}catch(_){}
-      return {tpax:tp.map(clean).filter(Boolean),manage:mg.map(clean).filter(Boolean)};
+      /* b277: danh mục gara TPAX (liên kết / chưa liên kết) do máy trung gian đồng bộ về; chưa có thì bỏ qua */
+      let cat=null;try{const r=await client.from('tpax_catalog').select('v').eq('k','gara_giam_dinh').maybeSingle();if(!r.error)cat=r.data?.v||null;}catch(_){}
+      return {tpax:tp.map(clean).filter(Boolean),manage:mg.map(clean).filter(Boolean),catalog:cat};
     })();
     rpGaraP=p;p.catch(()=>{if(rpGaraP===p)rpGaraP=null;});
     return p;
@@ -6224,8 +6226,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chọn gara giám định"><div class="dr-sheet-h"><div class="tp-rp-ph"><small>Gara giám định · '+esc(m.so)+'</small><h4>Chọn gara</h4></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-rp-pb"><div class="tp-rp-ps" role="search">'+I.search+'<input type="text" inputmode="search" placeholder="Tìm tên gara, vd: carpla" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm tên gara"><button type="button" class="tp-rp-pc" data-clear aria-label="Xoá chữ đã gõ" hidden>'+I.x+'</button></div><div class="tp-rp-pl" role="listbox" aria-label="Danh mục gara"></div></div></div>';
     const list=bg.querySelector('.tp-rp-pl'),inp=bg.querySelector('input'),clr=bg.querySelector('[data-clear]');
     let L=null,fail='';
-    const tag=v=>v.kind==='tpax'?'<small>'+v.n+' hồ sơ TPAX</small>':v.kind==='manage'?'<small>Quản lý gara</small>':'';
-    const row=(v,toks,em)=>'<button type="button" role="option" data-gara="'+esc(v.name)+'" aria-selected="'+(cur&&P.garaKey(cur)===P.garaKey(v.name))+'"><span>'+(toks.length?hlName(v.name,toks):esc(v.name))+'</span>'+tag(v)+(em?'<em>'+em+'</em>':'')+(cur&&P.garaKey(cur)===P.garaKey(v.name)?I.check:I.chev)+'</button>';
+    /* b277: nhãn theo nguồn: Liên kết / Chưa liên kết (danh mục TPAX), số hồ sơ TPAX, Quản lý gara; địa chỉ dưới tên nếu danh mục có */
+    const tag=v=>v.kind==='lk'?'<small class="is-lk">Liên kết</small>':v.kind==='nlk'?'<small class="is-nlk">Chưa liên kết</small>':v.kind==='tpax'?'<small>'+v.n+' hồ sơ TPAX</small>':v.kind==='manage'?'<small>Quản lý gara</small>':'';
+    const row=(v,toks,em)=>'<button type="button" role="option" data-gara="'+esc(v.name)+'" aria-selected="'+(cur&&P.garaKey(cur)===P.garaKey(v.name))+'"><span>'+(toks.length?hlName(v.name,toks):esc(v.name))+(v.dia_chi?'<i class="tp-rp-gaddr">'+esc(v.dia_chi)+'</i>':'')+'</span>'+tag(v)+(em?'<em>'+em+'</em>':'')+(cur&&P.garaKey(cur)===P.garaKey(v.name)?I.check:I.chev)+'</button>';
     const hlName=(t,toks)=>{const plainCh=[...t].map(c=>rpPlainName(c)||' '),flat=plainCh.join(''),mark=new Array(t.length).fill(false);
       toks.forEach(tk=>{let j=flat.indexOf(tk);while(j>=0){for(let z=j;z<j+tk.length;z++)mark[z]=true;j=flat.indexOf(tk,j+tk.length);}});
       let out='',on=false;[...t].forEach((c,j)=>{if(mark[j]!==on){out+=on?'</mark>':'<mark>';on=mark[j];}out+=esc(c);});return out+(on?'</mark>':'');};
@@ -6233,16 +6236,17 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const raw=inp.value.trim(),qq=rpPlainName(raw),toks=qq.split(' ').filter(Boolean);clr.hidden=!inp.value;
       const own=raw?'<button type="button" role="option" class="is-own" data-gara="'+esc(raw.slice(0,120))+'"><span>Dùng tên “'+esc(raw.slice(0,120))+'”</span><em>Nhập tay</em>'+I.chev+'</button>':'';
       if(!L){list.innerHTML=(fail?'<div class="tp-rp-pe">'+I.search+'<b>Chưa tải được danh mục gara</b><small>'+esc(fail)+' Gõ tên gara để dùng tên đó.</small></div>':'<div class="tp-rp-pe is-load"><span class="tp-rp-spin" aria-hidden="true"></span><b>Đang tải danh mục gara…</b></div>')+own;return;}
-      const pool=L.tpax.concat(L.manage);
+      const pool=L.lk.concat(L.nlk,L.cat,L.tpax,L.manage);
       if(qq){
         const hit=pool.filter(v=>{const n=rpPlainName(v.name);return toks.every(t=>n.includes(t));}).slice(0,80);
         const exact=hit.some(v=>P.garaKey(v.name)===P.garaKey(raw));
         list.innerHTML=(hit.length?'<p class="tp-rp-pg">'+hit.length+(hit.length>=80?'+':'')+' gara</p>'+hit.map(v=>row(v,toks,L.sug.includes(v)?'Gợi ý':'')).join(''):'<div class="tp-rp-pe">'+I.search+'<b>Không thấy “'+esc(raw)+'”</b><small>Thử từ ngắn hơn, hoặc dùng đúng tên vừa gõ.</small></div>')+(exact?'':own);
       }else{
-        const rest=L.tpax.filter(v=>!L.sug.includes(v)).slice(0,80),mg=L.manage.filter(v=>!L.sug.includes(v)).slice(0,80);
-        list.innerHTML=(L.sug.length?'<p class="tp-rp-pg">Gợi ý theo hồ sơ</p>'+L.sug.map(v=>row(v,[],'Gợi ý')).join(''):'')
-          +(rest.length?'<p class="tp-rp-pg">Gara trên TPAX · '+L.tpax.length+'</p>'+rest.map(v=>row(v,[],'')).join(''):'')
-          +(mg.length?'<p class="tp-rp-pg">Quản lý gara · '+L.manage.length+'</p>'+mg.map(v=>row(v,[],'')).join(''):'')
+        const grp=(title,arr)=>{const r=arr.filter(v=>!L.sug.includes(v)).slice(0,200);return r.length?'<p class="tp-rp-pg">'+title+' · '+arr.length+'</p>'+r.map(v=>row(v,[],'')).join(''):'';};
+        list.innerHTML=(L.hasCatalog?'':'<p class="tp-rp-gnote">'+RP_GARA_I+'<span>Danh mục gara liên kết / chưa liên kết của TPAX chưa đồng bộ về app. Đang hiện gara trên các hồ sơ TPAX đã đồng bộ và Quản lý gara.</span></p>')
+          +(L.sug.length?'<p class="tp-rp-pg">Gợi ý theo hồ sơ</p>'+L.sug.map(v=>row(v,[],'Gợi ý')).join(''):'')
+          +grp('Gara liên kết',L.lk)+grp('Gara chưa liên kết',L.nlk)+grp('Gara trong danh mục TPAX',L.cat)
+          +grp(L.hasCatalog?'Gara khác trên hồ sơ TPAX':'Gara trên hồ sơ TPAX',L.tpax)+grp('Quản lý gara',L.manage)
           +(!pool.length?'<div class="tp-rp-pe">'+I.search+'<b>Chưa có gara nào trong hệ thống</b><small>Gõ tên gara để dùng tên đó.</small></div>':'');
       }
     };

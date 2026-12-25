@@ -58,7 +58,7 @@ test('gara giám định: ô chọn mở danh mục có tìm kiếm, điền s�
   assert.match(card,/Gợi ý theo hồ sơ nguồn/);
   assert.match(card,/data-rp-pr-copy'\+\(g\?'':' disabled'\)/);
   const pk=part('  function rpPickGarage(m){','  /* src = {id, kase');
-  for(const s of ['Gợi ý theo hồ sơ','Gara trên TPAX · ','Quản lý gara · ','Dùng tên “','rpPickerViewport(bg)','swipeClose(bg,close',"m.prGaraAuto=false"])assert.ok(pk.includes(s),s);
+  for(const s of ['Gợi ý theo hồ sơ',"'Gara trên hồ sơ TPAX'","grp('Quản lý gara',L.manage)",'Dùng tên “','rpPickerViewport(bg)','swipeClose(bg,close',"m.prGaraAuto=false"])assert.ok(pk.includes(s),s);
   const ld=part('  function rpGaraLoad(){','  function rpPickGarage(m){');
   assert.ok(ld.includes("const tp=rows.map(r=>r&&r.gara)"),'dùng danh sách hồ sơ TPAX đã tải');
   assert.ok(ld.includes("client.from('tpax_claims').select('gara')"));
@@ -82,8 +82,33 @@ test('rpGaraKick điền gợi ý khớp TPAX khi chưa có tên, không ghi đ�
   ctx.kick(m2);assert.equal(m2.prDraft.garage,'Toyota Đắk Lắk');assert.ok(!m2.garaBusy);
 });
 
-test('phiên bản b276: bộ nhớ đệm và tham số tệp',()=>{
+test('phiên bản b277: bộ nhớ đệm và tham số tệp',()=>{
   const sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
-  assert.ok(html.includes('tasco-tpax-claims.css?v=276-day-tpax')&&html.includes('tasco-tpax-claims.js?v=276-day-tpax')&&html.includes('tasco-remote-push.js?v=11-gara'));
-  assert.ok(sw.includes("const CACHE_VERSION = 'v330';")&&sw.includes("./tasco-remote-push.js?v=11-gara"));
+  assert.ok(html.includes('tasco-tpax-claims.css?v=277-gara-tpax')&&html.includes('tasco-tpax-claims.js?v=277-gara-tpax')&&html.includes('tasco-remote-push.js?v=12-gara-tpax'));
+  assert.ok(sw.includes("const CACHE_VERSION = 'v331';")&&sw.includes("./tasco-remote-push.js?v=12-gara-tpax"));
+});
+
+test('b277: danh mục gara TPAX liên kết / chưa liên kết đứng trước, giữ mã và địa chỉ, gợi ý ưu tiên danh mục',()=>{
+  const cat={at:'2026-12-25T16:00:00Z',items:[{ma:'G1',ten:'CÔNG TY TNHH CARPLA ĐẮK LẮK',lk:true,dia_chi:'Buôn Ma Thuột'},{ma:'G2',ten:'Gara Minh Phát',lk:false},{ma:'G3',ten:'Gara Hoà Bình'},{ten:''},null,'x']};
+  assert.equal(P.garaCatalog(cat).length,3);assert.equal(P.garaCatalog(cat)[2].lk,null);
+  assert.deepEqual(P.garaCatalog(null),[]);
+  const L=P.garageList({catalog:cat,tpax:['Carpla Đắk Lắk','Carpla Đắk Lắk','Toyota Đắk Lắk'],manage:['Minh Phát','Honda Đắk Lắk'],hints:['Carpla Đắk Lắk']});
+  assert.equal(L.hasCatalog,true);
+  assert.deepEqual(L.lk.map(x=>[x.name,x.ma,x.dia_chi,x.n]),[['CÔNG TY TNHH CARPLA ĐẮK LẮK','G1','Buôn Ma Thuột',2]],'tên theo danh mục TPAX, vẫn đếm số hồ sơ');
+  assert.deepEqual(L.nlk.map(x=>x.name),['Gara Minh Phát']);
+  assert.deepEqual(L.cat.map(x=>x.name),['Gara Hoà Bình']);
+  assert.deepEqual(L.tpax.map(x=>x.name),['Toyota Đắk Lắk'],'gara hồ sơ đã có trong danh mục thì không lặp');
+  assert.deepEqual(L.manage.map(x=>x.name),['Honda Đắk Lắk']);
+  assert.deepEqual(L.sug.map(x=>x.kind),['lk']);
+  assert.equal(P.garageList({tpax:['Toyota']}).hasCatalog,false);
+});
+
+test('b277: ô chọn đọc danh mục gara_giam_dinh, chia nhóm Liên kết / Chưa liên kết, báo khi chưa đồng bộ',()=>{
+  const ld=part('  function rpGaraLoad(){','  function rpPickGarage(m){');
+  assert.ok(ld.includes("client.from('tpax_catalog').select('v').eq('k','gara_giam_dinh').maybeSingle()"));
+  assert.ok(ld.includes('catalog:cat'));
+  const pk=part('  function rpPickGarage(m){','  /* src = {id, kase');
+  for(const s of ["grp('Gara liên kết',L.lk)","grp('Gara chưa liên kết',L.nlk)",'class="tp-rp-gnote"','chưa đồng bộ về app','<small class="is-lk">Liên kết</small>','<small class="is-nlk">Chưa liên kết</small>','tp-rp-gaddr',"L.lk.concat(L.nlk,L.cat,L.tpax,L.manage)"])assert.ok(pk.includes(s),s);
+  assert.match(css,/\.tp-rp-gnote\{/);
+  assert.ok(fs.existsSync(__dirname+'/../docs/tpax-gara-catalog.md'));
 });
