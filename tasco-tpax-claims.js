@@ -3713,7 +3713,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const todoHtml=h=>'<li class="tp-dg-c tp-pasc-c is-todo"><button type="button" data-rv-addphu="'+esc(h.hang_muc+'|'+String(h.so_id_doi_tuong??'')+'|'+(h.lh_nv||''))+'"'+dis+'><i class="tp-dg-ci">+</i><span class="tp-dg-cm"><b>'+esc(String(h.ten||'').trim())+'</b><span class="tp-dg-meta"><span class="tp-dg-tag tp-pasc-hmptag">Hạng mục phụ</span><span class="tp-dg-severity">Có trên TPAX, chưa có dòng báo giá</span></span></span><span class="tp-dg-cv"><small class="tp-pasc-addprice">Thêm giá</small></span></button></li>';
     const list='<section class="rb-sec rm-dv-sec tp-rv-sec tp-dg-list tp-pasc-list"><div class="tp-dg-listhead"><h4><span>Dòng báo giá</span><em class="tp-ck-n">'+n+'</em></h4></div><ol class="tp-dg-ls">'+s.lines.map((l,ix)=>rvLineHtml(s,l,ix,st,R,isP(l))).join('')+phuTodo.map(todoHtml).join('')+'</ol>'+
       '<button type="button" class="tp-pasc-add" data-rv-add'+dis+'>+ Thêm dòng báo giá</button>'+tot+'</section>';
-    const act='<div class="tp-rv-act tp-pasc-act"><div class="tp-rv-ar"><button type="button" class="dt-btn" data-rv-push'+dis+'>'+(RVI.save||'')+'Lưu nháp</button><button type="button" class="dt-btn is-main" data-rv-done'+(early?' disabled':dis)+'>Xem trước TPAX</button></div><button type="button" class="dt-btn tp-pl-go" data-rv-plan'+(early?' disabled':'')+'>Phương án &amp; trình duyệt</button></div>';
+    const act='<div class="tp-rv-act tp-pasc-act"><div class="tp-rv-ar"><button type="button" class="dt-btn" data-rv-push'+dis+'>'+(RVI.save||'')+'Lưu nháp</button><button type="button" class="dt-btn is-main" data-rv-done'+(early?' disabled':dis)+'>Xem trước TPAX</button></div><div class="tp-rv-ar tp-pasc-ar2"><button type="button" class="dt-btn" data-rv-gara'+dis+'>'+(RVI.zalo||'')+'Gửi gara</button><button type="button" class="dt-btn tp-pl-go" data-rv-plan'+(early?' disabled':'')+'>Phương án &amp; trình duyệt</button></div></div>';
     return hero+notice+src+list+act;
   }
   function rvPaint(){
@@ -3924,6 +3924,73 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const ok=await rvStore(so);st.busy='';
     if(ok){st.msg='Đã lưu bản nháp, chưa ghi TPAX.';st.mk='ok';}if(openSo===so)rvPaint();return ok;
   }
+  /* b242: gửi giá sơ bộ cho gara. Ảnh dựng sẵn trước khi bấm để bảng chia sẻ mở ngay trong cú chạm; app không tự gửi, người dùng chọn người nhận. */
+  function gsOpen(){
+    const G=root.TascoTpaxGara,R=RV(),so=openSo,st=rvGet(so),rec=recBySo[so];if(!G||!rec||!st.s?.lines?.length||document.querySelector('.tp-gs'))return;
+    const m=G.model({s:st.s,rec:{...rec,so_hs:so},R,plate:upPlate(so)===so?'':upPlate(so)});
+    if(!m.done)return tpToast('Chưa có dòng nào có giá đề xuất để gửi.');
+    let opt={gara:true,note:false};try{opt={...opt,...JSON.parse(localStorage.getItem('tp_gs')||'{}')};}catch(_){}
+    let mode='img',file=null,url='',tick=0,busy=false,edited=null;
+    const ct=G.contact(m.gara_ten,root.TascoGarageDB?.active?.()),link=ct?R.zaloLink(ct.phone):'';
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-gs';
+    const text=()=>edited??G.message(m,R,{...opt,lines:mode==='txt'});
+    const chip=(k,l)=>'<button type="button" data-gs-o="'+k+'" aria-pressed="'+!!opt[k]+'">'+l+'</button>';
+    bg.innerHTML='<div class="dr-sheet tp-dg-zsheet" role="dialog" aria-modal="true" aria-label="Gửi giá sơ bộ cho gara"><div class="dr-sheet-h"><div class="tp-dg-zheading"><span class="tp-dg-zbrand">'+RVI.zalo+'</span><h4>Gửi giá sơ bộ<small>'+esc(m.gara_ten||'Gara')+'</small></h4></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
+      '<div class="tp-vb tp-dg-zbody"><div class="tp-tte-seg" role="tablist"><button type="button" role="tab" data-gs-m="img" aria-checked="true">Ảnh bảng giá</button><button type="button" role="tab" data-gs-m="txt" aria-checked="false">Tin nhắn</button></div>'+
+      (m.wait?rvNote('wait',RVI.warn,m.wait+' dòng chưa có giá hợp lệ','Gửi đi sẽ ghi "Đang xem xét", không cộng vào tổng.'):'')+
+      '<div class="tp-tte-chips tp-gs-chips">'+chip('gara','Giá gara báo')+(m.notes?chip('note','Ghi chú từng dòng'):'')+'</div><div class="tp-gs-view" data-gs-v></div></div>'+
+      '<div class="tp-dg-zfooter"><div class="tp-dg-zsecondary" data-gs-s></div><button type="button" class="dt-btn is-main tp-dg-zopen" data-gs-go></button></div></div>';
+    document.body.appendChild(bg);const q=s=>bg.querySelector(s);
+    const foot=()=>{
+      q('[data-gs-s]').innerHTML=(mode==='img'?'<button type="button" class="dt-btn" data-gs-save>'+RVI.dl+'Lưu ảnh</button>':'<button type="button" class="dt-btn" data-gs-copy>'+svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>')+'Sao chép</button>')+(link?'<button type="button" class="dt-btn" data-gs-zalo>'+RVI.zalo+'Zalo '+esc(ct.phone)+'</button>':'');
+      const g=q('[data-gs-go]');g.innerHTML=I.up+(mode==='img'?'Gửi ảnh cho gara':'Gửi tin cho gara');g.disabled=busy||(mode==='img'&&!file);
+    };
+    const paint=async()=>{
+      bg.querySelectorAll('[data-gs-m]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.gsM===mode)));bg.querySelectorAll('[data-gs-o]').forEach(b=>b.setAttribute('aria-pressed',String(!!opt[b.dataset.gsO])));
+      const v=q('[data-gs-v]'),t=++tick;
+      if(mode==='txt'){v.innerHTML='<label class="tp-dg-zmsg"><span>Nội dung tin nhắn <small>Có thể chỉnh sửa</small></span><textarea class="tp-in tp-rv-ta" rows="10" maxlength="6000" aria-label="Nội dung tin nhắn">'+esc(text())+'</textarea></label>';return foot();}
+      file=null;foot();if(!v.querySelector('img'))v.innerHTML='<div class="tp-gs-img"><span class="tp-sk"></span></div>';
+      try{
+        await G.fonts();if(t!==tick||!bg.isConnected)return;
+        const cv=G.draw(m,R,opt),b=await new Promise((r,n)=>cv.toBlob(x=>x?r(x):n(Error('máy không tạo được ảnh')),'image/png'));cv.width=cv.height=0;if(t!==tick||!bg.isConnected)return;
+        const old=url;file=new File([b],G.fileName(m),{type:'image/png'});url=URL.createObjectURL(b);v.innerHTML='<div class="tp-gs-img"><img alt="Bảng giá sơ bộ xe '+esc(m.plate)+'" src="'+url+'"></div>';if(old)URL.revokeObjectURL(old);
+      }catch(e){if(t===tick)v.innerHTML='<p class="tp-an-w">Chưa tạo được ảnh: '+esc(e.message||e)+'. Bạn có thể gửi dạng tin nhắn.</p>';}
+      foot();
+    };
+    const shut=()=>{if(!bg.isConnected)return;bg.remove();if(url)URL.revokeObjectURL(url);};
+    const copy=async()=>{try{await navigator.clipboard.writeText(text());return true;}catch(_){return false;}};
+    const stop=e=>e?.name==='AbortError'||/cancel/i.test(String(e?.message||e?.errorMessage||''));
+    /* App iPhone: đưa tệp thật cho bảng chia sẻ. Web: bảng chia sẻ của trình duyệt. Không có thì tải ảnh / sao chép tin. */
+    const send=async()=>{
+      if(busy)return;busy=true;foot();
+      try{
+        const cap=root.Capacitor,nat=!!cap?.isNativePlatform?.();
+        if(mode==='img'){
+          const f=file,cp=copy();   // tin ngắn kèm ảnh chép sẵn để dán vào cuộc trò chuyện
+          let r=nat&&root.TascoNativeShare?await root.TascoNativeShare(f,{title:'Gửi giá sơ bộ cho gara'}):false;
+          if(!r&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});r=true;}
+          if(!r){const a=document.createElement('a');a.href=url;a.download=f.name;document.body.append(a);a.click();a.remove();tpToast('Đã tải ảnh về máy. Mở Zalo và gửi ảnh cho gara.');}
+          else if(r!=='cancelled'&&await cp)tpToast('Tin nhắn kèm theo đã sao chép, dán vào Zalo nếu cần.');
+        }else{
+          const t=text().trim();if(!t){tpToast('Nội dung tin nhắn đang trống.');return;}
+          const SH=nat&&cap.Plugins?.Share;
+          if(SH)await SH.share({text:t,dialogTitle:'Gửi giá sơ bộ cho gara'});else if(navigator.share)await navigator.share({text:t});else tpToast(await copy()?'Đã sao chép. Dán vào Zalo để gửi.':'Không sao chép được, hãy chọn và sao chép tay.');
+        }
+      }catch(e){if(!stop(e))tpToast('Chưa mở được bảng chia sẻ. '+(mode==='img'?'Bấm Lưu ảnh rồi gửi từ Zalo.':'Bấm Sao chép rồi dán vào Zalo.'));}
+      finally{busy=false;if(bg.isConnected)foot();}
+    };
+    bg.addEventListener('input',e=>{if(e.target.matches('textarea'))edited=e.target.value;});
+    bg.addEventListener('click',async e=>{
+      if(e.target===bg||e.target.closest('[data-x]'))return shut();
+      const md=e.target.closest('[data-gs-m]');if(md){if(mode!==md.dataset.gsM){mode=md.dataset.gsM;edited=null;void paint();}return;}
+      const o=e.target.closest('[data-gs-o]');if(o){opt[o.dataset.gsO]=!opt[o.dataset.gsO];edited=null;try{localStorage.setItem('tp_gs',JSON.stringify(opt));}catch(_){}return void paint();}
+      if(e.target.closest('[data-gs-go]'))return void send();
+      if(e.target.closest('[data-gs-copy]'))return tpToast(await copy()?'Đã sao chép tin nhắn.':'Không sao chép được, hãy chọn và sao chép tay.');
+      if(e.target.closest('[data-gs-save]')&&file){try{const r=await root.TascoPhotoExport.save(file);if(r==='saved')tpToast('Đã lưu vào thư viện Ảnh.');else if(r==='download')tpToast('Đã tải ảnh về máy.');}catch(x){tpToast('Chưa lưu được ảnh: '+String(x?.message||x).slice(0,100));}return;}
+      if(e.target.closest('[data-gs-zalo]')){const cp=copy();window.open(link,'_blank','noopener');if(await cp)tpToast('Đã sao chép tin, dán vào Zalo rồi gửi.');}
+    });
+    swipeClose(bg,shut,()=>document.activeElement?.tagName!=='TEXTAREA');void paint();
+  }
   function rvZalo(kind){
     const so=openSo,st=rvGet(so),rec=recBySo[so],R=RV();if(!rec||document.querySelector('.tp-rv-zs'))return;
     const i=R.info(rec),link=R.zaloLink(i.nsdPhone);
@@ -4038,6 +4105,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(e.target.closest('[data-rv-push]')){rvPush();return true;}
     const zl=e.target.closest('[data-rv-zalo]');if(zl){rvZalo(zl.dataset.rvZalo);return true;}
     if(e.target.closest('[data-rv-done]')){rvDone();return true;}
+    if(e.target.closest('[data-rv-gara]')){gsOpen();return true;}
     if(e.target.closest('[data-rv-plan]')){plOpen();return true;}
     return false;
   }

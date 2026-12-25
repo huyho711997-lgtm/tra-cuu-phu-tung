@@ -162,3 +162,12 @@ Lệnh `case_back`, `changes={step,from}`, mỗi lệnh lùi đúng một bướ
 | `gd` | 05 Đã giám định chi tiết | `CarInvestigation/undoendinspection` | `ngay_ket_thuc_gd` đã có |
 
 Đọc TPAX trước và sau khi đổi; mất mạng thì đọc lại, không gửi lần hai. Kết thúc giám định lại vẫn làm trên TPAX.
+
+## Gửi giá sơ bộ cho gara (b242)
+
+- Nút **Gửi gara** ở thanh đáy tab Làm PASC (`gsOpen`), dùng được cả khi hồ sơ mới lập nháp. Nội dung dựng từ bản nháp đang mở bằng `tasco-tpax-gara.js`, tính bằng `pascDraftTotals` / `pascAfter`.
+- Hai dạng: ảnh bảng giá (canvas) và tin nhắn sửa được. App mở bảng chia sẻ để người dùng chọn Zalo và người nhận; không tự gửi, không ghi TPAX.
+- Không đưa ra ngoài: kho giá, hạng mục TPAX đang ghép, mức độ tổn thất. Ghi chú dòng mặc định tắt. Dòng chưa có giá hợp lệ ghi "Đang xem xét", không cộng tổng.
+- Nút Zalo theo số điện thoại chỉ hiện khi tên gara trùng hẳn và duy nhất trong danh bạ gara.
+
+Test: `tests/tpax-gia-gara.test.cjs`.

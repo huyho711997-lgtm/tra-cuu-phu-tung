@@ -3151,3 +3151,14 @@ html.dark .tp-up-qr[aria-pressed=true]{background:#1b3450;border-color:#3b8794}h
 .tp-docup-photos>.tp-sk{display:block;width:100%;max-width:96px;aspect-ratio:1;border-radius:10px}
 .tp-docup-footer.is-one{grid-template-columns:1fr}
 @media(prefers-reduced-motion:reduce){.tp-pq.is-wait .tp-pq-i::before{animation-duration:2.4s}}
+/* ===== b242: gửi giá sơ bộ cho gara ===== */
+.tp-pasc-act .tp-rv-ar.tp-pasc-ar2{margin-top:0;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}
+.tp-pasc-ar2 .dt-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-width:0;min-height:42px;margin:0;padding-inline:8px;border-radius:14px;font-size:13px;font-weight:800;white-space:nowrap}
+.tp-pasc-ar2 .dt-btn svg{flex:none;width:17px;height:17px}
+@media(max-width:350px){.tp-pasc-ar2 .dt-btn{font-size:12px;gap:5px;padding-inline:4px}}
+.tp-gs-chips button{min-height:36px;background:var(--ws-surface,#fff);border-color:var(--ws-line,#d3e4e9);color:var(--ws-text,#27566a)}
+.tp-gs-chips button[aria-pressed=true]{background:#1b355c;border-color:#1b355c;color:#fff}html.dark .tp-gs-chips button[aria-pressed=true]{background:#2f7f86;border-color:#2f7f86}
+html.dark .tp-gs .tp-tte-seg{background:#13263d}html.dark .tp-gs .tp-tte-seg button{color:#b9cfdb}html.dark .tp-gs .tp-tte-seg button[aria-checked=true]{background:#24405f;color:#edf5f7}
+.tp-gs-img{max-height:46vh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--ws-line,#c7dde3);border-radius:16px;background:#edf5f7}
+.tp-gs-img img{display:block;width:100%;max-width:none;max-height:none;border-radius:0}.tp-gs-img .tp-sk{display:block;height:38vh}
+.tp-gs .tp-dg-zmsg .tp-rv-ta{max-height:44vh}
