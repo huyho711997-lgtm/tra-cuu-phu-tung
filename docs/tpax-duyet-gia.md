@@ -267,6 +267,7 @@ nên TPAX ghi "Cán bộ cập nhật phương án tại màn hình phê duyệt
 | Vai trò của mình trên tờ trình là "Duyệt chính" | `dg:` `tinh_toan.ls_duyet.phe_duyet` |
 
 - Tờ trình `PHUONG_AN_BOI_THUONG(_BAO_LANH)`, `PHUONG_AN_BAO_LANH`, `BOI_THUONG(_BAO_LANH)`, vai trò Phối hợp/kiểm tra, hoặc không ở 06: chỉ duyệt. Tab khóa sửa giá, số vụ, Reset giá; nút dưới đáy là "Duyệt hồ sơ"; màn Hoàn tất ghi "Không ghi phương án lên TPAX", tổng tiền và số đối chiếu gửi `dg_approve` lấy đúng giá TPAX đang lưu.
+- Khi chỉ duyệt, tab bỏ bản nháp sửa giá trên app và hiện đúng giá TPAX đang lưu.
 - Chưa đủ dữ liệu để kết luận: vẫn cho sửa giá, nhưng màn Hoàn tất có công tắc "Ghi giá đã sửa lên TPAX", mặc định tắt.
 - `dg_save` gửi kèm `guard: {hanh_dong:'PHUONG_AN', vai_tro:'Duyệt chính', ma_trang_thai:'TPAX/TTHS/06', chac}`.
 

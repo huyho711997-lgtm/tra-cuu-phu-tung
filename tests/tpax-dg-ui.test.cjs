@@ -397,6 +397,6 @@ test('b271: khóa sửa giá khi không ghi phương án, lệnh lưu giá chỉ
   assert.match(source,/if\(kind==='dg_save'&&!\/\\\/06\$\/\.test\(String\(r\.data\.ma\|\|''\)\)\)throw Error/);
   assert.match(source,/await dgGuard\(openSo,kind\)/);
   assert.match(source,/guard:\{hanh_dong:'PHUONG_AN',vai_tro:'Duyệt chính',ma_trang_thai:'TPAX\/TTHS\/06'/);
-  const f=fixture();f.st.c.hanh_dong='BOI_THUONG_BAO_LANH';
-  const h=f.ctx.dgHtml({});assert.match(h,/Không ghi phương án lên TPAX/);assert.match(h,/Chỉ duyệt/);assert.match(h,/data-dg-reset disabled/);
+  const f=fixture();f.st.c.hanh_dong='BOI_THUONG_BAO_LANH';f.st.lines[0].a.son=0;f.st.lines[0].ok=true;
+  const h=f.ctx.dgHtml({});assert.equal(f.st.lines[0].a.son,450000);assert.equal(f.st.lines[0].ok,false);   // bỏ nháp, hiện giá TPAXassert.match(h,/Không ghi phương án lên TPAX/);assert.match(h,/Chỉ duyệt/);assert.match(h,/data-dg-reset disabled/);
 });
