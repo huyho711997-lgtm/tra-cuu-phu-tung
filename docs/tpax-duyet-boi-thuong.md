@@ -10,3 +10,4 @@ Bước 08 (Chờ duyệt HSBT) và 10 (chờ duyệt bảo lãnh) mở màn so�
 - Giá không sửa ở bước này. Lệnh gửi máy trung gian: `dg_load`, `dg_approve`, `dg_return` (extension từ 1.35.122), không có lệnh mới.
 - Còn thiếu / chưa hợp lệ / chưa soát thì phải bật "Tôi đã xem, vẫn duyệt" mới bấm duyệt được.
 - Ảnh hiện trường (GTTL/51, ảnh loại Toàn cảnh `TC`) có mục riêng, đứng trước Ảnh tổng thể. `ho_so.hien_truong` = D mà chưa có ảnh thì nhắc, không chặn; = K thì chỉ hiện khi có ảnh (b234).
+- Đánh giá chứng từ mở suốt lúc hồ sơ còn chờ duyệt (08/10), kể cả khi người dùng đã duyệt cấp phối hợp; rời bước chờ duyệt thì chỉ xem (b235).

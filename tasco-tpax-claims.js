@@ -31,10 +31,10 @@
     try{
       const all=[];
       for(let s=0;;s+=1000){
-        const r=await client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,lh_nv,so_hd,gcn,don_vi_xu_ly').eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
+        const r=await client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,lh_nv,so_hd,gcn,don_vi_xu_ly,duyet').eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
         if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;
       }
-      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,r.trang_thai].join(' '));});
+      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,r.trang_thai,lv?'chờ lv'+lv.cho:''].join(' '));});
       rows=all;
       const s=await client.from('tpax_sync_status').select('*').eq('key','claims').maybeSingle();
       status=s.data||null;
@@ -68,11 +68,18 @@
     else{pendingOnly=true;sts.clear();gdv='';q='';gdvInit=true;const input=$('[data-tp-q]');if(input)input.value='';}
     shown=60;paint();
   }
+  /* b235: cấp duyệt của hồ sơ đang chờ (tpax_claims.duyet, máy trung gian đọc từ luồng duyệt TPAX). Chỉ tin khi hồ sơ còn chờ duyệt */
+  const capDuyet=r=>r&&isWaitingApproval(r.trang_thai)&&Array.isArray(r.duyet?.cap)&&r.duyet.cho?r.duyet:null;
+  function capHtml(r){
+    const d=capDuyet(r);if(!d)return '';
+    const say=d.cap.map(x=>'LV'+x.c+(x.ok?' đã duyệt':x.c===d.cho?' đang chờ duyệt':' chưa tới lượt')).join(', ');
+    return '<span class="dr-lv" role="img" aria-label="'+esc('Cấp duyệt: '+say)+'">'+d.cap.map(x=>'<em class="'+(x.ok?'is-ok':x.c===d.cho?'is-cur':'')+'">'+(x.ok?I.check:'')+(x.c===d.cho?'Chờ ':'')+'LV'+esc(x.c)+'</em>').join('<i></i>')+'</span>';
+  }
   function card(r){
     const h=hue(r.trang_thai);
     return '<div class="dr-card"><button type="button" class="dr-main" data-detail="'+esc(r.so_hs)+'" aria-haspopup="dialog"><div class="dr-who">'
       /* nhãn trạng thái nằm cùng hàng biển số; người làm hồ sơ + ngày mở ở dòng riêng dưới gara */
-      +'<span class="dr-head"><b class="dr-plate">'+esc(r.bien_xe||'—')+'</b><i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i></span><small>'+esc(r.ten_kh||'—')+'</small><small>'+esc(r.gara||'—')+'</small><small>'+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</small></div>'+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</button></div>';
+      +'<span class="dr-head"><b class="dr-plate">'+esc(r.bien_xe||'—')+'</b><i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i></span>'+capHtml(r)+'<small>'+esc(r.ten_kh||'—')+'</small><small>'+esc(r.gara||'—')+'</small><small>'+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</small></div>'+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</button></div>';
   }
   function infoHtml(r){
     const row=(l,v)=>'<div><dt>'+l+'</dt><dd>'+esc(v||'—')+'</dd></div>';
@@ -4286,7 +4293,8 @@
   const hsReady=so=>{const st=dgGet(so);return dgStage(so).k==='wait'&&!hsNeedRead(so)&&!!st.c&&!hsDone(so);};
   /* Vừa duyệt xong mà TPAX chưa đồng bộ trạng thái: không cho duyệt hay trả lần nữa đúng tờ trình đó */
   const hsDone=so=>{const st=dgGet(so);return !!st.c&&(st.c.approved||(!!st.afterBt&&st.afterBt===st.c.bt));};
-  const hsDocRo=so=>dgStage(so).k!=='wait'||(!hsNeedRead(so)&&hsDone(so));
+  /* b235: đánh giá chứng từ chỉ lưu trên app nên còn chờ duyệt là còn đánh dấu được, kể cả khi mình đã duyệt cấp của mình */
+  const hsDocRo=so=>dgStage(so).k!=='wait';
   const docRo=so=>typeof hsOn==='function'&&hsOn(so)?hsDocRo(so):dgRo(so);
   function hsState(so){
     const H=HS(),rec=recBySo[so],st=dgGet(so),h=dgDocHave(so),claim=!!st.v&&!st.stale&&H.isLoai(st.v),v=claim?st.v:null;
@@ -4304,8 +4312,8 @@
     const nPrice=st.lines.length,tab=st.view==='gia'&&nPrice?'gia':'giay',nd=ds.rows.filter(r=>r.mark).length,tot=ds.rows.filter(r=>r.st!=='soft').length,nd2=ds.rows.filter(r=>r.mark&&r.st!=='soft').length;
     const seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(tab==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Chứng từ</span><em class="'+HS_ST[vd.st][0]+'">'+nd2+'/'+tot+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(tab==='gia')+'"'+(nPrice?'':' disabled')+'><i aria-hidden="true">'+TI.duyet+'</i><span>Phương án</span><em class="is-n">'+(nPrice||'–')+'</em></button></div>';
     /* TPAX duyệt nhiều cấp: người phối hợp / kiểm tra duyệt xong thì hồ sơ vẫn chờ cấp phê duyệt */
-    const half=stage.k==='wait'&&!!st.c?.approved&&/phối hợp|kiểm tra/i.test(st.c.vai_tro||'');
-    const lock=stage.k!=='wait'||(!s.need&&st.c?.approved)?'<div class="tp-dg-note is-'+(st.c?.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(!(v&&st.c?.approved)?'Hồ sơ không ở bước chờ duyệt':half?'Đã duyệt bước '+esc(st.c.vai_tro.toLowerCase()):'Hồ sơ bồi thường đã được duyệt')+'</b><small>'+esc(v&&st.c?.approved?[st.c.ngay_duyet,st.c.nsd_duyet,half?'TPAX vẫn ghi "'+stage.t+'"':''].filter(Boolean).join(' · '):stage.t)+'</small></div><span class="tp-dg-note-tag">Chỉ xem</span></div>':'';
+    const half=stage.k==='wait'&&!!st.c?.approved&&/phối hợp|kiểm tra/i.test(st.c.vai_tro||''),lv0=capDuyet(rows.find(x=>x.so_hs===so)),lv=lv0?.cap.some(x=>x.ok)?lv0:null;
+    const lock=stage.k!=='wait'||(!s.need&&st.c?.approved)?'<div class="tp-dg-note is-'+(st.c?.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(!(v&&st.c?.approved)?'Hồ sơ không ở bước chờ duyệt':half?(lv?'Đã duyệt LV'+esc(Math.max(...lv.cap.filter(x=>x.ok).map(x=>x.c)))+', đang chờ LV'+esc(lv.cho):'Đã duyệt bước '+esc(st.c.vai_tro.toLowerCase())):'Hồ sơ bồi thường đã được duyệt')+'</b><small>'+esc(v&&st.c?.approved?[st.c.ngay_duyet,st.c.nsd_duyet,half?'TPAX vẫn ghi "'+stage.t+'"':''].filter(Boolean).join(' · '):stage.t)+'</small></div><span class="tp-dg-note-tag">'+(s.ro?'Chỉ xem':'Đã duyệt')+'</span></div>':'';
     const need=s.need&&st.busy!=='load'?'<div class="tp-dg-note is-wait"><span class="tp-dg-note-icon">'+DGI.sync+'</span><div class="tp-dg-note-copy"><b>Chưa đọc tờ trình bồi thường</b><small>Vẫn soát được chứng từ. Đọc xong mới duyệt hoặc trả được.</small></div><button type="button" class="tp-sy-btn" data-dg-fetch'+dis+'>'+DGI.sync+'Đọc</button></div>':'';
     const top=lock||need||notices?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+lock+need+notices+'</section>':'';
     const li=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';

@@ -77,7 +77,7 @@ function app(r,v,marks={}){
   const bg={set innerHTML(x){this.h=x;},get innerHTML(){return this.h;},querySelector:()=>null,addEventListener:(k,f)=>L[k]=f,remove(){}};
   const ctx={openSo:'S',recBySo:{S:r},rows:[{so_hs:'S',trang_thai:'Chờ duyệt HSBT'}],root:{TascoTpaxHsbt:H},DG:()=>D,dgGet:()=>st,plain:D.fold,clean:x=>String(x??'').trim(),esc:String,isDocPh:()=>true,docOf:()=>null,xOf:()=>null,reqOf:()=>null,ph:{so:'S',list:[{bt:1}],busy:false},phBtn:()=>'',
     DGI:{},I:{},TI:{},stPaint(){},tpToast:m=>toast.push(m),dgPaint(){},dgFetch(){},dgGone:async()=>false,setTimeout:()=>0,swipeClose(){},document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},dgJob:async(k,c)=>{sent.push([k,c]);return {ok:true,msg:''};}};
-  vm.createContext(ctx);vm.runInContext(take('  const stCode=','  const stBack=')+take('  const isWaitingApproval=','  const pendingStatuses')+take('  function dgStage(','  async function dgGuard(')+take('  const dgReq=','  /* Mở bản nháp lý do')+take('  /* ---------- b232','  function dgPaint(){')+take('  async function dgApprove(','  async function dgReapprove(')+'\n;Object.assign(globalThis,{hsOn,hsReady,hsNeedRead,docRo,dgRo,hsHtml,hsState,hsApprove})',ctx);
+  vm.createContext(ctx);vm.runInContext(take('  const stCode=','  const stBack=')+take('  const isWaitingApproval=','  const pendingStatuses')+take('  const capDuyet=','  function capHtml(')+take('  function dgStage(','  async function dgGuard(')+take('  const dgReq=','  /* Mở bản nháp lý do')+take('  /* ---------- b232','  function dgPaint(){')+take('  async function dgApprove(','  async function dgReapprove(')+'\n;Object.assign(globalThis,{hsOn,hsReady,hsNeedRead,docRo,dgRo,hsHtml,hsState,hsApprove})',ctx);
   return {ctx,st,sent,toast,L,bg};
 }
 const all=r=>Object.fromEntries(H.docs(r,[],{},{}).rows.map(x=>[x.k,{m:'ok'}]));
@@ -107,4 +107,17 @@ test('màn hình: ảnh hiện trường loại Toàn cảnh được đưa vào
   const s=a.ctx.hsState('S');assert.deepEqual(Array.from(s.ds.rows.find(r=>r.k==='ht').photos,p=>p.bt),[1,2]);
   const h=a.ctx.hsHtml('S','');assert.match(h.body,/Ảnh hiện trường<\/b><small>2 ảnh/);assert.match(h.top,/Đã duyệt bước phối hợp\/kiểm tra/);assert.match(h.top,/TPAX vẫn ghi/);assert.doesNotMatch(h.act,/data-hs-go/);
   v.tinh_toan.ls_duyet.phe_duyet='Phê duyệt';a.st.c=D.caseOf(v);assert.match(a.ctx.hsHtml('S','').top,/Hồ sơ bồi thường đã được duyệt/);
+});
+test('b235: đã duyệt cấp phối hợp mà hồ sơ còn chờ thì vẫn đánh dấu được chứng từ, không duyệt / trả lần nữa; hết chờ thì khóa',()=>{
+  const v={...BT,tinh_toan:{...BT.tinh_toan,ls_duyet:{ngay_duyet:'24/12/2026',nsd_duyet_ten:'Người A',phe_duyet:'Phối hợp/kiểm tra'}}},r=rec(),a=app(r,v);
+  a.ctx.ph.list=[{bt:1,loai:'TC',ma_file:'TPAX/GTTL/51',nhom_anh:'Ảnh hiện trường'},{bt:2,loai:'TC',ma_file:'TPAX/GTTL/53',nhom_anh:'Ảnh bên lái trước xe'}];
+  let h=a.ctx.hsHtml('S','');assert.equal(a.ctx.docRo('S'),false);assert.equal(a.ctx.dgRo('S'),true);
+  for(const k of ['ht','tc'])for(const m of ['ok','bad'])assert.match(h.body,new RegExp('data-dgd-m="'+k+'\\|'+m+'" aria-pressed="false">'));
+  assert.doesNotMatch(h.act,/data-hs-go|data-dg-return/);assert.doesNotMatch(h.top,/Chỉ xem/);
+  a.ctx.rows[0].trang_thai='Đã duyệt bảo lãnh';r.data.ma_trang_thai='TPAX/TTHS/11';
+  h=a.ctx.hsHtml('S','');assert.equal(a.ctx.docRo('S'),true);assert.match(h.body,/data-dgd-m="ht\|ok" aria-pressed="false" disabled/);assert.match(h.top,/Chỉ xem/);
+});
+test('b235: banner nói rõ cấp đã duyệt và cấp đang chờ khi có dữ liệu cấp duyệt',()=>{
+  const v={...BT,tinh_toan:{...BT.tinh_toan,ls_duyet:{ngay_duyet:'24/12/2026',nsd_duyet_ten:'Người A',phe_duyet:'Phối hợp/kiểm tra'}}},a=app(rec(),v);
+  a.ctx.rows[0].duyet={cho:3,cap:[{c:2,ok:1},{c:3,n:6,cuoi:1}]};assert.match(a.ctx.hsHtml('S','').top,/Đã duyệt LV2, đang chờ LV3/);
 });
