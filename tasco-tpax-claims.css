@@ -3247,3 +3247,10 @@ html.dark .tp-cd-err{background:rgba(220,80,80,.18);color:#ffb4b4}
 .tp-pdf-tile small{font-size:10px;font-weight:700;line-height:1;color:var(--ws-muted,#587484)}
 .tp-pdf-tile:active{transform:scale(.96)}.tp-pdf-tile:focus-visible{outline:2px solid var(--ws-accent-text,#276b76);outline-offset:1px}
 .tp-dgd .tp-dgd-ph .tp-pdf-tile{flex:0 0 clamp(61px,23%,76px);width:auto;height:auto;aspect-ratio:1;border-radius:9px;scroll-snap-align:start}
+/* b261: tiêu đề "Tài liệu cấp đơn" bấm để thu gọn / mở */
+.tp-cd-tg{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:34px;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;cursor:pointer;touch-action:manipulation}
+.tp-cd-tg i{flex:none;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .18s}
+.tp-cd.is-open .tp-cd-tg i{transform:rotate(45deg)}
+.tp-cd-tg:focus-visible{outline:2px solid var(--ws-accent-text,#2f6f78);outline-offset:2px;border-radius:8px}
+.tp-cd:not(.is-open) h4{margin-bottom:0}
+.tp-cd-body{min-width:0}.tp-cd-body[hidden]{display:none}

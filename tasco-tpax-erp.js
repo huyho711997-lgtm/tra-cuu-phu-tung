@@ -39,9 +39,11 @@
     });
     if(st.v?.other)body+='<p class="tp-ht-n">Còn '+Number(st.v.other)+' tệp chưa hiển thị được ở đây, xem trên ERP.</p>';
     if(!body)body='<p class="tp-ht-n">'+(busy?'Máy trung gian đang tìm đơn trên ERP…':st.err?'':st.v?'Không tìm thấy đơn bảo hiểm trên ERP theo số hợp đồng và biển số.':'Chưa lấy tài liệu cấp đơn.')+'</p>';
-    return '<section class="rb-sec rm-dv-sec tp-ht tp-cd"><h4><span>Tài liệu cấp đơn'+(all.length?' <b class="tp-ht-c">'+all.length+' ảnh</b>':'')+(nDoc?' <b class="tp-ht-c">· '+nDoc+' tệp</b>':'')+'</span>'
+    /* b261: cả phần thu gọn được, mặc định thu gọn */
+    const open=!!st.open;
+    return '<section class="rb-sec rm-dv-sec tp-ht tp-cd'+(open?' is-open':'')+'"><h4><button type="button" class="tp-cd-tg" data-cd-toggle aria-expanded="'+open+'"><i aria-hidden="true"></i><span>Tài liệu cấp đơn'+(all.length?' <b class="tp-ht-c">'+all.length+' ảnh</b>':'')+(nDoc?' <b class="tp-ht-c">· '+nDoc+' tệp</b>':'')+'</span></button>'
       +'<button type="button" class="tp-cd-go" data-cd-get'+(busy?' disabled aria-busy="true"':'')+'>'+(busy?'Đang lấy…':st.v?'Lấy lại':'Lấy tài liệu')+'</button></h4>'
-      +(st.err?'<p class="tp-cd-err" role="alert">'+esc(st.err)+'</p>':'')+body+'</section>';
+      +(st.err?'<p class="tp-cd-err" role="alert">'+esc(st.err)+'</p>':'')+'<div class="tp-cd-body" data-cd-body'+(open?'':' hidden')+'>'+body+'</div></section>';
   }
 
   async function read(client,so){
@@ -72,7 +74,7 @@
   function mount(o){
     const {host,so}=o;if(!host||!so)return;
     if(host._so===so)return;host._so=so;
-    const st={v:null,busy:false,err:''};
+    const st={v:null,busy:false,err:'',open:false};
     const alive=()=>host.isConnected&&host._so===so;
     const paint=()=>{if(alive())host.innerHTML=html(st);};
     const get=async()=>{
@@ -94,7 +96,9 @@
       a.removeAttribute('aria-busy');
     };
     host.onclick=e=>{
-      if(e.target.closest('[data-cd-get]'))return void get();
+      const tg=e.target.closest('[data-cd-toggle]');
+      if(tg){st.open=!st.open;tg.setAttribute('aria-expanded',String(st.open));tg.closest('.tp-cd').classList.toggle('is-open',st.open);host.querySelector('[data-cd-body]').hidden=!st.open;return;}
+      if(e.target.closest('[data-cd-get]')){st.open=true;return void get();}
       const pdf=e.target.closest('[data-cd-pdf]');
       if(pdf){if(!pdf.dataset.cdOut&&root.TascoForms?.openPrivatePdf){e.preventDefault();root.TascoForms.preparePrivatePdf?.();openPdf(pdf);}return;}
       const b=e.target.closest('[data-cd-open]');if(!b)return;
