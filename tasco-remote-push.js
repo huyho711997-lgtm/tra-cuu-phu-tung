@@ -317,7 +317,28 @@
     if(d.tpax_open===false)return {ok:false,name,why:'Máy trung gian '+name+' đang chạy nhưng chưa mở tab claim.tpax.vn.'};
     return {ok:true,name,why:''};
   }
+  /* b276: danh mục gara để chọn ở điều kiện "Gara giám định". tpax = tên gara trên các hồ sơ TPAX đã đồng bộ (đúng cách TPAX ghi),
+     manage = tên trong Quản lý gara của app, hints = gara của hồ sơ nguồn / hồ sơ nhận. Trả về gợi ý, nhóm TPAX (nhiều hồ sơ trước) và nhóm Quản lý gara (bỏ trùng). */
+  const GARA_STOP=/\b(cong ty|tnhh|mtv|cp|co phan|dich vu|thuong mai|ho kinh doanh|hkd|garage|gara|auto|o to|oto|xe|chi nhanh|cn)\b/g;
+  const garaKey=s=>plain(s).replace(GARA_STOP,' ').replace(/\s+/g,' ').trim();
+  function garageList({tpax,manage,hints}={}){
+    const by=new Map(),src=v=>Array.isArray(v)?v:[];
+    /* cùng một gara có thể ghi nhiều kiểu (hoa/thường, "Công ty TNHH ..."): gộp theo garaKey, hiện cách ghi gặp nhiều nhất trên TPAX */
+    const put=(raw,kind)=>{const name=clip(raw,120),k=garaKey(name);if(!name||k.length<2)return;let e=by.get(k);
+      if(!e){e={name,k,kind,n:0,raw:new Map()};by.set(k,e);}
+      if(kind==='tpax'){if(e.kind!=='tpax'){e.kind='tpax';e.raw.clear();}e.n++;e.raw.set(name,(e.raw.get(name)||0)+1);}
+      else if(e.kind!=='tpax'&&!e.raw.size)e.raw.set(name,1);};
+    src(tpax).forEach(x=>put(x,'tpax'));src(manage).forEach(x=>put(x,'manage'));
+    const all=[...by.values()].map(e=>{const top=[...e.raw.entries()].sort((a,b)=>b[1]-a[1])[0];return {name:top?top[0]:e.name,k:e.k,kind:e.kind,n:e.n};}),cmp=(a,b)=>(b.n-a.n)||a.name.localeCompare(b.name,'vi');
+    const sug=[];
+    for(const h of src(hints)){
+      const hk=garaKey(h);if(hk.length<3)continue;const toks=hk.split(' ');
+      const hit=all.filter(e=>e.k===hk).concat(all.filter(e=>e.k!==hk&&(toks.every(t=>e.k.split(' ').includes(t))||e.k.length>=4&&hk.split(' ').length>1&&e.k.split(' ').every(t=>toks.includes(t))))).sort(cmp);
+      hit.slice(0,3).forEach(e=>{if(!sug.includes(e))sug.push(e);});
+    }
+    return {sug,tpax:all.filter(e=>e.kind==='tpax').sort(cmp),manage:all.filter(e=>e.kind==='manage').sort(cmp),key:garaKey};
+  }
   /* Hạng mục đã có ảnh trên TPAX (ảnh tổn thất gắn theo mã hạng mục) */
   function ttHaveFromTpax(list){const s=new Set();(Array.isArray(list)?list:[]).forEach(x=>{if(x&&x.loai==='TT'&&x.ma_file)s.add(String(x.ma_file));});return s;}
-  return {suggest,DOCS,NAME_PICK,isTpaxName,pickName,OVERALL_L,SCENE_L,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,sourceIdentity,targetIdentity,sameTarget,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState};
+  return {suggest,DOCS,NAME_PICK,isTpaxName,pickName,OVERALL_L,SCENE_L,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,sourceIdentity,targetIdentity,sameTarget,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState,garageList,garaKey};
 });

@@ -1,0 +1,89 @@
+'use strict';
+/* b276: màn Đẩy lên TPAX của giám định từ xa: thẻ chờ xanh đậm đồng bộ với Lưu & duyệt, và ô chọn gara từ danh mục trong hệ thống */
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const P=require('../tasco-remote-push.js');
+const js=fs.readFileSync(__dirname+'/../tasco-tpax-claims.js','utf8'),css=fs.readFileSync(__dirname+'/../tasco-tpax-claims.css','utf8'),html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+const part=(a,b)=>{const i=js.indexOf(a);assert.ok(i>0,a);const j=js.indexOf(b,i);assert.ok(j>i,b);return js.slice(i,j);};
+
+test('danh mục gara: gộp cách ghi, ưu tiên tên trên TPAX, gợi ý theo gara hồ sơ nguồn',()=>{
+  const L=P.garageList({tpax:['CÔNG TY TNHH CARPLA ĐẮK LẮK','Carpla Đắk Lắk','Carpla Đắk Lắk','Gara Toyota Đắk Lắk','Toyota Đắk Lắk','',null],
+    manage:['Carpla Đắk Lắk','Honda Ô tô Đắk Lắk','  '],hints:['Carpla Đắk Lắk',undefined]});
+  assert.deepEqual(L.tpax.map(x=>[x.name,x.n]),[['Carpla Đắk Lắk',3],['Gara Toyota Đắk Lắk',2]]);
+  assert.deepEqual(L.manage.map(x=>x.name),['Honda Ô tô Đắk Lắk'],'Quản lý gara bỏ gara đã có trên TPAX');
+  assert.deepEqual(L.sug.map(x=>x.name),['Carpla Đắk Lắk']);
+  assert.equal(P.garaKey('Garage Ô tô Carpla - Đắk Lắk'),'carpla dak lak');
+  /* gợi ý một phần tên: hồ sơ nguồn ghi ngắn, TPAX ghi dài hơn */
+  assert.deepEqual(P.garageList({tpax:['Carpla Đắk Lắk - Buôn Ma Thuột'],hints:['Carpla']}).sug.map(x=>x.name),['Carpla Đắk Lắk - Buôn Ma Thuột']);
+  assert.deepEqual(P.garageList({tpax:['Toyota Đắk Lắk'],hints:['Carpla']}).sug,[]);
+  assert.deepEqual(P.garageList({}).tpax,[]);
+});
+
+test('thẻ chờ chuẩn bị: từng bước chờ / đang chạy / xong, đồng hồ, vòng xoay giữ nhịp qua các lần vẽ lại',()=>{
+  const src=part('  const RP_FX=','  function rpHtml(');
+  const ctx={RP:()=>P,I:{up:'<svg/>'},esc:s=>String(s),Date,setInterval:()=>1,clearInterval:()=>{}};
+  vm.runInNewContext(src+';this.fx=rpFxHtml;this.clk=rpFxClock;',ctx);
+  const m={st:'load',fx:'prep',step:'prereq',msg:'Đang kiểm tra điều kiện phân công giám định trực tiếp từ TPAX…',src:{kase:{hangMucYeuCauAnh:[{tenHangMuc:'Đăng ký xe'}]}},bg:{isConnected:true,querySelector:()=>null}};
+  ctx.clk(m);assert.ok(m.fxT0>0);assert.equal(m.fxKind,'load:prep');
+  const out=ctx.fx(m);
+  assert.match(out,/class="tp-load-card tp-dg-runcard tp-rp-fxcard is-busy"/);
+  assert.match(out,/<span class="tp-load-orbit" aria-hidden="true"><i style="animation-delay:-\d+ms">/);
+  assert.match(out,/<li class="is-ok"><i aria-hidden="true"><\/i><span>Tìm hồ sơ TPAX/);
+  assert.match(out,/<li class="is-run"><i aria-hidden="true" style="animation-delay:-\d+ms"><\/i><span>Kiểm tra điều kiện phân công giám định/);
+  assert.match(out,/<li class="is-wait"><i aria-hidden="true"><\/i><span>Xem giấy tờ, ảnh đã có trên TPAX/);
+  assert.ok(!out.includes('Tra mã hạng mục'),'không có ảnh tổn thất thì không có bước tra mã');
+  assert.match(out,/data-rp-fx-time>0:0\d</);
+  m.fxShown=true;assert.match(ctx.fx(m),/tp-rp-fxcard is-busy is-still/);
+  m.st='ready';ctx.clk(m);assert.equal(m.fxT0,0);assert.equal(m.fxKind,'');
+  /* lưu đại diện có bộ bước riêng */
+  const p={st:'load',fx:'person',step:'save',msg:'',src:{kase:{}},bg:m.bg};ctx.clk(p);
+  assert.match(ctx.fx(p),/Đang lưu lên TPAX[\s\S]*is-ok[^]*Đối chiếu hồ sơ nhận[\s\S]*is-run[^]*Lưu bên tham gia trên TPAX/);
+});
+
+test('màn đẩy dùng thẻ chờ mới, không còn vòng xoay mảnh trên nền trắng; bước được đánh dấu theo luồng sẵn có',()=>{
+  assert.ok(js.includes("if(m.st==='load')return head+'<div class=\"tp-vb tp-rp\">'+hero+rpFxHtml(m)+'</div>';"));
+  assert.ok(!js.includes('tp-rp-wait'),'bỏ khung chờ cũ');
+  for(const s of ["m.fx='prep';m.step='find'","m.step='read'","m.step='prereq'","m.step='have'","m.step='codes'","m.fx='person';m.step='check'","m.step='save'"])assert.ok(js.includes(s),s);
+  assert.match(js,/function rpPaint\(m\)\{if\(m\.dead\|\|!m\.bg\.isConnected\)return;rpFxClock\(m\);/);
+  assert.match(js,/class="tp-rp-live is-send tp-rp-livecard"[^\n]*tp-rp-live-bar[^\n]*data-rp-fx-time/);
+  /* lệnh không đổi: vẫn đúng các lệnh tpax_jobs cũ */
+  assert.ok(js.includes("insert({kind:'photos_list',so_hs:m.so,changes})"));
+  assert.match(css,/\.tp-rp-fxcard\.is-still\{animation:none\}/);
+  assert.match(css,/\.tp-rp-live\.is-send\.tp-rp-livecard\{[^}]*linear-gradient\(145deg,#21496e,#10243d 80%\)/);
+});
+
+test('gara giám định: ô chọn mở danh mục có tìm kiếm, điền sẵn gợi ý, sao chép tên đã chọn',()=>{
+  const card=part('  function rpPrereqCard(m){','  async function rpSavePerson(m){');
+  assert.ok(!card.includes("fld('garage'"),'không còn ô gõ trống');
+  assert.match(card,/class="tp-rp-gsel'\+\(g\?' is-set':''\)\+'" data-rp-gara aria-haspopup="dialog"/);
+  assert.match(card,/Gợi ý theo hồ sơ nguồn/);
+  assert.match(card,/data-rp-pr-copy'\+\(g\?'':' disabled'\)/);
+  const pk=part('  function rpPickGarage(m){','  /* src = {id, kase');
+  for(const s of ['Gợi ý theo hồ sơ','Gara trên TPAX · ','Quản lý gara · ','Dùng tên “','rpPickerViewport(bg)','swipeClose(bg,close',"m.prGaraAuto=false"])assert.ok(pk.includes(s),s);
+  const ld=part('  function rpGaraLoad(){','  function rpPickGarage(m){');
+  assert.ok(ld.includes("const tp=rows.map(r=>r&&r.gara)"),'dùng danh sách hồ sơ TPAX đã tải');
+  assert.ok(ld.includes("client.from('tpax_claims').select('gara')"));
+  assert.ok(ld.includes("client.from('tasco_rescue_garages').select('name,active')"));
+  assert.ok(js.includes("if(!await rpCheckPrereq(m)){m.st='prereq';rpGaraKick(m);return rpPaint(m);}"));
+  assert.ok(js.includes("if(e.target.closest('[data-rp-gara]'))return void rpPickGarage(m);"));
+  assert.match(css,/\.tp-rp-gsel\{[^}]*min-height:58px/);
+});
+
+test('rpGaraKick điền gợi ý khớp TPAX khi chưa có tên, không ghi đè tên người dùng đã chọn',async()=>{
+  const src=part('  let rpGaraP=null','  function rpPickGarage(m){');
+  let paints=0;
+  const ctx={RP:()=>P,rows:[{gara:'CÔNG TY TNHH CARPLA ĐẮK LẮK'},{gara:'CÔNG TY TNHH CARPLA ĐẮK LẮK'},{gara:'Toyota Đắk Lắk'}],client:{from:()=>({select:()=>({limit:async()=>({data:[{name:'Honda Đắk Lắk',active:true}]})})})},
+    clean:s=>String(s??'').trim(),rpPaint:()=>paints++,Date,Promise,setTimeout};
+  vm.runInNewContext(src+';this.kick=rpGaraKick;',ctx);
+  const m={st:'prereq',prereq:{garage:false},prDraft:{},src:{kase:{tenGara:'Carpla Đắk Lắk'}}};
+  ctx.kick(m);assert.equal(m.garaBusy,true);
+  await new Promise(r=>setTimeout(r,10));
+  assert.equal(m.prDraft.garage,'CÔNG TY TNHH CARPLA ĐẮK LẮK');assert.equal(m.prGaraAuto,true);assert.equal(m.garaBusy,false);assert.ok(paints>=1);
+  const m2={st:'prereq',prereq:{garage:false},prDraft:{garage:'Toyota Đắk Lắk'},src:{kase:{tenGara:'Carpla Đắk Lắk'}}};
+  ctx.kick(m2);assert.equal(m2.prDraft.garage,'Toyota Đắk Lắk');assert.ok(!m2.garaBusy);
+});
+
+test('phiên bản b276: bộ nhớ đệm và tham số tệp',()=>{
+  const sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
+  assert.ok(html.includes('tasco-tpax-claims.css?v=276-day-tpax')&&html.includes('tasco-tpax-claims.js?v=276-day-tpax')&&html.includes('tasco-remote-push.js?v=11-gara'));
+  assert.ok(sw.includes("const CACHE_VERSION = 'v330';")&&sw.includes("./tasco-remote-push.js?v=11-gara"));
+});

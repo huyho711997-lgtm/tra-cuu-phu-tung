@@ -75,3 +75,9 @@ App b129 hiện đúng cách xử lý này, kèm số hồ sơ, và hiện đủ
 - `TascoRemotePush.classify`: tên có tổng thể / toàn cảnh / 4 góc chéo là `overall`, kể cả tên cũ "Toàn cảnh, hiện trường"; tên chỉ ghi hiện trường là `scene`. `plan()` có thêm `scene`.
 - Hồ sơ cũ đã lưu "Toàn cảnh, hiện trường": app hiện là "Ảnh toàn cảnh xe" và ô Đổi tên chọn sẵn mục đó (`pickName`); bấm Lưu mới ghi tên mới vào hồ sơ. App không tự sửa dữ liệu cũ.
 - Hai mục vẫn là GĐV tải tay khi đẩy hồ sơ từ xa. Extension đã nhận `doc_upload` với `ma='TPAX/GTTL/58'` (từ extension 1.35.119, khối Ảnh xe), nên có thể nối đẩy tự động mục "Ảnh toàn cảnh xe" ở bước sau. Mã 51 chưa thấy ghi nhận extension nhận.
+
+## b276: màn Đẩy lên TPAX — thẻ chờ và ô chọn gara giám định
+
+- Chờ chuẩn bị (`m.st='load'`) dùng thẻ xanh đậm chung với "Đang đồng bộ hồ sơ" và Lưu & duyệt (`tp-load-card`, `tp-load-orbit`, `tp-dg-runsteps`, `tp-dg-runtime`). Bước theo `m.fx`/`m.step`: tìm hồ sơ, đọc hồ sơ + máy trung gian, điều kiện phân công, giấy tờ đã có, tra mã hạng mục (chỉ khi có ảnh tổn thất); lưu đại diện có bộ bước riêng. Vòng xoay giữ nhịp qua các lần vẽ lại nhờ `animation-delay` âm; đồng hồ chờ do `rpFxClock` chạy. Khi gửi ảnh (`run`) dùng thẻ cùng kiểu với thanh tiến độ. Không đổi lệnh hay luồng.
+- Điều kiện "Gara giám định": ô chọn mở danh mục có tìm kiếm. Nguồn: tên gara trên hồ sơ TPAX đã đồng bộ (danh sách đang tải, chưa có thì đọc `tpax_claims.gara`) và Quản lý gara (`tasco_rescue_garages`). `TascoRemotePush.garageList` gộp cách ghi, ưu tiên tên TPAX, gợi ý theo gara hồ sơ nguồn / hồ sơ nhận; chưa có tên thì điền sẵn gợi ý (`rpGaraKick`). Gõ tên không có trong danh mục vẫn dùng được.
+- Chọn trên form Phân công giám định của TPAX vẫn do người dùng làm. `remote_prereq` của extension chỉ có `check` và `savePerson`, chưa có lệnh điền gara.

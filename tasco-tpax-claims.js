@@ -5582,7 +5582,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(x&&!ok){
       const fld=(key,label,type='text',max=120)=>'<label>'+label+'<input data-rp-pr="'+key+'" type="'+type+'" maxlength="'+max+'" value="'+esc(draft[key]||'')+'"></label>';
       if(!x.status||!x.round)form+='<p class="tp-rp-pr-tip">Trên TPAX, tạo/chọn lần giám định chi tiết và chuyển đúng trạng thái. Không tự đổi trạng thái hồ sơ.</p>';
-      if(!x.garage)form+='<div class="tp-rp-pr-form"><b>Gara giám định</b>'+fld('garage','Tên gara cần chọn')+'<p class="tp-rp-n">Chọn gara và xác nhận địa điểm giám định tại form Phân công giám định của TPAX.</p><button class="dt-btn" type="button" data-rp-pr-copy>Sao chép tên gara</button></div>';
+      /* b276: chọn gara từ danh mục trong hệ thống (gara trên hồ sơ TPAX đã đồng bộ + Quản lý gara), gợi ý sẵn gara của hồ sơ nguồn.
+         Việc chọn trên form Phân công giám định của TPAX vẫn do người dùng làm. */
+      if(!x.garage){const g=String(draft.garage||'').trim();
+        form+='<div class="tp-rp-pr-form"><b>Gara giám định</b><button type="button" class="tp-rp-gsel'+(g?' is-set':'')+'" data-rp-gara aria-haspopup="dialog"><span class="tp-rp-gsel-i" aria-hidden="true">'+RP_GARA_I+'</span><span class="tp-rp-gsel-t"><small>Gara cần chọn trên TPAX</small><b>'+esc(g||(m.garaBusy?'Đang tải danh mục gara…':'Chọn gara trong hệ thống'))+'</b>'+(g&&m.prGaraAuto?'<em>Gợi ý theo hồ sơ nguồn</em>':'')+'</span>'+I.chev+'</button><p class="tp-rp-n">Chọn đúng gara này và xác nhận địa điểm giám định tại form Phân công giám định của TPAX.</p><button class="dt-btn" type="button" data-rp-pr-copy'+(g?'':' disabled')+'>Sao chép tên gara</button></div>';}
       if(x.status&&x.round&&!x.person){
         const roles=Array.isArray(x.roles)?x.roles:[];
         form+='<div class="tp-rp-pr-form"><b>Thêm đại diện tham gia giám định chi tiết</b><span class="tp-rp-n">Lần giám định '+esc(x.round)+'</span><div class="tp-rp-pr-roles">'+roles.map(r=>'<button type="button" data-rp-pr-role="'+esc(r.k)+'" class="dt-btn'+(draft.role===r.k?' is-main':'')+'">'+esc(r.l)+'</button>').join('')+'</div>'
@@ -5599,9 +5602,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const d=m.prDraft||{},r=m.prereq.roles||[];
     if(!r.some(x=>x.k===d.role)||!String(d.name||'').trim())return tpToast('Chọn đại diện và nhập họ tên.');
     if((m.target.conflict||m.otherDone?.length)&&!m.overrideConfirmed)return tpToast('Xác nhận đúng hồ sơ nhận trước khi lưu.');
-    m.st='load';m.msg='Đang đối chiếu hồ sơ trước khi lưu…';rpPaint(m);
+    m.st='load';m.fx='person';m.step='check';m.msg='Đang đối chiếu hồ sơ trước khi lưu…';rpPaint(m);
     if(!await rpCheckTarget(m)){rpClearTarget(m);m.st='err';m.err='Hồ sơ nhận đã thay đổi. Chọn lại hồ sơ.';return rpPaint(m);}
-    m.msg='Đang lưu bên tham gia trên TPAX…';rpPaint(m);
+    m.step='save';m.msg='Đang lưu bên tham gia trên TPAX…';rpPaint(m);
     try{const x=await rpPrereq(m,'savePerson',{round:m.prereq.round,role:d.role,name:d.name,phone:d.phone,email:d.email,address:d.address,note:d.note});if(x.person!==true)throw Error('TPAX chưa xác nhận đã lưu.');m.prDraft={garage:d.garage||''};tpToast('Đã lưu đại diện trên TPAX.');await rpPrepare(m);}
     catch(e){m.st='prereq';m.prError=anMsg(e).slice(0,160);rpPaint(m);}
   }
@@ -5676,11 +5679,11 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     return !r.error&&P.sameTarget(m.target,P.targetIdentity(source,r.data));
   }
   function rpClearTarget(m){
-    m.so='';m.target=null;m.overrideConfirmed=false;m.rec=null;m.row=null;m.plan=null;m.have=null;m.ttHave=null;m.sel={};m.push={};m.relay=null;m.otherDone=[];m.prereq=null;m.prError='';m.prDraft={};m.resume=null;m.retrying=false;m.trackOnly=false;
+    m.so='';m.target=null;m.overrideConfirmed=false;m.rec=null;m.row=null;m.plan=null;m.have=null;m.ttHave=null;m.sel={};m.push={};m.relay=null;m.otherDone=[];m.prereq=null;m.prError='';m.prDraft={};m.prGaraAuto=false;m.garaBusy=false;m.resume=null;m.retrying=false;m.trackOnly=false;
   }
   async function rpPrepare(m){
     const P=RP(),k=m.src.kase;
-    m.st='load';m.msg='Đang tìm hồ sơ TPAX…';rpPaint(m);
+    m.st='load';m.fx='prep';m.step='find';m.msg='Đang tìm hồ sơ TPAX…';rpPaint(m);
     if(!m.so||!m.target){
       const f=await rpFind(rpCurrent(m)||k);if(m.dead)return;
       m.source=f.source;m.cands=f.list;
@@ -5688,7 +5691,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       m.st='err';m.err='Không tìm thấy hồ sơ TPAX đang đồng bộ có đúng biển số '+(k.bienSo||'')+'. Không đẩy theo mã VTT cũ.';rpPaint(m);return;
     }
     if(!await rpCheckTarget(m)){rpClearTarget(m);m.st='err';m.err='Thông tin hồ sơ nhận đã thay đổi. Hãy chọn lại hồ sơ TPAX.';rpPaint(m);return;}
-    m.msg='Đang đọc hồ sơ TPAX và kiểm tra máy trung gian…';rpPaint(m);
+    m.step='read';m.msg='Đang đọc hồ sơ TPAX và kiểm tra máy trung gian…';rpPaint(m);
     const [rec,relay,pushed,inflight]=await Promise.all([
       client.from('tpax_claims').select('so_hs,so_id,bien_xe,gara,lh_nv,ngay_tai_nan,in_zone,data,detail,ton_that').eq('so_hs',m.so).maybeSingle().then(r=>{if(r.error)throw r.error;return r.data;}),
       rpRelay().catch(e=>({ok:false,why:'Chưa kiểm tra được máy trung gian: '+anMsg(e).slice(0,100)})),
@@ -5709,11 +5712,11 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       if(!rpRun.has(m.src.id))void rpAgain(m);return;
     }
     if(!relay.ok){m.st='prereq';m.prereq=null;m.prError=relay.why||'Máy trung gian chưa sẵn sàng.';return rpPaint(m);}
-    m.msg='Đang kiểm tra điều kiện phân công giám định trực tiếp từ TPAX…';rpPaint(m);
-    if(!await rpCheckPrereq(m)){m.st='prereq';return rpPaint(m);}
+    m.step='prereq';m.msg='Đang kiểm tra điều kiện phân công giám định trực tiếp từ TPAX…';rpPaint(m);
+    if(!await rpCheckPrereq(m)){m.st='prereq';rpGaraKick(m);return rpPaint(m);}
     if(m.dead)return;
     if(relay.ok){
-      m.msg='Đang kiểm tra giấy tờ đã có trên TPAX…';rpPaint(m);
+      m.step='have';m.msg='Đang kiểm tra giấy tờ đã có trên TPAX…';rpPaint(m);
       try{const h=await rpHave(m.so,15*60000,()=>{m.msg='Đang nhờ máy trung gian ('+relay.name+') xem TPAX đã có giấy tờ và ảnh nào…';rpPaint(m);});m.have=h.docs;m.ttHave=h.tt;}
       catch(e){m.haveErr=anMsg(e).slice(0,140);}
       if(m.dead)return;
@@ -5721,7 +5724,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const ttRows=(Array.isArray(rec.ton_that)?rec.ton_that:[]).map(x=>({...x,ten:String(x?.ten||'').replace(/<[^>]*>/g,' ').trim()}));
     let codes=null;
     if((Array.isArray(k.hangMucYeuCauAnh)?k.hangMucYeuCauAnh:Object.values(k.hangMucYeuCauAnh||{})).some(it=>it&&P.classify(it).type==='loss')){
-      m.msg='Đang tra mã hạng mục TPAX…';rpPaint(m);
+      m.step='codes';m.msg='Đang tra mã hạng mục TPAX…';rpPaint(m);
       try{codes=await rpCodes();}catch(_){codes=null;}
       if(m.dead)return;
     }
@@ -5729,6 +5732,33 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     m.plan=P.plan({kase:k,vals:m.src.vals,tpax:{plate:rec.bien_xe,cur:tnCur(rec,m.so)||{},items:ttRows,rows:ttRows,codes,object:rpObject(rec),ttHave:m.ttHave},have:m.have,pushed});
     m.st='ready';m.msg='';
     rpPaint(m);
+  }
+  /* b276: chờ chuẩn bị đẩy dùng chung thẻ xanh đậm của "Đang đồng bộ hồ sơ" và Lưu & duyệt (tp-load-card, tp-load-orbit, tp-dg-runsteps):
+     từng bước chờ / đang chạy / xong, đồng hồ chờ. Vòng xoay giữ nhịp qua các lần vẽ lại (animation-delay âm theo thời gian đã chạy),
+     thẻ chỉ chạy hiệu ứng hiện lên một lần. Chỉ hiển thị, không đổi luồng hay lệnh. */
+  const RP_FX={prep:[['find','Tìm hồ sơ TPAX'],['read','Đọc hồ sơ, kiểm tra máy trung gian'],['prereq','Kiểm tra điều kiện phân công giám định'],['have','Xem giấy tờ, ảnh đã có trên TPAX'],['codes','Tra mã hạng mục TPAX']],
+    person:[['check','Đối chiếu hồ sơ nhận'],['save','Lưu bên tham gia trên TPAX']]};
+  const RP_FX_T={prep:'Đang chuẩn bị đẩy lên TPAX',person:'Đang lưu lên TPAX'};
+  const rpClock=ms=>{const e=Math.max(0,Math.round(ms/1000));return Math.floor(e/60)+':'+String(e%60).padStart(2,'0');};
+  const rpSpinDelay=(m,period)=>' style="animation-delay:-'+((Date.now()-(m.fxT0||Date.now()))%period)+'ms"';
+  function rpFxHtml(m){
+    const P=RP(),k=m.src.kase,items=Array.isArray(k.hangMucYeuCauAnh)?k.hangMucYeuCauAnh:Object.values(k.hangMucYeuCauAnh||{});
+    const needCodes=m.step==='codes'||items.some(it=>it&&P.classify(it).type==='loss');
+    const steps=(RP_FX[m.fx]||RP_FX.prep).filter(x=>x[0]!=='codes'||needCodes),cur=steps.findIndex(x=>x[0]===m.step);
+    const li=(x,i)=>{const c=cur<0?'wait':i<cur?'ok':i===cur?'run':'wait';return '<li class="is-'+c+'"><i aria-hidden="true"'+(c==='run'?rpSpinDelay(m,800):'')+'></i><span>'+esc(x[1])+'</span></li>';};
+    return '<div class="tp-rp-fx"><div class="tp-load-card tp-dg-runcard tp-rp-fxcard is-busy'+(m.fxShown?' is-still':'')+'" role="status" aria-live="polite">'
+      +'<span class="tp-load-orbit" aria-hidden="true"><i'+rpSpinDelay(m,1050)+'></i>'+I.up+'</span><b>'+esc(RP_FX_T[m.fx]||RP_FX_T.prep)+'</b><small>'+esc(m.msg||'')+'</small>'
+      +'<ol class="tp-dg-runsteps">'+steps.map(li).join('')+'</ol><span class="tp-dg-runtime" data-rp-fx-time>'+rpClock(Date.now()-(m.fxT0||Date.now()))+'</span></div></div>';
+  }
+  /* đồng hồ chờ: bắt đầu khi vào bước chờ (load) hoặc gửi ảnh (run), về 0 khi đổi loại chờ, dừng khi hết chờ */
+  function rpFxClock(m){
+    const kind=m.st==='load'?'load:'+(m.fx||'prep'):m.st==='run'?'run':'';
+    if(kind!==m.fxKind){m.fxKind=kind;m.fxT0=kind?Date.now():0;m.fxShown=false;}
+    if(!kind){clearInterval(m.fxTimer);m.fxTimer=0;return;}
+    if(!m.fxTimer)m.fxTimer=setInterval(()=>{
+      if(m.dead||!m.bg.isConnected||!m.fxKind){clearInterval(m.fxTimer);m.fxTimer=0;return;}
+      const el=m.bg.querySelector('[data-rp-fx-time]');if(el)el.textContent=rpClock(Date.now()-m.fxT0);
+    },1000);
   }
   function rpHtml(m){
     const TW=svg('<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4m0 3h.01"/>');
@@ -5744,7 +5774,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       +row('source',sourceIcon,'Hồ sơ nguồn · Giám định từ xa',k.bienSo||'—',[k.tenGara,source.date?'Ngày tổn thất '+source.date:'Chưa có ngày tổn thất',source.linked?'Mã đang lưu: '+source.linked:'Chưa gắn mã TPAX'].filter(Boolean).join(' · '))
       +row('target',targetIcon,'Hồ sơ nhận · TPAX',m.so||(m.st==='load'?'Đang tìm hồ sơ…':'Chưa chọn hồ sơ'),[m.rec?.gara||m.row?.gara,target?.date?'Ngày tổn thất '+target.date:''].filter(Boolean).join(' · '),Boolean(target))
       +'</section>';
-    if(m.st==='load')return head+'<div class="tp-vb tp-rp">'+hero+'<div class="tp-rp-wait"><span class="tp-rp-spin" aria-hidden="true"></span><p role="status">'+esc(m.msg)+'</p></div></div>';
+    if(m.st==='load')return head+'<div class="tp-vb tp-rp">'+hero+rpFxHtml(m)+'</div>';
     if(m.st==='err')return head+'<div class="tp-vb tp-rp">'+hero+'<p class="tp-an-w">⚠ '+esc(m.err)+'</p></div><div class="tp-rp-ft"><button type="button" class="dt-btn" data-x>Đóng</button><button type="button" class="dt-btn is-main" data-rp-retry>Thử lại</button></div>';
     if(m.st==='prereq')return head+'<div class="tp-vb tp-rp">'+hero+rpPrereqCard(m)+'<button type="button" class="dt-btn" data-rp-change>Đổi hồ sơ nhận</button></div><div class="tp-rp-ft"><button type="button" class="dt-btn" data-x>Để sau</button><button type="button" class="dt-btn is-main" data-rp-pr-check>Kiểm tra lại</button></div>';
     if(m.st==='pick')return head+'<div class="tp-vb tp-rp">'+hero+'<p class="tp-rp-p">Chọn đúng vụ tổn thất cần nhận dữ liệu. Có '+m.cands.length+' hồ sơ cùng biển số. Mã đã lưu trong hồ sơ nguồn không được tự chọn.</p><div class="tp-rp-cands">'+m.cands.map(c=>{
@@ -5841,7 +5871,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     /* b113: sau một lần đẩy còn mục lỗi/chưa chọn → "Đẩy tiếp" quay lại màn duyệt, mục đã lên TPAX giữ nguyên dấu ✓ */
     const left=m.st==='done'&&!m.resume?rpLeft(m):0;
     /* b128: đang gửi ảnh cho máy trung gian (cần mở app) / đã giao hết (thoát app được, máy trung gian đẩy tiếp) */
-    const live=m.st==='run'?'<p class="tp-rp-live is-send" role="status"><span class="tp-rp-spin" aria-hidden="true"></span><span><b>Đang gửi ảnh cho máy trung gian '+Math.min((m.sendN||0)+1,m.sendT||1)+'/'+(m.sendT||1)+'</b>Giữ app mở thêm ít giây. Gửi xong là thoát app được.</span></p>'
+    /* b276: thẻ gửi ảnh cùng kiểu thẻ chờ xanh đậm: vòng xoay giữ nhịp, thanh tiến độ theo số mục đã giao, đồng hồ chờ */
+    const live=m.st==='run'?'<div class="tp-rp-live is-send tp-rp-livecard" role="status"><span class="tp-load-orbit" aria-hidden="true"><i'+rpSpinDelay(m,1050)+'></i>'+I.up+'</span><span class="tp-rp-live-t"><b>Đang gửi ảnh cho máy trung gian '+Math.min((m.sendN||0)+1,m.sendT||1)+'/'+(m.sendT||1)+'</b><small>Giữ app mở thêm ít giây. Gửi xong là thoát app được.</small><span class="tp-rp-live-bar" aria-hidden="true"><i style="width:'+Math.round(Math.min(1,(m.sendN||0)/(m.sendT||1))*100)+'%"></i></span></span><span class="tp-dg-runtime" data-rp-fx-time>'+rpClock(Date.now()-(m.fxT0||Date.now()))+'</span></div>'
       :m.st==='bg'?'<p class="tp-rp-live is-bg" role="status"><i aria-hidden="true">'+I.check+'</i><span><b>Có thể thoát app, máy trung gian sẽ đẩy tiếp</b>Máy trung gian đã đẩy '+(m.bgDone||0)+'/'+(m.bgN||0)+' mục. Mở lại màn này để xem tiến độ'+(m.noticeJob?', đẩy xong sẽ có thông báo':'')+'.</span></p>':'';
     const btn=m.st==='done'?(m.resume?'<button type="button" class="dt-btn" data-rp-again>Xem tiến độ</button>':m.trackOnly?'<button type="button" class="dt-btn" data-rp-again>Kiểm tra mục còn lại</button>':left?'<button type="button" class="dt-btn" data-rp-again>Đẩy tiếp '+left+' mục còn lại</button>':'')+'<button type="button" class="dt-btn is-main" data-x>Xong</button>'
       :m.st==='bg'?'<button type="button" class="dt-btn is-main" disabled>Máy trung gian đang đẩy…</button>'
@@ -5867,7 +5898,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     try{await rpPrepare(m);}catch(e){m.st='err';m.err=anMsg(e);rpPaint(m);}
     m.bg.querySelector('.tp-vb')?.scrollTo?.({top:0,behavior:'smooth'});
   }
-  function rpPaint(m){if(m.dead||!m.bg.isConnected)return;const sc=m.bg.querySelector('.tp-vb')?.scrollTop||0;m.bg.querySelector('.dr-sheet').innerHTML=rpHtml(m);const v=m.bg.querySelector('.tp-vb');if(v)v.scrollTop=sc;}
+  function rpPaint(m){if(m.dead||!m.bg.isConnected)return;rpFxClock(m);const sc=m.bg.querySelector('.tp-vb')?.scrollTop||0;m.bg.querySelector('.dr-sheet').innerHTML=rpHtml(m);if(m.st==='load')m.fxShown=true;const v=m.bg.querySelector('.tp-vb');if(v)v.scrollTop=sc;}
   /* b128: ĐẨY NGẦM. Bước 1 (cần mở app, vài giây mỗi mục): tải ảnh lên kho tạm rồi giao lệnh vào tpax_jobs, giao xong mục này là
      sang mục sau ngay, KHÔNG chờ máy trung gian. Extension trên máy trung gian nhận lệnh theo thứ tự giao và làm lần lượt.
      Bước 2: app chỉ đọc trạng thái các lệnh; thoát app thì máy trung gian vẫn đẩy tiếp, mở lại màn đẩy là thấy tiến độ. */
@@ -6156,6 +6187,78 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     document.body.appendChild(bg);const stopFit=rpPickerViewport(bg);draw();
     swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
   }
+  /* b276: danh mục gara cho điều kiện Gara giám định. Tên gara trên các hồ sơ TPAX đã đồng bộ (đúng cách TPAX ghi; dùng danh sách hồ sơ đã tải,
+     chưa tải thì đọc tpax_claims) và gara trong Quản lý gara (tasco_rescue_garages, không đọc được thì bỏ qua). Giữ 10 phút. */
+  const RP_GARA_I=svg('<path d="M3 10.5 12 4l9 6.5V20H3z"/><path d="M7 20v-6h10v6M7 17h10"/>');
+  let rpGaraP=null,rpGaraAt=0;
+  function rpGaraLoad(){
+    if(rpGaraP&&Date.now()-rpGaraAt<10*60000)return rpGaraP;
+    rpGaraAt=Date.now();
+    const p=(async()=>{
+      const tp=rows.map(r=>r&&r.gara).filter(Boolean);
+      if(!tp.length)for(let s0=0;s0<6000;s0+=1000){
+        const r=await client.from('tpax_claims').select('gara').not('gara','is',null).range(s0,s0+999);if(r.error)throw r.error;
+        tp.push(...(r.data||[]).map(x=>x.gara));if((r.data||[]).length<1000)break;
+      }
+      let mg=[];try{const r=await client.from('tasco_rescue_garages').select('name,active').limit(2000);if(!r.error)mg=(r.data||[]).filter(x=>x&&x.active!==false).map(x=>x.name);}catch(_){}
+      return {tpax:tp.map(clean).filter(Boolean),manage:mg.map(clean).filter(Boolean)};
+    })();
+    rpGaraP=p;p.catch(()=>{if(rpGaraP===p)rpGaraP=null;});
+    return p;
+  }
+  const rpGaraHints=m=>[m.rec?.gara,m.row?.gara,m.src?.kase?.tenGara].map(clean).filter(Boolean);
+  /* chưa có tên gara thì điền sẵn gợi ý khớp nhất với gara của hồ sơ (ưu tiên tên trên TPAX), không có thì lấy tên gara hồ sơ nguồn */
+  function rpGaraKick(m){
+    if(!m.prereq||m.prereq.garage||String(m.prDraft?.garage||'').trim())return;
+    m.garaBusy=true;
+    rpGaraLoad().then(d=>{
+      if(m.dead)return;m.garaBusy=false;
+      if(!String(m.prDraft?.garage||'').trim()){const L=RP().garageList({...d,hints:rpGaraHints(m)}),g=L.sug[0]?.name||rpGaraHints(m)[0]||'';if(g){m.prDraft={...(m.prDraft||{}),garage:g};m.prGaraAuto=true;}}
+      if(m.st==='prereq')rpPaint(m);
+    }).catch(()=>{if(m.dead)return;m.garaBusy=false;const g=rpGaraHints(m)[0];if(g&&!String(m.prDraft?.garage||'').trim()){m.prDraft={...(m.prDraft||{}),garage:g};m.prGaraAuto=true;}if(m.st==='prereq')rpPaint(m);});
+  }
+  function rpPickGarage(m){
+    if(m.st!=='prereq'||document.querySelector('.tp-rp-pick'))return;
+    const P=RP(),cur=String(m.prDraft?.garage||'').trim();
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-rp-pick tp-rp-gpick';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chọn gara giám định"><div class="dr-sheet-h"><div class="tp-rp-ph"><small>Gara giám định · '+esc(m.so)+'</small><h4>Chọn gara</h4></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-rp-pb"><div class="tp-rp-ps" role="search">'+I.search+'<input type="text" inputmode="search" placeholder="Tìm tên gara, vd: carpla" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm tên gara"><button type="button" class="tp-rp-pc" data-clear aria-label="Xoá chữ đã gõ" hidden>'+I.x+'</button></div><div class="tp-rp-pl" role="listbox" aria-label="Danh mục gara"></div></div></div>';
+    const list=bg.querySelector('.tp-rp-pl'),inp=bg.querySelector('input'),clr=bg.querySelector('[data-clear]');
+    let L=null,fail='';
+    const tag=v=>v.kind==='tpax'?'<small>'+v.n+' hồ sơ TPAX</small>':v.kind==='manage'?'<small>Quản lý gara</small>':'';
+    const row=(v,toks,em)=>'<button type="button" role="option" data-gara="'+esc(v.name)+'" aria-selected="'+(cur&&P.garaKey(cur)===P.garaKey(v.name))+'"><span>'+(toks.length?hlName(v.name,toks):esc(v.name))+'</span>'+tag(v)+(em?'<em>'+em+'</em>':'')+(cur&&P.garaKey(cur)===P.garaKey(v.name)?I.check:I.chev)+'</button>';
+    const hlName=(t,toks)=>{const plainCh=[...t].map(c=>rpPlainName(c)||' '),flat=plainCh.join(''),mark=new Array(t.length).fill(false);
+      toks.forEach(tk=>{let j=flat.indexOf(tk);while(j>=0){for(let z=j;z<j+tk.length;z++)mark[z]=true;j=flat.indexOf(tk,j+tk.length);}});
+      let out='',on=false;[...t].forEach((c,j)=>{if(mark[j]!==on){out+=on?'</mark>':'<mark>';on=mark[j];}out+=esc(c);});return out+(on?'</mark>':'');};
+    const draw=()=>{
+      const raw=inp.value.trim(),qq=rpPlainName(raw),toks=qq.split(' ').filter(Boolean);clr.hidden=!inp.value;
+      const own=raw?'<button type="button" role="option" class="is-own" data-gara="'+esc(raw.slice(0,120))+'"><span>Dùng tên “'+esc(raw.slice(0,120))+'”</span><em>Nhập tay</em>'+I.chev+'</button>':'';
+      if(!L){list.innerHTML=(fail?'<div class="tp-rp-pe">'+I.search+'<b>Chưa tải được danh mục gara</b><small>'+esc(fail)+' Gõ tên gara để dùng tên đó.</small></div>':'<div class="tp-rp-pe is-load"><span class="tp-rp-spin" aria-hidden="true"></span><b>Đang tải danh mục gara…</b></div>')+own;return;}
+      const pool=L.tpax.concat(L.manage);
+      if(qq){
+        const hit=pool.filter(v=>{const n=rpPlainName(v.name);return toks.every(t=>n.includes(t));}).slice(0,80);
+        const exact=hit.some(v=>P.garaKey(v.name)===P.garaKey(raw));
+        list.innerHTML=(hit.length?'<p class="tp-rp-pg">'+hit.length+(hit.length>=80?'+':'')+' gara</p>'+hit.map(v=>row(v,toks,L.sug.includes(v)?'Gợi ý':'')).join(''):'<div class="tp-rp-pe">'+I.search+'<b>Không thấy “'+esc(raw)+'”</b><small>Thử từ ngắn hơn, hoặc dùng đúng tên vừa gõ.</small></div>')+(exact?'':own);
+      }else{
+        const rest=L.tpax.filter(v=>!L.sug.includes(v)).slice(0,80),mg=L.manage.filter(v=>!L.sug.includes(v)).slice(0,80);
+        list.innerHTML=(L.sug.length?'<p class="tp-rp-pg">Gợi ý theo hồ sơ</p>'+L.sug.map(v=>row(v,[],'Gợi ý')).join(''):'')
+          +(rest.length?'<p class="tp-rp-pg">Gara trên TPAX · '+L.tpax.length+'</p>'+rest.map(v=>row(v,[],'')).join(''):'')
+          +(mg.length?'<p class="tp-rp-pg">Quản lý gara · '+L.manage.length+'</p>'+mg.map(v=>row(v,[],'')).join(''):'')
+          +(!pool.length?'<div class="tp-rp-pe">'+I.search+'<b>Chưa có gara nào trong hệ thống</b><small>Gõ tên gara để dùng tên đó.</small></div>':'');
+      }
+    };
+    const close=()=>{stopFit();bg.remove();};
+    const pick=b=>{const g=clean(b.dataset.gara).slice(0,120);if(!g)return;m.prDraft={...(m.prDraft||{}),garage:g};m.prGaraAuto=false;close();rpPaint(m);};
+    bg.addEventListener('click',e=>{
+      if(e.target===bg||e.target.closest('[data-x]'))return close();
+      if(e.target.closest('[data-clear]')){inp.value='';draw();inp.focus();return;}
+      const b=e.target.closest('[data-gara]');if(b)pick(b);
+    });
+    inp.addEventListener('input',draw);
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=list.querySelector('[data-gara]');if(b&&inp.value.trim())pick(b);else inp.blur();}});
+    document.body.appendChild(bg);const stopFit=rpPickerViewport(bg);draw();
+    swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
+    rpGaraLoad().then(d=>{L=P.garageList({...d,hints:rpGaraHints(m)});if(bg.isConnected)draw();}).catch(e=>{fail=anMsg(e).slice(0,120);if(bg.isConnected)draw();});
+  }
   /* src = {id, kase, vals(key), photo(url) -> Promise<Blob>, onDone()} do màn Giám định từ xa đưa sang */
   function pushRemote(src){
     const F=root.TascoFeatures;
@@ -6180,7 +6283,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       if(e.target.closest('[data-rp-pr-check]')){m.err='';rpPrepare(m).catch(x=>{m.st='prereq';m.prError=anMsg(x);rpPaint(m);});return;}
       const role=e.target.closest('[data-rp-pr-role]');if(role){m.prDraft={...(m.prDraft||{}),role:role.dataset.rpPrRole};rpPaint(m);return;}
       if(e.target.closest('[data-rp-pr-case]'))return void soCopy(m.so);
-      if(e.target.closest('[data-rp-pr-copy]')){const t=String(m.prDraft?.garage||'').trim();if(!t)return tpToast('Nhập tên gara cần chọn.');navigator.clipboard.writeText(t).then(()=>tpToast('Đã sao chép tên gara.')).catch(()=>tpToast('Không sao chép được tên gara.'));return;}
+      if(e.target.closest('[data-rp-gara]'))return void rpPickGarage(m);
+      if(e.target.closest('[data-rp-pr-copy]')){const t=String(m.prDraft?.garage||'').trim();if(!t)return tpToast('Chọn gara cần chọn trên TPAX.');navigator.clipboard.writeText(t).then(()=>tpToast('Đã sao chép tên gara.')).catch(()=>tpToast('Không sao chép được tên gara.'));return;}
       if(e.target.closest('[data-rp-pr-save]'))return void rpSavePerson(m);
       if(e.target.closest('[data-rp-go]'))return void rpGo(m);
       const pk=e.target.closest('[data-rp-pk]');if(pk)return void rpPickItem(m,+pk.dataset.rpPk);
