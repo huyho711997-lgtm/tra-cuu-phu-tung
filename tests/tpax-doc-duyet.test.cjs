@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
-const part=src.slice(src.indexOf('  function phDocReview('),src.indexOf('  /* mở ảnh trước khi đọc xong'));
+const part=src.slice(src.indexOf('  function phDocNext('),src.indexOf('  /* mở ảnh trước khi đọc xong'));
 const make=(o)=>{const st={loaded:o.loaded!==false,docs:{}},calls=[];
   const api=new Function('phDocInfo','reqOf','ph','openSo','dgGet','hsOn','hsRow','dgDocs','docRo','DG','dgDocDirty','dgPaint','dgDocReason','document','Event','dgReq','isDocPh','phOpen',part+';return {phDocReview,phDocAct};')(
     ()=>({title:'Bằng lái xe',rows:[]}),x=>({k:x?.k||'gplx'}),{list:[{bt:1,k:'gplx'},{bt:2,k:'dk'},{bt:3,k:'dk'}]},'S',()=>st,()=>false,null,()=>({rows:[{k:'gplx',mark:st.docs.gplx||''}]}),()=>!!o.ro,
