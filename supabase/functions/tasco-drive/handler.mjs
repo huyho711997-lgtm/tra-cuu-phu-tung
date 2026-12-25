@@ -7,6 +7,7 @@
 //  POST action=disconnect   (admin) xoá kết nối.
 //  POST action=session + claim/category   tải tệp vào thư mục của hồ sơ TPAX (Dữ liệu TPAX/<số hồ sơ>/<Giấy tờ | Ảnh tổn thất>).
 //  POST action=delete-file fileId         xóa tệp (thùng rác Drive + danh sách).
+//  POST action=commit items:[{ticket,fileId}]  (app iPhone, không cần đăng nhập) ghi ảnh đã tải nền vào danh sách hồ sơ theo phiếu do action=session cấp.
 //  POST action=download fileId            (mọi tài khoản đang hoạt động) đọc tệp đã đăng ký ở tpax_claim_files.
 //  POST action=thumb fileId, size         (như download) ảnh thu nhỏ do Drive tạo sẵn, cho lưới ảnh.
 // Client secret + refresh token chỉ nằm trong bảng tasco_drive_config (RLS khóa, chỉ service role đọc), không bao giờ gửi xuống app.
@@ -51,6 +52,27 @@ export const cleanName = (name, fallback = 'video.mp4') => {
   const n = String(name || '').replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 150);
   return n || fallback;
 };
+
+// b239: phiếu tải nền. App iPhone tải ảnh khi người dùng đã thoát app nên lúc xong có thể không còn phiên đăng nhập;
+// máy chủ ký sẵn đúng hồ sơ, loại, tên, dung lượng, người tải và thư mục đích. Phiếu chỉ ghi được đúng tệp đó, hết hạn sau 8 ngày.
+const TICKET_MS = 8 * 86400 * 1000;
+const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const ticketSig = async (secret, part) => {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('tpax-tai-nen:' + secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(part))));
+};
+export async function makeTicket(secret, data) {
+  const part = b64u(new TextEncoder().encode(JSON.stringify({ ...data, x: Date.now() + TICKET_MS })));
+  return part + '.' + await ticketSig(secret, part);
+}
+export async function readTicket(secret, ticket) {
+  const [part, sig, more] = String(ticket || '').split('.');
+  if (!part || !sig || more !== undefined || part.length > 4000 || !safeEqual(await ticketSig(secret, part), sig)) return null;
+  try {
+    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+    return d.x > Date.now() ? d : null;
+  } catch (_) { return null; }
+}
 
 export function createHandler({ createClient, env, fetchImpl = globalThis.fetch }) {
   let tokenCache = null; // { token, exp } access token trong bộ nhớ instance
@@ -140,6 +162,37 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
     };
     const forgetClaimFolder = (claim, cat) => { for (const k of folderCache.keys()) if (k.endsWith('|' + claim + '|' + cat)) folderCache.delete(k); };
 
+    // Mỗi tệp trả {ok} hoặc {ok:false, retry, error}; retry = lỗi tạm thời, app gửi lại phiếu sau.
+    const commitUploads = async list => {
+      if (!Array.isArray(list) || !list.length || list.length > 20) throw new HttpError(400, 'INVALID_INPUT', 'Danh sách tệp không hợp lệ.');
+      const no = (error, retry = false) => ({ ok: false, retry, error });
+      const tickets = await Promise.all(list.map(i => FILE_ID_RE.test(String(i?.fileId || '')) ? readTicket(serviceKey, i.ticket) : null));
+      if (!tickets.some(Boolean)) return list.map(() => no('Phiếu tải lên không hợp lệ hoặc đã hết hạn.'));
+      const cfg = await readConfig();
+      if (!cfg?.refresh_token) return list.map(() => no('Quản trị viên chưa kết nối Google Drive.', true));
+      const users = [...new Set(tickets.filter(Boolean).map(t => t.u))], allowedUsers = new Set();
+      for (const u of users) {
+        const { data, error } = await service.from('user_profiles').select('role,status').eq('id', u).maybeSingle();
+        if (error) return list.map(() => no('Chưa kiểm tra được tài khoản.', true));
+        if (data?.status === 'active' && data.role === 'admin') allowedUsers.add(u);
+      }
+      const at = await accessToken(cfg);
+      return Promise.all(list.map(async (item, k) => {
+        const t = tickets[k], fileId = String(item?.fileId || '');
+        if (!t) return no('Phiếu tải lên không hợp lệ hoặc đã hết hạn.');
+        if (!allowedUsers.has(t.u)) return no('Tài khoản không còn quyền thêm ảnh vào hồ sơ.');
+        try {
+          const res = await google('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?fields=id,name,size,parents,trashed', { headers: { Authorization: 'Bearer ' + at } }, 'kiểm tra tệp');
+          if (!res.ok) { await res.arrayBuffer?.().catch(() => null); return res.status === 404 ? no('Không thấy tệp trên Drive.') : no('Google đang bận.', true); }
+          const f = await res.json().catch(() => ({}));
+          if (f.trashed || Number(f.size) !== t.s || !f.parents?.includes(t.f)) return no('Tệp trên Drive không khớp phiếu tải lên.');
+          const { error } = await service.from('tpax_claim_files').upsert({ so_hs: t.c, category: t.k, name: String(f.name || t.n).slice(0, 200), mime: t.m, size: t.s, drive_file_id: fileId, uploaded_by: t.u, uploaded_by_email: t.e || null }, { onConflict: 'drive_file_id', ignoreDuplicates: true });
+          if (error) return error.code === '23503' ? no('Hồ sơ không còn trong danh sách TPAX.') : no('Chưa ghi được vào danh sách.', true);
+          return { ok: true };
+        } catch (_) { return no('Google đang bận.', true); }
+      }));
+    };
+
     try {
       if (!service || !redirectUri) throw new HttpError(503, 'NOT_CONFIGURED', 'Backend chưa được cấu hình.');
 
@@ -172,7 +225,14 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
       if (origin && !allowed.includes(origin)) throw new HttpError(403, 'ORIGIN_DENIED', 'Nguồn truy cập không được hỗ trợ.');
 
       const token = req.headers.get('authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1];
-      if (!token) throw new HttpError(401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập lại.');
+      if (!token) {
+        // Chỉ action=commit không cần đăng nhập: quyền nằm trong phiếu đã ký
+        if (Number(req.headers.get('content-length') || 0) <= 64 * 1024) {
+          const b = await req.json().catch(() => null);
+          if (b?.action === 'commit') return reply({ results: await commitUploads(b.items) });
+        }
+        throw new HttpError(401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập lại.');
+      }
       if (Number(req.headers.get('content-length') || 0) > 16 * 1024) throw new HttpError(413, 'BODY_TOO_LARGE', 'Dữ liệu gửi lên quá lớn.');
       const { data: auth, error: authError } = await service.auth.getUser(token);
       if (authError || !uuid(auth?.user?.id)) throw new HttpError(401, 'UNAUTHENTICATED', 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
@@ -270,7 +330,9 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
           throw new HttpError(quota ? 507 : 502, quota ? 'DRIVE_FULL' : 'GOOGLE_ERROR', quota ? 'Drive của quản trị viên đã đầy dung lượng.' : 'Google chưa mở được phiên tải lên (mã ' + res.status + ').', { googleStatus: res.status });
         }
         await res.arrayBuffer().catch(() => null);
-        return reply({ uploadUrl, name, folderUrl: 'https://drive.google.com/drive/folders/' + targetFolder });
+        // Danh sách ảnh TPAX trong app chỉ mở cho quản trị viên, nên phiếu ghi thẳng cũng chỉ cấp cho quản trị viên
+        const ticket = claim && isAdmin ? await makeTicket(serviceKey, { c: claim, k: cat, n: name, m: mime, s: size, u: actor, e: String(auth.user.email || '').slice(0, 200), f: targetFolder }) : undefined;
+        return reply({ uploadUrl, name, ticket, folderUrl: 'https://drive.google.com/drive/folders/' + targetFolder });
       }
 
       // Đọc lại một tệp đã đăng ký trong tpax_claim_files (người xem không phải chủ Drive nên không mở được liên kết Drive).

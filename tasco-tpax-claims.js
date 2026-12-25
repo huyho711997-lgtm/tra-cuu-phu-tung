@@ -2512,35 +2512,141 @@
      Nút nổi .tp-ud báo tiến độ ở mọi màn hình; chạm vào để mở lại bảng chi tiết. Đăng xuất hoặc đổi tài khoản thì dừng và bỏ hết. */
   const upJobs=[];
   let upSeq=0,upBusy=false,upUid='',upAuth=null,upView=null,udEl=null,udPeekT=0,udHideT=0,udRaf=0;
-  const upPlate=so=>rows.find(r=>r.so_hs===so)?.bien_xe||so;
+  const upPlates=new Map();   // biển số của các lượt dựng lại khi danh sách hồ sơ chưa mở
+  const upPlate=so=>rows.find(r=>r.so_hs===so)?.bien_xe||upPlates.get(so)||so;
   const upCat=k=>(CATS.find(c=>c[0]===k)||[])[1]||'';
-  const upRedo=j=>j.items.filter(x=>x.f&&(x.st==='err'||x.st==='cancel'));
+  const upRedo=j=>j.items.filter(x=>(x.f||x.bg)&&(x.st==='err'||x.st==='cancel'));
   const upCnt=(j,s)=>j.items.filter(x=>x.st===s).length;
   const upActive=()=>upJobs.some(j=>j.st!=='done');
+  /* Phần còn cần app mở. Lượt đã giao hết cho iPhone (j.handed) thì thoát hay nạp lại app đều được. */
+  const upNeed=()=>upJobs.some(j=>j.st!=='done'&&!j.handed);
+  const upIn=j=>j.items.filter(x=>x.bg||['ok','err','cancel'].includes(x.st)).length;
   const upItems=fs=>[...fs].map((f,i)=>({i,f,name:f.name,st:'wait',sent:0,total:f.size,msg:''}));
   function upAdd(so,cat,files,shrink){
     if(!upActive())upSweep();
     const j={id:++upSeq,so,cat,shrink,items:upItems(files),st:'wait',round:0,t0:0,ctl:null};upJobs.push(j);
-    if(!upAuth)upAuth=client.auth.onAuthStateChange?.((ev,s)=>{const id=s?.user?.id||'';if(ev==='SIGNED_OUT'||(upUid&&id&&id!==upUid))upDrop();if(id)upUid=id;})||true;
+    upWatch();
     udPeek();upPaint();void upPump();return j;
   }
+  function upWatch(){if(!upAuth)upAuth=client.auth.onAuthStateChange?.((ev,s)=>{const id=s?.user?.id||'';if(ev==='SIGNED_OUT'||(upUid&&id&&id!==upUid))upDrop();if(id)upUid=id;})||true;}
   async function upPump(){
     if(upBusy)return;upBusy=true;
     try{for(let j;(j=upJobs.find(x=>x.st==='wait'));)await upJob(j);}finally{upBusy=false;}
-    if(upJobs.length){udPeek();upPaint();}
+    if(upJobs.length){udPeek();upPaint();void bgTick();}
   }
   async function upJob(j){
     j.st='run';j.t0=Date.now();j.ctl=new AbortController();upPaint();
+    j.bg=!!await root.TascoBgUpload?.ok();
+    if(j.bg&&await bgHand(j))return;
+    j.bg=false;
     try{j.items=await upRun(j.so,j.cat,j.items.map(x=>x.f),{shrink:j.shrink,signal:j.ctl.signal,on:(it,all)=>{j.items=all;upSoon();}});}
     catch(e){const m=String(e?.message||'Không tải lên được.').slice(0,140);j.items.forEach(x=>{if(x.st!=='ok'){x.st='err';x.msg=m;}});}
     j.items.forEach(x=>{if(x.st==='ok')x.f=null;});   // xong thì nhả tệp gốc khỏi bộ nhớ
     j.st='done';if(!upJobs.includes(j))return;        // đã đăng xuất
     upPaint();if(openSo===j.so)paintFiles(j.so);
   }
-  function upStop(j){if(j.st==='run')j.ctl?.abort();else if(j.st==='wait'){j.items.forEach(x=>{x.st='cancel';});j.st='done';}upPaint();}
-  function upAgain(j){const fs=upRedo(j).map(x=>x.f);if(j.st!=='done'||!fs.length)return;j.items=upItems(fs);j.round++;j.st='wait';upPaint();void upPump();}
+  function upStop(j){if(j.bg&&j.st==='run')return bgStop(j);if(j.st==='run')j.ctl?.abort();else if(j.st==='wait'){j.items.forEach(x=>{x.st='cancel';});j.st='done';}upPaint();}
+  function upAgain(j){const l=upRedo(j);if(j.st!=='done'||!l.length)return;
+    if(j.bg){bgForget(j);j.items=l.map(x=>({...x,st:'wait',sent:0,msg:'',re:0}));j.handed=false;}else j.items=upItems(l.map(x=>x.f));
+    j.round++;j.st='wait';upPaint();void upPump();}
   /* Dọn các lượt đã xong; lượt còn tệp lỗi giữ lại để tải tiếp */
   function upSweep(){for(let i=upJobs.length;i--;)if(upJobs[i].st==='done'&&!upCnt(upJobs[i],'err'))upJobs.splice(i,1);}
+  /* ---------- b239: app iPhone (vỏ 4+) tự tải nền ----------
+     Web chỉ nén ảnh, xin phiên tải rồi giao cho iPhone; giao xong là thoát app được. Mọi lượt giao liên tiếp nhau, không chờ lượt trước tải xong.
+     Trạng thái thật nằm trong máy: bgTick hỏi lại khi app đang mở, bgBack dựng lại các lượt khi mở app. Ghi vào hồ sơ do iPhone + máy chủ làm. */
+  const BG_PAR=5;
+  let bgT=0,bgBusy=false,bgHolds=0,bgPrepN=0;const bgPrepQ=[];
+  const bgFin=x=>x.st==='ok'||x.st==='err'||x.st==='cancel';
+  async function bgPrep(f,shrink,cat){
+    if(bgPrepN>=UP_PREP)await new Promise(r=>bgPrepQ.push(r));else bgPrepN++;
+    try{return await upPrep(f,shrink,cat);}finally{const n=bgPrepQ.shift();if(n)n();else bgPrepN--;}
+  }
+  async function bgSend(j,it,uid){
+    const B=root.TascoBgUpload,D=root.TascoDrive,sig=j.ctl.signal,ex={claim:j.so,category:j.cat},off=()=>{if(sig.aborted)throw {code:'ABORTED'};};
+    try{
+      it.st='prep';upSoon();off();
+      if(it.bg){   // iPhone còn giữ tệp: chỉ xin phiên mới
+        try{const s=await D.session({size:it.total},it.name,it.mime,ex,{signal:sig});off();await B.renew(it.bg,s.uploadUrl,s.ticket);it.st='up';return;}
+        catch(e){if(e?.code==='ABORTED'||!it.f)throw e;it.bg='';}
+      }
+      const {blob,name,mime}=await bgPrep(it.f,j.shrink,j.cat);off();
+      it.name=name;it.total=blob.size;it.mime=mime;
+      const s=await D.session(blob,name,mime,ex,{signal:sig});off();
+      if(!s.ticket)throw {code:'NO_TICKET',message:'Máy chủ chưa cho tải nền.'};
+      const k=await B.send(blob,{job:j.key,uid,so:j.so,cat:j.cat,name:s.name||name,mime,url:s.uploadUrl,ticket:s.ticket});
+      if(sig.aborted){B.remove([k]).catch(()=>{});off();}
+      it.bg=k;it.sent=0;it.st='up';
+    }catch(e){if(e?.code==='ABORTED'||sig.aborted)it.st='cancel';else{if(e?.code==='NO_TICKET')j.noBg=true;it.st='err';it.msg=String(e?.message||'lỗi').slice(0,140);}}
+    finally{upSoon();}
+  }
+  function bgHold(on){bgHolds+=on?1:-1;if(on?bgHolds===1:bgHolds===0)root.TascoBgUpload.hold(on);}
+  /* Trả false khi máy chủ không cấp phiếu tải nền: lượt này tải theo cách cũ (cần app mở) */
+  async function bgHand(j){
+    j.key=j.key||Date.now().toString(36)+'-'+j.id;upRuns++;upWake();bgHold(true);
+    try{
+      const s0=await root.TascoDrive.status({force:true});if(!s0.connected)throw Error('Quản trị viên chưa kết nối Google Drive cho hệ thống.');
+      const uid=(await client.auth.getSession()).data?.session?.user?.id;if(!uid)throw Error('Cần đăng nhập lại để tải ảnh.');
+      upUid=upUid||uid;
+      const l=j.items.slice();let n=0;
+      if(l.length)await bgSend(j,l[n++],uid);   // tệp đầu mở thư mục hồ sơ trên Drive trước
+      if(j.noBg&&!j.ctl.signal.aborted){l[0].st='wait';l[0].msg='';return false;}
+      void bgTick();
+      await Promise.all(Array.from({length:BG_PAR},async()=>{while(n<l.length&&!j.ctl.signal.aborted)await bgSend(j,l[n++],uid);}));
+    }catch(e){const m=String(e?.message||'Không tải lên được.').slice(0,140);j.items.forEach(x=>{if(!bgFin(x)&&!x.bg){x.st='err';x.msg=m;}});}
+    finally{upRuns--;upWake();bgHold(false);}
+    j.items.forEach(x=>{if(x.st==='wait')x.st='cancel';});
+    j.handed=true;if(!upJobs.includes(j))return true;
+    udPeek();upPaint();void bgTick();return true;
+  }
+  async function bgTick(){
+    clearTimeout(bgT);bgT=0;
+    const js=upJobs.filter(j=>j.bg&&j.st==='run');if(!js.length||document.hidden||bgBusy)return;
+    bgBusy=true;
+    try{
+      const ask=js.flatMap(j=>j.items.filter(x=>x.bg&&x.st==='up').map(x=>[j,x,x.bg])),m=ask.length?new Map((await root.TascoBgUpload.list(upUid)).map(r=>[r.id,r])):new Map();
+      for(const [j,x,k] of ask){
+        if(x.st!=='up'||x.bg!==k)continue;const r=m.get(k);
+        if(!r){x.st='err';x.bg='';x.msg='iPhone không còn giữ tệp này';continue;}
+        x.sent=Math.min(x.total,Number(r.sent)||0);x.save=r.st==='sent';
+        if(r.st==='ok'){x.st='ok';x.sent=x.total;}
+        else if(r.st==='err'){
+          if(r.code==='session'&&!x.re&&!j.ctl?.signal.aborted){x.re=1;x.st='prep';j.ctl=j.ctl||new AbortController();void bgSend(j,x,upUid);}   // phiên hết hiệu lực: tự xin lại một lần
+          else{x.st='err';x.msg=String(r.msg||'Chưa tải được').slice(0,140);}
+        }
+      }
+      for(const j of js)if(j.handed&&j.st==='run'&&j.items.every(bgFin))bgEnd(j);
+    }catch(_){}finally{bgBusy=false;}
+    upPaint();if(!bgT&&upJobs.some(j=>j.bg&&j.st==='run'))bgT=setTimeout(bgTick,900);
+  }
+  /* Xong thì bảo iPhone xóa bản ghi của các tệp đã ổn; tệp lỗi giữ lại để tải tiếp */
+  function bgForget(j,all=false){const ids=j.items.filter(x=>x.bg&&(all||x.st==='ok')).map(x=>x.bg);if(ids.length)root.TascoBgUpload.remove(ids).catch(()=>{});}
+  function bgEnd(j){j.st='done';bgForget(j);j.items.forEach(x=>{if(x.st==='ok'){x.f=null;x.bg='';}});if(openSo===j.so)paintFiles(j.so);}
+  function bgStop(j){
+    j.ctl?.abort();const ids=[];
+    j.items.forEach(x=>{if(x.st==='up'&&x.bg){ids.push(x.bg);x.bg='';x.st='cancel';}});
+    root.TascoBgUpload.remove(ids).catch(()=>{});upPaint();void bgTick();
+  }
+  /* Mở lại app: lấy các lượt iPhone đang tải hoặc vừa tải xong của đúng tài khoản này */
+  async function bgBack(uid){
+    if(!uid||!await root.TascoBgUpload?.ok())return;
+    try{
+      client=client||getClient?.();
+      const l=await root.TascoBgUpload.list(uid),know=new Set(upJobs.flatMap(j=>j.items.map(x=>x.bg))),g=new Map(),keys=new Set(upJobs.map(j=>j.key));
+      for(const r of l)if(!know.has(r.id)&&!keys.has(r.job)){if(!g.has(r.job))g.set(r.job,[]);g.get(r.job).push(r);}
+      if(!g.size)return;upUid=uid;
+      try{const {data}=await client.from('tpax_claims').select('so_hs,bien_xe').in('so_hs',[...new Set([...g.values()].map(rs=>rs[0].so))]);(data||[]).forEach(r=>r.bien_xe&&upPlates.set(r.so_hs,r.bien_xe));}catch(_){}
+      if(upJobs.some(j=>g.has(j.key)))return;
+      for(const [key,rs] of g)upJobs.push({id:++upSeq,key,so:rs[0].so,cat:rs[0].cat,shrink:true,bg:true,handed:true,back:true,st:'run',round:0,t0:0,ctl:null,
+        items:rs.map((r,i)=>({i,f:null,name:r.name,mime:r.mime,bg:r.id,st:'up',sent:Number(r.sent)||0,total:Number(r.size)||1,msg:''}))});
+      upWatch();udPeek();await bgTick();
+    }catch(_){}
+  }
+  let bgBooted=false;
+  function bgBoot(){
+    if(bgBooted||!root.TascoBgUpload||!getClient)return;const c=getClient();if(!c?.auth?.onAuthStateChange)return;bgBooted=true;
+    c.auth.onAuthStateChange((ev,s)=>{const id=s?.user?.id;if(id&&(ev==='INITIAL_SESSION'||ev==='SIGNED_IN'))setTimeout(()=>void bgBack(id),0);});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)void bgTick();});
+  }
   function upDrop(){const a=upJobs.splice(0);a.forEach(j=>j.ctl?.abort());upUid='';upView?.shut();upPaint();}
   /* vài trăm tệp × 10 luồng: vẽ tối đa ~7 lần/giây để dành máy cho việc nén và gửi ảnh */
   function upSoon(){if(!udRaf)udRaf=setTimeout(upPaint,150);}
@@ -2574,16 +2680,17 @@
     const cls='tp-ud is-'+k+(!act||udPeekT?' is-open':'');if(udEl.className!==cls)udEl.className=cls;
     udEl.style.setProperty('--p',pc+'%');
     if(k==='run')set('[data-udp]',pc+'%');else if(udEl.dataset.k!==k)udEl.querySelector('[data-udp]').innerHTML=k==='ok'?I.check:k==='err'?'!':I.x;
-    set('[data-udt]',{run:'Đang tải lên Drive',ok:'Đã tải xong '+ok+' tệp',err:bad+' tệp chưa tải được',off:'Đã dừng tải'}[k]);
+    const out=k==='run'&&!upNeed();
+    set('[data-udt]',{run:out?'Thoát app vẫn tải tiếp':'Đang tải lên Drive',ok:'Đã tải xong '+ok+' tệp',err:bad+' tệp chưa tải được',off:'Đã dừng tải'}[k]);
     set('[data-uds]',k==='err'?'Chạm để tải tiếp':upPlate(j.so)+' · '+ok+'/'+n+more);
     if(udEl.dataset.k!==k){udEl.dataset.k=k;udEl.setAttribute('aria-label',{run:'Đang tải ảnh lên Drive, mở chi tiết',ok:'Đã tải xong lên Drive, mở chi tiết',err:'Có tệp chưa tải được, mở để tải tiếp',off:'Đã dừng tải lên Drive'}[k]);}
     if(k==='ok'||k==='off'){if(!udHideT)udHideT=setTimeout(()=>{udHideT=0;if(!upActive()&&!upView){upSweep();udPaint();}},6000);}
     else{clearTimeout(udHideT);udHideT=0;}
   }
-  root.addEventListener('beforeunload',e=>{if(upActive()){e.preventDefault();e.returnValue='';}});
+  root.addEventListener('beforeunload',e=>{if(upNeed()){e.preventDefault();e.returnValue='';}});
   /* Trang khác hỏi trước khi nạp lại app (nút Cập nhật ứng dụng) */
-  root.TascoDriveQueue={active:upActive,
-    leave:()=>upActive()?askDel({title:'Đang tải ảnh lên Drive',text:'Cập nhật bây giờ sẽ ngắt '+upJobs.flatMap(j=>j.items).filter(x=>!['ok','err','cancel'].includes(x.st)).length+' tệp chưa xong. Bạn nên chờ tải xong rồi cập nhật.',ok:'Vẫn cập nhật',icon:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'}):Promise.resolve(true)};
+  root.TascoDriveQueue={active:upNeed,
+    leave:()=>upNeed()?askDel({title:'Đang tải ảnh lên Drive',text:'Cập nhật bây giờ sẽ ngắt '+upJobs.flatMap(j=>j.items).filter(x=>!x.bg&&!['ok','err','cancel'].includes(x.st)).length+' tệp chưa xong. Bạn nên chờ tải xong rồi cập nhật.',ok:'Vẫn cập nhật',icon:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'}):Promise.resolve(true)};
   function upOpen(){if(openSo)upSheet(openSo);}
   /* so có giá trị: mở từ hồ sơ (chọn ảnh). Rỗng: mở từ nút nổi (xem tiến độ). */
   function upSheet(from){
@@ -2600,7 +2707,7 @@
         +'<label class="tp-up-drop" data-drop><span class="tp-up-di">'+I.up+'</span><b>Chọn ảnh hoặc PDF</b><small>Có thể chọn nhiều tệp, hoặc kéo thả vào đây</small><input type="file" multiple accept="image/*,application/pdf" hidden></label>'
         +'<label class="tp-up-opt"><span class="tp-up-oi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></span><span class="tp-up-ot"><b>Tối ưu dung lượng ảnh</b><small>Giấy tờ '+UP_IMG.ho_so[0]+' px, ảnh tổn thất '+UP_IMG.ton_that[0]+' px: tải nhanh hơn nhiều, vẫn rõ nét, giữ giờ chụp. PDF giữ nguyên.</small></span><span class="tp-up-tg"><input type="checkbox" data-shrink'+(upShrinkOn()?' checked':'')+'><i></i></span></label>'
     const lab=it=>{const pc=it.st==='ok'?100:(it.total?Math.min(100,Math.round(it.sent*100/it.total)):0);
-      return {pc,txt:(it.st==='ok'||it.st==='up'?upSize(it.total)+' · ':'')+({wait:'Chờ đến lượt',prep:'Đang nén ảnh',up:pc+'%',ok:'Đã lên Drive',err:it.msg||'Lỗi',cancel:'Đã hủy'}[it.st])};};
+      return {pc,txt:(it.st==='ok'||it.st==='up'?upSize(it.total)+' · ':'')+({wait:'Chờ đến lượt',prep:'Đang nén ảnh',up:it.save?'Đang ghi vào hồ sơ':it.bg&&!it.sent?'Đã giao cho iPhone':pc+'%',ok:'Đã lên Drive',err:it.msg||'Lỗi',cancel:'Đã hủy'}[it.st])};};
     const pct=j=>j.st==='run'?Math.floor(j.items.reduce((a,x)=>a+upFrac(x),0)*100/j.items.length):j.st==='wait'?0:Math.round(upCnt(j,'ok')*100/j.items.length);
     /* Danh sách các lượt: hiện khi có từ hai lượt, hoặc khi đang ở ô chọn ảnh mà có lượt chạy ngầm */
     const paintQ=()=>{
@@ -2617,24 +2724,29 @@
       paintQ();
       if(!cur){if(main.dataset.k!=='form'){main.dataset.k='form';body.dataset.mode='idle';main.innerHTML=FORM();}return;}
       const j=cur,items=j.items,ok=upCnt(j,'ok'),bad=upCnt(j,'err'),run=upCnt(j,'up')+upCnt(j,'prep'),sent=items.reduce((a,x)=>a+x.sent,0),sec=Math.max(.5,(Date.now()-j.t0)/1000),frac=items.reduce((a,x)=>a+upFrac(x),0),p=pct(j),
-        left=j.st==='run'&&sec>4&&frac>=1?sec/frac*(items.length-frac):0,key=j.id+':'+j.round;
+        left=j.st==='run'&&!j.back&&sec>4&&frac>=1?sec/frac*(items.length-frac):0,key=j.id+':'+j.round;
       if(main.dataset.k!==key){
         main.dataset.k=key;body.dataset.mode='';
         main.innerHTML='<div class="tp-up-sum"><div class="tp-up-ring"><b><span data-pc></span><small>%</small></b></div><div><small class="tp-up-who">'+esc(upPlate(j.so)+' · '+upCat(j.cat))+'</small><strong data-st></strong><em data-sub></em></div></div><ul class="tp-up-l">'+items.map(()=>'<li><span class="n"></span><em></em><i></i></li>').join('')+'</ul><div class="tp-up-f" data-ft></div>';
       }
       main.querySelector('.tp-up-ring').style.setProperty('--p',p+'%');text(main.querySelector('[data-pc]'),String(p));
       text(main.querySelector('[data-st]'),j.st==='wait'?'Chờ lượt trước tải xong':j.st==='run'?'Đang tải lên Drive'+(left?left<60?' · còn dưới 1 phút':' · còn ~'+Math.ceil(left/60)+' phút':''):bad?'Xong, có '+bad+' tệp lỗi':upCnt(j,'cancel')?'Đã dừng':'Đã tải xong');
-      text(main.querySelector('[data-sub]'),ok+'/'+items.length+' tệp'+(j.st==='run'?' · '+run+' luồng · '+upSize(sent/sec)+'/giây':''));
+      text(main.querySelector('[data-sub]'),ok+'/'+items.length+' tệp'+(j.st!=='run'?'':j.bg?(j.handed?'':' · đã giao iPhone '+upIn(j))+(j.back||!sent?'':' · '+upSize(sent/sec)+'/giây'):' · '+run+' luồng · '+upSize(sent/sec)+'/giây'));
       const lis=main.querySelectorAll('.tp-up-l li');
       items.forEach((it,k)=>{const li=lis[k];if(!li)return;const L=lab(it),cls='is-'+it.st;
         if(li.className!==cls)li.className=cls;
         text(li.querySelector('.n'),it.name);text(li.querySelector('em'),L.txt);li.querySelector('i').style.setProperty('--p',L.pc+'%');});
       if(body.dataset.mode!==j.st){
         body.dataset.mode=j.st;const n=upRedo(j).length,here=openSo===j.so;
-        main.querySelector('[data-ft]').innerHTML=j.st!=='done'?'<button type="button" class="dt-btn is-main is-wide" data-x>Ẩn bảng, tải ngầm</button><button type="button" class="dt-btn" data-ucancel>Hủy phần còn lại</button>'+(so?'<button type="button" class="dt-btn" data-uform>Thêm ảnh khác</button>':'')+'<p class="tp-up-tip">Bạn cứ làm việc khác trong app, ảnh vẫn tải tiếp. Thoát hẳn ra ngoài thì tạm dừng, mở lại app sẽ tải tiếp.</p>'
+        main.querySelector('[data-ft]').innerHTML=j.st!=='done'?'<button type="button" class="dt-btn is-main is-wide" data-x>Ẩn bảng, tải ngầm</button><button type="button" class="dt-btn" data-ucancel>Hủy phần còn lại</button>'+(so?'<button type="button" class="dt-btn" data-uform>Thêm ảnh khác</button>':'')+'<p class="tp-up-tip" data-tip></p>'
           :n?'<button type="button" class="dt-btn" data-uskip>Bỏ '+n+' tệp này</button><button type="button" class="dt-btn is-main" data-uretry>Tải tiếp '+n+' tệp</button>'
           :'<button type="button" class="dt-btn" data-x>Đóng</button>'+(!here?'<button type="button" class="dt-btn is-main" data-ugo>Mở hồ sơ</button>':j.cat==='ho_so'&&ok?'<button type="button" class="dt-btn is-main" data-ugo>Bổ sung bằng AI</button>':'<button type="button" class="dt-btn is-main" data-uform>Thêm ảnh khác</button>');
       }
+      const tip=main.querySelector('[data-tip]');
+      if(tip){const go=j.bg&&j.handed;tip.classList.toggle('is-go',!!go);
+        text(tip,go?'iPhone đang tự tải. Bạn thoát app hoặc khóa máy đều được, ảnh tự vào hồ sơ.'
+          :j.bg?'Giữ app mở tới khi giao xong cho iPhone ('+upIn(j)+'/'+items.length+'), sau đó thoát app vẫn tải tiếp.'
+          :'Bạn cứ làm việc khác trong app, ảnh vẫn tải tiếp. '+(root.TascoBgUpload?.old()?'Muốn tải cả khi thoát app, hãy cài bản app iPhone mới.':'Thoát hẳn ra ngoài thì tạm dừng, mở lại app sẽ tải tiếp.'));}
     };
     const start=files=>{
       files=[...files];if(!files.length||cur||!so)return;
@@ -2651,7 +2763,7 @@
       if(!cur)return;
       if(e.target.closest('[data-ucancel]'))return upStop(cur);
       if(e.target.closest('[data-uretry]'))return upAgain(cur);
-      if(e.target.closest('[data-uskip]')){upJobs.splice(upJobs.indexOf(cur),1);return void shut();}
+      if(e.target.closest('[data-uskip]')){if(cur.bg)bgForget(cur,true);upJobs.splice(upJobs.indexOf(cur),1);return void shut();}
       if(e.target.closest('[data-ugo]')){const s=cur.so;shut();if(openSo===s)setTab('bo_sung');else noticeOpen(s);}
     });
     bg.addEventListener('change',e=>{const f=e.target.closest('input[type=file]');if(f)start(f.files);if(e.target.matches('[data-shrink]'))try{localStorage.setItem('tp_up_shrink',e.target.checked?'1':'0');}catch(_){}});
@@ -5718,5 +5830,5 @@
     ['tasco:cloud-access','tasco:features','tasco:notice-view'].forEach(ev=>root.addEventListener(ev,()=>setTimeout(noticePump,0)));
     const iv=setInterval(()=>{if(noticeWant)noticePump();else if(Date.now()-boot>6*60000)clearInterval(iv);},1500),boot=Date.now();
   }catch(_){}
-  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;noticePump();},open,close,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
+  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;noticePump();bgBoot();},open,close,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
 })(window);

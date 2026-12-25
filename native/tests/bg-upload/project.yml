@@ -1,0 +1,14 @@
+# Dự án kiểm thử nhỏ (xcodegen) dùng đúng tệp TascoBgUploader.swift của app thật
+name: BgTest
+options: { bundleIdPrefix: vn.tascodlk.test, deploymentTarget: { iOS: "15.0" } }
+targets:
+  BgTest:
+    type: application
+    platform: iOS
+    sources: [App, { path: ../../ios/App/App/TascoBgUploader.swift }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: vn.tascodlk.bgtest, SWIFT_VERSION: "5.0" } }
+    info:
+      path: App/Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSAppTransportSecurity: { NSAllowsArbitraryLoads: true }

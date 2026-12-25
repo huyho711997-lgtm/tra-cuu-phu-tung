@@ -7,8 +7,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        TascoBgUploader.shared.start()   // nối lại các ảnh đang tải nền từ lần mở trước
         return true
+    }
+
+    // iOS đánh thức app (kể cả khi đang tắt) lúc các ảnh tải nền đã xong
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        TascoBgUploader.shared.wake(identifier, done: completionHandler)
     }
 
     func applicationWillResignActive(_ application: UIApplication) {

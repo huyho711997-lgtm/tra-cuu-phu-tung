@@ -78,3 +78,10 @@ Sau khi bản web và bộ gửi Windows đã cập nhật: cài IPA mới bằn
 2. Kiểm tra cả khi TASCO đang chạy và khi đã đóng. Nếu cần, mở khoá/đăng nhập bằng đúng tài khoản nhận thông báo.
 3. Thông báo thật mở hồ sơ của chính tài khoản đó; thông báo thử hoặc thông báo cũ mở mục Giám định từ xa. Nếu chưa cài IPA mới hoặc chưa muốn mở app, chọn **Tiếp tục trên web**.
 4. Nếu nhận thông báo nhưng không mở đúng hồ sơ, kiểm tra bộ gửi Windows đã lên bản này. Bản gửi cũ không có mã tham chiếu.
+
+## Tải ảnh hồ sơ TPAX khi đã thoát app (cần cài IPA mới)
+
+- Cài đè IPA mới bằng AltStore/Sideloadly, **giữ nguyên Bundle ID** của bản đang dùng. Kiểm tra ở mục Tài khoản: dòng thông tin app ghi **vỏ iOS 4**.
+- Chọn ảnh, chờ tới khi app báo **Thoát app vẫn tải tiếp**, rồi thoát app hoặc khóa máy.
+- Đừng vuốt tắt hẳn app trong màn hình đa nhiệm: iOS sẽ dừng tải. Lỡ tắt thì mở lại app, ảnh tự tải tiếp.
+- Bật **Chế độ nguồn điện thấp** có thể làm iPhone tải nền chậm lại.

@@ -1,0 +1,22 @@
+name: iOS thử tải ảnh nền (giả lập)
+
+# Chạy bộ tải nền thật trên iPhone giả lập với máy chủ giả: thoát app, tắt hẳn app, phiên hết hiệu lực.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "native/ios/App/App/TascoBgUploader.swift"
+      - "native/tests/bg-upload/**"
+      - ".github/workflows/ios-bg-upload-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - run: native/tests/bg-upload/run.sh

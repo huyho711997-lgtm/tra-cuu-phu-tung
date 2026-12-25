@@ -3133,3 +3133,5 @@ html.dark .tp-all.is-sel .dr-sheet-h h4{color:#8fd0d6}
 html.dark .tp-up-qr{background:#13263d;border-color:rgba(255,255,255,.1);color:#edf5f7}html.dark .tp-up-qr small{color:#a9bccb}html.dark .tp-up-qr em{color:#84e0d2}
 html.dark .tp-up-qr[aria-pressed=true]{background:#1b3450;border-color:#3b8794}html.dark .tp-up-qr.is-err em{color:#ffb4ab}
 .tp-up-q:not([hidden])+div .tp-up-l{max-height:28vh}
+/* b239: đã giao hết ảnh cho iPhone, thoát app được */
+.tp-up-tip.is-go{color:#1b6b49;font-weight:700}html.dark .tp-up-tip.is-go{color:#a9ddc3}

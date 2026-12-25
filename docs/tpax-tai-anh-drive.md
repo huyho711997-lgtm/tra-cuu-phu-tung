@@ -31,3 +31,14 @@ Test: `tests/tpax-tai-nhanh.test.cjs`.
 - Giới hạn: hàng đợi nằm trong bộ nhớ. Thoát app thì tạm dừng; tắt hẳn hoặc nạp lại app thì mất phần chưa tải.
 
 Test: `tests/tpax-tai-ngam.test.cjs`.
+
+## App iPhone: thoát app vẫn tải (b239, vỏ `TascoApp/4`)
+
+- Web nén ảnh, xin phiên tải (`tasco-drive` action `session`) rồi giao tệp cho iPhone qua `tasco-bg-upload.js` → plugin `TascoBgUpload` → `TascoBgUploader.swift` (background `URLSession`). Giao xong (`j.handed`) là thoát app, khóa máy đều được.
+- Tải xong, máy gửi **phiếu** (`ticket`) cho action `commit` để ghi vào `tpax_claim_files`. Phiếu do máy chủ ký HMAC (hồ sơ, loại, dung lượng, người tải, thư mục, hạn 8 ngày), chỉ cấp cho quản trị viên; `commit` đối chiếu tệp thật trên Drive trước khi ghi, gửi lại không trùng (`drive_file_id` là duy nhất).
+- Danh sách nằm trong máy (`Application Support/tasco-up/danh-sach.json`). Mở lại app thì `bgBack` dựng lại các lượt của đúng tài khoản. Vuốt tắt hẳn app thì iOS hủy việc tải; mở lại app là tự tải tiếp (`reconcile`).
+- Lỗi mạng/Google bận: tự thử lại 8 lần, giãn dần. Phiên hết hiệu lực: web tự xin phiên mới một lần, không cần chọn lại ảnh.
+- Đăng xuất: ẩn trên app, phần đã giao vẫn tải nốt cho hồ sơ của người đã chọn.
+- Web, vỏ cũ hoặc máy chủ không cấp phiếu: tải như b238.
+
+Test: `tests/tpax-tai-nen.test.cjs`; chạy thật trên iPhone giả lập: workflow `ios-bg-upload-test.yml` (`native/tests/bg-upload/run.sh`).
