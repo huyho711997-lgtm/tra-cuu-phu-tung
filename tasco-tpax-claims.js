@@ -3491,15 +3491,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(!f)throw Error('Chưa nhận được ảnh gốc.');
     return f;
   }
-  function phViewerStatusRow(ov,pill){
-    const stage=ov.querySelector('.viewer-stage'),fit=ov.querySelector('.viewer-fit'),hint=ov.querySelector('.viewer-gesture-hint');
-    if(!stage||!fit){ov.appendChild(pill);return false;}
-    const row=document.createElement('div');row.className='tp-view-status-row';row.setAttribute('aria-label','Trạng thái ảnh và mức phóng to');
-    ov.classList.add('tp-view-status-layout');stage.after(row);
-    if(hint){hint.title=hint.textContent;hint.textContent='Vuốt · Chạm đúp';row.appendChild(hint);}
-    row.append(pill,fit);
-    return true;
-  }
+  /* b250: bỏ hàng "Vuốt · Chạm đúp / chất lượng ảnh / 100%" cho rộng chỗ. Nút chất lượng chỉ nổi trên ảnh khi đang tải hoặc lỗi. */
+  function phViewerClean(ov,pill){ov.classList.add('tp-view-clean');ov.appendChild(pill);}
   /* b140: khung đối chiếu giấy tờ trong trình xem ảnh. Lấy số liệu trên hồ sơ TPAX để người duyệt soi ngay với ảnh giấy tờ. */
   const dcGet=(rec,keys)=>{const d=rec?.detail||{},srcs=[(Array.isArray(d.ds_vu_tt)&&d.ds_vu_tt[0])||{},d.ho_so||{},rec?.data||{}];
     for(const s of srcs)for(const k of keys)if(s[k]!=null&&s[k]!==''&&typeof s[k]!=='object')return tnVal(s[k]);return '';};
@@ -3553,7 +3546,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     // Xem bằng ảnh 720px (đủ đọc giấy tờ). Ảnh còn mờ: xin làm nét ảnh đang xem + ảnh kế bên. Ảnh gốc chỉ tải khi bấm nút "Xem ảnh gốc".
     const pill=document.createElement('button');pill.type='button';pill.className='tp-vp';pill.setAttribute('aria-live','polite');
     pill.innerHTML='<span class="tp-vp-r" aria-hidden="true"></span><span class="tp-vp-t"></span><i class="tp-vp-b" aria-hidden="true"></i>';
-    const inStatusRow=phViewerStatusRow(ov,pill),pt=pill.querySelector('.tp-vp-t');
+    phViewerClean(ov,pill);const pt=pill.querySelector('.tp-vp-t');
     const cur=()=>items.find(i=>i.id===ov.dataset.photoId)||items.find(i=>i.id==='tpax-'+bt);
     const busyFull=new Set(),wantMed=new Set(),medBusy=new Set();let errMsg='';
     const pillSet=()=>{const it=cur();if(!it)return;const b=busyFull.has(it.id),m=medBusy.has(it.id);pt.textContent=errMsg||(it.full?(it.cloud?'Ảnh nét từ Cloudinary':'Đang xem ảnh gốc'):(b?'Đang làm nét ảnh gốc…':(m?'Đang làm nét…':'Xem ảnh gốc')));pill.title=pt.textContent;pill.classList.toggle('is-done',!!it.full);pill.classList.toggle('is-busy',(b||m)&&!it.full);pill.disabled=b||!!it.full;pill.style.setProperty('--p',it.full?'100%':'0%');};
@@ -3594,7 +3587,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       finally{busyFull.delete(it.id);pillSet();}
     });
     let lastId='';
-    let medT=0;const place=()=>{if(inStatusRow)return;const st=ov.querySelector('.viewer-stage');if(!st)return;const o=ov.getBoundingClientRect(),r=st.getBoundingClientRect();pill.style.bottom=Math.max(8,o.bottom-r.bottom+56)+'px';pill.style.right=Math.max(8,o.right-r.right+12)+'px';};
+    let medT=0;const place=()=>{const st=ov.querySelector('.viewer-stage');if(!st)return;const o=ov.getBoundingClientRect(),r=st.getBoundingClientRect();pill.style.bottom='auto';pill.style.top=Math.max(8,r.top-o.top+8)+'px';pill.style.right=Math.max(8,o.right-r.right+12)+'px';};
     const iv=setInterval(()=>{if(!ov.isConnected){clearInterval(iv);return;}place();if(ov.dataset.photoId!==lastId){lastId=ov.dataset.photoId;errMsg='';pillSet();const at=lastId;clearTimeout(medT);medT=setTimeout(()=>{if(ov.isConnected&&ov.dataset.photoId===at)autoFull(at);},600);}},400);   /* xem tới ảnh nào làm nét ảnh đó; lướt nhanh qua thì bỏ qua (chỉ làm nét ảnh dừng lại ≥0,6 giây) */
     /* b140: xem giấy tờ luôn ở chất lượng cao — làm nét xong thì tự nạp ảnh gốc cho đúng ảnh đang xem (ảnh lướt qua nhanh thì bỏ qua) */
     const autoFull=async at=>{await askMedium();const it=cur();if(ov.isConnected&&it&&it.id===at&&ov.dataset.photoId===at&&!it.full&&!busyFull.has(it.id))pill.click();};

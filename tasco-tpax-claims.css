@@ -1658,22 +1658,6 @@ html.dark .tp-dg-view em.is-wait,html.dark .tp-dgd-stats .is-wait,html.dark .tp-
 html.dark .tp-dg-view em.is-bad,html.dark .tp-dgd-stats .is-bad,html.dark .tp-dgd-status.is-bad,html.dark .tp-dgd-stats .is-no,html.dark .tp-dgd-status.is-no,html.dark .tp-dgd .tp-dgd-b.is-bad[aria-pressed=true]{background:#4b2e31;color:#ffb1aa}
 
 /* Trình xem TPAX: nhãn chất lượng ảnh và zoom cùng hàng riêng dưới ảnh. */
-.cloud-photo-viewer.tp-view-status-layout{grid-template-areas:'head' 'stage' 'status' 'film' 'tools';grid-template-rows:auto minmax(0,1fr) auto 68px auto}
-.cloud-photo-viewer.tp-view-status-layout .tp-view-status-row{grid-area:status;box-sizing:border-box;display:flex;align-items:center;gap:7px;min-width:0;min-height:39px;padding:4px max(12px,env(safe-area-inset-right,0px)) 5px max(12px,env(safe-area-inset-left,0px));background:#070d18;border-top:1px solid rgba(255,255,255,.045)}
-.tp-view-status-layout .tp-view-status-row .viewer-gesture-hint{position:static;flex:1 1 0;min-width:0;padding:0;border:0;background:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:550;line-height:1.3;color:#9eafc3}
-.tp-view-status-layout .tp-view-status-row .viewer-fit{position:static;flex:none;min-width:46px;min-height:30px;padding:4px 7px;border:1px solid #304359;border-radius:8px;background:#132235;color:#d3e3ef;box-shadow:none;backdrop-filter:none;font-size:10.5px!important;font-weight:700}
-.tp-view-status-layout .tp-view-status-row button.tp-vp{position:relative;inset:auto;transform:none;display:flex;flex:0 1 auto;align-items:center;justify-content:center;gap:6px;min-width:0;max-width:65%;height:auto;min-height:30px;padding:5px 9px;border:1px solid #304359;border-radius:8px;background:#132235;color:#e0edf3;font-size:10.5px;font-weight:700;line-height:1.25;white-space:normal;letter-spacing:0;box-shadow:none;backdrop-filter:none;animation:none;overflow:hidden}
-.tp-view-status-layout .tp-view-status-row .tp-vp-t{min-width:0;overflow-wrap:anywhere}
-.tp-view-status-layout .tp-view-status-row .tp-vp:disabled{opacity:1}
-.tp-view-status-layout .tp-view-status-row .tp-vp.is-done{color:#a9dad5;border-color:#2c555e;background:#122c35}
-.tp-view-status-layout .tp-view-status-row .tp-vp.is-done .tp-vp-r{width:6px;height:6px;margin:0;box-shadow:none}
-.tp-view-status-layout .tp-view-status-row .tp-vp.is-busy .tp-vp-r{width:12px;height:12px}
-.tp-view-status-layout .tp-view-status-row .tp-vp-b{bottom:2px}
-.tp-view-status-layout .tp-view-status-row button.tp-vp:not(:disabled):active{transform:scale(.97)}
-.cloud-photo-viewer.tp-view-status-layout.is-immersive{grid-template-rows:0 minmax(0,1fr) 0 0 0}
-.cloud-photo-viewer.tp-view-status-layout.is-immersive .tp-view-status-row{visibility:hidden;overflow:hidden;min-height:0;padding:0;border:0;pointer-events:none}
-@media(max-width:350px){.tp-view-status-layout .tp-view-status-row .viewer-gesture-hint{font-size:9px}.tp-view-status-layout .tp-view-status-row button.tp-vp{padding-inline:6px;font-size:10px}.cloud-photo-viewer.tp-view-status-layout .tp-view-status-row{gap:5px;padding-inline:8px}}
-@media(orientation:landscape) and (max-height:540px) and (min-width:600px){.cloud-photo-viewer.tp-view-status-layout{grid-template-areas:'head tools' 'stage tools' 'status tools' 'film tools';grid-template-rows:auto minmax(0,1fr) auto 56px}.cloud-photo-viewer.tp-view-status-layout.is-immersive{grid-template-rows:0 minmax(0,1fr) 0 0}}
 /* Lý do chưa hợp lệ: chỉ đọc dưới ảnh, nhập bằng form riêng khi cần. */
 .tp-dgd .tp-dgd-reason{display:flex;align-items:flex-start;gap:6px;min-width:0;padding:7px 8px;border:1px solid #efd3d0;border-radius:9px;background:#fff3f1;color:#9e4137;font-size:11.5px;font-weight:600;line-height:1.4}
 .tp-dgd-reason>svg{width:14px;height:14px;flex:none;margin-top:1px}
@@ -3192,3 +3176,5 @@ html.dark .tp-cd-err{background:rgba(220,80,80,.18);color:#ffb4b4}
 .tp-cd-f small{margin-top:2px;color:var(--ws-muted,#566a76);font-size:11px;font-weight:600}
 .tp-cd-f[aria-busy]{opacity:.6}
 .tp-cd-f:focus-visible{outline:2px solid var(--ws-accent-text,#2f6f78);outline-offset:2px}
+/* b250: trình xem ảnh hồ sơ không còn hàng trạng thái dưới ảnh */
+.cloud-photo-viewer.tp-view-clean .viewer-gesture-hint,.cloud-photo-viewer.tp-view-clean .viewer-fit,.cloud-photo-viewer.tp-view-clean .tp-vp.is-done,.cloud-photo-viewer.tp-view-clean.is-immersive .tp-vp{display:none!important}
