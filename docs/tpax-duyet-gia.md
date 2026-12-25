@@ -284,3 +284,10 @@ Màn hạng mục chỉ ghi số đã gõ khi trình duyệt bắn sự kiện `
 Người dùng xác nhận: với tờ trình "Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh" (hồ sơ vẫn ở 06 Chờ duyệt PASC) người duyệt chính vẫn điều chỉnh PASC.
 `writeMode` coi mọi tờ trình có phương án (`PHUONG_AN`, `PHUONG_AN_BOI_THUONG`, `PHUONG_AN_BAO_LANH`, `PHUONG_AN_BOI_THUONG_BAO_LANH`) như nhau: ghi khi hồ sơ 06 và mình là Duyệt chính.
 Chỉ tờ trình `BOI_THUONG`, `BOI_THUONG_BAO_LANH` (và các bước bồi thường, bảo lãnh 08/10) mới chỉ duyệt. `dg_save.guard` gửi `hanh_dong` thật và `loai_trinh`; đề xuất cho extension sửa theo: dừng khi `hanh_dong` không bắt đầu bằng `PHUONG_AN`.
+
+## Trạng thái hồ sơ đổi ngay sau khi duyệt (b275)
+
+Sau khi `dg_approve` báo thành công (cả Duyệt lại, duyệt hồ sơ bồi thường) và sau khi `dg_return` xong, app gọi `dgStatusAfter`: nhãn trạng thái ở thẻ đầu hiện "Đang cập nhật trạng thái…",
+máy trung gian đồng bộ đúng hồ sơ này từ TPAX (cùng lệnh nút Đồng bộ ngay, không che màn hình), rồi app đọc lại danh sách và chi tiết: thẻ đầu, danh sách, thanh Xử lý % đổi theo trạng thái thật.
+Đồng bộ lỗi thì hỏi lại `tpax_claims` 10 giây một lần, tối đa 2 phút; vẫn chưa đổi thì giữ trạng thái cũ và báo bấm Đồng bộ ngay. App không tự đoán trạng thái mới.
+Tờ trình đã duyệt: tab bỏ bản nháp sửa giá, hiện giá TPAX, không còn hỏi "Lấy giá mới / Giữ giá của tôi"; nút Duyệt giá ở thanh chọn ghi "Đã duyệt".

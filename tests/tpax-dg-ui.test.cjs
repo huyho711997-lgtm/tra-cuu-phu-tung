@@ -165,15 +165,21 @@ test('cụm trạng thái đã duyệt, đã đọc và xung đột cùng một 
   assert.match(h,/tp-dg-note-tag">Chỉ xem/);
   assert.match(h,/role="status"[\s\S]*?Đã đọc 5 hạng mục/);
   assert.doesNotMatch(h,/✓ Đã đọc|tp-rv-warn|tp-rv-msg/);
-  assert.match(h,/TPAX đã đổi 1 hạng mục/);
-  assert.match(h,/<li>Ốp cửa sau phải<\/li>/);
-  assert.equal((h.match(/data-dg-conf=/g)||[]).length,2);
-  assert.match(h,/data-dg-conf="new">[\s\S]*?Lấy giá mới/);
-  assert.match(h,/data-dg-conf="keep">[\s\S]*?Giữ giá của tôi/);
+  /* b275: tờ trình đã duyệt thì không hỏi Lấy giá mới / Giữ giá của tôi nữa, chỉ hiện giá TPAX */
+  assert.doesNotMatch(h,/TPAX đã đổi|data-dg-conf=/);assert.equal(f.st.conf.length,0);
+  assert.match(h,/<em class="is-ok">Đã duyệt<\/em>/);
   assert.doesNotMatch(h,/data-dg-done/);
+  // chưa duyệt: vẫn hỏi như cũ
+  f.st.c.approved=false;f.st.conf=[{name:'Ốp cửa sau phải'}];
+  const h2=f.ctx.dgHtml({});
+  assert.match(h2,/TPAX đã đổi 1 hạng mục/);
+  assert.match(h2,/<li>Ốp cửa sau phải<\/li>/);
+  assert.equal((h2.match(/data-dg-conf=/g)||[]).length,2);
+  assert.match(h2,/data-dg-conf="new">[\s\S]*?Lấy giá mới/);
+  assert.match(h2,/data-dg-conf="keep">[\s\S]*?Giữ giá của tôi/);
   f.st.conf=Array.from({length:8},(_,i)=>({name:'Hạng mục '+i}));
   assert.match(f.ctx.dgHtml({}),/\+2 hạng mục khác/);
-  f.st.conf=[];f.st.msg='';f.st.c.approved=false;
+  f.st.conf=[];f.st.msg='';
   assert.doesNotMatch(f.ctx.dgHtml({}),/tp-dg-notices/);
   f.st.v=null;f.st.msg='⚠ Không đọc được';f.st.mk='err';
   assert.match(f.ctx.dgHtml({}),/tp-dg-note is-err[\s\S]*?Không đọc được/);
