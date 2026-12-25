@@ -3149,7 +3149,8 @@ html.dark .tp-gs .tp-tte-seg{background:#13263d}html.dark .tp-gs .tp-tte-seg but
 .tp-ht-n{margin:0;color:var(--ws-muted,#566a76);font-size:13px;font-weight:600;line-height:1.45}
 html.dark .tp-ht h4 .rb-chip.is-ok{background:rgba(52,168,120,.2);color:#86dcb0}
 /* b248: ảnh cấp đơn từ ERP, cùng kiểu khối Hiện trường */
-.tp-cd-host{margin:0 0 12px}
+/* không thêm lề: .rb-body đã cách các khối 10px */
+.tp-cd-host{margin:0}
 .tp-cd>*,.tp-cd-c{min-width:0;max-width:100%}
 .tp-cd h4{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .tp-cd .tp-ph-s span::first-letter{text-transform:uppercase}
