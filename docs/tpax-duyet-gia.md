@@ -247,3 +247,10 @@ Thiếu dữ liệu thì không đoán: ghi vào dòng "Chưa đủ dữ liệu"
 | Bồi thường vượt số tiền bảo hiểm / tổng duyệt từ 75% giá trị xe | Nghiêm trọng / Lưu ý | so với ho_so.gia_tri (0 thì bỏ qua) | ho_so.gia_tri |
 | Hạng mục V.tư cao hơn giá kho | Lưu ý | giá kho đã tải, V.tư > trung vị × SL quá 5% và từ 10.000 đ | lich_su_bao_gia |
 | Xe có hồ sơ tổn thất khác, TPAX có cảnh báo | Lưu ý | lich_su_ton_that, canh_bao_nd | tpax_claims.detail |
+
+## Hiệu ứng chờ duyệt (b267)
+
+Bấm "Lưu & duyệt" (hoặc "Duyệt lại") hiện lớp phủ giống "Đang đồng bộ hồ sơ" (`tp-refresh-mask`, `tp-load-card`, `tp-load-orbit`), hàm `dgFx` trong tasco-tpax-claims.js.
+Thẻ liệt kê từng bước sẽ làm: Lưu giá duyệt lên TPAX, loại duyệt đã chọn, Gửi bảo lãnh (nếu có). Mỗi bước có trạng thái chờ / đang chạy / xong / lỗi, kèm đồng hồ thời gian chờ.
+Xong: dấu tích, câu máy trung gian trả về, tự đóng sau 1,8 giây. Lỗi: giữ lại với câu lỗi và nút Đóng. "Chạy nền" chỉ ẩn lớp phủ, lệnh vẫn chạy.
+Dòng trạng thái trong tab quay icon và có vạch chạy; nút dưới đáy có hiệu ứng khi đang lưu, duyệt, gửi bảo lãnh. Lệnh gửi máy trung gian không đổi.
