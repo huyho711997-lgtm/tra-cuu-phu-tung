@@ -54,6 +54,15 @@
     return read(client,so);
   }
 
+  /* Cho màn chia đôi: dùng bản đã lưu, thiếu hoặc kiểu cũ mới nhờ máy trung gian lấy. force = lấy lại từ ERP. */
+  async function load(o,force){
+    const old=await read(o.client,o.so);
+    if(!force&&old?.ver===VER)return {v:old};
+    let job=running.get(o.so);
+    if(!job){job=fetchNew(o);running.set(o.so,job);job.finally(()=>running.delete(o.so)).catch(()=>{});}
+    try{return {v:await job||old};}catch(e){if(!old)throw e;return {v:old,err:String(e?.message||'')};}
+  }
+
   /* host: phần tử trống trong màn chi tiết. Gọi lại nhiều lần cho cùng hồ sơ không lấy trùng. */
   function mount(o){
     const {host,so}=o;if(!host||!so)return;
@@ -95,5 +104,5 @@
       if(alive()&&st.v?.ver!==VER&&(!asked.has(so)||running.has(so)))await get();
     })();
   }
-  return {mount,items,html};
+  return {mount,items,html,load};
 });
