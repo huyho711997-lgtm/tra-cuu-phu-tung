@@ -10,7 +10,7 @@ function fixture(enabled){
   const ctx={svg:()=>'<svg/>',ov:null,root:enabled?{TascoRemote:{create:p=>calls.push(['create',p])},tascoGo:v=>calls.push(['go',v])}:{},
     rows:[row],openSo:'',dvTab:'',edSec:0,edBusy:false,
     document:{createElement:()=>el,body:{appendChild(){}},documentElement:{classList:{add(){}}}},
-    I:{back:'<svg/>',imgs:'<svg/>',up:'<svg/>',gear:'<svg/>'},RMI:'<svg/>',refreshIcons:{reload:'<svg/>',sync:'<svg/>'},tpRefreshControls(){},TI:{},esc:String,gname:()=>'',dmy:()=>'',closeDetail(){},inSeg:()=>'',inApply(){},inView:'hd',onChange(){},paintFiles(){},loadExtra(){},phLoad(){},lgLoad(){},
+    I:{back:'<svg/>',imgs:'<svg/>',up:'<svg/>',gear:'<svg/>'},RMI:'<svg/>',refreshIcons:{reload:'<svg/>',sync:'<svg/>'},tpRefreshControls(){},TI:{},esc:String,gname:()=>'',dmy:()=>'',closeDetail(){},inSeg:()=>'',inApply(){},tagsPaint(){},inView:'hd',onChange(){},paintFiles(){},loadExtra(){},phLoad(){},lgLoad(){},
     recBySo:{[row.so_hs]:{data:{}}},tnVals:{},edOver:{},remotePrefill:r=>({bienSo:r.bien_xe,gara:r.gara}),close:()=>calls.push(['close'])};
   ctx.stChipHtml=r=>'<em class="rb-chip">'+r.trang_thai+'</em>';
   vm.createContext(ctx);

@@ -186,6 +186,54 @@
   const lineAmt=l=>l&&l.a?num(l.a.vt)+num(l.a.nc)+num(l.a.son)+num(l.a.x):0;
   const names=(ls,n=3)=>ls.slice(0,n).map(l=>clean(l.name)||'Hạng mục').join(', ')+(ls.length>n?' và '+(ls.length-n)+' hạng mục khác':'');
   const pct=x=>(Math.round(x*1000)/10).toLocaleString('vi-VN')+'%';
+  /* ---------- Trạng thái phí bảo hiểm (b268) ----------
+     Một cách đọc dòng "Thanh toán phí" của TPAX cho cả cảnh báo Hoàn tất duyệt giá (dgAlerts) và thẻ phí cạnh nút "Hợp đồng".
+     phi = ho_so.thanh_toan_phi (có thể kèm HTML, nhiều đoạn "[Kỳ 1] ..."), xr = phút xảy ra tổn thất (when), now = ms (giờ địa phương coi như UTC).
+     st: 'none' không có dữ liệu, 'unknown' không đọc được, 'unpaid' còn đoạn chưa TT, 'paid' đã TT hết. */
+  function phiState(phi,xr,now){
+    phi=clean(phi);if(!phi)return {st:'none'};
+    const segs=phi.split(/(?=\[[^\]]+\])/).map(s=>s.trim()).filter(Boolean);
+    const NO=/chưa tt phí|chưa thanh toán/i,YES=/đã tt phí|đã thanh toán/i,unpaid=segs.filter(s=>NO.test(s));
+    if(!segs.some(s=>NO.test(s)||YES.test(s)))return {st:'unknown',text:phi};
+    if(unpaid.length){
+      const s=unpaid[0],lb=(/^\[([^\]]+)\]/.exec(s)||[])[1]||'',due=(/Thời hạn TT (\d{1,2}\/\d{1,2}\/\d{4})/i.exec(s)||[])[1]||'',must=(/Phải thu ([\d.,]+)/i.exec(s)||[])[1]||'',got=(/Đã thu ([\d.,]+)/i.exec(s)||[])[1]||'';
+      const late=!!(due&&xr&&when(due,true)<xr),overNow=due&&!late&&now?now/60000>when(due,true):null;
+      return {st:'unpaid',text:phi,lb,due,must,got,late,overNow};
+    }
+    /* Đã TT: ngày thu sau ngày tổn thất (lateP) hoặc sau thời hạn thanh toán (lateDue) */
+    const thu=[...phi.matchAll(/Đã thu [\d.,]+ ngày (\d{1,2}\/\d{1,2}\/\d{4})/gi)].map(m=>m[1]);
+    const lateP=(xr&&thu.find(x=>when(x)>xr))||'';
+    const lateDue=segs.map(s=>{const d=(/Thời hạn TT (\d{1,2}\/\d{1,2}\/\d{4})/i.exec(s)||[])[1],t=(/Đã thu [\d.,]+ ngày (\d{1,2}\/\d{1,2}\/\d{4})/i.exec(s)||[])[1];return d&&t&&when(t)>when(d,true)?{due:d,thu:t}:null;}).find(Boolean)||null;
+    return {st:'paid',text:phi,thu,lateP,lateDue};
+  }
+  /* Thẻ phí cạnh nút "Hợp đồng" ở tab Thông tin. Trả null khi không có hoặc không đọc được dữ liệu (không hiện thẻ, không đoán). */
+  function phiTag(rec,now){
+    const d=rec?.detail||{},h=d.ho_so||{},vu=list(d.ds_vu_tt)[0]||{},xrT=vu.ngay_xr||h.ngay_xr,xr=when(xrT);
+    const ps=phiState(h.thanh_toan_phi??rec?.data?.thanh_toan_phi,xr,now);
+    if(ps.st==='unpaid'){
+      const why=ps.late?'Quá hạn thanh toán '+ps.due+' trước ngày tổn thất':ps.overNow===true?'Đã quá hạn thanh toán '+ps.due:ps.due?'Thời hạn thanh toán '+ps.due:'TPAX ghi chưa thanh toán phí';
+      return {k:'bad',t:'Chưa TT phí',s:(ps.lb?ps.lb+': ':'')+why+(ps.must?'. Phải thu '+fmt(money(ps.must))+' đ, đã thu '+fmt(money(ps.got))+' đ':'')};
+    }
+    if(ps.st==='paid'){
+      if(ps.lateP)return {k:'warn',t:'Đã TT phí',late:true,s:'Thu phí ngày '+ps.lateP+', sau ngày tổn thất '+clean(xrT)};
+      if(ps.lateDue)return {k:'warn',t:'Đã TT phí',late:true,s:'Thu phí ngày '+ps.lateDue.thu+', quá thời hạn thanh toán '+ps.lateDue.due};
+      return {k:'ok',t:'Đã TT phí',s:'Đã thanh toán phí bảo hiểm'+(ps.thu.length?' ngày '+ps.thu[ps.thu.length-1]:'')};
+    }
+    return null;
+  }
+  /* ---------- Nghiệp vụ hồ sơ: VCX hay TNDS (b268) ----------
+     Theo nghiệp vụ chính của hồ sơ (ho_so.lh_nv / ma_nv_ct, hoặc lh_nv ở danh sách) và nghiệp vụ của các hạng mục tổn thất.
+     Không tính danh sách nghiệp vụ của hợp đồng (detail.lh_nv) vì hợp đồng thường mua kèm nhiều loại. Trả null khi không xác định. */
+  function lhGroup(rec,r){
+    const d=rec?.detail||{},h=d.ho_so||{},g={vcx:false,tnds:false};
+    const add=v=>{const m=code(v);if(/^VCX/.test(m))g.vcx=true;else if(/^TNDS/.test(m)&&!/(^|_)HH(_|$)/.test(m))g.tnds=true;};
+    add(h.lh_nv||h.ma_nv_ct||rec?.data?.lh_nv||r?.lh_nv);
+    list(rec?.ton_that).forEach(x=>add(x?.lh_nv));
+    if(g.vcx&&g.tnds)return {k:'both',t:'VCX · TNDS',s:'Hồ sơ có cả vật chất xe và trách nhiệm dân sự'};
+    if(g.vcx)return {k:'vcx',t:'VCX',s:'Bảo hiểm vật chất xe'};
+    if(g.tnds)return {k:'tnds',t:'TNDS',s:'Bảo hiểm trách nhiệm dân sự'};
+    return null;
+  }
   function dgAlerts(o){
     const rec=o?.rec,d=rec?.detail||{},h=d.ho_so||{},bk=o?.bk||{},out=[];
     const add=(k,lv,t,s)=>out.push({k,lv,t,s:clean(s)});
@@ -204,23 +252,15 @@
       else{const miss=repl.filter(l=>!(num(l.gt)+num(l.gtl)>0));if(miss.length&&lines.some(l=>num(l.gt)+num(l.gtl)>0))add('ht_gt','warn','Có hạng mục thay thế chưa áp giảm trừ',names(miss)+'. Hồ sơ không có hiện trường.');}
     }
 
-    // 2. Phí bảo hiểm (ho_so.thanh_toan_phi: "... Chưa TT phí" / "Đã TT phí" / "Đã thanh toán (100%)")
-    const phi=clean(h.thanh_toan_phi);
-    if(!phi)add('phi','na','Phí bảo hiểm','TPAX chưa có thông tin thu phí.');
-    else{
-      const segs=phi.split(/(?=\[[^\]]+\])/).map(s=>s.trim()).filter(Boolean);
-      const NO=/chưa tt phí|chưa thanh toán/i,YES=/đã tt phí|đã thanh toán/i,unpaid=segs.filter(s=>NO.test(s));
-      if(!segs.some(s=>NO.test(s)||YES.test(s)))add('phi','na','Phí bảo hiểm','Chưa đọc được trạng thái thu phí trên TPAX.');
-      else if(unpaid.length){
-        const s=unpaid[0],lb=(/^\[([^\]]+)\]/.exec(s)||[])[1],due=(/Thời hạn TT (\d{1,2}\/\d{1,2}\/\d{4})/i.exec(s)||[])[1],must=(/Phải thu ([\d.,]+)/i.exec(s)||[])[1],got=(/Đã thu ([\d.,]+)/i.exec(s)||[])[1];
-        const late=due&&xr&&when(due,true)<xr,overNow=due&&!late&&o.now?o.now/60000>when(due,true):null;
-        add('phi','bad','Chưa nộp phí bảo hiểm',(lb?lb+': ':'')+(must?'phải thu '+fmt(money(must))+' đ, đã thu '+fmt(money(got))+' đ. ':'')+
-          (due?'Thời hạn thanh toán '+due+(late?', đã quá hạn trước ngày tổn thất.':overNow===true?', đã quá hạn.':overNow===false?', còn trong thời hạn.':'.'):'TPAX ghi chưa thanh toán phí.'));
-      }else{
-        const thu=[...phi.matchAll(/Đã thu [\d.,]+ ngày (\d{1,2}\/\d{1,2}\/\d{4})/gi)].map(m=>m[1]),lateP=xr&&thu.find(x=>when(x)>xr);
-        if(lateP)add('phi','warn','Phí thu sau ngày xảy ra tổn thất','Thu phí ngày '+lateP+', tổn thất '+clean(xrT)+'.');
-      }
-    }
+    // 2. Phí bảo hiểm (ho_so.thanh_toan_phi: "... Chưa TT phí" / "Đã TT phí" / "Đã thanh toán (100%)"), đọc chung với thẻ phí ở tab Thông tin (phiState)
+    const ps=phiState(h.thanh_toan_phi,xr,o.now);
+    if(ps.st==='none')add('phi','na','Phí bảo hiểm','TPAX chưa có thông tin thu phí.');
+    else if(ps.st==='unknown')add('phi','na','Phí bảo hiểm','Chưa đọc được trạng thái thu phí trên TPAX.');
+    else if(ps.st==='unpaid'){
+      const {lb,due,must,got,late,overNow}=ps;
+      add('phi','bad','Chưa nộp phí bảo hiểm',(lb?lb+': ':'')+(must?'phải thu '+fmt(money(must))+' đ, đã thu '+fmt(money(got))+' đ. ':'')+
+        (due?'Thời hạn thanh toán '+due+(late?', đã quá hạn trước ngày tổn thất.':overNow===true?', đã quá hạn.':overNow===false?', còn trong thời hạn.':'.'):'TPAX ghi chưa thanh toán phí.'));
+    }else if(ps.lateP)add('phi','warn','Phí thu sau ngày xảy ra tổn thất','Thu phí ngày '+ps.lateP+', tổn thất '+clean(xrT)+'.');
 
     // 3. Khai báo muộn quá 5 ngày mà giảm trừ chưa đủ 10% (ngày thông báo ho_so.ngay_tb so với ngày xảy ra)
     const tb=when(h.ngay_tb);
@@ -260,5 +300,5 @@
     const rank={bad:0,warn:1,na:2};
     return out.map((x,i)=>({...x,i})).sort((x,y)=>rank[x.lv]-rank[y.lv]||x.i-y.i).map(({i,...x})=>x);
   }
-  return {isClaim,isLoai:v=>CLAIM_LOAI.test(v?.loai||''),needRead,waiting,expect,docs,checks,aiCompare,verdict,dgAlerts,when,money,fmt,keyOf,NEED,AFTER,AI_KEYS,TYPE};
+  return {isClaim,isLoai:v=>CLAIM_LOAI.test(v?.loai||''),needRead,waiting,expect,docs,checks,aiCompare,verdict,dgAlerts,phiState,phiTag,lhGroup,when,money,fmt,keyOf,NEED,AFTER,AI_KEYS,TYPE};
 });

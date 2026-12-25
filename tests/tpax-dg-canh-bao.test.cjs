@@ -99,7 +99,7 @@ test('giao diện: khối Cảnh báo hồ sơ nằm đầu màn Hoàn tất, ch
   assert.doesNotMatch(body,/dgJob|disabled|st\.lines\[|D\.set|D\.apply/);
   const f=src.slice(src.indexOf('function dgDone'),i);assert.ok(f.indexOf("'+\n      alertsHtml+")>0&&f.indexOf('alertsHtml+')<f.indexOf('Giấy tờ chưa ổn'));
   assert.match(css,/\.tp-dg-falert li\.is-bad\{/);assert.match(css,/html\.dark \.tp-dg-falert/);
-  assert.ok(html.includes("tasco-tpax-hsbt.js?v=3-canh-bao"));assert.ok(sw.includes("tasco-tpax-hsbt.js?v=3-canh-bao"));
+  {const v=(html.match(/tasco-tpax-hsbt\.js\?v=[^"']+/)||[])[0];assert.ok(v);assert.ok(sw.includes(v),'sw.js cùng phiên bản hsbt với mobile.html');}
 });
 test('giao diện: dựng khối cảnh báo từ dữ liệu thật, thoát ký tự, hồ sơ sạch thì báo không thấy rủi ro',()=>{
   const vm=require('node:vm'),i=src.indexOf('  /* b266: cảnh báo hồ sơ'),code=src.slice(i,src.indexOf('  /* b137:',i));

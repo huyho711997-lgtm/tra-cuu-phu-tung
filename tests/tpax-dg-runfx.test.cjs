@@ -67,5 +67,6 @@ test('giao diện: dòng chờ trong tab quay icon, nút dưới đáy có hiệ
   assert.match(src,/tp-dg-dock-done'\+\(\/\^\(save\|approve\|guar\)\$\/\.test\(st\.busy\|\|''\)\?' is-running':''\)/);
   assert.match(src,/st\.busy==='guar'\?'Đang gửi bảo lãnh…'/);
   for(const r of [/\.tp-dg-runsteps li\.is-run>i\{/,/\.tp-dg-runcard\.is-ok \.tp-load-orbit\{/,/\.tp-dg-runcard\.is-err \.tp-load-orbit\{/,/\.tp-dg-note\.is-wait\.is-run \.tp-dg-note-icon svg\{animation/,/\.tp-dg-dock-done\.is-running::after\{/,/prefers-reduced-motion:reduce\)\{\.tp-dg-runsteps/,/html\.dark \.tp-dg-dock \.tp-dg-dock-done\.is-running/])assert.match(css,r);
-  assert.ok(html.includes('tasco-tpax-claims.js?v=267-cho-duyet'));assert.ok(html.includes('tasco-tpax-claims.css?v=267-cho-duyet'));
+  /* bản sau (b268 trở đi) vẫn giữ tính năng này: chỉ cần js/css từ b267 trở lên */
+  for(const f of ['js','css']){const m=new RegExp('tasco-tpax-claims\\.'+f+'\\?v=(\\d+)').exec(html);assert.ok(m&&+m[1]>=267,f);}
 });

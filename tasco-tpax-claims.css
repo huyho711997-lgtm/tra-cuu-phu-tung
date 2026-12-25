@@ -3327,3 +3327,32 @@ html.dark .tp-cd-err{background:rgba(220,80,80,.18);color:#ffb4b4}
 .rm-ov.rb-dov .rb-sec.tp-cd:not(.is-open){padding-top:8px;padding-bottom:8px}
 .rm-ov.rb-dov .rb-sec.tp-cd:not(.is-open) h4{margin:0}
 .tp-cd-body{min-width:0}.tp-cd-body[hidden]{display:none}
+/* b268: thẻ nghiệp vụ VCX/TNDS cạnh biển số ở thanh đầu và thẻ phí cạnh nút "Hợp đồng" (tab Thông tin). Cùng một kiểu viên: chữ đậm, icon nét, viền mảnh, có chế độ tối. */
+.tp-detail .tp-dhdr .tp-plate-row{display:flex;align-items:center;gap:7px;min-width:0;margin-top:5px}
+.tp-detail .tp-dhdr .rb-sh-t .tp-plate-row>h3{flex:0 1 auto;min-width:0;margin-top:0}
+.tp-lh-tag,.tp-phi-tag{box-sizing:border-box;display:inline-flex;align-items:center;flex:none;min-width:0;border:1px solid transparent;border-radius:99px;font-style:normal;font-weight:800;line-height:1;white-space:nowrap}
+.tp-lh-tag[hidden],.tp-phi-tag[hidden]{display:none!important}
+.tp-lh-tag>span,.tp-phi-tag>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tp-lh-tag{gap:5px;height:24px;max-width:42vw;padding:0 9px 0 7px;font-size:11px;letter-spacing:.06em;box-shadow:0 1px 2px rgba(20,48,79,.08),inset 0 1px 0 rgba(255,255,255,.6)}
+.tp-lh-tag svg{width:13px;height:13px;flex:none;stroke-width:2}
+.tp-lh-tag.is-vcx{background:linear-gradient(135deg,#e8f6f6,#d5ecef);border-color:#bfe0e4;color:#1d6571}
+.tp-lh-tag.is-tnds{background:linear-gradient(135deg,#f0edfc,#e2dcf8);border-color:#d3cbf3;color:#4a3d9e}
+.tp-lh-tag.is-both{background:linear-gradient(90deg,#e2f3f4,#e9e4fb);border-color:#cdd7ef;color:#2c4a78}
+.tp-phi-tag{gap:3px;height:19px;padding:0 7px 0 5px;font-size:9.5px;letter-spacing:.01em}
+.tp-phi-tag svg{width:10px;height:10px;flex:none;stroke-width:2.4}
+.tp-phi-tag.is-ok{background:#e3f5ec;border-color:#c3e8d3;color:#17734a}
+.tp-phi-tag.is-warn{background:#fff3dc;border-color:#f4dca8;color:#8a5a00}
+.tp-phi-tag.is-bad{background:#fde7e5;border-color:#f5c8c3;color:#b23b3b}
+.tp-detail .tp-in-view button>span{overflow:hidden;text-overflow:ellipsis}
+.tp-detail .tp-in-view button>.tp-phi-tag{margin-left:1px}
+html.dark .tp-lh-tag{box-shadow:none}
+html.dark .tp-lh-tag.is-vcx{background:linear-gradient(135deg,#1f474c,#1a3c45);border-color:#2f6167;color:#a3e3e4}
+html.dark .tp-lh-tag.is-tnds{background:linear-gradient(135deg,#322d5c,#2a2650);border-color:#4a427e;color:#cbc2ff}
+html.dark .tp-lh-tag.is-both{background:linear-gradient(90deg,#1f474c,#2e2a58);border-color:#3e5677;color:#d5e3ff}
+html.dark .tp-phi-tag.is-ok{background:#234137;border-color:#2f5a4a;color:#9ad9b5}
+html.dark .tp-phi-tag.is-warn{background:#4a3924;border-color:#6a5230;color:#efca80}
+html.dark .tp-phi-tag.is-bad{background:#4b2e31;border-color:#6d3f43;color:#ffb1aa}
+@media(max-width:400px){.tp-phi-tag svg{display:none}.tp-phi-tag{padding:0 6px}}
+@media(max-width:380px){.tp-lh-tag{height:22px;gap:4px;padding:0 7px 0 6px;font-size:10px;letter-spacing:.04em}.tp-lh-tag svg{width:11px;height:11px}.tp-detail .tp-dhdr .tp-plate-row{gap:5px}}
+@media(max-width:360px){.tp-detail .tp-in-view button:has(.tp-phi-tag:not([hidden]))>i{display:none}.tp-phi-tag{font-size:9px;padding:0 5px}}
+@media(max-width:350px){.tp-lh-tag svg{display:none}.tp-lh-tag{padding:0 6px}}
