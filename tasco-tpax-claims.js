@@ -4619,8 +4619,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       row('Giảm giá',neg(b.giam),'is-ded',cutTxt)+
       row('Sau giảm giá',f(b.duyet-b.giam),'is-mid')+
       row('Khấu hao',neg(b.kh),'is-ded',b.kh?'chỉ dòng Thay thế, tính trên V.tư sau giảm':'')+
-      row('Giảm trừ',neg(b.other[0].v),'is-ded',b.hasTpax?'theo TPAX':'')+
-      b.other.slice(1).filter(x=>x.v).map(x=>row(x.label,neg(x.v),'is-ded','theo TPAX')).join('')+
+      row('Giảm trừ',neg(b.other[0].v),'is-ded',b.other[0].byRate?(b.other[0].rate!=null?b.other[0].rate.toLocaleString('vi-VN')+'% theo người trình, tính trên giá đang duyệt':'theo tỷ lệ từng hạng mục'):b.hasTpax?'theo TPAX':'')+
+      b.other.slice(1).filter(x=>x.v).map(x=>row(x.label,neg(x.v),'is-ded',x.byRate?'theo tỷ lệ từng hạng mục':'theo TPAX')).join('')+
       row('Khấu trừ (miễn thường)',neg(b.mt),'is-ded',mtSub)+
       (b.thue?row('Thuế',f(b.thue),'','theo TPAX'):'')+
       row('Số tiền bồi thường',f(b.bt)+' đ','is-sum')+

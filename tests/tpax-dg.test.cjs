@@ -174,6 +174,18 @@ test('khung tổng: số vụ sửa thì khấu trừ = mức mỗi vụ × số
   assert.equal(b.bt,4350000-435000-100000-1000000);
 });
 
+test('giảm trừ theo %: duyệt giảm thì giảm trừ giảm theo (hồ sơ 47B10155: 50%)',()=>{
+  const v=V({hang_muc:[hm(1,'A','Cửa trước trái','S',[0,200000,6431579],[0,200000,6431579],{tien_giam_gia:200000})],
+    bang_gia:{vcx:{pt_giam_tru:'50'}},tinh_toan:{ls_duyet:{ngay_duyet:null},ls_duyet_ct:[],ls_duyet_pt_ad_thue_mien_thuong:[{lh_nv:'VCX_MAIN',so_id_doi_tuong:SDT,so_vu:1,tien_mien_thuong:500000}],
+      ls_duyet_ttoan:[{lh_nv:'VCX_MAIN',so_id_doi_tuong:SDT,tong_tien_duyet:6631579,tong_tien_giam_gia:200000,tong_tien_giam_tru:3215790,tong_tien_mien_thuong:500000,tong_tien_bt:2715789}]}});
+  const c=D.caseOf(v),r=D.toRows(v);
+  let b=D.breakdown(r,c,[]);
+  assert.equal(b.other[0].v,3215790);assert.equal(b.other[0].rate,50);assert.equal(b.bt,2715789);
+  r[0].a={...r[0].a,son:r[0].a.son-1395000};r[0].dkOff=true;r[0].dr=200000/(200000+r[0].a.son);
+  b=D.breakdown(r,c,[]);
+  assert.equal(b.other[0].v,2518290);assert.equal(b.bt,6431579-1395000-2518290-500000);
+});
+
 test('loại duyệt: đọc tờ trình mới nhất, chỉ đưa loại trong phạm vi đã trình',()=>{
   const rec=q=>({detail:{qua_trinh_xu_ly:q.map(nd=>({nd,ngay:'22/12/2026 10:00'}))}});
   const a=D.approvalChoices(rec(['Cán bộ cập nhật phương án tại màn hình phê duyệt','Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh','Trình phê duyệt giá khắc phục tổn thất']),{vai_tro:'Duyệt chính'});

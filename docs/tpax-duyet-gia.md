@@ -221,3 +221,6 @@ Phần duyệt giá từng hạng mục và đánh giá giấy tờ giờ đồn
 - Trình lại trực tiếp trên TPAX: lệnh báo không thấy tờ trình / khác tờ trình thì `dgGone` tự đọc bản mới, người dùng soát rồi bấm lại. Không tự duyệt lại.
 - `dg_load` gửi kèm `loai`, `hanh_dong`. Loại duyệt: `pasc`, `pasc_bt`, `pasc_bl`, `pasc_bt_bl`, `bt`, `bt_bl`, `bl`; extension chọn nút theo `ma` trong `layPhamViDuyet`.
 - `tpaxCaseApi.resolve(code, true)` bỏ qua bản nhớ 5 phút và tờ trình đang mở.
+
+## b254: giảm trừ theo tỷ lệ
+`pt_giam_tru` (ls_duyet_ct / vcx) là phần trăm trên (tiền duyệt − giảm giá − khấu hao). App tính lại số tiền theo giá đang duyệt; `dg_save` vốn gửi tỷ lệ này nên TPAX tự tính lại khi lưu.

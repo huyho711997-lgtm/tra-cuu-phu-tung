@@ -46,10 +46,12 @@
       COLS.forEach(col=>{dk[col]=rate(tl[col])??rate(gen[col])??0;});
       const d0=num(h.tien_giam_gia);
       const kh=rate(c.pt_khau_hao)??rate(vcx.pt_khau_hao)??0;
+      /* giảm trừ trên TPAX là TỶ LỆ % theo từng hạng mục (người trình đặt); số tiền phải chạy theo giá đang duyệt */
+      const gt=pctIn(c.pt_giam_tru??vcx.pt_giam_tru)/100,gtl=pctIn(c.pt_giam_tru_loi??vcx.pt_giam_tru_loi)/100;
       const nsl=ns.get(k)||[];const noi=nsl.length===1&&(nsl[0].chinh_hang==='C'||nsl[0].chinh_hang==='K')?nsl[0].chinh_hang:'';
       return {id:k+'#'+n,key:k,n,stt:num(h.stt)||i+1,hm:String(h.hang_muc||''),lh_nv:String(h.lh_nv||''),sdt:String(h.so_id_doi_tuong??''),
         name:clean(h.ten_hang_muc||h.ten),sub:clean(h.muc_do_ten),pa:h.thay_the_sc==='T'?'T':h.thay_the_sc==='S'?'S':'',pa0:h.thay_the_sc==='T'?'T':h.thay_the_sc==='S'?'S':'',
-        p,a,q,sourceA:{...a},d:d0,d0,dk,dk0:{...dk},dkOff:false,kh,kh0:kh,khEdit:false,noiSua:noi,ch:h.chinh_hang==='C'||h.chinh_hang==='K'?h.chinh_hang:'',sl:Math.max(1,Math.round(num(h.so_luong))||1),
+        p,a,q,sourceA:{...a},d:d0,d0,dk,dk0:{...dk},dkOff:false,kh,kh0:kh,khEdit:false,gt:Math.max(0,Math.min(1,gt||0)),gtl:Math.max(0,Math.min(1,gtl||0)),noiSua:noi,ch:h.chinh_hang==='C'||h.chinh_hang==='K'?h.chinh_hang:'',sl:Math.max(1,Math.round(num(h.so_luong))||1),
         bt:c.bt??'',bt_bao_gia:c.bt_bao_gia??'',ok:false,returned:false,returnNote:'',paEdit:false};
     });
     /* giảm giá TPAX đang lưu khác số tính theo tỷ lệ (làm tròn, giảm gõ tay trên TPAX): giữ đúng số TPAX bằng tỷ lệ đều */
@@ -293,9 +295,20 @@
   }
   /* ---------- Khung tổng chi tiết: các khoản từ tổng duyệt xuống số tiền bồi thường ----------
      Đối chiếu ls_duyet_ttoan: tong_tien_bt = tổng duyệt − giảm giá − khấu hao − giảm trừ (các loại) − đối trừ − khấu trừ miễn thường; cộng thuế ra tong_tien_bt_gom_vat.
-     Tổng duyệt, giảm giá, khấu hao tính lại theo các dòng đang duyệt trên app; các khoản còn lại lấy đúng số TPAX đang lưu (app không có dữ liệu để tính lại). */
+     Tổng duyệt, giảm giá, khấu hao tính lại theo các dòng đang duyệt trên app; giảm trừ, giảm trừ lỗi tính lại theo tỷ lệ % của từng dòng; các khoản còn lại lấy đúng số TPAX đang lưu. */
   function colCuts(l){if(l.returned)return {vt:0,nc:0,son:0};const r=rates(l),o={},d=discount(l);let s=0;COLS.forEach(c=>{o[c]=Math.round(num(l.a[c])*(r[c]||0));s+=o[c];});
     if(s>d&&s>0){let left=d;COLS.forEach((c,i)=>{o[c]=i===COLS.length-1?left:Math.round(o[c]*d/s);left-=o[c];});}return o;}
+  /* Giảm trừ % tính trên (tiền duyệt − giảm giá − khấu hao) của từng dòng, cộng lại rồi làm tròn một lần như TPAX */
+  const rateSum=(lines,key,orig)=>Math.round((lines||[]).reduce((s,l)=>{if(!orig&&l.returned)return s;
+    const x=orig?{...l,a:l.sourceA||l.a,dk:l.dk0||l.dk,dkOff:!!l.dkOff0,dr:l.dr0||0,kh:l.kh0??l.kh,pa:l.pa0??l.pa,returned:false}:l;
+    return s+Math.max(0,sum(x.a)-discount(x)-khAmt(x))*(l[key]||0);},0));
+  function byRate(lines,key,stored){
+    const has=(lines||[]).some(l=>l[key]>0);if(!has)return {v:stored,rate:null};
+    const was=rateSum(lines,key,true),now=rateSum(lines,key,false),rs=[...new Set(lines.map(l=>l[key]||0))];
+    /* chưa đổi gì: giữ đúng số TPAX; TPAX có khoản gõ tay thêm thì chỉ cộng phần chênh do app đổi giá */
+    const v=now===was&&stored?stored:Math.abs(stored-was)<=lines.length+1||!stored?now:Math.max(0,stored+now-was);
+    return {v,rate:rs.length===1?Math.round(rs[0]*1000)/10:null,byRate:true};
+  }
   function breakdown(lines,c,vuEdit){
     const t=totals(lines),tt=c?.ttoan||ttoanSum([]),cut={vt:0,nc:0,son:0};
     (lines||[]).forEach(l=>{const o=colCuts(l);COLS.forEach(k=>{cut[k]+=o[k];});});
@@ -307,6 +320,7 @@
     else mt=num(tt.tong_tien_mien_thuong);
     const other=[['tong_tien_giam_tru','Giảm trừ'],['tong_tien_giam_tru_loi','Giảm trừ lỗi'],['tong_tien_bao_hiem','Giảm trừ theo tỷ lệ bảo hiểm'],['tong_tien_ktru_tien_bh','Khấu trừ tiền bảo hiểm'],['tong_tien_dtru_ntba','Đối trừ NTBA'],['tong_tien_dtru_thanh_ly','Đối trừ thanh lý']]
       .map(([k,label])=>({k,label,v:num(tt[k])}));
+    [['tong_tien_giam_tru','gt'],['tong_tien_giam_tru_loi','gtl']].forEach(([k,f])=>{const o=other.find(x=>x.k===k);Object.assign(o,byRate(lines,f,o.v));});
     const otherSum=other.reduce((a,x)=>a+x.v,0),thue=num(tt.tong_tien_thue);
     const truoc=Math.max(0,t.duyet-t.giam-t.kh-otherSum-mt);
     const bt=truoc+thue;
