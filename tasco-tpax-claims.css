@@ -3421,3 +3421,9 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button[aria-selected="
 html:is(.dark,[data-theme="dark"]) .tp-rp-gnote{background:#13263d;border-color:#314359;color:#b9d4de}
 html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button>small.is-lk{background:#183e35;color:#a6ecd2}
 html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button>small.is-nlk{background:#22334a;color:#b9cbd8}
+
+/* b278: Duyệt xong tự chuyển giấy tờ kế: ảnh và khung đối chiếu trượt ra trái, giấy tờ mới trượt vào từ phải (dùng translate, không đụng transform xoay/phóng của ảnh) */
+.cloud-photo-viewer.tp-doc-out .viewer-image,.cloud-photo-viewer.tp-doc-out .viewer-doc{opacity:0;translate:-28px 0;transition:opacity .2s ease,translate .2s ease}
+.cloud-photo-viewer.tp-doc-in .viewer-image,.cloud-photo-viewer.tp-doc-in .viewer-doc{animation:tp-doc-in .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tp-doc-in{from{opacity:0;translate:28px 0}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.cloud-photo-viewer.tp-doc-out .viewer-image,.cloud-photo-viewer.tp-doc-out .viewer-doc{translate:none;transition:opacity .12s linear}.cloud-photo-viewer.tp-doc-in .viewer-image,.cloud-photo-viewer.tp-doc-in .viewer-doc{animation:none}}

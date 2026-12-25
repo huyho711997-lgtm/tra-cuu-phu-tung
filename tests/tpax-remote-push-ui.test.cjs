@@ -84,8 +84,10 @@ test('rpGaraKick điền gợi ý khớp TPAX khi chưa có tên, không ghi đ�
 
 test('phiên bản b277: bộ nhớ đệm và tham số tệp',()=>{
   const sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
-  assert.ok(html.includes('tasco-tpax-claims.css?v=277-gara-tpax')&&html.includes('tasco-tpax-claims.js?v=277-gara-tpax')&&html.includes('tasco-remote-push.js?v=12-gara-tpax'));
-  assert.ok(sw.includes("const CACHE_VERSION = 'v331';")&&sw.includes("./tasco-remote-push.js?v=12-gara-tpax"));
+  /* b278: bản sau tăng tiếp, chỉ yêu cầu không thấp hơn b277 / v331 */
+  const v=re=>+((re.exec(html)||[])[1]);
+  assert.ok(v(/tasco-tpax-claims\.css\?v=(\d+)/)>=277&&v(/tasco-tpax-claims\.js\?v=(\d+)/)>=277&&html.includes('tasco-remote-push.js?v=12-gara-tpax'));
+  assert.ok(+((/const CACHE_VERSION = 'v(\d+)';/.exec(sw)||[])[1])>=331&&sw.includes("./tasco-remote-push.js?v=12-gara-tpax"));
 });
 
 test('b277: danh mục gara TPAX liên kết / chưa liên kết đứng trước, giữ mã và địa chỉ, gợi ý ưu tiên danh mục',()=>{
