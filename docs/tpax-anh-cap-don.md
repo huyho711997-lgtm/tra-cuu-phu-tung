@@ -8,3 +8,6 @@
 ## b252: xem nhanh báo giá trong trình xem ảnh
 - b253: hai nút "Cấp đơn", "Báo giá" nằm trên thanh công cụ, thay nút thu nhỏ/phóng to (vẫn chụm hai ngón hoặc chạm đúp). Chạm lại nút đang bật để đóng.
 - Báo giá lấy từ ảnh thuộc hạng mục "Báo giá" của hồ sơ (chỉ ảnh, chưa đọc PDF). Ảnh chưa nét được tải bản gốc khi xem tới.
+
+## b255: khối tài liệu gọn lại
+Mỗi đơn một thẻ thu gọn được (đơn cũ cùng biển số đóng sẵn); ảnh và PDF cùng cỡ ô trong một lưới.

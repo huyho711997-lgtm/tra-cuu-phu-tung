@@ -20,17 +20,22 @@
     return out;
   }
   const docsOf=c=>(c.files||[]).filter(f=>safe(f.url)&&!isImg(f));
-  const docRow=f=>'<a class="tp-cd-f" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"'+(f.k==='pdf'?' data-cd-pdf':'')+'><i>'+(f.k==='pdf'?'PDF':f.k==='video'?'VIDEO':'TỆP')+'</i><span><b>'+esc(f.t||'Tài liệu đơn')+'</b><small>'+esc(f.n||'')+'</small></span></a>';
+  /* b255: ảnh và tệp cùng một cỡ ô trong một lưới, mỗi đơn một thẻ thu gọn được */
+  const docTile=f=>'<a class="tp-cd-t is-doc" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" title="'+esc(f.n||f.t||'')+'"'+(f.k==='pdf'?' data-cd-pdf':'')+'><span class="tp-cd-face"><i>'+(f.k==='pdf'?'PDF':f.k==='video'?'VIDEO':'TỆP')+'</i></span><span class="tp-cd-cap">'+esc(f.t||'Tài liệu đơn')+'</span><small></small></a>';
+  const imgTile=i=>'<button type="button" class="tp-cd-t" data-cd-open="'+i.id+'" aria-label="Xem '+esc(i.title)+'"><span class="tp-cd-face"><img src="'+esc(i.url)+'" alt="'+esc(i.title)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="tp-cd-cap">'+esc(i.title.replace(/^Hình (ảnh )?/,''))+'</span></button>';
   function html(st){
     const all=items(st.v),busy=!!st.busy,list=st.v?.contracts||[];
     const nDoc=list.reduce((n,c)=>n+docsOf(c).length,0);
     let body='';
-    list.forEach((c,ci)=>{
-      const mine=all.filter(i=>i.con===ci),docs=docsOf(c),note=stateNote(c);
-      body+='<div class="tp-cd-c"><p><em class="rb-chip '+(c.cur?'is-ok':'is-no')+'">'+badge(c)+'</em>'+(c.created?'<small>Tạo '+day(c.created)+(note?' · '+note:'')+'</small>':'')+'</p><b>'+esc(c.name)+'</b>'
-        +(mine.length?'<div class="tp-ht-g">'+mine.map(i=>'<button type="button" class="tp-ph-s" data-cd-open="'+i.id+'" aria-label="Xem '+esc(i.title)+'"><img src="'+esc(i.url)+'" alt="'+esc(i.title)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"><span>'+esc(i.title.replace(/^Hình (ảnh )?/,''))+'</span></button>').join('')+'</div>':'')
-        +docs.map(docRow).join('')
-        +(mine.length||docs.length?'':'<p class="tp-ht-n">Đơn này không có tài liệu trên ERP.</p>')+'</div>';
+    const anyCur=list.some(c=>c.cur);
+    [true,false].forEach(cur=>{
+      const group=list.map((c,ci)=>({c,ci})).filter(x=>!!x.c.cur===cur);if(!group.length)return;
+      body+='<p class="tp-cd-grp">'+(cur?'Đơn của hồ sơ':'Đơn cũ cùng biển số')+'</p>';
+      group.forEach(({c,ci})=>{
+        const mine=all.filter(i=>i.con===ci),docs=docsOf(c),note=stateNote(c),n=mine.length+docs.length;
+        body+='<details class="tp-cd-c"'+(cur||!anyCur?' open':'')+'><summary><span class="tp-cd-top"><em class="tp-cd-kind'+(c.kind==='sdbs'?' is-sdbs':'')+'">'+(c.kind==='sdbs'?'Sửa đổi bổ sung':c.kind==='goc'?'Đơn gốc':'Đơn bảo hiểm')+'</em><small>'+[c.created?'Tạo '+day(c.created):'',note,n+' tài liệu'].filter(Boolean).join(' · ')+'</small></span><b>'+esc(c.name)+'</b></summary>'
+          +(n?'<div class="tp-cd-g">'+mine.map(imgTile).join('')+docs.map(docTile).join('')+'</div>':'<p class="tp-ht-n">Đơn này không có tài liệu trên ERP.</p>')+'</details>';
+      });
     });
     if(st.v?.other)body+='<p class="tp-ht-n">Còn '+Number(st.v.other)+' tệp chưa hiển thị được ở đây, xem trên ERP.</p>';
     if(!body)body='<p class="tp-ht-n">'+(busy?'Máy trung gian đang tìm đơn trên ERP…':st.err?'':st.v?'Không tìm thấy đơn bảo hiểm trên ERP theo số hợp đồng và biển số.':'Chưa lấy tài liệu cấp đơn.')+'</p>';
