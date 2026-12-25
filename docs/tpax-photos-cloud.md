@@ -80,3 +80,8 @@ Mở một hồ sơ trên app: ảnh chuyển dần sang ảnh nét. Bảng `tpa
 4 góc xe, toàn cảnh, số khung, số máy, thông số lốp hiện ở khối "Ảnh xe" đầu tab Tổn thất (`XE_SLOTS`, `xePaint`), không còn trong tab Giấy tờ. Duyệt giấy tờ vẫn soát đủ `REQ_ALL`.
 Đẩy ảnh từ máy dùng lệnh `doc_upload` với `ma='TPAX/GTTL/NN'`: 53 lái trước, 55 phụ trước, 54 lái sau, 56 phụ sau, 58 toàn cảnh, 15 số khung, 17 tem đăng kiểm (b240, hiện ở cả Ảnh xe lẫn Giấy tờ), 16 số máy, 18 lốp. `so_id_doi_tuong` (tùy chọn) gắn ảnh vào xe VCX như cửa sổ tải ảnh của TPAX.
 Extension cũ hơn 1.35.119 chỉ nhận mã 15 trong nhóm này; mã khác báo "Mã mục giấy tờ không hợp lệ" và không tải gì.
+
+## b245: khối "Hiện trường" trong Thông tin tai nạn
+
+- Nhãn theo `ho_so.hien_truong`: D = Có hiện trường, K = Không có hiện trường; "Tình trạng xe" lấy `hien_truong_hthi`. Căn cứ 25/12/2026: 26 hồ sơ đã kết thúc giám định hiện trường đều là D, nhóm K không có hồ sơ nào.
+- Ảnh: nhóm "Ảnh hiện trường" (`TPAX/GTTL/51`). Đang ở tab Thông tin thì máy trung gian làm nét nhóm này trước.

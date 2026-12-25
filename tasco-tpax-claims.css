@@ -3153,3 +3153,14 @@ html.dark .tp-gs .tp-tte-seg{background:#13263d}html.dark .tp-gs .tp-tte-seg but
 .tp-gs-img{max-height:46vh;overflow:auto;overscroll-behavior:contain;border:1px solid var(--ws-line,#c7dde3);border-radius:16px;background:#edf5f7}
 .tp-gs-img img{display:block;width:100%;max-width:none;max-height:none;border-radius:0}.tp-gs-img .tp-sk{display:block;height:38vh}
 .tp-gs .tp-dg-zmsg .tp-rv-ta{max-height:44vh}
+/* b245: khối Hiện trường trong Thông tin tai nạn */
+.tp-ht{min-width:0}
+.tp-ht h4 .rb-chip{flex:none;padding:5px 11px;font-size:12px;letter-spacing:0;text-transform:none}
+.tp-ht h4 .rb-chip.is-no{background:var(--ws-soft,#edf5f7);color:var(--ws-muted,#566a76)}
+.tp-ht .tp-ht-c{font-weight:700;letter-spacing:0;text-transform:none;color:var(--ws-accent-text,#2f6f78)}
+.tp-ht-g{display:flex;gap:8px;margin:4px -14px 0;padding:0 14px 2px;overflow-x:auto;overscroll-behavior-x:contain;scroll-padding:0 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tp-ht-g::-webkit-scrollbar{display:none}
+.tp-ht-g .tp-ph-s{flex:0 0 84px;width:84px;height:84px;border-radius:14px}
+.tp-ht-g .tp-ph-s:focus-visible{outline:2px solid var(--ws-accent-text,#2f6f78);outline-offset:-2px}
+.tp-ht-n{margin:0;color:var(--ws-muted,#566a76);font-size:13px;font-weight:600;line-height:1.45}
+html.dark .tp-ht h4 .rb-chip.is-ok{background:rgba(52,168,120,.2);color:#86dcb0}

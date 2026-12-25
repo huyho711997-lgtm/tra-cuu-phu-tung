@@ -202,6 +202,24 @@
     if(kind==='date'){const m=/^(\d{1,2}\/\d{1,2}\/\d{4})/.exec(t);return m?m[1]:t;}
     return t;
   };
+  /* b245: khối "Hiện trường" trong Thông tin tai nạn. ho_so.hien_truong của TPAX: D = có hiện trường, K = không có.
+     Ảnh lấy từ nhóm "Ảnh hiện trường" (GTTL/51); biên bản, sơ đồ hiện trường là giấy tờ nên vẫn ở tab Giấy tờ. */
+  const isHtPh=x=>!!x&&x.loai!=='TT'&&(x.ma_file==='TPAX/GTTL/51'||(x.loai==='TC'&&/\bhien truong\b/.test(nrm(x.nhom_anh||x.ten_file))));
+  function htHtml(rec){
+    const h=rec?.detail?.ho_so||{},v=String(h.hien_truong||'').trim().toUpperCase(),st=v==='D'?['ok','Có hiện trường']:v==='K'?['no','Không có hiện trường']:['no','Chưa rõ'];
+    const mine=ph.so===openSo,a=mine?ph.list.filter(isHtPh):[],xe=clean(h.hien_truong_hthi);
+    const body=a.length?'<div class="tp-ht-g" data-ph-bts="'+esc(a.map(x=>x.bt).join(','))+'">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>'
+      :mine&&ph.busy&&!ph.list.length?'<div class="tp-ht-g">'+skStrip()+'</div>'
+      :v==='K'?'':'<p class="tp-ht-n">'+(!mine||!ph.list.length?'Chưa tải ảnh từ TPAX.':'TPAX chưa có ảnh hiện trường.')+'</p>';
+    return '<section class="rb-sec rm-dv-sec tp-ht" data-tp-ht><h4><span>Hiện trường'+(a.length?' <b class="tp-ht-c">'+a.length+' ảnh</b>':'')+'</span><em class="rb-chip is-'+st[0]+'">'+st[1]+'</em></h4>'+(xe?'<dl class="rm-dv-info"><div><dt>Tình trạng xe</dt><dd>'+esc(xe)+'</dd></div></dl>':'')+body+'</section>';
+  }
+  /* Chỉ thay khối này khi ảnh đổi: form đang sửa ở các khối khác và vị trí vuốt ảnh được giữ nguyên */
+  function htPaint(){
+    const old=dEl()?.querySelector('[data-tp-ht]');if(!old||!lastRec)return;
+    const html=htHtml(lastRec),sig=html.replace(/ is-(new|up)\b/g,'');if(old._sig===sig)return;
+    const x=old.querySelector('.tp-ht-g')?.scrollLeft||0,t=document.createElement('template');t.innerHTML=html;
+    const el=t.content.firstElementChild;el._sig=sig;old.replaceWith(el);if(x)el.querySelector('.tp-ht-g').scrollLeft=x;
+  }
   function taiNanHtml(rec){
     const d=rec?.detail;
     if(!d)return '<div class="dr-empty"><b>Chưa có dữ liệu vụ tai nạn</b>Extension sẽ cập nhật sau vài phút (cần bản 1.35.59 trở lên).</div>';
@@ -256,7 +274,8 @@
       if(edSec===si&&ed.length)return '<section class="rb-sec rm-dv-sec is-edit" data-ed-sec="'+si+'"><h4><span>'+title+'</span>'+ocrBtn(title)+'</h4><div class="rm-oc-f tp-g2">'+ed.map(([l,v])=>fieldHtml(l,v)).join('')+'</div>'+(edState.so===openSo&&edState.txt?'<p class="tp-ed-msg is-'+esc(edState.k)+'" data-ed-msg role="status" aria-live="polite">'+esc(edState.txt)+'</p>':'<p class="tp-ed-msg" data-ed-msg role="status" aria-live="polite" hidden></p>')+'<p class="tp-hint">Lưu xong, extension tự cập nhật lên TPAX (không hỏi lại). Cần mở tab claim.tpax.vn trên máy có extension.</p><div class="rm-oc-a"><button type="button" class="dt-btn" data-ed-cancel>Hủy</button><button type="button" class="dt-btn rb-editb" data-ed-save>Lưu &amp; đẩy lên TPAX</button></div></section>';
       const btn=ed.length&&edSec<0?'<button type="button" class="rm-dv-more tp-e" data-ed-start="'+si+'">Sửa</button>':'';
       return '<section class="rb-sec rm-dv-sec"><h4><span>'+title+'</span>'+(btn&&ocrBtn(title)?'<span class="tp-e-acts">'+ocrBtn(title)+btn+'</span>':btn)+'</h4><dl class="rm-dv-info">'+items.map(([l,v])=>row(l,v)).join('')+'</dl></section>';
-    }).join('');
+    });
+    html.splice(1,0,htHtml(rec));html=html.join('');
     const rest=Object.keys(vu).filter(k=>!used.has(k)&&vu[k]!=null&&vu[k]!==''&&typeof vu[k]!=='object').map(k=>[k,tnVal(vu[k])]).filter(x=>x[1]);
     tnVals[openSo]=tv;an.miss=anMiss;an.all=anAll;an.req=anReq;an.ready=true;setTimeout(bsPaint,0);anBgResume(openSo);if(!an.models&&anMiss.length&&window.TascoAsk?.docModels){an.models={entries:[],selected:'',loading:1};setTimeout(anModels,0);}
     return edBar()+backBar(rec)+html;
@@ -3221,7 +3240,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     bx._ttPhotos=states;
   }
   function phAttach(ttOnly=false){
-    const d=dEl();if(!d)return;if(!ttOnly)ckPaint();
+    const d=dEl();if(!d)return;if(!ttOnly){ckPaint();htPaint();}
     const tt=ph.list.map(x=>ttRenamePhoto(x)).filter(x=>x.loai==='TT'&&x.ma_file);
     const groups=new Map();for(const x of [...pqPhotos(openSo).filter(x=>x.loai==='TT'&&!x.neu),...tt]){if(!groups.has(x.ma_file))groups.set(x.ma_file,[]);groups.get(x.ma_file).push(x);}
     d.querySelectorAll('[data-hmph]').forEach(bx=>{
@@ -3355,7 +3374,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   }
   /* b129: tự làm nét toàn bộ ảnh của hồ sơ đang mở (xem ghi chú ở SH_BATCH). Lỗi (phiên TPAX hết hạn, extension cũ…) thì dừng,
      không thử lại liên tục; bấm "Tải lại" ảnh để chạy lại. */
-  const shRank=x=>{const d=x.loai==='TL'||x.loai==='CPL',t=x.loai==='TT';return dvTab==='dg'?(t?0:d?1:2):(d?0:t?1:2);};
+  const shRank=x=>{if(dvTab==='tai_nan'&&isHtPh(x))return -1;const d=x.loai==='TL'||x.loai==='CPL',t=x.loai==='TT';return dvTab==='dg'?(t?0:d?1:2):(d?0:t?1:2);};
   function shLine(docs){
     if(sh.so!==ph.so)return '';
     if(shActive()){const lo=docs.filter(phLow).length;return lo?'<p class="tp-hint tp-sh-m" aria-live="polite">⏳ Máy trung gian đang tải ảnh nét: '+(docs.length-lo)+'/'+docs.length+' ảnh giấy tờ.</p>':'';}
