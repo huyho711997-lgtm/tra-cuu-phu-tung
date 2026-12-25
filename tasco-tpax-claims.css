@@ -1468,6 +1468,38 @@ html.dark .tp-dg-conf-actions button.is-main{background:#28517b;border-color:#43
 .tp-dg-ffooter button:disabled{opacity:.45;cursor:default}
 .tp-dg-ffooter svg{width:16px;height:16px;flex:none}
 html.dark .tp-dg-fnotice.is-warn{background:#4a3924;color:#efca80}
+/* b279: Tài liệu bồi thường (PDF gốc TPAX sau khi duyệt), cùng nhịp thẻ Duyệt giá */
+.tp-btd{box-sizing:border-box;margin:0 0 10px;padding:11px 12px 6px;border:1px solid var(--ws-line,#d6e2e8);border-radius:15px;background:var(--ws-surface,#fff);color:var(--ws-text,#173350)}
+.tp-btd-h{display:flex;align-items:center;gap:9px;min-width:0;margin-bottom:6px}
+.tp-btd-ic{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:10px;background:var(--ws-soft,#edf3f6);color:var(--ws-accent-text,#387c89)}
+.tp-btd-ic svg{width:17px;height:17px}
+.tp-btd-h>div{flex:1;min-width:0}
+.tp-btd-h b{display:block;font-size:13.5px;font-weight:800;line-height:1.25}
+.tp-btd-h small{display:block;margin-top:1px;font-size:11px;font-weight:600;color:var(--ws-muted,#587484)}
+.tp-btd-re{display:inline-flex;align-items:center;gap:5px;flex:none;min-height:32px;padding:5px 11px;border:1px solid var(--ws-line,#c8dce3);border-radius:10px;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.tp-btd-re svg{width:14px;height:14px}
+.tp-btd.is-busy .tp-btd-re svg{animation:tpEdSpin 1s linear infinite}
+.tp-btd-re:disabled{opacity:.6;cursor:default}
+.tp-btd ul{list-style:none;margin:0;padding:0}
+.tp-btd li{display:flex;align-items:center;gap:6px;min-width:0;border-top:1px solid var(--ws-line,#e2ebef)}
+.tp-btd li:first-child{border-top:0}
+.tp-btd-row{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:52px;padding:7px 2px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tp-btd-row:disabled{cursor:default}
+.tp-btd-row>span{flex:1;min-width:0}
+.tp-btd-row b{display:block;font-size:12.5px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.tp-btd-row small{display:block;margin-top:1px;font-size:10.5px;font-weight:650;color:var(--ws-muted,#587484)}
+.tp-btd-row>svg{width:15px;height:15px;flex:none;color:var(--ws-muted,#8aa1ad)}
+.tp-btd-pdf{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:#f6e3e1;color:#a3332a;font-size:9.5px;font-style:normal;font-weight:900;letter-spacing:.02em}
+.tp-btd li.is-none .tp-btd-pdf,.tp-btd li.is-wait .tp-btd-pdf{background:var(--ws-soft,#edf3f6);color:var(--ws-muted,#8aa1ad)}
+.tp-btd li.is-none .tp-btd-row b{color:var(--ws-muted,#587484)}
+.tp-btd li.is-wait .tp-btd-pdf{animation:tpDgFxPulse 1.4s ease-in-out infinite}
+.tp-btd-share{display:grid;place-items:center;flex:none;width:36px;height:36px;border:1px solid var(--ws-line,#d6e2e8);border-radius:10px;background:var(--ws-surface,#fff);color:var(--ws-accent-text,#387c89);cursor:pointer}
+.tp-btd-share svg{width:16px;height:16px}
+.tp-btd-msg{display:flex;align-items:flex-start;gap:6px;margin:4px 0 6px;padding:7px 9px;border-radius:9px;background:#fff5df;color:#805710;font-size:11px;font-weight:600;line-height:1.4}
+.tp-btd-msg svg{width:14px;height:14px;flex:none;margin-top:1px}
+@media(prefers-reduced-motion:reduce){.tp-btd.is-busy .tp-btd-re svg,.tp-btd li.is-wait .tp-btd-pdf{animation:none!important}}
+html.dark .tp-btd-pdf{background:#4b2e31;color:#ffb1aa}
+html.dark .tp-btd-msg{background:#4a3924;color:#efca80}
 /* b275: nhãn trạng thái trong lúc đọc lại trạng thái thật từ TPAX sau khi duyệt / trả hồ sơ */
 .rm-st-chip.is-sync{opacity:.92}
 .rm-st-chip.is-sync>i{animation:tpDot 1.2s ease-in-out infinite}

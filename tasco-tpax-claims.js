@@ -424,6 +424,76 @@
     bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))return close();if(e.target.closest('[data-gcn-retry]'))return run();if(e.target.closest('[data-gcn-refresh]'))return run(true);const b=e.target.closest('[data-gcn-file]');if(b&&active()){const i=Number(b.dataset.gcnFile),d=docs[i];if(d)F.openPrivatePdf(d.name,d.buffer,key+'-'+i);}});
     run(/^pasc/.test(type)); // tờ trình đổi theo phương án: luôn lấy bản mới
   }
+  /* ---------- b279: Tài liệu bồi thường (PDF TPAX sinh ra sau khi duyệt) ----------
+     Chỉ đọc. Một lệnh contract_pdf loại btdocs (cùng kênh mã hóa của Xem GCN PDF) trả tối đa 6 PDF: GCN, 01.07, 01.08, 01.13, 01.14, 01.10.
+     Extension chưa có loại btdocs thì lấy tạm hai loại đã có (GCN và Tờ trình bồi thường), các mẫu khác ghi rõ cần cập nhật extension.
+     Tự lấy một lần khi hồ sơ đã duyệt (hoặc ngay sau khi duyệt trên app); PDF chỉ giữ trong bộ nhớ phiên này. */
+  const btdS=new Map(),btdAuto=new Set();
+  const BTD_OLD=/Loại PDF không hợp lệ|chưa hỗ trợ đúng loại|không đúng loại tài liệu/i;
+  function btdDone(so){
+    const t=clean(rows.find(x=>x.so_hs===so)?.trang_thai||recBySo[so]?.data?.trang_thai||'');
+    return !!t&&!isWaitingApproval(t)&&/đã duyệt|đã bồi thường|đã thanh toán|hoàn thành|chờ thanh toán/i.test(t);
+  }
+  function btdRepaint(so){if(openSo===so&&typeof dvTab!=='undefined'&&dvTab==='duyet')dgPaint();}
+  async function btdLoad(so,refresh=false){
+    const G=root.TascoTpaxGcn;if(!G?.btSlots||!so)return;
+    const cur=btdS.get(so);if(cur?.state==='busy')return;
+    const set=v=>{btdS.set(so,v);btdRepaint(so);};
+    set({state:'busy',docs:cur?.docs||[],partial:!!cur?.partial,msg:''});
+    try{
+      const owner=await gcnSession(so,()=>openSo===so);
+      if(!owner)return set({state:'error',docs:[],msg:'Phiên đăng nhập đã hết, hãy đăng nhập lại để lấy tài liệu.'});
+      root.TascoForms?.preparePrivatePdf?.();
+      const r=await gcnCache.load(client,owner,so,'btdocs',{refresh});
+      if(r.closed)return btdS.delete(so);
+      if(r.docs)return set({state:'done',docs:r.docs,partial:false,msg:'',at:Date.now()});
+      if(!BTD_OLD.test(r.message||''))return set({state:'error',docs:[],partial:false,msg:r.message||'Máy trung gian chưa lấy được tài liệu.'});
+      /* extension chưa có btdocs: lấy lần lượt hai loại đang có */
+      const docs=[],errs=[];
+      for(const t of ['gcn','pascbt']){
+        const x=await gcnCache.load(client,owner,so,t,{refresh});if(x.closed)return btdS.delete(so);
+        if(x.docs)docs.push(...x.docs.map(d=>t==='pascbt'&&!/01\.10/.test(d.name)?{...d,name:'BM.TPAX.XCG.01.10 '+d.name}:d));else errs.push(G.TYPES[t]+': '+(x.message||'chưa lấy được'));
+      }
+      set({state:docs.length?'done':'error',docs,partial:true,at:Date.now(),msg:errs.join(' · ')});
+    }catch(e){set({state:'error',docs:[],partial:false,msg:String(e?.message||e||'Chưa lấy được tài liệu.')});}
+  }
+  /* gọi khi trạng thái vừa đổi (sau khi duyệt) hoặc khi vẽ tab: chỉ lấy khi hồ sơ đã duyệt, mỗi hồ sơ một lần mỗi phiên */
+  function btdKick(so,force=false){
+    if(!so||!btdDone(so)||!root.TascoTpaxGcn?.btSlots)return;
+    if(force)btdAuto.delete(so);if(btdAuto.has(so))return;
+    btdAuto.add(so);setTimeout(()=>{if(openSo===so)btdLoad(so,force);},0);
+  }
+  function btdHtml(so){
+    const G=root.TascoTpaxGcn;if(!G?.btSlots||!btdDone(so))return '';
+    const st=btdS.get(so);if(!st)btdKick(so);
+    const busy=st?.state==='busy',slots=G.btSlots(st?.docs),n=slots.filter(x=>x.doc).length;
+    const hm=st?.at?new Date(st.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
+    const sub=busy?'Đang lấy PDF gốc từ TPAX…':st?.state==='done'?n+'/'+slots.length+' tài liệu'+(hm?' · lấy lúc '+hm:''):st?.state==='error'?'Chưa lấy được':'PDF TPAX sinh ra sau khi duyệt';
+    const share=svg('<path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
+    const why=x=>busy?'Đang lấy…':st?.partial&&!['gcn','0110'].includes(x.k)?'Cần cập nhật extension để lấy mẫu này':st?.state==='done'?'Chưa có trên TPAX':st?.state==='error'?'Chưa lấy được':'Chưa lấy';
+    return '<section class="tp-btd'+(busy?' is-busy':'')+'" aria-label="Tài liệu bồi thường"><div class="tp-btd-h"><span class="tp-btd-ic" aria-hidden="true">'+TI.hop_dong+'</span><div><b>Tài liệu bồi thường</b><small>'+esc(sub)+'</small></div>'+
+      '<button type="button" class="tp-btd-re" data-btd-refresh'+(busy?' disabled':'')+'>'+DGI.sync+'<span>'+(st?'Lấy lại':'Lấy')+'</span></button></div><ul>'+
+      slots.map(x=>'<li class="'+(x.doc?'is-has':busy?'is-wait':'is-none')+'"><button type="button" class="tp-btd-row" data-btd-open="'+x.k+'"'+(x.doc?'':' disabled')+'><i class="tp-btd-pdf" aria-hidden="true">PDF</i><span><b>'+esc(x.label)+'</b><small>'+esc(x.doc?'PDF gốc · '+Math.max(1,Math.ceil(x.doc.buffer.byteLength/1024))+' KB':why(x))+'</small></span>'+(x.doc?I.chev:'')+'</button>'+
+        (x.doc?'<button type="button" class="tp-btd-share" data-btd-share="'+x.k+'" aria-label="Chia sẻ hoặc tải '+esc(x.label)+'">'+share+'</button>':'')+'</li>').join('')+'</ul>'+
+      (st?.msg?'<p class="tp-btd-msg">'+DGI.warn+'<span>'+esc(st.partial?'Extension trên máy trung gian chưa có lệnh lấy đủ Tài liệu bồi thường (docs/tpax-tai-lieu-boi-thuong.md). '+st.msg:st.msg)+'</span></p>':st?.partial?'<p class="tp-btd-msg">'+DGI.warn+'<span>Extension trên máy trung gian chưa có lệnh lấy đủ Tài liệu bồi thường (docs/tpax-tai-lieu-boi-thuong.md), đang hiện các mẫu lấy được.</span></p>':'')+'</section>';
+  }
+  function btdDoc(so,k){const G=root.TascoTpaxGcn;return G?.btSlots?G.btSlots(btdS.get(so)?.docs).find(x=>x.k===k)?.doc||null:null;}
+  function btdOpen(k){
+    const so=openSo,d=btdDoc(so,k),F=root.TascoForms;if(!d)return;
+    if(!F?.openPrivatePdf)return tpToast('Hãy cập nhật app để xem PDF hệ thống.');
+    try{F.openPrivatePdf(d.name,d.buffer,so+'|btd-'+k);}catch(e){tpToast(String(e?.message||'Chưa mở được PDF.'));}
+  }
+  async function btdShare(k){
+    const so=openSo,d=btdDoc(so,k);if(!d)return;
+    const plate=clean(rows.find(x=>x.so_hs===so)?.bien_xe||'');
+    const name=(plate?plate+' - ':'')+String(d.name||'Tài liệu').replace(/[\\/:*?"<>|]+/g,' ').replace(/\.pdf$/i,'').trim()+'.pdf';
+    const f=new File([d.buffer],name,{type:'application/pdf'});
+    try{
+      const nat=!!root.Capacitor?.isNativePlatform?.();let r=nat&&root.TascoNativeShare?await root.TascoNativeShare(f,{title:d.name}):false;
+      if(!r&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:d.name});r=true;}
+      if(!r){const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);tpToast('Đã tải '+name+' về máy.');}
+    }catch(e){if(e?.name!=='AbortError')tpToast('Chưa chia sẻ được tài liệu.');}
+  }
   /* ---------- Sửa thông tin tai nạn từ app -> hàng đợi tpax_jobs -> extension tự lưu lên TPAX ---------- */
   const EDIT={'Giờ xảy ra':['gio_xr','time',1],'Ngày xảy ra':['ngay_xr','date',1],'Địa điểm xảy ra':['dia_diem','text',1],'Nguyên nhân':['nguyen_nhan','text',1],'Hậu quả':['hau_qua','text',1],'Tên lái xe':['ten_lxe','text',0],'Điện thoại':['dthoai_lxe','tel',0],'Email':['email_lxe','email',0],'Số GPLX':['gplx_so','text',0],'Hạng GPLX':['gplx_hang','gplx',0],'Ngày cấp GPLX':['gplx_hieu_luc','date',0],'Ngày hết hạn GPLX':['gplx_het_han','date',0],'Số đăng kiểm':['dangkiem_so','text',0],'Đăng kiểm từ ngày':['dangkiem_hieu_luc','date',0],'Đến ngày':['dangkiem_het_han','date',0]};
   let tnVals={},recBySo={},edState={so:'',txt:'',k:''},lastRec=null,edBusy=false,edSec=-1;const edOver={},edDone={};const edWatching=new Set();
@@ -1947,6 +2017,7 @@
     }
     stSyncing.delete(so);refreshOps.delete(so);tpRefreshControls();
     if(openSo===so&&dEl()){tpRefreshHero(so);stPaint(so);}
+    if(fresh&&openSo===so&&typeof btdKick==='function')btdKick(so,true);   // b279: tài liệu bồi thường sinh ra sau khi duyệt
     if(!fresh&&openSo===so)tpToast('Đã duyệt, nhưng chưa đọc được trạng thái mới từ TPAX. Bấm Đồng bộ ngay để cập nhật.');
   }
   function tpRefreshHero(so){
@@ -4539,7 +4610,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const stage=dgStage(so);
     if(stage.k==='early')return '<section class="tp-pasc-empty-card tp-dg-early"><span class="tp-pasc-empty-ic">'+DGI.lock+'</span><b>Chưa tới bước duyệt</b><p>Hồ sơ đang "'+esc(stage.t)+'", '+(st.v?'tờ trình trước không còn hiệu lực':'chưa có tờ trình')+'. Khi trình PASC và hồ sơ sang "Chờ duyệt PASC", phần duyệt giấy tờ và duyệt giá sẽ mở.</p>'+(stage.pasc?'<button type="button" class="dt-btn is-main" data-dg-pasc>Tới Làm PASC</button>':'')+'</section>';
     const hs=typeof hsOn==='function'&&hsOn(so)?hsHtml(so,msg):null;
-    if(hs&&hs.tab==='giay')return hs.top+hs.seg+hs.body+hs.act;
+    const btd=typeof btdHtml==='function'?btdHtml(so):'';   // b279
+    if(hs&&hs.tab==='giay')return hs.top+btd+hs.seg+hs.body+hs.act;
     if(!hs&&st.v&&st.stale&&stage.k==='wait')return (msg?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+msg+'</section>':'')+'<section class="tp-pasc-empty-card tp-dg-early"><span class="tp-pasc-empty-ic">'+DGI.sync+'</span><b>Hồ sơ đã được trình lại</b><p>'+(st.busy==='load'?'App đang đọc tờ trình mới từ TPAX, xong sẽ hiện hạng mục để duyệt.':'Bản trên app là tờ trình cũ. Đọc tờ trình mới để duyệt.')+'</p><button type="button" class="dt-btn is-main" data-dg-fetch'+dis+'>'+(st.busy==='load'?'Đang đọc…':'Đọc tờ trình mới')+'</button></section>';
     if(!st.v)return (msg?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+msg+'</section>':'')+'<section class="rb-sec rm-dv-sec tp-rv-sec"><h4><span>Duyệt giá</span></h4><p class="tp-hint">Chưa có dữ liệu tờ trình trên app. Máy trung gian đọc tờ trình đang chờ duyệt của hồ sơ trên TPAX (hạng mục, tiền đề xuất và duyệt từng cột V.tư / N.công / Sơn, tỷ lệ giảm giá, khấu hao), rồi bạn duyệt từng hạng mục ngay trên điện thoại.</p><button type="button" class="dt-btn is-main tp-dg-wide" data-dg-fetch'+dis+'>'+DGI.sync+(st.busy==='load'?'Đang đọc tờ trình…':'Đọc tờ trình từ TPAX')+'</button></section>';
     const wm=dgWrite(so),pro0=!dgRo(so)&&!wm.write&&wm.sure;
@@ -4573,8 +4645,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const act=ro?'<div class="tp-dg-dock" aria-label="Thao tác hồ sơ"><div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div></div>':
       '<div class="tp-dg-dock" aria-label="Thao tác duyệt giá">'+after+(st.retry&&!st.busy?'<button type="button" class="dt-btn is-main tp-dg-wide" data-dg-reapprove>'+DGI.shield+'Duyệt lại: '+esc(st.retry.label)+'</button>':'')+'<div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-reset'+(dis||(pro?' disabled':''))+'>'+DGI.sync+'Reset giá</button><button type="button" class="dt-btn" data-dg-return'+dis+'>'+DGI.ret+'Trả hồ sơ</button><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div><button type="button" class="dt-btn is-main tp-dg-dock-done'+(/^(save|approve|guar)$/.test(st.busy||'')?' is-running':'')+'" data-dg-done'+dis+'>'+DGI.shield+(st.busy==='save'?'Đang lưu lên TPAX…':st.busy==='approve'?'Đang duyệt trên TPAX…':st.busy==='guar'?'Đang gửi bảo lãnh…':pro?'Duyệt hồ sơ':'Hoàn tất ('+t.ok+'/'+t.n+' đã duyệt)')+'</button></div>';
     const ds=dgDocs(so),seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(st.view==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Duyệt giấy tờ</span><em class="'+(ds.miss.length||ds.bad.length?'is-bad':ds.pending.length?'is-wait':'is-ok')+'">'+ds.reviewed+'/'+ds.n+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(st.view!=='giay')+'"><i aria-hidden="true">'+TI.duyet+'</i><span>Duyệt giá</span><em class="'+(c.approved||t.ok===t.n?'is-ok':'is-wait')+'">'+(c.approved?'Đã duyệt':t.ok+'/'+t.n)+'</em></button></div>';
-    if(hs)return hs.top+hs.seg+list+hs.act;
-    return notices+(typeof syBarHtml==='function'?syBarHtml(so):'')+seg+(st.view==='giay'?dgDocsHtml(so,ro):sub+list)+act;
+    if(hs)return hs.top+btd+hs.seg+list+hs.act;
+    return btd+notices+(typeof syBarHtml==='function'?syBarHtml(so):'')+seg+(st.view==='giay'?dgDocsHtml(so,ro):sub+list)+act;
   }
   /* b160: tra kho tự động (như Khung duyệt giá của extension). Mỗi hạng mục có V.tư tải một lần các báo giá cùng tên
      (không phân biệt hoa thường), cùng hãng + dòng xe, năm sản xuất ±2, tối đa 200 dòng mới nhất. Chọn nguồn (theo loại hàng của
@@ -5491,6 +5563,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     {const sc=e.target.closest('[data-so-copy]');if(sc)return soCopy(sc.dataset.soCopy);}
     if(e.target.closest('[data-gcn-save]'))return gcnSave();
     {const pdf=e.target.closest('[data-gcn-pdf]');if(pdf)return gcnOpen(pdf.dataset.gcnPdf||'gcn');}
+    if(e.target.closest('[data-btd-refresh]')){btdAuto.add(openSo);return btdLoad(openSo,true);}
+    {const b=e.target.closest('[data-btd-open]');if(b)return btdOpen(b.dataset.btdOpen);}
+    {const b=e.target.closest('[data-btd-share]');if(b)return btdShare(b.dataset.btdShare);}
     if(e.target.closest('[data-ph-load]'))return phStart();
     {const tp=e.target.closest('[data-ck-tp]');if(tp){tp.parentElement.querySelector('input[data-tpup]').click();return;}}
     {const pq=e.target.closest('[data-pq]');if(pq)return pqSheet(pq.dataset.pq);}

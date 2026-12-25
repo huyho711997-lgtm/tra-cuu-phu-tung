@@ -3,11 +3,23 @@
   const KIND='contract_pdf',TTL=10*60000,MAX=6*1024*1024;
   const bytes=s=>{if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(s);const raw=atob(s),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;};
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  const TYPES={gcn:'Giấy chứng nhận bảo hiểm',tb:'Thông báo tai nạn',bb:'Biên bản giám định',pasc:'Tờ trình phương án',pascbt:'Tờ trình bồi thường'};
+  const TYPES={gcn:'Giấy chứng nhận bảo hiểm',tb:'Thông báo tai nạn',bb:'Biên bản giám định',pasc:'Tờ trình phương án',pascbt:'Tờ trình bồi thường',btdocs:'Tài liệu bồi thường'};
   const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
+  /* b279: "Tài liệu bồi thường" của TPAX (sinh ra sau khi duyệt). Một lệnh contract_pdf loại btdocs trả tối đa 6 PDF; app xếp vào đúng ô theo tên.
+     Mẫu cụ thể xét trước, GCN xét sau cùng để không nuốt tên mẫu khác. */
+  const BT_DOCS=[
+    {k:'gcn',label:'Giấy chứng nhận bảo hiểm',rx:/\bgiay chung nhan\b|\bgcn\b/},
+    {k:'0107',label:'BM.TPAX.XCG.01.07 Đề xuất phương án sửa chữa',rx:/\b01\.07\b|de xuat phuong an sua chua/},
+    {k:'0108',label:'BM.TPAX.XCG.01.08 Thông báo duyệt phương án sửa chữa',rx:/\b01\.08\b|thong bao duyet phuong an/},
+    {k:'0113',label:'BM.TPAX.XCG.01.13 Thông báo giải quyết bồi thường',rx:/\b01\.13\b|thong bao giai quyet boi thuong/},
+    {k:'0114',label:'BM.TPAX.XCG.01.14 Bảo lãnh thanh toán',rx:/\b01\.14\b|bao lanh thanh toan/},
+    {k:'0110',label:'BM.TPAX.XCG.01.10 Tờ trình bồi thường',rx:/\b01\.10\b|^to trinh boi thuong$/}];
+  function btSlot(name){const n=norm(name);const hit=BT_DOCS.slice(1).find(x=>x.rx.test(n))||(BT_DOCS[0].rx.test(n)?BT_DOCS[0]:null);return hit?hit.k:'';}
+  /* Ô tài liệu cố định theo thứ tự TPAX; doc = PDF đã lấy (nếu có). Tên trùng ô thì lấy bản đầu. */
+  function btSlots(docs){return BT_DOCS.map(x=>({k:x.k,label:x.label,doc:(Array.isArray(docs)?docs:[]).find(d=>d&&btSlot(d.name)===x.k)||null}));}
   function matches(kind,name){
     const n=norm(name);
-    return kind==='tb'?/\bthong bao tai nan\b/.test(n):kind==='bb'?/\bbien ban giam dinh\b/.test(n)&&!/\bhien truong\b/.test(n):kind==='pasc'?/^to trinh phuong an$/.test(n):kind==='pascbt'?/^to trinh boi thuong$/.test(n):kind==='gcn'?/\bgiay chung nhan\b|\bgcn\b/.test(n):false;
+    return kind==='tb'?/\bthong bao tai nan\b/.test(n):kind==='bb'?/\bbien ban giam dinh\b/.test(n)&&!/\bhien truong\b/.test(n):kind==='pasc'?/^to trinh phuong an$/.test(n):kind==='pascbt'?/^to trinh boi thuong$/.test(n):kind==='btdocs'?!!btSlot(name):kind==='gcn'?/\bgiay chung nhan\b|\bgcn\b/.test(n):false;
   }
   // TPAX's own "Đã bổ sung" status (D), not a fabricated photo count or a judgment of validity.
   function supplemented(rec,kind){
@@ -101,6 +113,6 @@
     }
     return {select,get,load,clear,leave};
   }
-  const api={KIND,TTL,TYPES,matches,supplemented,create,decrypt,poll,sessionCache};
+  const api={KIND,TTL,TYPES,BT_DOCS,btSlot,btSlots,matches,supplemented,create,decrypt,poll,sessionCache};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxGcn=api;
 })(typeof self!=='undefined'?self:globalThis);

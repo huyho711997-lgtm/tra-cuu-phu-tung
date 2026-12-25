@@ -1,0 +1,55 @@
+/* b279: Tài liệu bồi thường (PDF TPAX sau khi duyệt). Chỉ đọc, PDF giữ trong bộ nhớ phiên. Dữ liệu giả, không đặt lệnh thật. */
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const G=require('../tasco-tpax-gcn.js');
+const src=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8'),css=fs.readFileSync(require.resolve('../tasco-tpax-claims.css'),'utf8');
+const take=(a,b)=>{const i=src.indexOf(a);assert.ok(i>=0,a);const j=src.indexOf(b,i+5);assert.ok(j>i,b);return src.slice(i,j);};
+const NAMES=['Giấy chứng nhận bảo hiểm','BM.TPAX.XCG.01.07 Đề xuất phương án sửa chữa','BM.TPAX.XCG.01.08 Thông báo duyệt phương án sửa chữa','BM.TPAX.XCG.01.13 Thông báo giải quyết bồi thường','BM.TPAX.XCG.01.14 Bảo lãnh thanh toán','BM.TPAX.XCG.01.10 Tờ trình bồi thường'];
+const doc=name=>({name,buffer:new ArrayBuffer(3000)});
+test('xếp PDF vào đúng 6 ô theo tên TPAX, mẫu cụ thể trước GCN',()=>{
+  assert.deepEqual(NAMES.map(G.btSlot),['gcn','0107','0108','0113','0114','0110']);
+  assert.equal(G.btSlot('Tờ trình bồi thường'),'0110');assert.equal(G.btSlot('Ảnh tổng thể'),'');
+  assert.ok(NAMES.every(n=>G.matches('btdocs',n)));assert.equal(G.matches('btdocs','Biên bản giám định'),false);
+  const s=G.btSlots([doc(NAMES[4]),doc(NAMES[0])]);assert.deepEqual(s.map(x=>!!x.doc),[true,false,false,false,true,false]);
+  assert.equal(G.TYPES.btdocs,'Tài liệu bồi thường');
+});
+function setup({status='Đã duyệt bảo lãnh',loads={}}={}){
+  const SO='TPAX/XCG-01/2026/0011111',calls=[],paints={n:0};
+  const ctx={root:{TascoTpaxGcn:G,TascoForms:{preparePrivatePdf(){},openPrivatePdf:(n,b,id)=>calls.push(['open',n,id])}},openSo:SO,dvTab:'duyet',
+    rows:[{so_hs:SO,trang_thai:status,bien_xe:'47A78866'}],recBySo:{},clean:s=>String(s||'').trim(),esc:String,svg:p=>'<svg>'+p+'</svg>',
+    isWaitingApproval:t=>/^chờ .*duyệt/i.test(t),TI:{hop_dong:'<svg h/>'},DGI:{sync:'<svg s/>',warn:'<svg w/>'},I:{chev:'<svg c/>'},
+    dgPaint(){paints.n++;},tpToast(){},setTimeout:fn=>fn(),gcnSession:async()=>'owner',client:{},
+    gcnCache:{load:async(_c,_o,_so,type,opt)=>{calls.push(['load',type,!!opt?.refresh]);const r=loads[type];return typeof r==='function'?r():r||{failed:true,message:'TPAX chưa có PDF.'};}}};
+  vm.createContext(ctx);vm.runInContext(take('  const btdS=new Map(),btdAuto=new Set();','  /* ---------- Sửa thông tin tai nạn'),ctx);
+  return {ctx,SO,calls,paints};
+}
+const flush=()=>new Promise(r=>setImmediate(r));
+test('hồ sơ đã duyệt: tự lấy một lần bằng lệnh btdocs, hiện 6 tài liệu, bấm để xem',async()=>{
+  const {ctx,SO,calls}=setup({loads:{btdocs:{docs:NAMES.map(doc)}}});
+  ctx.btdHtml(SO);await flush();
+  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs']);
+  const h=ctx.btdHtml(SO);
+  assert.match(h,/Tài liệu bồi thường/);assert.match(h,/6\/6 tài liệu/);assert.equal((h.match(/class="is-has"/g)||[]).length,6);
+  assert.equal((h.match(/data-btd-share=/g)||[]).length,6);assert.match(h,/Lấy lại/);
+  ctx.btdHtml(SO);await flush();assert.equal(calls.filter(c=>c[0]==='load').length,1);   // không tự lấy lại
+  ctx.btdOpen('0114');assert.deepEqual(calls.at(-1),['open',NAMES[4],SO+'|btd-0114']);
+});
+test('extension chưa có btdocs: lấy tạm GCN và Tờ trình bồi thường, các mẫu khác ghi cần cập nhật extension',async()=>{
+  const {ctx,SO,calls}=setup({loads:{btdocs:{failed:true,message:'Loại PDF không hợp lệ.'},gcn:{docs:[doc('Giấy chứng nhận điện tử')]},pascbt:{docs:[doc('Tờ trình bồi thường')]}}});
+  await ctx.btdLoad(SO,true);
+  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs','gcn','pascbt']);
+  const h=ctx.btdHtml(SO);
+  assert.match(h,/2\/6 tài liệu/);assert.match(h,/BM\.TPAX\.XCG\.01\.10 Tờ trình bồi thường<\/b><small>PDF gốc/);
+  assert.equal((h.match(/Cần cập nhật extension để lấy mẫu này/g)||[]).length,4);assert.match(h,/docs\/tpax-tai-lieu-boi-thuong\.md/);
+});
+test('lỗi khác thì báo đúng câu của máy trung gian; hồ sơ còn chờ duyệt thì không hiện khối',async()=>{
+  const a=setup({loads:{btdocs:{failed:true,message:'Máy trung gian chưa mở TPAX.'}}});
+  await a.ctx.btdLoad(a.SO);const h=a.ctx.btdHtml(a.SO);assert.match(h,/Chưa lấy được/);assert.match(h,/Máy trung gian chưa mở TPAX\./);assert.doesNotMatch(h,/is-has/);
+  const b=setup({status:'Chờ duyệt PASC'});assert.equal(b.ctx.btdHtml(b.SO),'');await flush();assert.equal(b.calls.length,0);
+});
+test('nối vào luồng: duyệt xong đọc lại trạng thái thì lấy tài liệu; khối nằm đầu tab Duyệt giá và màn bồi thường',()=>{
+  assert.match(src,/if\(fresh&&openSo===so&&typeof btdKick==='function'\)btdKick\(so,true\);/);
+  assert.match(src,/return btd\+notices\+\(typeof syBarHtml/);assert.match(src,/if\(hs\)return hs\.top\+btd\+hs\.seg\+list\+hs\.act;/);
+  assert.match(src,/if\(e\.target\.closest\('\[data-btd-refresh\]'\)\)\{btdAuto\.add\(openSo\);return btdLoad\(openSo,true\);\}/);
+  for(const r of [/\.tp-btd\{/,/\.tp-btd-pdf\{/,/html\.dark \.tp-btd-pdf/,/prefers-reduced-motion:reduce\)\{\.tp-btd/])assert.match(css,r);
+  assert.ok(fs.existsSync(require.resolve('../docs/tpax-tai-lieu-boi-thuong.md')));
+});

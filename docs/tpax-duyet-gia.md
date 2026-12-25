@@ -291,3 +291,8 @@ Sau khi `dg_approve` báo thành công (cả Duyệt lại, duyệt hồ sơ b�
 máy trung gian đồng bộ đúng hồ sơ này từ TPAX (cùng lệnh nút Đồng bộ ngay, không che màn hình), rồi app đọc lại danh sách và chi tiết: thẻ đầu, danh sách, thanh Xử lý % đổi theo trạng thái thật.
 Đồng bộ lỗi thì hỏi lại `tpax_claims` 10 giây một lần, tối đa 2 phút; vẫn chưa đổi thì giữ trạng thái cũ và báo bấm Đồng bộ ngay. App không tự đoán trạng thái mới.
 Tờ trình đã duyệt: tab bỏ bản nháp sửa giá, hiện giá TPAX, không còn hỏi "Lấy giá mới / Giữ giá của tôi"; nút Duyệt giá ở thanh chọn ghi "Đã duyệt".
+
+## b279: Tài liệu bồi thường sau khi duyệt
+
+Hồ sơ đã duyệt có khối **Tài liệu bồi thường** ở đầu tab Duyệt giá: 6 PDF như tab cùng tên trên TPAX (GCN, 01.07, 01.08, 01.13, 01.14, 01.10),
+xem trong app, chia sẻ hoặc tải về, tự lấy sau khi duyệt và có nút Lấy lại. Chi tiết và đặc tả lệnh extension `btdocs`: docs/tpax-tai-lieu-boi-thuong.md.
