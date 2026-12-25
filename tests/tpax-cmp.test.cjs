@@ -12,3 +12,12 @@ test('trình xem ảnh hồ sơ gắn chia đôi và hiệu ứng làm rõ, nạ
   assert.match(js,/TascoTpaxCmp\?\.attach\(ov,/);assert.match(js,/cmp\?\.busy\(/);
   assert.ok(html.indexOf('tasco-tpax-cmp.js')<html.indexOf('tasco-tpax-claims.js?'));
 });
+
+test('b252: thanh Ảnh cấp đơn · Báo giá, không đè ảnh và nhớ nguồn đang xem', () => {
+  const fs = require('node:fs'), path = require('node:path'), read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const assert = require('node:assert'), cmp = read('tasco-tpax-cmp.js'), claims = read('tasco-tpax-claims.js'), html = read('mobile.html');
+  assert.ok(cmp.includes('tp-refdock') && !cmp.includes('tp-cmp-open'));
+  assert.ok(cmp.includes("S.on=m;save()"));
+  assert.ok(claims.includes("quote:()=>phQuote(so)") && claims.includes("reqOf(x)?.k==='bg'"));
+  assert.ok(html.includes(".tp-refdock") && html.includes("'tp-refit'"));
+});

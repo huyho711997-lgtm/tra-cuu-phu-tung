@@ -4,3 +4,7 @@
 - Ảnh hiển thị thẳng từ file-cdn.baohiemtasco.vn, không chép sang Supabase.
 - Nguồn extension `erp-jobs.js` nằm trên máy trung gian (ngoài repo).
 - b249: đọc cả chuỗi đơn gốc + sửa đổi bổ sung (root_id); tài liệu từ contract.attachment, PDF giấy chứng nhận (insurance.contract.certification.url) và ir.attachment.
+
+## b252: xem nhanh báo giá trong trình xem ảnh
+- Thanh "Ảnh cấp đơn · Báo giá" nằm trên khung đối chiếu; ảnh tổn thất được chừa chỗ nên không bị che.
+- Báo giá lấy từ ảnh thuộc hạng mục "Báo giá" của hồ sơ (chỉ ảnh, chưa đọc PDF). Ảnh chưa nét được tải bản gốc khi xem tới.

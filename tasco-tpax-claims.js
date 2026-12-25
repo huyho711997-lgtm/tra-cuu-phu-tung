@@ -3535,6 +3535,11 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   const phDirGet=(so,it)=>phDir[phDirKey(so,it)]||null;
   const phDirSet=(so,it,v)=>{const k=phDirKey(so,it);if(v.rotation||v.flipped)phDir[k]={rotation:v.rotation,flipped:!!v.flipped};else delete phDir[k];
     try{const ks=Object.keys(phDir);if(ks.length>400)ks.slice(0,ks.length-400).forEach(x=>delete phDir[x]);localStorage.setItem(PHDIR_K,JSON.stringify(phDir));}catch(_){}};
+  /* b252: ảnh báo giá của hồ sơ cho khung xem nhanh; ảnh chưa nét thì tải bản gốc khi xem tới */
+  async function phQuote(so){
+    if(ph.so!==so)return [];
+    return ph.list.filter(x=>reqOf(x)?.k==='bg').map(x=>{const it=phItem(ttRenamePhoto(x,so));return {key:it.id,url:it.url,title:it.title,category:'Báo giá · '+(it.captured_at?new Date(it.captured_at).toLocaleDateString('vi-VN'):''),full:!!it.full,sharpen:it.full?null:()=>phFullFor(so,it)};});
+  }
   function phOpen(bt,ctx,extra){
     if(!window.TascoPhotoViewer)return phOpenLegacy(bt);
     const so=openSo;
@@ -3547,7 +3552,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const pill=document.createElement('button');pill.type='button';pill.className='tp-vp';pill.setAttribute('aria-live','polite');
     pill.innerHTML='<span class="tp-vp-r" aria-hidden="true"></span><span class="tp-vp-t"></span><i class="tp-vp-b" aria-hidden="true"></i>';
     phViewerClean(ov,pill);const pt=pill.querySelector('.tp-vp-t');
-    const cmp=root.TascoTpaxCmp?.attach(ov,{so,client,checkRelay:tpRefreshRelay,wait:phWait});
+    const cmp=root.TascoTpaxCmp?.attach(ov,{so,client,checkRelay:tpRefreshRelay,wait:phWait,quote:()=>phQuote(so)});
     const cur=()=>items.find(i=>i.id===ov.dataset.photoId)||items.find(i=>i.id==='tpax-'+bt);
     const busyFull=new Set(),wantMed=new Set(),medBusy=new Set();let errMsg='';
     items.forEach(i=>{i.first=i.preview;});

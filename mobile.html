@@ -17736,7 +17736,7 @@ window.TascoPhotoViewer=(()=>{
     function requestRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!closed)render();});}
     function fit(){
       if(!naturalWidth||!naturalHeight)return;
-      const turned=rotation%180!==0,rs=docbox.hidden?0:docbox.offsetHeight+14,ratio=Math.min(Math.max(1,stage.clientWidth-16)/(turned?naturalHeight:naturalWidth),Math.max(1,stage.clientHeight-16-rs)/(turned?naturalWidth:naturalHeight));
+      const turned=rotation%180!==0,ds=stage.querySelector('.tp-refdock'),rs=(docbox.hidden?0:docbox.offsetHeight+14)+(ds&&!ds.hidden?ds.offsetHeight+10:0),ratio=Math.min(Math.max(1,stage.clientWidth-16)/(turned?naturalHeight:naturalWidth),Math.max(1,stage.clientHeight-16-rs)/(turned?naturalWidth:naturalHeight));
       baseWidth=naturalWidth*ratio;baseHeight=naturalHeight*ratio;const mt=-baseHeight/2-rs/2+'px';   /* chừa chỗ cho khung đối chiếu phía dưới */
       Object.assign(image.style,{width:baseWidth+'px',height:baseHeight+'px',marginLeft:-baseWidth/2+'px',marginTop:mt});Object.assign(markup.style,{width:baseWidth+'px',height:baseHeight+'px',marginLeft:-baseWidth/2+'px',marginTop:mt});
       constrain();render();
@@ -18064,6 +18064,7 @@ window.TascoPhotoViewer=(()=>{
     },{signal});
     const observer=new ResizeObserver(()=>{if(!closed)fit();});
     window.addEventListener('resize',updateViewport,{signal});window.visualViewport?.addEventListener('resize',updateViewport,{signal});window.visualViewport?.addEventListener('scroll',updateViewport,{signal});
+    overlay.addEventListener('tp-refit',()=>fit(),{signal});
     document.body.append(overlay);updateViewport();observer.observe(stage);paintFilm();show(index);actionButton('close').focus({preventScroll:true});active={close,dropItems};
   }
   return {open,close:()=>active?.close(),removeItems:ids=>active?.dropItems?.(new Set(ids))};
@@ -32907,7 +32908,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=251-so-don">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=252-thanh-doi-chieu">
 <script src="tasco-remote-push.js?v=9-target"></script>
 <script src="tasco-tpax-review.js?v=11-pasc-push"></script>
 <script src="tasco-tpax-plan.js?v=1-trinh-pasc"></script>
@@ -32919,9 +32920,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-log.js?v=3"></script>
 <script src="tasco-bg-upload.js?v=1"></script>
 <script src="tasco-tpax-push.js?v=1"></script>
-<script src="tasco-tpax-erp.js?v=251-so-don"></script>
-<script src="tasco-tpax-cmp.js?v=251-so-don"></script>
-<script src="tasco-tpax-claims.js?v=251-so-don"></script>
+<script src="tasco-tpax-erp.js?v=252-thanh-doi-chieu"></script>
+<script src="tasco-tpax-cmp.js?v=252-thanh-doi-chieu"></script>
+<script src="tasco-tpax-claims.js?v=252-thanh-doi-chieu"></script>
 </body>
 </html>
 
