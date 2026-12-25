@@ -5158,6 +5158,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const vuCh=st.vuEdit.filter(e=>{const o=st.c.vu.find(x=>x.lh_nv===e.lh_nv&&x.sdt===e.sdt);return o&&o.so_vu!==e.so_vu;});
     let yk=D.APPROVE_TEXT,auto=st.auto;
     const bk=D.breakdown(st.lines,st.c,st.vuEdit),ch=D.approvalChoices(rec,st.c);
+    const alertsHtml=dgAlertsHtml(so,rec,st,bk);
     let ld=st.ld&&ch.options.some(o=>o.k===st.ld)?st.ld:ch.def,bl=!!st.bl;
     let step='',saved=false;
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-fs';
@@ -5165,6 +5166,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const money=(label,value,minus=false)=>'<div'+(minus?' class="is-ded"':'')+'><dt>'+label+'</dt><dd>'+(minus?'− ':'')+D.fmt(value)+' đ</dd></div>';
       const toggle=(attr,checked,label,sub)=>'<label class="tp-dg-ftoggle"><span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span><input type="checkbox" role="switch" '+attr+(checked?' checked':'')+'><i aria-hidden="true"></i></label>';
       bg.innerHTML='<div class="dr-sheet tp-dg-fsheet" role="dialog" aria-modal="true" aria-labelledby="tp-dg-ftitle"><div class="dr-sheet-h"><div class="tp-dg-fheading"><span class="tp-dg-ficon">'+DGI.shield+'</span><div><h4 id="tp-dg-ftitle">Hoàn tất duyệt giá</h4><small>Kiểm tra trước khi xác nhận</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-dg-fbody">'+
+      alertsHtml+
       ((docs.miss.length||docs.bad.length)?'<div class="tp-dg-fnotice is-warn">'+DGI.warn+'<div><b>Giấy tờ chưa ổn</b><ul>'+docs.miss.map(x=>'<li>'+esc(x)+' chưa có</li>').join('')+docs.bad.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div></div>':'')+
       (pend?'<div class="tp-dg-fnotice is-warn">'+DGI.warn+'<div><b>'+pend+' hạng mục chưa duyệt</b><small>Giữ nguyên giá TPAX đang lưu.</small></div></div>':'')+
       (rows.length?'<section class="tp-dg-fcard"><h5>Thay đổi giá <em>'+rows.length+'</em></h5><table class="tp-dg-tb"><thead><tr><th>Hạng mục</th><th>Cũ</th><th>Mới</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.name)+(r.pa!==r.pa0?'<small>'+(r.pa==='T'?'Thay thế':'Sửa chữa')+'</small>':'')+'</td><td>'+D.fmt(r.old)+(r.d0?'<small>giảm '+D.fmt(r.d0)+'</small>':'')+'</td><td><b>'+D.fmt(r.now)+'</b>'+(r.d?'<small>giảm '+D.fmt(r.d)+'</small>':'')+(r.kh?'<small>KH '+r.kh+'%</small>':'')+'</td></tr>').join('')+'</tbody></table></section>':'<div class="tp-dg-fnotice is-neutral">'+DGI.ok+'<span>Không có hạng mục đã duyệt nào thay đổi giá so với TPAX.</span></div>')+
@@ -5209,6 +5211,23 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       }
     });
     swipeClose(bg,()=>{bg.remove();},()=>document.activeElement?.tagName!=='TEXTAREA');
+  }
+  /* b266: cảnh báo hồ sơ cho người duyệt ở màn Hoàn tất (TascoTpaxHsbt.dgAlerts). Chỉ hiển thị: không chặn Lưu & duyệt, không đổi giá hay giảm trừ, không ghi TPAX. */
+  const dgAlertIcon=()=>svg('<path d="M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4m0 3.2h.01"/>');
+  function dgAlertsHtml(so,rec,st,bk){
+    const HSm=root.TascoTpaxHsbt,D=DG();if(!HSm||typeof HSm.dgAlerts!=='function')return '';
+    let al=[];
+    try{
+      const stat=dgWhStat(so),wh=(st.lines||[]).filter(l=>!l.returned).map(l=>{const c=D.whCompare(l,stat(l));return c&&c.high?{name:l.name,over:c.over}:null;}).filter(Boolean);
+      /* when() của Hsbt đọc giờ TPAX như giờ UTC: đưa giờ máy về cùng mốc */
+      al=HSm.dgAlerts({rec,lines:st.lines,bk,c:st.c,vuEdit:st.vuEdit,wh,now:Date.now()-new Date().getTimezoneOffset()*60000});
+    }catch(_){return '';}
+    const bad=al.filter(x=>x.lv==='bad'),warn=al.filter(x=>x.lv==='warn'),na=al.filter(x=>x.lv==='na');
+    const naText=na.length?'Chưa đủ dữ liệu: '+na.map(x=>x.t.charAt(0).toLowerCase()+x.t.slice(1)).join(', ')+'.':'';
+    if(!bad.length&&!warn.length)return '<div class="tp-dg-fnotice is-neutral">'+DGI.ok+'<div><b>Không thấy rủi ro ở các điều kiện đã kiểm tra</b>'+(naText?'<small>'+esc(naText)+'</small>':'')+'</div></div>';
+    return '<section class="tp-dg-fcard tp-dg-falert'+(bad.length?' is-bad':'')+'" aria-label="Cảnh báo hồ sơ"><h5>Cảnh báo hồ sơ'+(bad.length?'<em class="is-bad">'+bad.length+' nghiêm trọng</em>':'')+(warn.length?'<em class="is-warn">'+warn.length+' lưu ý</em>':'')+'</h5><ul>'+
+      bad.concat(warn).map(x=>'<li class="is-'+x.lv+'"><i>'+(x.lv==='bad'?dgAlertIcon():DGI.warn)+'</i><div><b>'+esc(x.t)+'</b>'+(x.s?'<small>'+esc(x.s)+'</small>':'')+'</div></li>').join('')+'</ul>'+
+      (naText?'<p class="tp-dg-fna">'+esc(naText)+'</p>':'')+'<p class="tp-dg-fhint">'+DGI.shield+'Chỉ để tham khảo, không chặn duyệt và không đổi giá.</p></section>';
   }
   /* b137: bước duyệt tách riêng để bấm "Duyệt lại" mà không lưu giá lần nữa */
   async function dgApprove(so){

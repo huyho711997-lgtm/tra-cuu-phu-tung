@@ -227,3 +227,23 @@ Phần duyệt giá từng hạng mục và đánh giá giấy tờ giờ đồn
 
 ## b256: duyệt giấy tờ ngay trên ảnh
 Trình xem ảnh giấy tờ có nút "Duyệt" / "Chưa hợp lệ", dùng chung `dgd:` với danh sách Duyệt giấy tờ. Chỉ hiện khi hồ sơ đang chờ duyệt.
+
+## Cảnh báo hồ sơ khi Hoàn tất (b266)
+
+Màn "Hoàn tất duyệt giá" có khối **Cảnh báo hồ sơ** ở đầu, chia Nghiêm trọng / Lưu ý. Chỉ để người duyệt biết:
+không chặn "Lưu & duyệt", không tự đổi giá hay giảm trừ, không ghi gì lên TPAX. Logic thuần: `TascoTpaxHsbt.dgAlerts` (tasco-tpax-hsbt.js), test `tests/tpax-dg-canh-bao.test.cjs`.
+Thiếu dữ liệu thì không đoán: ghi vào dòng "Chưa đủ dữ liệu".
+
+| Cảnh báo | Mức | Điều kiện | Nguồn |
+|---|---|---|---|
+| Không có hiện trường, thay thế phụ tùng nhưng chưa giảm trừ | Nghiêm trọng | `ho_so.hien_truong = K`, có dòng Thay thế còn tiền, tổng giảm trừ + giảm trừ lỗi = 0 (có giảm trừ nhưng dòng thay thế chưa áp thì Lưu ý) | tpax_claims.detail, tờ trình `dg:` (pt_giam_tru từng dòng, tong_tien_giam_tru) |
+| Chưa nộp phí bảo hiểm | Nghiêm trọng | `thanh_toan_phi` có "Chưa TT phí" / "Chưa thanh toán" (đồng bảo hiểm: xét từng đơn vị). Nêu phải thu, đã thu, thời hạn TT. Phí thu sau ngày tổn thất: Lưu ý | ho_so.thanh_toan_phi |
+| Khai báo muộn quá 5 ngày nhưng chưa giảm trừ 10% | Nghiêm trọng | (ngày thông báo − ngày xảy ra) làm tròn xuống > 5 ngày và giảm trừ < 10% của (tổng duyệt − giảm giá − khấu hao). Ngày thông báo trước ngày xảy ra: Nghiêm trọng | ho_so.ngay_tb, ds_vu_tt[0].ngay_xr |
+| Hồ sơ trên 3 triệu chỉ khấu trừ 1 vụ | Lưu ý | Tổng duyệt > 3.000.000 đ và tổng số vụ khấu trừ (số đã sửa trên app nếu có) = 1 | ls_duyet_pt_ad_thue_mien_thuong.so_vu |
+| TPAX có N vụ tổn thất nhưng khấu trừ ít vụ hơn | Nghiêm trọng | số vụ trong ds_vu_tt > số vụ khấu trừ | ds_vu_tt |
+| Hợp đồng có khấu trừ nhưng chưa trừ / trừ thấp hơn mức mỗi vụ | Nghiêm trọng / Lưu ý | khau_tru = C, mien_thuong_hs > 0 | ho_so.khau_tru, mien_thuong_hs |
+| Tổn thất ngoài thời hạn / trong 15 ngày đầu hiệu lực | Nghiêm trọng / Lưu ý | so ngày xảy ra với hieu_luc | ho_so.hieu_luc |
+| Bằng lái, đăng kiểm, phạm vi bảo hiểm | Nghiêm trọng (thiếu thông tin bằng lái: Lưu ý) | dùng lại `checks()` của Duyệt hồ sơ bồi thường | ds_vu_tt |
+| Bồi thường vượt số tiền bảo hiểm / tổng duyệt từ 75% giá trị xe | Nghiêm trọng / Lưu ý | so với ho_so.gia_tri (0 thì bỏ qua) | ho_so.gia_tri |
+| Hạng mục V.tư cao hơn giá kho | Lưu ý | giá kho đã tải, V.tư > trung vị × SL quá 5% và từ 10.000 đ | lich_su_bao_gia |
+| Xe có hồ sơ tổn thất khác, TPAX có cảnh báo | Lưu ý | lich_su_ton_that, canh_bao_nd | tpax_claims.detail |

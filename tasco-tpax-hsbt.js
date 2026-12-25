@@ -178,5 +178,87 @@
     return {st,fix,see,wait:ds.wait.map(r=>r.l),clear:!fix.length&&!ds.wait.length,
       t:st==='bad'?'Còn '+fix.length+' vấn đề cần xử lý':st==='wait'?'Còn '+ds.wait.length+' chứng từ chưa soát':st==='warn'?'Đủ chứng từ, còn '+see.length+' điểm lưu ý':'Đủ điều kiện duyệt'};
   }
-  return {isClaim,isLoai:v=>CLAIM_LOAI.test(v?.loai||''),needRead,waiting,expect,docs,checks,aiCompare,verdict,when,money,fmt,keyOf,NEED,AFTER,AI_KEYS,TYPE};
+  /* ---------- Cảnh báo khi Hoàn tất duyệt giá (b266) ----------
+     Chỉ để người duyệt biết: không chặn Lưu & duyệt, không đổi giá, không ghi TPAX.
+     o = {rec (tpax_claims), lines (dòng Duyệt giá, TascoTpaxDg.toRows), bk (TascoTpaxDg.breakdown), c (TascoTpaxDg.caseOf), vuEdit, wh:[{name,over}], now (ms)}
+     Trả [{k, lv:'bad'|'warn'|'na', t, s}], nghiêm trọng trước. 'na' = chưa đủ dữ liệu để kết luận, không đoán. */
+  const GPLX_SOFT=/^Thông tin/;
+  const lineAmt=l=>l&&l.a?num(l.a.vt)+num(l.a.nc)+num(l.a.son)+num(l.a.x):0;
+  const names=(ls,n=3)=>ls.slice(0,n).map(l=>clean(l.name)||'Hạng mục').join(', ')+(ls.length>n?' và '+(ls.length-n)+' hạng mục khác':'');
+  const pct=x=>(Math.round(x*1000)/10).toLocaleString('vi-VN')+'%';
+  function dgAlerts(o){
+    const rec=o?.rec,d=rec?.detail||{},h=d.ho_so||{},bk=o?.bk||{},out=[];
+    const add=(k,lv,t,s)=>out.push({k,lv,t,s:clean(s)});
+    if(!rec?.detail)return [{k:'none',lv:'na',t:'Chưa có dữ liệu chi tiết của hồ sơ',s:'Đồng bộ hồ sơ rồi mở lại để xem cảnh báo.'}];
+    const lines=list(o.lines).filter(l=>l&&!l.returned&&lineAmt(l)>0);
+    const vus=list(d.ds_vu_tt),xrT=(vus[0]||{}).ngay_xr||h.ngay_xr,xr=when(xrT);
+    /* Giảm trừ: tổng hai khoản giảm trừ (theo % từng dòng hoặc số TPAX đang lưu) so với phần sau giảm giá, khấu hao */
+    const gtAmt=list(bk.other).filter(x=>x.k==='tong_tien_giam_tru'||x.k==='tong_tien_giam_tru_loi').reduce((a,x)=>a+num(x.v),0);
+    const base=Math.max(0,num(bk.duyet)-num(bk.giam)-num(bk.kh)),gtRate=base?gtAmt/base:0;
+    const gtText=gtAmt>0?'Giảm trừ đang áp '+fmt(gtAmt)+' đ ('+pct(gtRate)+')':'Chưa áp giảm trừ';
+
+    // 1. Không giám định hiện trường, có thay thế phụ tùng nhưng không giảm trừ (ho_so.hien_truong: D có, K không)
+    const ht=String(h.hien_truong||'').trim().toUpperCase(),repl=lines.filter(l=>l.pa==='T');
+    if(ht==='K'&&repl.length){
+      if(gtAmt<=0)add('ht_gt','bad','Không có hiện trường, thay thế phụ tùng nhưng chưa giảm trừ',repl.length+' hạng mục thay thế: '+names(repl)+'. TPAX ghi không giám định hiện trường.');
+      else{const miss=repl.filter(l=>!(num(l.gt)+num(l.gtl)>0));if(miss.length&&lines.some(l=>num(l.gt)+num(l.gtl)>0))add('ht_gt','warn','Có hạng mục thay thế chưa áp giảm trừ',names(miss)+'. Hồ sơ không có hiện trường.');}
+    }
+
+    // 2. Phí bảo hiểm (ho_so.thanh_toan_phi: "... Chưa TT phí" / "Đã TT phí" / "Đã thanh toán (100%)")
+    const phi=clean(h.thanh_toan_phi);
+    if(!phi)add('phi','na','Phí bảo hiểm','TPAX chưa có thông tin thu phí.');
+    else{
+      const segs=phi.split(/(?=\[[^\]]+\])/).map(s=>s.trim()).filter(Boolean);
+      const NO=/chưa tt phí|chưa thanh toán/i,YES=/đã tt phí|đã thanh toán/i,unpaid=segs.filter(s=>NO.test(s));
+      if(!segs.some(s=>NO.test(s)||YES.test(s)))add('phi','na','Phí bảo hiểm','Chưa đọc được trạng thái thu phí trên TPAX.');
+      else if(unpaid.length){
+        const s=unpaid[0],lb=(/^\[([^\]]+)\]/.exec(s)||[])[1],due=(/Thời hạn TT (\d{1,2}\/\d{1,2}\/\d{4})/i.exec(s)||[])[1],must=(/Phải thu ([\d.,]+)/i.exec(s)||[])[1],got=(/Đã thu ([\d.,]+)/i.exec(s)||[])[1];
+        const late=due&&xr&&when(due,true)<xr,overNow=due&&!late&&o.now?o.now/60000>when(due,true):null;
+        add('phi','bad','Chưa nộp phí bảo hiểm',(lb?lb+': ':'')+(must?'phải thu '+fmt(money(must))+' đ, đã thu '+fmt(money(got))+' đ. ':'')+
+          (due?'Thời hạn thanh toán '+due+(late?', đã quá hạn trước ngày tổn thất.':overNow===true?', đã quá hạn.':overNow===false?', còn trong thời hạn.':'.'):'TPAX ghi chưa thanh toán phí.'));
+      }else{
+        const thu=[...phi.matchAll(/Đã thu [\d.,]+ ngày (\d{1,2}\/\d{1,2}\/\d{4})/gi)].map(m=>m[1]),lateP=xr&&thu.find(x=>when(x)>xr);
+        if(lateP)add('phi','warn','Phí thu sau ngày xảy ra tổn thất','Thu phí ngày '+lateP+', tổn thất '+clean(xrT)+'.');
+      }
+    }
+
+    // 3. Khai báo muộn quá 5 ngày mà giảm trừ chưa đủ 10% (ngày thông báo ho_so.ngay_tb so với ngày xảy ra)
+    const tb=when(h.ngay_tb);
+    if(!xr||!tb)add('tb','na','Thời gian khai báo','Chưa đủ ngày xảy ra và ngày thông báo để so.');
+    else if(tb<xr)add('tb','bad','Ngày thông báo trước ngày xảy ra','Xảy ra '+clean(xrT)+', thông báo '+clean(h.ngay_tb)+'.');
+    else{const n=Math.floor((tb-xr)/1440);if(n>5&&gtAmt+1<base*0.1)add('tb','bad','Khai báo muộn '+n+' ngày nhưng chưa giảm trừ 10%','Xảy ra '+clean(xrT)+', thông báo '+clean(h.ngay_tb)+'. '+gtText+'.');}
+
+    // 4. Khấu trừ: số vụ (ls_duyet_pt_ad_thue_mien_thuong.so_vu, số đã sửa trên app nếu có)
+    const groups=list(o.c?.vu),vuN=groups.reduce((a,g)=>{const e=list(o.vuEdit).find(x=>x.lh_nv===g.lh_nv&&x.sdt===g.sdt);return a+(e?num(e.so_vu):num(g.so_vu));},0);
+    if(groups.length){
+      if(num(bk.duyet)>3000000&&vuN===1)add('vu','warn','Hồ sơ trên 3 triệu chỉ khấu trừ 1 vụ','Tổng duyệt '+fmt(bk.duyet)+' đ, khấu trừ '+fmt(bk.mt)+' đ. Xem lại số vụ va chạm.');
+      if(vus.length>1&&vuN<vus.length)add('vu_n','bad','TPAX có '+vus.length+' vụ tổn thất nhưng khấu trừ '+vuN+' vụ','Mỗi vụ thường có một mức khấu trừ riêng.');
+    }
+    const mths=money(h.mien_thuong_hs);
+    if(String(h.khau_tru||'').toUpperCase()==='C'&&mths>0){
+      if(!num(bk.mt))add('mt','bad','Hợp đồng có khấu trừ nhưng chưa trừ','Mức khấu trừ '+fmt(mths)+' đ/vụ theo hợp đồng.');
+      else{const low=list(bk.mtRows).filter(r=>r.so_vu&&r.per+1<mths);if(low.length)add('mt','warn','Khấu trừ mỗi vụ thấp hơn hợp đồng','Đang trừ '+fmt(low[0].per)+' đ/vụ, hợp đồng '+fmt(mths)+' đ/vụ.');}
+    }
+
+    // 5. Suy luận thêm cho người duyệt, chỉ khi có dữ liệu
+    const hl=String(h.hieu_luc||'').split(/\s+-\s+/),a=when(hl[0]),b=when(hl[1],true);
+    if(xr&&a&&b){
+      if(xr<a||xr>b)add('hl','bad','Tổn thất ngoài thời hạn bảo hiểm','Xảy ra '+clean(xrT)+', hiệu lực '+clean(h.hieu_luc)+'.');
+      else{const n=Math.floor((xr-a)/1440);if(n<=15)add('hl','warn','Tổn thất '+(n?n+' ngày':'ngay trong ngày')+' sau khi bảo hiểm bắt đầu','Hiệu lực từ '+clean(hl[0])+', xảy ra '+clean(xrT)+'. Xem kỹ tình trạng xe lúc cấp đơn.');}
+    }else add('hl','na','Hiệu lực hợp đồng','Chưa đủ ngày để so.');
+    checks(rec,null).forEach(x=>{
+      if(!/^(gplx|dk|pv)/.test(x.k)&&x.k!=='ls'&&x.k!=='cb')return;
+      if(x.st==='bad')add(x.k,GPLX_SOFT.test(x.t)?'warn':'bad',x.t,x.s);else if(x.st==='warn')add(x.k,'warn',x.t,x.s);
+    });
+    const gia=money(h.gia_tri);
+    if(gia>0){
+      if(num(bk.bt)>gia)add('stbh','bad','Số tiền bồi thường vượt số tiền bảo hiểm','Bồi thường '+fmt(bk.bt)+' đ, số tiền bảo hiểm '+fmt(gia)+' đ.');
+      else if(num(bk.duyet)>=gia*0.75)add('ttb','warn','Chi phí từ 75% giá trị xe','Tổng duyệt '+fmt(bk.duyet)+' đ, giá trị '+fmt(gia)+' đ. Cân nhắc tổn thất toàn bộ.');
+    }
+    const wh=list(o.wh).filter(x=>x&&num(x.over)>0);
+    if(wh.length)add('wh','warn',wh.length+' hạng mục V.tư cao hơn giá kho','Cao hơn tổng '+fmt(wh.reduce((s,x)=>s+num(x.over),0))+' đ: '+names(wh)+'.');
+    const rank={bad:0,warn:1,na:2};
+    return out.map((x,i)=>({...x,i})).sort((x,y)=>rank[x.lv]-rank[y.lv]||x.i-y.i).map(({i,...x})=>x);
+  }
+  return {isClaim,isLoai:v=>CLAIM_LOAI.test(v?.loai||''),needRead,waiting,expect,docs,checks,aiCompare,verdict,dgAlerts,when,money,fmt,keyOf,NEED,AFTER,AI_KEYS,TYPE};
 });
