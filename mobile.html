@@ -23487,64 +23487,6 @@ window.TascoFilterViewport = (() => {
 })();
 
 </script>
-<style id="tascoViewportGuardCss">
-/* b246: bù phần khung cố định bị iOS đẩy lên sau khi đóng bàn phím (xem tascoViewportGuard) */
-html.vp-shift #tascoStatusBackdrop,html.vp-shift body.tasco-workspace::before{translate:0 var(--vp-top,0px)}
-html.vp-shift .tasco-workspace :is(#bottomNav.ws-bottom-nav,#personalCloudSection .personal-cloud .cloud-selection-bar){translate:0 var(--vp-bottom,0px)}
-</style>
-<script id="tascoViewportGuard">
-/* b246: iOS 26 (WebKit 297779) đôi khi không trả visualViewport.offsetTop về 0 sau khi đóng bàn phím. Mọi phần tử position:fixed
-   khi đó lệch lên đúng chiều cao bàn phím: thanh menu dưới nằm giữa màn hình, thanh che đồng hồ ra ngoài mép trên.
-   Không đang gõ mà vẫn lệch thì: đang mở bảng (trang bị khóa cuộn) -> kéo khung về 0; ngoài ra -> dời thanh menu và thanh che theo độ lệch. */
-window.TascoViewportGuard = (() => {
-  const vv = window.visualViewport, root = document.documentElement;
-  if (!vv) return { settle() {} };
-  const NO_KB = /^(checkbox|radio|button|submit|reset|range|file|color|date|time|month|week|datetime-local|image|hidden)$/i;
-  const typing = () => { const a = document.activeElement; return !!a && a !== document.body && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !NO_KB.test(a.type || 'text')) || a.isContentEditable); };
-  const locked = () => /(^|\s)(rb|tp|pgx|as)-lock(\s|$)/.test(root.className);
-  const fullScreen = /TascoApp/.test(navigator.userAgent) || navigator.standalone === true;   // không có thanh địa chỉ co giãn nên chiều cao đầy đủ là cố định
-  let base = { w: 0, h: 0 }, frame = 0, timers = [], pulled = null, on = false;
-  function offsets() {
-    if (typing() || Math.abs((vv.scale || 1) - 1) > .02) return null;
-    const w = root.clientWidth, h = root.clientHeight;
-    if (Math.abs(w - base.w) > 2) base = { w, h }; else if (h > base.h) base.h = h;
-    const top = Math.max(0, vv.offsetTop || 0), short = fullScreen && base.h - h > 60 ? base.h - h : 0;
-    return { top: top > 1 ? Math.round(top) : 0, bottom: top + short > 1 ? Math.round(top + short) : 0 };
-  }
-  function paint(o) {
-    const show = !!o && (o.top > 0 || o.bottom > 0);
-    if (show) { root.style.setProperty('--vp-top', o.top + 'px'); root.style.setProperty('--vp-bottom', o.bottom + 'px'); }
-    if (show === on) return;
-    on = show; root.classList.toggle('vp-shift', show);
-    if (!show) { root.style.removeProperty('--vp-top'); root.style.removeProperty('--vp-bottom'); }
-  }
-  function check() {
-    frame = 0; paint(offsets());
-  }
-  /* Chờ bàn phím đóng xong mới kết luận là kẹt; đo lại vài lần vì iOS báo trễ hoặc không báo */
-  function settle() {
-    timers.forEach(clearTimeout);
-    timers = [180, 450, 1000].map(ms => setTimeout(() => {
-      if (typing()) return;
-      root.classList.remove('kb-open');   // ô đang gõ bị gỡ khỏi trang thì không có focusout
-      const o = offsets();
-      if (o && o.top && locked()) { const y = window.scrollY, to = Math.max(0, y - o.top); window.scrollTo({ left: window.scrollX, top: to, behavior: 'instant' }); pulled = { y: pulled ? pulled.y : y, to }; }
-      else if (pulled !== null && !locked()) { const p = pulled; pulled = null; if (Math.abs(window.scrollY - p.to) < 2) window.scrollTo({ left: window.scrollX, top: p.y, behavior: 'instant' }); }   // đã sang trang khác thì thôi
-      check();
-    }, ms));
-  }
-  const track = () => { if (!frame) frame = requestAnimationFrame(check); };
-  vv.addEventListener('scroll', track); vv.addEventListener('resize', () => { track(); settle(); });
-  window.addEventListener('scroll', track, { passive: true });
-  ['focusin', 'focusout'].forEach(n => document.addEventListener(n, () => { track(); settle(); }, true));
-  ['pageshow', 'orientationchange'].forEach(n => window.addEventListener(n, settle));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) settle(); });
-  let wasLocked = locked();
-  new MutationObserver(() => { const l = locked(); if (l !== wasLocked) { wasLocked = l; settle(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
-  settle();
-  return { settle, offsets };
-})();
-</script>
 <script id="tascoNavigationMotion">
 window.TascoNavigationMotion = (() => {
   const nav = document.getElementById('bottomNav');
