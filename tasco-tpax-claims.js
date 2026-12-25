@@ -3515,9 +3515,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         const rankText=rank?(/^hạng\s/i.test(rank)?rank:'Hạng '+rank):'Chưa có hạng';
         const license=no||rank?(no||'Chưa có số GPLX')+' - '+rankText:'';
         rowsOut=[R('Họ tên lái xe',cur.ten_lxe),R('Số GPLX - hạng',license,no&&rank?'ok':'miss'),R('Ngày cấp',cur.gplx_hieu_luc),R('Có giá trị đến',cur.gplx_het_han,exp(cur.gplx_het_han),expN(cur.gplx_het_han))];
-        note='So họ tên, số, hạng và ngày hết hạn với ảnh. GPLX tích hợp VNeID/VNeTraffic cần thể hiện điểm GPLX.';break;
+        break;
       }
-      case 'dk':rowsOut=[R('Biển số',plate),R('Chủ xe',owner),R('Số khung',frame),R('Số máy',engine),R('Nhãn hiệu / loại',[brand,type].filter(Boolean).join(' · ')),R('Hiệu lực đến',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];break;
+      case 'dk':rowsOut=[R('Biển số',plate),R('Chủ xe',owner),R('Số khung',frame),R('Số máy',engine),R('Hiệu lực đến',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];break;
       case 'tem':rowsOut=[R('Biển số',plate),R('Số seri tem',cur.dangkiem_so),R('Có hiệu lực từ',cur.dangkiem_hieu_luc),R('Đến ngày',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];note='“Số đăng kiểm” là số seri in trên tem kiểm định, không phải số phiếu.';break;
       case 'dkx':rowsOut=[R('Biển số',plate),R('Chủ xe',owner),R('Số khung',frame),R('Số máy',engine),R('Nhãn hiệu',brand),R('Loại xe',type)];break;
       case 'sk':rowsOut=[R('Số khung',frame),R('Số máy',engine)];break;
