@@ -3241,3 +3241,9 @@ html.dark .tp-cd-err{background:rgba(220,80,80,.18);color:#ffb4b4}
 @media(orientation:landscape) and (max-height:540px) and (min-width:600px){.cloud-photo-viewer.tp-cmp,.cloud-photo-viewer.tp-cmp.is-immersive{grid-template-areas:'head head tools' 'ref stage tools';grid-template-columns:minmax(0,1fr) minmax(0,1fr) calc(76px + env(safe-area-inset-right,0px));grid-template-rows:auto minmax(0,1fr)}.tp-cmp-pane{border-bottom:0;border-right:2px solid rgba(132,191,199,.45)}}
 @media(prefers-reduced-motion:reduce){.tp-fx-beam,.tp-fx-grid,.tp-fx-c,.tp-fx-chip i,.tp-fx.is-done,.tp-cmp-spin,.tp-cmp-scan{animation:none!important}.tp-fx-beam,.tp-cmp-scan{display:none!important}}
 
+/* b258: ô PDF cạnh ảnh giấy tờ */
+.tp-pdf-tile{box-sizing:border-box;flex:0 0 64px;width:64px;height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:0;padding:0;border:1px solid var(--ws-line,#c8dce3);border-radius:10px;background:var(--ws-soft,#edf3f6);color:var(--ws-accent-text,#276b76);font-family:inherit;cursor:pointer;touch-action:manipulation}
+.tp-pdf-tile i{padding:5px 6px;border:1.5px solid currentColor;border-radius:6px;font-style:normal;font-size:10.5px;font-weight:800;line-height:1}
+.tp-pdf-tile small{font-size:10px;font-weight:700;line-height:1;color:var(--ws-muted,#587484)}
+.tp-pdf-tile:active{transform:scale(.96)}.tp-pdf-tile:focus-visible{outline:2px solid var(--ws-accent-text,#276b76);outline-offset:1px}
+.tp-dgd .tp-dgd-ph .tp-pdf-tile{flex:0 0 clamp(61px,23%,76px);width:auto;height:auto;aspect-ratio:1;border-radius:9px;scroll-snap-align:start}

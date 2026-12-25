@@ -55,9 +55,12 @@ test('TPAX báo đã bổ sung: tính sự hiện diện riêng, không tự đ�
  assert(!G.supplemented({detail:{ho_so_giay_to:[{ten:'Biên bản giám định hiện trường',...complete}]}},'bb'));
  assert(!G.supplemented({detail:{ho_so_giay_to:[{ten:'Biên bản giám định',...complete,trang_thai_xoa:'C'}]}},'bb'));
  const ctx={root:{TascoTpaxGcn:G},recBySo:{[code]:rec},ph:{so:code,list:[],busy:false},reqOf(){},isDocPh(){},REQ_ALL:[{k:'tb',l:'Thông báo tai nạn'},{k:'bb',l:'Biên bản giám định'}],
- DG:()=>D,dgGet:()=>({docs:{bb:{m:'bad',note:'Thiếu người tham gia'}}}),TI:{hop_dong:'<svg/>'},I:{chev:'<svg/>',edit:'<svg/>'},DGI:{ok:'<svg/>',warn:'<svg/>',shield:'<svg/>'},esc:String};
+ DG:()=>D,dgGet:()=>({docs:{bb:{m:'bad',note:'Thiếu người tham gia'}}}),TI:{hop_dong:'<svg/>'},I:{chev:'<svg/>',edit:'<svg/>'},DGI:{ok:'<svg/>',warn:'<svg/>',shield:'<svg/>'},esc:String,pdfVerified:new Map(),Date};
  vm.createContext(ctx);vm.runInContext(js.slice(js.indexOf('  const dgReq='),js.indexOf('  /* Mở bản nháp lý do;')),ctx);
- const h=ctx.dgDocsHtml(code,false);assert.match(h,/data-gcn-pdf="tb"/);assert.match(h,/data-gcn-pdf="bb"/);assert.match(h,/TPAX đã bổ sung tài liệu/);assert.doesNotMatch(h,/Chưa có ảnh trên TPAX|1 ảnh trên TPAX/);assert.match(h,/Thiếu người tham gia/);assert.equal(ctx.dgDocs(code).miss.length,0);assert.equal(ctx.dgDocs(code).ok,0);
+ // b258: TPAX báo đã bổ sung nhưng chưa lấy được tệp thì chưa hiện ô PDF
+ const before=ctx.dgDocsHtml(code,false);assert.doesNotMatch(before,/data-gcn-pdf/);assert.match(before,/TPAX đã bổ sung tài liệu/);
+ for(const k of ['tb','bb'])ctx.pdfVerified.set(code+'|'+k,{n:1,at:Date.now()});
+ const h=ctx.dgDocsHtml(code,false);assert.match(h,/data-gcn-pdf="tb"/);assert.match(h,/data-gcn-pdf="bb"/);assert.match(h,/1 PDF trên TPAX/);assert.doesNotMatch(h,/Chưa có ảnh trên TPAX|1 ảnh trên TPAX/);assert.match(h,/Thiếu người tham gia/);assert.equal(ctx.dgDocs(code).miss.length,0);assert.equal(ctx.dgDocs(code).ok,0);
 });
 test('mở lại PDF trong cùng hồ sơ dùng RAM; yêu cầu đang chạy dùng chung; tải mới lấy lại bản gốc',async()=>{
  const {pub,req}=await fixture();
@@ -102,7 +105,7 @@ test('chỉ chuẩn bị đúng BB/TB của hồ sơ đang mở, không mở vie
  assert.match(f,/!reviewing&&\(!ph.listAt/);
  // b220: GCN theo hợp đồng chỉ tự lấy khi đang xem giấy tờ; BB/TB vẫn chỉ khi TPAX báo đã bổ sung.
  assert.match(f,/\['tb','bb','gcn'\].filter\(k=>\(k==='gcn'\?reviewing&&hasContract\(\):G.supplemented\(rec,k\)\)/);
- assert.match(f,/ph.pdfAbsent.includes\(k\)/);assert.match(js,/ph.pdfAbsent=at\?\['tb','bb','gcn'\].filter\(k=>!meta.some/);
+ assert.match(f,/k!=='gcn'\|\|ph.pdfAbsent.includes\(k\)/);assert.match(js,/ph.pdfAbsent=at\?\['tb','bb','gcn'\].filter\(k=>!meta.some/);
  assert.match(f,/gcnCache.load\(client,owner,so,k\)/);assert.doesNotMatch(f,/openPrivatePdf/);
 });
 test('rời hồ sơ chỉ hủy yêu cầu đọc đang pending bằng đúng job, không chạm job running',async()=>{
