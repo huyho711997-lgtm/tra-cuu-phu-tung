@@ -2216,7 +2216,6 @@ html:is(.dark,[data-theme="dark"]) .tp-tte-sheet .tp-tte-options .tp-tte-seg [da
 .tp-pasc-preview-row{border:1px solid var(--ws-line,#c7dce3);border-radius:11px;padding:10px;margin-bottom:7px}
 .tp-pasc-preview-row>div{display:flex;justify-content:space-between;gap:9px;font-size:12px;margin-top:5px}
 .tp-pasc-preview-row strong{font-variant-numeric:tabular-nums;text-align:right}
-.tp-pasc-act .tp-rv-ar{grid-template-columns:1fr 1fr}
 
 /* b161: Làm PASC làm lại cùng ngôn ngữ thẻ với Duyệt giá — thẻ dòng bấm được, ô nhập 16px (iPhone không tự phóng to), thanh nút đặc */
 .tp-pasc-hero .tp-rv-summary-tag.is-draft{background:#e6f0fb;color:#24507f}
@@ -2491,14 +2490,6 @@ html.dark .tp-pasc-ggr-in input{background:rgba(255,255,255,.08);color:inherit}
 
 /* b196: thanh Lưu nháp / Xem trước TPAX dùng thanh đáy cố định như tab Duyệt giá (nền trắng liền, viền trên, không nổi đè danh sách) */
 .tp-pasc-dock-slot .tp-pasc-act{position:static;margin:0;padding:0;border:0;border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-.tp-pasc-dock-slot .tp-rv-ar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.tp-pasc-dock-slot .dt-btn{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;box-sizing:border-box;padding:6px 8px;border:1px solid var(--ws-line,#c8dce3);border-radius:12px;background:var(--ws-bg,#edf5f7);color:var(--ws-text,#173350);font:inherit;font-size:13.5px;font-weight:800;box-shadow:none}
-.tp-pasc-dock-slot .dt-btn svg{width:17px;height:17px;flex:none}
-.tp-pasc-dock-slot .dt-btn.is-main{background:#193358;border-color:#193358;color:#fff;box-shadow:0 4px 12px -6px rgba(25,51,88,.6)}
-.tp-pasc-dock-slot .dt-btn:disabled{opacity:.5}
-.tp-pasc-dock-slot .dt-btn:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:1px}
-html.dark .tp-pasc-dock-slot .dt-btn{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:inherit}
-html.dark .tp-pasc-dock-slot .dt-btn.is-main{background:#28517b;border-color:#436e95}
 
 /* b197: danh sách chọn Hạng mục TPAX kiểu thẻ, đồng bộ các thẻ khác của app */
 .tp-pasc-editor .tp-pasc-choices.pe-hm{margin-top:8px;padding:0;border:1px solid var(--ws-line,#d3e3e8);border-radius:14px;background:var(--ws-surface,#fff);box-shadow:0 10px 26px -18px rgba(19,52,78,.55);overflow:hidden}
@@ -2717,7 +2708,6 @@ html.dark .tp-ttn .tp-tte-seg button[aria-checked=false]{color:#b9cfdb}
 html.dark .tp-cf-sheet .tp-cf h4{color:#eef6fa}
 
 /* b205: phương án & trình duyệt */
-.tp-pl-go{width:100%;min-height:42px;margin-top:8px;border-radius:14px;font-size:13px;font-weight:800}
 .tp-pl{top:var(--rp-picker-top,0px);bottom:auto;height:var(--rp-picker-height,100%)}
 .tp-pl>.dr-sheet{display:flex;flex-direction:column;height:calc(100% - env(safe-area-inset-top,0px) - 6px);max-height:none;padding:0;overflow:hidden}
 .tp-pl .dr-sheet-h{flex:none;margin:0;padding:8px 14px 9px;border-bottom:1px solid var(--ws-line,#e6eef1)}
@@ -3152,10 +3142,6 @@ html.dark .tp-up-qr[aria-pressed=true]{background:#1b3450;border-color:#3b8794}h
 .tp-docup-footer.is-one{grid-template-columns:1fr}
 @media(prefers-reduced-motion:reduce){.tp-pq.is-wait .tp-pq-i::before{animation-duration:2.4s}}
 /* ===== b242: gửi giá sơ bộ cho gara ===== */
-.tp-pasc-act .tp-rv-ar.tp-pasc-ar2{margin-top:0;grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}
-.tp-pasc-ar2 .dt-btn{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-width:0;min-height:42px;margin:0;padding-inline:8px;border-radius:14px;font-size:13px;font-weight:800;white-space:nowrap}
-.tp-pasc-ar2 .dt-btn svg{flex:none;width:17px;height:17px}
-@media(max-width:350px){.tp-pasc-ar2 .dt-btn{font-size:12px;gap:5px;padding-inline:4px}}
 .tp-gs-chips button{min-height:36px;background:var(--ws-surface,#fff);border-color:var(--ws-line,#d3e4e9);color:var(--ws-text,#27566a)}
 .tp-gs-chips button[aria-pressed=true]{background:#1b355c;border-color:#1b355c;color:#fff}html.dark .tp-gs-chips button[aria-pressed=true]{background:#2f7f86;border-color:#2f7f86}
 html.dark .tp-gs .tp-tte-seg{background:#13263d}html.dark .tp-gs .tp-tte-seg button{color:#b9cfdb}html.dark .tp-gs .tp-tte-seg button[aria-checked=true]{background:#24405f;color:#edf5f7}
