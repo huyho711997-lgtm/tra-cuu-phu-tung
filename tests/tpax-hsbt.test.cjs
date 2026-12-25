@@ -62,6 +62,16 @@ test('AI đối chiếu chỉ gợi ý: khớp, lệch, sai loại giấy',()=>{
   assert.equal(a.dk.st,'bad');assert.match(a.dk.rows[1].t,/15\/06\/2027, TPAX 15\/06\/2028/);assert.equal(a.gcn.st,'ok');assert.match(a.dkx.rows[0].t,/không đúng loại/);assert.equal(a.dkx.rows[1].st,'ok');assert.equal(a.gplx.st,'na');
 });
 
+test('ảnh hiện trường: có ảnh thì soát như chứng từ khác, đứng trước ảnh tổng thể',()=>{
+  const ht=Array.from({length:8},(_,i)=>({bt:i+1,ma_file:'TPAX/GTTL/51',k:'',ten:'Ảnh hiện trường'}));
+  for(const co of ['D','K']){
+    const d=H.docs(rec({ho_so:{hien_truong:co}}),ht,{},{}),i=d.rows.findIndex(r=>r.k==='ht');
+    assert.equal(d.rows[i].photos.length,8);assert.equal(d.rows[i].st,'wait');assert.equal(d.rows[i+1].k,'tc');
+  }
+  assert.deepEqual(H.docs(rec({ho_so:{hien_truong:'D'}}),[],{},{}).soft.map(r=>r.k),['ht'],'có giám định hiện trường mà chưa có ảnh: nhắc, không chặn');
+  assert.ok(!H.docs(rec({ho_so:{hien_truong:'K'}}),[],{},{}).rows.some(r=>r.k==='ht'),'không giám định hiện trường thì không đòi');
+});
+
 function app(r,v,marks={}){
   const st={loaded:true,v,c:v?D.caseOf(v):null,lines:[],docs:marks,view:'giay',conf:[],vuEdit:[],wh:new Map(),busy:'',msg:''},sent=[],toast=[],L={};
   const bg={set innerHTML(x){this.h=x;},get innerHTML(){return this.h;},querySelector:()=>null,addEventListener:(k,f)=>L[k]=f,remove(){}};
@@ -90,4 +100,11 @@ test('duyệt: còn vấn đề phải bật xác nhận; gửi đúng tiền v�
 test('duyệt: hồ sơ soát đủ thì không cần xác nhận thêm; tờ trình đổi giữa chừng thì dừng',async()=>{
   const r=rec(),a=app(r,BT,all(r));a.ctx.hsApprove();assert.doesNotMatch(a.bg.h,/data-f-ack|data-f-go disabled/);
   a.st.c={...a.st.c,bt:'99'};await a.L.click({target:{closest:s=>s==='[data-f-go]'?{}:null}});assert.equal(a.sent.length,0);assert.match(a.toast[0],/đã thay đổi/);
+});
+test('màn hình: ảnh hiện trường loại Toàn cảnh được đưa vào; duyệt cấp phối hợp không ghi là đã duyệt xong',()=>{
+  const v={...BT,tinh_toan:{...BT.tinh_toan,ls_duyet:{ngay_duyet:'24/12/2026',nsd_duyet_ten:'Người A',phe_duyet:'Phối hợp/kiểm tra'}}},a=app(rec(),v);
+  a.ctx.isDocPh=x=>x.loai==='TL';a.ctx.ph.list=[{bt:1,loai:'TC',ma_file:'TPAX/GTTL/51',nhom_anh:'Ảnh hiện trường'},{bt:2,loai:'TC',ma_file:null,nhom_anh:'Ảnh hiện trường'},{bt:3,loai:'TT',ma_file:'TPAX/HMTT/XCG/1',nhom_anh:'Hông xe'}];
+  const s=a.ctx.hsState('S');assert.deepEqual(Array.from(s.ds.rows.find(r=>r.k==='ht').photos,p=>p.bt),[1,2]);
+  const h=a.ctx.hsHtml('S','');assert.match(h.body,/Ảnh hiện trường<\/b><small>2 ảnh/);assert.match(h.top,/Đã duyệt bước phối hợp\/kiểm tra/);assert.match(h.top,/TPAX vẫn ghi/);assert.doesNotMatch(h.act,/data-hs-go/);
+  v.tinh_toan.ls_duyet.phe_duyet='Phê duyệt';a.st.c=D.caseOf(v);assert.match(a.ctx.hsHtml('S','').top,/Hồ sơ bồi thường đã được duyệt/);
 });

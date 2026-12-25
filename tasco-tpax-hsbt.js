@@ -39,9 +39,9 @@
 
   /* ---------- Chứng từ ----------
      k trùng với danh sách giấy tờ của phần Duyệt giấy tờ để dùng chung đánh giá đã có; mã khác lấy k = 'x'+số */
-  const KEY={'01':'tb','03':'gplx','04':'dkx','05':'dk','06':'gcn','14':'bb','15':'sk','16':'lop','17':'tem','18':'lop','19':'bg'};
+  const KEY={'01':'tb','03':'gplx','04':'dkx','05':'dk','06':'gcn','14':'bb','15':'sk','16':'lop','17':'tem','18':'lop','19':'bg','51':'ht'};
   const NEED=[['gplx','Bằng lái xe'],['dk','Đăng kiểm xe'],['dkx','Đăng ký xe'],['gcn','Giấy chứng nhận bảo hiểm'],['tb','Thông báo tai nạn và yêu cầu bồi thường'],['bb','Biên bản giám định'],['bg','Báo giá, dự toán sửa chữa'],['sk','Số khung'],['tem','Tem đăng kiểm'],['tc','Ảnh tổng thể'],['lop','Ảnh thông số lốp, số máy']];
-  const SOFT=['tc','lop','tem'];   // nên có, thiếu thì nhắc chứ không coi là thiếu chứng từ
+  const SOFT=['ht','tc','lop','tem'];   // nên có, thiếu thì nhắc chứ không coi là thiếu chứng từ
   /* Hợp đồng, nghiệm thu, hóa đơn, quyết toán, thu hồi vật tư: chỉ có sau khi sửa xe, TPAX yêu cầu trước khi thanh toán */
   const AFTER=['40','41','42','43','59','60'];
   const gt=c=>(/^TPAX\/GTTL\/(\d+)/.exec(code(c))||[])[1]||'';
@@ -51,7 +51,10 @@
   function docs(rec,photos,marks,have){
     const d=rec?.detail||{},map=new Map(),after=[],loose=[];
     const row=(k,l)=>{if(!map.has(k))map.set(k,{k,l:clean(l),photos:[],tpax:false,want:false,ngay:'',soft:SOFT.includes(k),tpaxNote:''});return map.get(k);};
-    NEED.forEach(([k,l])=>{row(k,l).want=true;});
+    /* b234: ảnh hiện trường (GTTL/51) nằm trước ảnh tổng thể. Hồ sơ TPAX ghi có giám định hiện trường (hien_truong = D) thì nhắc khi chưa có ảnh;
+       hồ sơ không giám định hiện trường (K) thì chỉ hiện mục này khi có ảnh */
+    const isHt=p=>p.k==='ht'||gt(p.ma_file)==='51',ht=d.ho_so?.hien_truong==='D'||list(photos).some(isHt);
+    NEED.forEach(([k,l])=>{if(k==='tc'&&ht)row('ht','Ảnh hiện trường').want=true;row(k,l).want=true;});
     list(d.ho_so_giay_to).forEach(x=>{
       const no=gt(x.ma_hs),done=x.trang_thai==='D',asked=x.trang_thai==='K';if(!no||(!done&&!asked))return;
       if(AFTER.includes(no)&&!done){after.push(clean(x.ten));return;}

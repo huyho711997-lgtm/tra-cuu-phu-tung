@@ -4290,8 +4290,9 @@
   const docRo=so=>typeof hsOn==='function'&&hsOn(so)?hsDocRo(so):dgRo(so);
   function hsState(so){
     const H=HS(),rec=recBySo[so],st=dgGet(so),h=dgDocHave(so),claim=!!st.v&&!st.stale&&H.isLoai(st.v),v=claim?st.v:null;
-    const photos=(ph.so===so?ph.list:[]).filter(isDocPh).map(x=>({bt:x.bt,ma_file:x.ma_file,k:docOf(x)?.k||'',ten:x.nhom_anh||x.ten_file,x}));
+    const photos=(ph.so===so?ph.list:[]).filter(x=>isDocPh(x)||x.loai==='TC').map(x=>({bt:x.bt,ma_file:x.ma_file,k:docOf(x)?.k||(x.loai==='TC'&&/hiện trường/i.test(x.nhom_anh||x.ten_file||'')?'ht':''),ten:x.nhom_anh||x.ten_file,x}));
     const ds=H.docs(rec,photos,st.docs,h.have),cs=H.checks(rec,v),ai=H.aiCompare(rec,st.hsai);
+    if(!photos.length)ds.soft=[];   // ảnh chưa tải về thì chưa kết luận là thiếu ảnh
     return {H,rec,st,v,ds,cs,ai,sys:h.system||{},vd:H.verdict(ds,cs,ai),exp:v?H.expect(v):null,ready:hsReady(so),need:hsNeedRead(so),ro:hsDocRo(so)};
   }
   const HS_NOTES=['Ảnh mờ, không đọc được','Thiếu mặt sau','Chưa ký hoặc đóng dấu','Thông tin không khớp hồ sơ','Hết hiệu lực'];
@@ -4302,7 +4303,9 @@
     const tr=D.approvalChoices(rec,v?st.c:null).trinh,bt=s.exp?s.exp.tien_bt:H.money(h.so_tien),th=(rec.detail?.thu_huong||[]).map(x=>clean(x.ten)).filter(Boolean);
     const nPrice=st.lines.length,tab=st.view==='gia'&&nPrice?'gia':'giay',nd=ds.rows.filter(r=>r.mark).length,tot=ds.rows.filter(r=>r.st!=='soft').length,nd2=ds.rows.filter(r=>r.mark&&r.st!=='soft').length;
     const seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(tab==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Chứng từ</span><em class="'+HS_ST[vd.st][0]+'">'+nd2+'/'+tot+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(tab==='gia')+'"'+(nPrice?'':' disabled')+'><i aria-hidden="true">'+TI.duyet+'</i><span>Phương án</span><em class="is-n">'+(nPrice||'–')+'</em></button></div>';
-    const lock=stage.k!=='wait'||(!s.need&&st.c?.approved)?'<div class="tp-dg-note is-'+(st.c?.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(v&&st.c?.approved?'Hồ sơ bồi thường đã được duyệt':'Hồ sơ không ở bước chờ duyệt')+'</b><small>'+esc(v&&st.c?.approved?[st.c.ngay_duyet,st.c.nsd_duyet].filter(Boolean).join(' · '):stage.t)+'</small></div><span class="tp-dg-note-tag">Chỉ xem</span></div>':'';
+    /* TPAX duyệt nhiều cấp: người phối hợp / kiểm tra duyệt xong thì hồ sơ vẫn chờ cấp phê duyệt */
+    const half=stage.k==='wait'&&!!st.c?.approved&&/phối hợp|kiểm tra/i.test(st.c.vai_tro||'');
+    const lock=stage.k!=='wait'||(!s.need&&st.c?.approved)?'<div class="tp-dg-note is-'+(st.c?.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(!(v&&st.c?.approved)?'Hồ sơ không ở bước chờ duyệt':half?'Đã duyệt bước '+esc(st.c.vai_tro.toLowerCase()):'Hồ sơ bồi thường đã được duyệt')+'</b><small>'+esc(v&&st.c?.approved?[st.c.ngay_duyet,st.c.nsd_duyet,half?'TPAX vẫn ghi "'+stage.t+'"':''].filter(Boolean).join(' · '):stage.t)+'</small></div><span class="tp-dg-note-tag">Chỉ xem</span></div>':'';
     const need=s.need&&st.busy!=='load'?'<div class="tp-dg-note is-wait"><span class="tp-dg-note-icon">'+DGI.sync+'</span><div class="tp-dg-note-copy"><b>Chưa đọc tờ trình bồi thường</b><small>Vẫn soát được chứng từ. Đọc xong mới duyệt hoặc trả được.</small></div><button type="button" class="tp-sy-btn" data-dg-fetch'+dis+'>'+DGI.sync+'Đọc</button></div>':'';
     const top=lock||need||notices?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+lock+need+notices+'</section>':'';
     const li=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';

@@ -9,3 +9,4 @@ Bước 08 (Chờ duyệt HSBT) và 10 (chờ duyệt bảo lãnh) mở màn so�
 - TPAX chỉ trả 30 dòng nhật ký mới nhất: không thấy dòng duyệt phương án trong nhật ký đầy 30 dòng thì báo "chưa thấy", không kết luận là thiếu.
 - Giá không sửa ở bước này. Lệnh gửi máy trung gian: `dg_load`, `dg_approve`, `dg_return` (extension từ 1.35.122), không có lệnh mới.
 - Còn thiếu / chưa hợp lệ / chưa soát thì phải bật "Tôi đã xem, vẫn duyệt" mới bấm duyệt được.
+- Ảnh hiện trường (GTTL/51, ảnh loại Toàn cảnh `TC`) có mục riêng, đứng trước Ảnh tổng thể. `ho_so.hien_truong` = D mà chưa có ảnh thì nhắc, không chặn; = K thì chỉ hiện khi có ảnh (b234).
