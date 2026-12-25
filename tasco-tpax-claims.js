@@ -3541,17 +3541,27 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     return ph.list.filter(x=>reqOf(x)?.k==='bg').map(x=>{const it=phItem(ttRenamePhoto(x,so));return {key:it.id,url:it.url,title:it.title,category:'Báo giá · '+(it.captured_at?new Date(it.captured_at).toLocaleDateString('vi-VN'):''),full:!!it.full,sharpen:it.full?null:()=>phFullFor(so,it)};});
   }
   /* b256: duyệt ngay trên ảnh giấy tờ. Dùng chung đánh giá với danh sách "Duyệt giấy tờ" (lưu trên app, không ghi TPAX) */
+  /* b257: "Tiếp theo" sang loại giấy tờ kế có ảnh (theo thứ tự danh sách giấy tờ, hết thì quay lại đầu) */
+  function phDocNext(so,k){
+    const groups=dgReq().map(q=>({k:q.k,a:ph.list.filter(x=>isDocPh(x)&&reqOf(x)?.k===q.k)}));
+    const i=groups.findIndex(g=>g.k===k);
+    for(let n=1;n<groups.length;n++){const g=groups[(i+n)%groups.length];if(g.a.length&&g.k!==k)return g.a;}
+    return null;
+  }
   function phDocReview(so,it){
     const d=phDocInfo(so,it);if(!d||openSo!==so)return d;
     const q=reqOf(ph.list.find(r=>String(r.bt)===String(it.bt))),st=dgGet(so);
     if(!st.loaded)return {...d,actions:[{k:'doc-wait',label:'Đang tải đánh giá…',cls:'is-ghost',off:true}]};
-    const r=hsOn(so)?hsRow(so,q.k):dgDocs(so).rows.find(x=>x.k===q.k);if(!r)return d;
+    const next={k:'doc-next|'+q.k,label:'Tiếp theo',cls:'is-ghost is-next',off:!phDocNext(so,q.k)};
+    const r=hsOn(so)?hsRow(so,q.k):dgDocs(so).rows.find(x=>x.k===q.k);if(!r)return {...d,actions:[next]};
     const ok=r.mark==='ok',bad=r.mark==='bad',tag=ok?'Đã duyệt':bad?'Chưa hợp lệ':'Chờ duyệt',tagCls=ok?'ok':bad?'warn':'';
-    if(docRo(so))return r.mark?{...d,tag,tagCls}:d;
-    return {...d,tag,tagCls,note:bad&&r.note?'⚠ '+r.note:d.note,actions:[{k:'doc-bad|'+q.k,label:bad?'Sửa lý do':'Chưa hợp lệ',cls:'is-ghost'},{k:'doc-ok|'+q.k,label:ok?'Bỏ duyệt':'Duyệt',cls:ok?'is-ghost':'is-main'}]};
+    if(docRo(so))return {...d,...(r.mark?{tag,tagCls}:{}),actions:[next]};
+    return {...d,tag,tagCls,note:bad&&r.note?'⚠ '+r.note:d.note,actions:[{k:'doc-bad|'+q.k,label:bad?'Sửa lý do':'Chưa hợp lệ',cls:'is-ghost'},{k:'doc-ok|'+q.k,label:ok?'Bỏ duyệt':'Duyệt',cls:ok?'is-ghost':'is-main'},next]};
   }
   function phDocAct(so,act,api){
-    const [a,k]=String(act).split('|');if(!k||openSo!==so||docRo(so))return;
+    const [a,k]=String(act).split('|');if(!k||openSo!==so)return;
+    if(a==='doc-next'){const g=phDocNext(so,k);if(!g)return;api.close();phOpen(String(g[0].bt),g.map(x=>String(x.bt)));return;}
+    if(docRo(so))return;
     const st=dgGet(so);
     if(a==='doc-bad'){api.close();dgDocReason(k);return;}
     if(a==='doc-ok'){st.docs=DG().setDocMark(st.docs,k,'ok');dgDocDirty(so);dgPaint();document.getElementById('cloudLightbox')?.dispatchEvent(new Event('tp-docrefresh'));}
