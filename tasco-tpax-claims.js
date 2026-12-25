@@ -3777,13 +3777,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   const chkAble=()=>!!(root.tascoAiAllowed?.()&&root.TascoAsk?.readDocument);
   function chkApply(so,k,d){
     if(!chkAble()||!d?.rows?.length)return d;
-    const st=chkS.get(so+'|'+k),check={k:'doc-ai|'+k,label:'AI kiểm tra',busy:false,sum:''};
+    const st=chkS.get(so+'|'+k),check={k:'doc-ai|'+k,label:'AI soát',busy:false,sum:''};
     if(!st)return {...d,check};
-    if(st.busy)return {...d,check:{...check,busy:true,label:'AI đang đọc '+st.done+'/'+st.total+' ảnh…'}};
-    if(!st.reads.length)return {...d,check:{...check,label:'AI kiểm tra lại',sum:st.msg||'AI chưa đọc được ảnh nào.',bad:true}};
+    if(st.busy)return {...d,check:{...check,busy:true,label:'Đọc '+st.done+'/'+st.total}};
+    if(!st.reads.length)return {...d,check:{...check,label:'AI soát lại',sum:st.msg||'AI chưa đọc được ảnh nào.',bad:true}};
     const rowsAi=d.rows.map(r=>chkRow(r,st.reads)),n=x=>rowsAi.filter(r=>r.ai===x).length;
     const sum=[n('ok')+' ô khớp',n('bad')?n('bad')+' ô lệch':'',n('none')?n('none')+' ô không thấy':''].filter(Boolean).join(' · ')+(st.fail?' · '+st.fail+' ảnh chưa đọc được':'')+(st.more?' · còn '+st.more+' ảnh chưa đọc':'');
-    return {...d,rows:rowsAi,check:{...check,label:'AI kiểm tra lại',sum,bad:!!n('bad')}};
+    return {...d,rows:rowsAi,check:{...check,label:'AI soát lại',sum,bad:!!n('bad')}};
   }
   async function chkRun(so,k){
     const key=so+'|'+k;if(!chkAble()||chkS.get(key)?.busy||openSo!==so)return;

@@ -17,7 +17,7 @@ test('AI kiểm tra: khớp, lệch, không thấy, hồ sơ chưa có',()=>{
 });
 test('AI kiểm tra: khung có nút, kết quả tổng hợp; không sửa giá trị hồ sơ',()=>{
   const d={title:'Đăng kiểm',rows:[R('Biển số','47A-788.66')]};
-  assert.equal(chkApply('S','dk',d).check.label,'AI kiểm tra');
+  assert.equal(chkApply('S','dk',d).check.label,'AI soát');
   chkS.set('S|dk',{busy:false,reads:[{'Biển số':'47A78866'}],fail:0,more:0});
   const out=chkApply('S','dk',d);assert.equal(out.check.sum,'1 ô khớp');assert.equal(out.rows[0].v,'47A-788.66');assert.equal(d.rows[0].n,'');
 });

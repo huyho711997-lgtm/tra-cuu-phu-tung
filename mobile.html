@@ -17802,15 +17802,30 @@ window.TascoPhotoViewer=(()=>{
       const bd=d&&d.badge,pa=bd&&['thay','sua'].includes(bd.cls)?bd.cls:'none';
       paTag.hidden=!bd;paTag.className='viewer-pa is-'+pa;
       paTag.innerHTML=bd?glyph(pa==='thay'?'replace':pa==='sua'?'repair':'info')+`<span>${escape(bd.text)}${bd.sub?`<small>${escape(bd.sub)}</small>`:''}</span>`:'';
-      docbox.hidden=!d;overlay.classList.toggle('has-doc',!!d);if(!d){docbox.replaceChildren();return;}
+      docbox.hidden=!d;overlay.classList.toggle('has-doc',!!d);if(!d){docbox.replaceChildren();paintScan(false);return;}
       const warn=d.rows.filter(r=>r.s==='warn').length;
       /* Ô rộng: giá trị dài thì chiếm cả hàng. d.fill (b264): ô lẻ đứng một mình (cuối danh sách hoặc ngay trước ô rộng) cũng giãn cả hàng cho cân đối. */
       const wide=d.rows.map(r=>!d.paired&&(r.v||'').length>24);
       if(d.fill){let col=0;wide.forEach((w,i)=>{if(w){col=0;return;}if(col===0&&(i===wide.length-1||wide[i+1]))wide[i]=true;else col=col?0:1;});}
       docbox.classList.toggle('is-collapsed',!docOpen);docbox.classList.toggle('cols3',d.cols===3);
-      docbox.innerHTML=`<button type="button" class="viewer-doc-head" data-viewer-action="doc-toggle" aria-expanded="${docOpen}"><span class="viewer-doc-ic">${glyph('info')}</span><span class="viewer-doc-t"><small>ĐỐI CHIẾU</small><b>${escape(d.title)}</b></span>${d.tag?`<em class="viewer-doc-tag is-${escape(d.tagCls||'')}">${escape(d.tag)}</em>`:''}${warn?`<em class="viewer-doc-warn">${warn} lưu ý</em>`:''}<span class="viewer-doc-chev">${glyph('left')}</span></button><div class="viewer-doc-body"><dl>${d.rows.map((r,i)=>`<div class="is-${escape(r.s||'ok')}${wide[i]?' is-wide':''}"><dt>${escape(r.l)}</dt><dd>${r.v?escape(r.v):'Chưa có trên hồ sơ'}${r.n?`<small>${escape(r.n)}</small>`:''}</dd></div>`).join('')}</dl>${d.note?`<p>${escape(d.note)}</p>`:''}</div>${d.check?`<div class="viewer-doc-ai${d.check.busy?' is-busy':d.check.bad?' is-bad':''}">${d.check.sum?`<p role="status">${escape(d.check.sum)}</p>`:''}<button type="button" data-viewer-action="doc-act" data-act="${escape(d.check.k)}"${d.check.busy?' disabled':''}><i aria-hidden="true"></i>${escape(d.check.label)}</button></div>`:''}${d.actions?.length?`<div class="viewer-doc-act">${d.actions.map(a=>`<button type="button" class="${escape(a.cls||'')}" data-viewer-action="doc-act" data-act="${escape(a.k)}"${a.off?' disabled':''}>${escape(a.label)}</button>`).join('')}</div>`:''}`;
+      docbox.innerHTML=`<button type="button" class="viewer-doc-head" data-viewer-action="doc-toggle" aria-expanded="${docOpen}"><span class="viewer-doc-ic">${glyph('info')}</span><span class="viewer-doc-t"><small>ĐỐI CHIẾU</small><b>${escape(d.title)}</b></span>${d.tag?`<em class="viewer-doc-tag is-${escape(d.tagCls||'')}">${escape(d.tag)}</em>`:''}${warn?`<em class="viewer-doc-warn">${warn} lưu ý</em>`:''}<span class="viewer-doc-chev">${glyph('left')}</span></button><div class="viewer-doc-body"><dl>${d.rows.map((r,i)=>`<div class="is-${escape(r.s||'ok')}${wide[i]?' is-wide':''}${r.ai?' is-ai-'+escape(r.ai):''}"><dt>${escape(r.l)}</dt><dd>${r.v?escape(r.v):'Chưa có trên hồ sơ'}${r.n?`<small>${escape(r.n)}</small>`:''}</dd></div>`).join('')}</dl>${d.note?`<p>${escape(d.note)}</p>`:''}</div>${d.check?.sum?`<p class="viewer-doc-sum${d.check.bad?' is-bad':''}" role="status">${escape(d.check.sum)}</p>`:''}${d.actions?.length||d.check?`<div class="viewer-doc-act">${d.check?`<button type="button" class="is-ai${d.check.busy?' is-busy':''}" data-viewer-action="doc-act" data-act="${escape(d.check.k)}"${d.check.busy?' disabled':''}>${escape(d.check.label)}</button>`:''}${(d.actions||[]).map(a=>`<button type="button" class="${escape(a.cls||'')}" data-viewer-action="doc-act" data-act="${escape(a.k)}"${a.off?' disabled':''}>${escape(a.label)}</button>`).join('')}</div>`:''}`;
       bindScrollArea(docbox.querySelector('.viewer-doc-body'),'y');
       if(naturalWidth)fit();
+      paintScan(!!d.check?.busy);
+    }
+    /* b284: AI đang đọc thì có vệt quét chạy đúng trên khung ảnh, bám theo khi phóng to/xoay */
+    let scanEl=null,scanRaf=0;
+    function paintScan(on){
+      if(!on){cancelAnimationFrame(scanRaf);scanRaf=0;scanEl?.remove();scanEl=null;return;}
+      if(scanEl)return;
+      scanEl=document.createElement('div');scanEl.className='viewer-scan';scanEl.setAttribute('aria-hidden','true');scanEl.innerHTML='<i></i><b></b>';stage.insertBefore(scanEl,docbox);
+      const follow=()=>{
+        if(!scanEl||closed||!scanEl.isConnected){scanRaf=0;return;}
+        const a=image.getBoundingClientRect(),b=stage.getBoundingClientRect();
+        scanEl.style.cssText=`left:${a.left-b.left}px;top:${a.top-b.top}px;width:${a.width}px;height:${a.height}px`;
+        scanRaf=requestAnimationFrame(follow);
+      };
+      follow();
     }
     overlay.addEventListener('tp-docrefresh',()=>{if(!closed)paintDoc();},{signal});
     function setInfo(show){
@@ -32921,7 +32936,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=283-ai-kiem">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=284-ai-hang">
 <script src="tasco-remote-push.js?v=12-gara-tpax"></script>
 <script src="tasco-tpax-review.js?v=11-pasc-push"></script>
 <script src="tasco-tpax-plan.js?v=1-trinh-pasc"></script>
@@ -32935,7 +32950,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-push.js?v=1"></script>
 <script src="tasco-tpax-erp.js?v=262-khoang-ho"></script>
 <script src="tasco-tpax-cmp.js?v=253-nut-thanh-cu"></script>
-<script src="tasco-tpax-claims.js?v=283-ai-kiem"></script>
+<script src="tasco-tpax-claims.js?v=284-ai-hang"></script>
 </body>
 </html>
 
