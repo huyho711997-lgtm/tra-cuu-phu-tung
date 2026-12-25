@@ -29,20 +29,31 @@
   const DOC_BY=Object.fromEntries(DOCS.map(d=>[d.k,d]));
   const MAX_PHOTOS=6;   /* giống nút đẩy giấy tờ hiện có: tối đa 6 ảnh một mục */
 
-  /* Hạng mục garage chụp -> loại: doc (có mục trên TPAX) | idcard (TPAX không có mục CCCD) | overall (ảnh tổng thể) | loss (ảnh tổn thất theo hạng mục) */
+  /* b274: hai mục ảnh riêng trên TPAX (danh mục TOAN_CANH, cùng mã với khối "Ảnh xe" tab Tổn thất, docs/tpax-photos-cloud.md):
+     GTTL/58 "Ảnh toàn cảnh xe" = ảnh tổng thể / 4 góc chéo của giám định; GTTL/51 "Ảnh hiện trường" = ảnh nơi xảy ra tai nạn.
+     "Toàn cảnh, hiện trường" chỉ là tên LOẠI ảnh (loai TC) gom cả hai, không phải một mục để chọn. */
+  const OVERALL_L='Ảnh toàn cảnh xe',SCENE_L='Ảnh hiện trường';
+  const OVERALL_RE=/tong the|toan canh|goc cheo|\b(4|bon) goc\b|hien trang tong the/;
+  /* Hạng mục garage chụp -> loại: doc (có mục trên TPAX) | idcard (TPAX không có mục CCCD) | overall (ảnh tổng thể -> Ảnh toàn cảnh xe)
+     | scene (ảnh hiện trường -> Ảnh hiện trường) | loss (ảnh tổn thất theo hạng mục) */
   function classify(item){
     const name=String(item&&item.tenHangMuc||'');
     const n=plain(name),cat=String(item&&item.phanLoai||'');
     if(/cccd|can cuoc|chung minh nhan dan|\bcmnd\b/.test(n))return {type:'idcard'};
     /* "Lốp/Mâm xe", "Kính chắn gió"… là tổn thất; chỉ coi là giấy tờ khi tên đúng là giấy tờ */
     for(const d of DOCS)if(d.re.test(n))return {type:'doc',k:d.k};
-    if(/tong the|4 goc|bon goc|toan canh|hien trang|hien truong/.test(n)||cat==='overall')return {type:'overall'};
+    /* b274: có chữ tổng thể / toàn cảnh / 4 góc là ảnh toàn cảnh giám định, kể cả tên cũ "Toàn cảnh, hiện trường";
+       chỉ ghi hiện trường (không kèm toàn cảnh) mới là ảnh hiện trường */
+    if(OVERALL_RE.test(n))return {type:'overall'};
+    if(/hien truong/.test(n))return {type:'scene'};
+    if(/hien trang/.test(n)||cat==='overall')return {type:'overall'};
     /* b127: mục người dùng xếp vào nhóm Giấy tờ mà TPAX không có mục tương ứng (vd "Giấy tờ khác") -> GĐV tải tay, KHÔNG coi là tổn thất */
     if(cat==='documents')return {type:'idcard'};
     return {type:'loss'};
   }
 
-  /* b127: tên mục theo TPAX để đổi tên thẻ Giấy tờ / Ảnh tổng thể trong app (lấy từ danh sách "Hồ sơ giấy tờ" và nhóm ảnh "Toàn cảnh, hiện trường" của TPAX) */
+  /* b127: tên mục theo TPAX để đổi tên thẻ Giấy tờ / Ảnh tổng thể trong app (lấy từ danh sách "Hồ sơ giấy tờ" và các mục ảnh loại Toàn cảnh của TPAX).
+     b274: bỏ "Toàn cảnh, hiện trường" (tên loại ảnh), thay bằng hai mục thật "Ảnh toàn cảnh xe" (GTTL/58) và "Ảnh hiện trường" (GTTL/51). */
   const NAME_PICK={
     documents:[
       {g:'Giấy tờ xe',l:'Đăng ký xe'},{g:'Giấy tờ xe',l:'Đăng ký xe - Mặt sau'},{g:'Giấy tờ xe',l:'Bằng lái xe'},{g:'Giấy tờ xe',l:'Bằng lái xe - Mặt sau'},
@@ -51,17 +62,22 @@
       {g:'Khác trên TPAX',l:'Biên bản giám định'},{g:'Khác trên TPAX',l:'Báo giá/dự toán sửa chữa'}
     ],
     overall:[
-      {g:'Ảnh xe trên TPAX',l:'Toàn cảnh, hiện trường'},{g:'Ảnh xe trên TPAX',l:'Tem đăng kiểm'},{g:'Ảnh xe trên TPAX',l:'Số khung'},
+      {g:'Ảnh xe trên TPAX',l:OVERALL_L},{g:'Ảnh xe trên TPAX',l:SCENE_L},{g:'Ảnh xe trên TPAX',l:'Tem đăng kiểm'},{g:'Ảnh xe trên TPAX',l:'Số khung'},
       {g:'Ảnh xe trên TPAX',l:'Số máy'},{g:'Ảnh xe trên TPAX',l:'Thông số lốp'}
     ]
   };
   const PICK_SET=new Set([...NAME_PICK.documents,...NAME_PICK.overall].map(x=>plain(x.l)));
   const isTpaxName=name=>PICK_SET.has(plain(name));
+  /* b274: tên đã lưu ở hồ sơ cũ -> mục TPAX đúng (hồ sơ đã chọn "Toàn cảnh, hiện trường" trước b274 là ảnh toàn cảnh giám định) */
+  const LEGACY={'toan canh hien truong':OVERALL_L};
+  const pickName=name=>{const n=plain(name);if(PICK_SET.has(n))return [...NAME_PICK.documents,...NAME_PICK.overall].find(x=>plain(x.l)===n).l;return LEGACY[n]||'';};
   /* Thẻ giấy tờ / tổng thể này sẽ vào mục nào trên TPAX, và extension có tự đẩy được không */
   function target(item){
     const c=classify(item);
     if(c.type==='doc'){const d=DOC_BY[c.k];return {l:d.l,push:d.ext!==false,why:d.ext===false?'extension chưa nhận':''};}
-    if(c.type==='overall')return {l:'Toàn cảnh, hiện trường',push:false,why:'extension chưa nhận'};
+    /* b274: mục đích đúng trên TPAX; đẩy từ hồ sơ từ xa chưa nối cho hai mục ảnh này nên GĐV tải tay */
+    if(c.type==='overall')return {l:OVERALL_L,push:false,why:'chưa đẩy tự động'};
+    if(c.type==='scene')return {l:SCENE_L,push:false,why:'chưa đẩy tự động'};
     if(c.type==='idcard')return {l:'',push:false,why:'TPAX không có mục này'};
     return null;
   }
@@ -246,7 +262,7 @@
   function plan({kase,vals,tpax,have,pushed}={}){
     const items=listOf(kase&&kase.hangMucYeuCauAnh),val=typeof vals==='function'?vals:(k=>vals&&vals[k]);
     const t=tpax||{},cur=t.cur||{},pd=pushed&&pushed.docs||new Set(),pf=pushed&&pushed.fields||new Set();
-    const out={docs:[],fields:[],losses:[],overall:[],idcard:[],warn:[]},byK=new Map();
+    const out={docs:[],fields:[],losses:[],overall:[],scene:[],idcard:[],warn:[]},byK=new Map();
     for(const it of items){
       const name=clip(it.tenHangMuc,120)||'Hạng mục',ph=photosOf(it),c=classify(it);
       if(c.type==='doc'){
@@ -303,5 +319,5 @@
   }
   /* Hạng mục đã có ảnh trên TPAX (ảnh tổn thất gắn theo mã hạng mục) */
   function ttHaveFromTpax(list){const s=new Set();(Array.isArray(list)?list:[]).forEach(x=>{if(x&&x.loai==='TT'&&x.ma_file)s.add(String(x.ma_file));});return s;}
-  return {suggest,DOCS,NAME_PICK,isTpaxName,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,sourceIdentity,targetIdentity,sameTarget,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState};
+  return {suggest,DOCS,NAME_PICK,isTpaxName,pickName,OVERALL_L,SCENE_L,target,FIELDS,MD,MAX_PHOTOS,classify,norm,parseDate,samePlate,soOf,sourceIdentity,targetIdentity,sameTarget,haveFromTpax,ttHaveFromTpax,lossMatch,mdOf,codeBook,masterCodeBook,plan,picked,relayState};
 });

@@ -67,3 +67,11 @@ App gửi lệnh đúng: mã hạng mục, đối tượng, nghiệp vụ đều
 
 **Trong lúc chờ sửa extension:** trên máy trung gian mở hồ sơ trên claim.tpax.vn, vào tab Hồ sơ giám định, F5, rồi bấm "Đẩy tiếp" trên app.
 App b129 hiện đúng cách xử lý này, kèm số hồ sơ, và hiện đủ câu lỗi (trước đây bị cắt còn 90 ký tự).
+
+## b274: tên mục TPAX cho ảnh tổng thể và ảnh hiện trường của hồ sơ giám định từ xa
+
+- "Toàn cảnh, hiện trường" là tên **loại ảnh** `TC` trên TPAX, gom nhiều mục. Không dùng làm tên mục để chọn.
+- Ảnh tổng thể / 4 góc chéo của giám định vào mục **"Ảnh toàn cảnh xe"** (`TPAX/GTTL/58`). Ảnh nơi xảy ra tai nạn vào mục **"Ảnh hiện trường"** (`TPAX/GTTL/51`). Hai mã này trùng với khối "Ảnh xe" tab Tổn thất (`XE_SLOTS`) và khối Hiện trường (b245).
+- `TascoRemotePush.classify`: tên có tổng thể / toàn cảnh / 4 góc chéo là `overall`, kể cả tên cũ "Toàn cảnh, hiện trường"; tên chỉ ghi hiện trường là `scene`. `plan()` có thêm `scene`.
+- Hồ sơ cũ đã lưu "Toàn cảnh, hiện trường": app hiện là "Ảnh toàn cảnh xe" và ô Đổi tên chọn sẵn mục đó (`pickName`); bấm Lưu mới ghi tên mới vào hồ sơ. App không tự sửa dữ liệu cũ.
+- Hai mục vẫn là GĐV tải tay khi đẩy hồ sơ từ xa. Extension đã nhận `doc_upload` với `ma='TPAX/GTTL/58'` (từ extension 1.35.119, khối Ảnh xe), nên có thể nối đẩy tự động mục "Ảnh toàn cảnh xe" ở bước sau. Mã 51 chưa thấy ghi nhận extension nhận.

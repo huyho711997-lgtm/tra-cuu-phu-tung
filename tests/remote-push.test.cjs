@@ -379,18 +379,19 @@ test('b127: tên mục TPAX cho thẻ Giấy tờ / Ảnh tổng thể và mục
   /* mọi tên trong danh sách chọn đều được nhận đúng loại khi đẩy */
   for(const x of P.NAME_PICK.documents){const c=P.classify({tenHangMuc:x.l,phanLoai:'documents'});assert.equal(c.type,'doc',x.l);}
   const ov=P.NAME_PICK.overall.map(x=>P.target({tenHangMuc:x.l,phanLoai:'overall'}));
-  assert.deepEqual(ov.map(t=>t.l),['Toàn cảnh, hiện trường','Tem đăng kiểm','Số khung','Số máy','Thông số lốp']);
-  assert.deepEqual(ov.map(t=>t.push),[false,true,true,false,false]);
+  assert.deepEqual(ov.map(t=>t.l),['Ảnh toàn cảnh xe','Ảnh hiện trường','Tem đăng kiểm','Số khung','Số máy','Thông số lốp']);
+  assert.deepEqual(ov.map(t=>t.push),[false,false,true,true,false,false]);
   assert.equal(P.target({tenHangMuc:'Đăng ký xe - Mặt sau',phanLoai:'documents'}).l,'Đăng ký xe');
   assert.equal(P.target({tenHangMuc:'Bằng lái xe - Mặt sau',phanLoai:'documents'}).l,'Bằng lái xe');
   assert.equal(P.target({tenHangMuc:'Đăng kiểm xe - Mặt sau',phanLoai:'documents'}).l,'Đăng kiểm xe');
-  assert.equal(P.target({tenHangMuc:'Hình ảnh tổng thể xe (4 góc chéo)',phanLoai:'overall'}).l,'Toàn cảnh, hiện trường');
+  assert.equal(P.target({tenHangMuc:'Hình ảnh tổng thể xe (4 góc chéo)',phanLoai:'overall'}).l,'Ảnh toàn cảnh xe');
   assert.equal(P.target({tenHangMuc:'Căn cước công dân (2 mặt)',phanLoai:'documents'}).push,false);
   /* thẻ nhóm Giấy tờ mà TPAX không có mục: GĐV tải tay, không bao giờ thành hạng mục tổn thất */
   assert.equal(P.classify({tenHangMuc:'Giấy tờ khác',phanLoai:'documents'}).type,'idcard');
   assert.equal(P.classify({tenHangMuc:'Cản trước',phanLoai:'damages'}).type,'loss');
   assert.equal(P.classify({tenHangMuc:'Toàn cảnh, hiện trường'}).type,'overall');
-  assert.ok(P.isTpaxName('Đăng ký xe - Mặt sau')&&P.isTpaxName('toàn cảnh, hiện trường')&&!P.isTpaxName('Hình ảnh tổng thể xe (4 góc chéo)'));
+  assert.ok(P.isTpaxName('Đăng ký xe - Mặt sau')&&P.isTpaxName('ảnh toàn cảnh xe')&&!P.isTpaxName('Hình ảnh tổng thể xe (4 góc chéo)'));
+  assert.equal(P.isTpaxName('Toàn cảnh, hiện trường'),false,'b274: tên loại ảnh TC không còn là mục để chọn');
 });
 
 test('b127: app có nút Đổi tên cho thẻ Giấy tờ / Ảnh tổng thể, lưu cả phanLoai và tên gốc',()=>{
@@ -454,4 +455,31 @@ test('b129: lỗi tab Hồ sơ giám định trên máy trung gian báo cách x�
   assert.equal(ctx.msg('Hạng mục đã có ảnh trên TPAX','x'),'Hạng mục đã có ảnh trên TPAX');
   assert.equal(ctx.note(['Cốp sau: Lỗi A','Cản sau trái: Lỗi A','Đèn hậu: Lỗi B']),'Lỗi A (2 mục: Cốp sau, Cản sau trái) · Đèn hậu: Lỗi B');
   assert.ok(!/txt:t\.slice\(0,90\)/.test(js),'không cắt lý do lỗi còn 90 ký tự');
+});
+
+test('b274: ảnh tổng thể 4 góc chéo của giám định vào mục "Ảnh toàn cảnh xe", ảnh hiện trường là mục riêng',()=>{
+  /* tên mục khớp danh mục TPAX trong app: GTTL/58 và GTTL/51 (XE_SLOTS tab Tổn thất, khối Hiện trường b245) */
+  const claims=fs.readFileSync(__dirname+'/../tasco-tpax-claims.js','utf8');
+  assert.match(claims,/\{k:'tc',l:'Toàn cảnh',ten:'Ảnh toàn cảnh xe',ma:'58'\}/);
+  assert.match(claims,/x\.ma_file==='TPAX\/GTTL\/51'/);
+  assert.equal(P.OVERALL_L,'Ảnh toàn cảnh xe');assert.equal(P.SCENE_L,'Ảnh hiện trường');
+  const t=n=>P.target({tenHangMuc:n,phanLoai:'overall'});
+  for(const n of ['Hình ảnh tổng thể xe (4 góc chéo)','Ảnh tổng thể','Toàn cảnh xe','4 góc chéo','Toàn cảnh, hiện trường'])assert.equal(t(n).l,'Ảnh toàn cảnh xe',n);
+  for(const n of ['Ảnh hiện trường','Hiện trường tai nạn']){assert.equal(P.classify({tenHangMuc:n}).type,'scene',n);assert.equal(t(n).l,'Ảnh hiện trường',n);}
+  assert.equal(P.classify({tenHangMuc:'Toàn cảnh, hiện trường'}).type,'overall','tên cũ có "toàn cảnh" vẫn là ảnh toàn cảnh giám định');
+  /* hồ sơ cũ đã lưu tên loại ảnh: hiện và chọn sẵn mục đúng */
+  assert.equal(P.pickName('Toàn cảnh, hiện trường'),'Ảnh toàn cảnh xe');
+  assert.equal(P.pickName('ảnh hiện trường'),'Ảnh hiện trường');
+  assert.equal(P.pickName('Hình ảnh tổng thể xe (4 góc chéo)'),'');
+  assert.ok(!P.NAME_PICK.overall.some(x=>x.l==='Toàn cảnh, hiện trường'));
+  /* plan tách ảnh hiện trường khỏi ảnh tổng thể, cả hai GĐV tải tay */
+  const U=x=>'https://res.cloudinary.com/x/'+x+'.jpg';
+  const p=P.plan({kase:{hangMucYeuCauAnh:[{tenHangMuc:'Hình ảnh tổng thể xe (4 góc chéo)',phanLoai:'overall',hinhAnhGarage:[U('a'),U('b')]},{tenHangMuc:'Ảnh hiện trường',phanLoai:'overall',hinhAnhGarage:[U('c')]}]}});
+  assert.equal(p.overall.length,1);assert.equal(p.scene.length,1);assert.equal(p.docs.length,0);assert.equal(p.losses.length,0);
+  /* app: nhãn và ô chọn dùng pickName, màn đẩy liệt kê ảnh hiện trường */
+  const html=fs.readFileSync(__dirname+'/../mobile.html','utf8');
+  assert.ok(html.includes("window.TascoRemotePush?.pickName?.(name);if(pk)return pk;"));
+  assert.ok(html.includes("pk=(P&&P.pickName&&P.pickName(name))||name,cur=list.find(x=>plain(x.l)===plain(pk))||null"));
+  assert.ok(claims.includes("const other=[...p.overall,...(p.scene||[]),...p.idcard]"));
+  assert.ok(!/vào nhóm “Toàn cảnh, hiện trường”/.test(claims));
 });

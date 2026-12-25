@@ -30610,6 +30610,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   const TPX_LBL=[[/tem dang kiem|tem kiem dinh/,'Tem đăng kiểm'],[/\bgplx\b|giay phep lai xe|bang lai/,'Bằng lái xe'],[/ca ?vet|dang ky (xe|o to|phuong tien)/,'Đăng ký xe'],
     [/so dang kiem|dang kiem xe|^dang kiem$|giay chung nhan kiem dinh/,'Đăng kiểm xe'],[/so khung|\bvin\b/,'Số khung'],[/^so may|so may xe/,'Số máy'],[/thong so lop/,'Thông số lốp'],[/giay chung nhan bao hiem|\bgcn ?bh\b/,'Giấy chứng nhận bảo hiểm']];
   const tpxLabel=(name,cat)=>{if(cat==='damages')return name;if(typeof window!=='undefined'&&window.TascoRemotePush?.isTpaxName?.(name))return name; /* b127: đã đúng tên TPAX (kể cả "- Mặt sau") thì giữ nguyên */
+    const pk=typeof window!=='undefined'&&window.TascoRemotePush?.pickName?.(name);if(pk)return pk; /* b274: tên cũ "Toàn cảnh, hiện trường" hiện là Ảnh toàn cảnh xe */
     const n=plain(name).replace(/[^a-z0-9]+/g,' ').trim();const hit=TPX_LBL.find(([re])=>re.test(n));return hit?hit[1]:name;};
   const arr=v=>Array.isArray(v)?v.filter(Boolean):v&&typeof v==='object'?Object.values(v).filter(Boolean):[];
   const photos=it=>{const r=it&&(it.hinhAnhGarage??it.linkAnhGarage);return arr(r).length?arr(r):(typeof r==='string'&&r?[r]:[]);};
@@ -31207,7 +31208,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
   }
   function dnPick(it,cat,r){
     const P=window.TascoRemotePush,list=(P&&P.NAME_PICK&&P.NAME_PICK[cat])||[];
-    const name=String(it.tenHangMuc||''),cur=list.find(x=>plain(x.l)===plain(name))||null;
+    /* b274: hồ sơ cũ lưu "Toàn cảnh, hiện trường" (tên loại ảnh) thì chọn sẵn mục đúng "Ảnh toàn cảnh xe", bấm Lưu để ghi tên mới */
+    const name=String(it.tenHangMuc||''),pk=(P&&P.pickName&&P.pickName(name))||name,cur=list.find(x=>plain(x.l)===plain(pk))||null,old=!!cur&&plain(cur.l)!==plain(name);
     const man=x=>{const tg=P.target({tenHangMuc:x.l,phanLoai:cat});return tg&&!tg.push?'<small>GĐV tải tay</small>':'';};
     const opt=x=>'<button type="button" role="option" data-rm="dn-v" data-v="'+esc(x.l)+'" aria-selected="'+(!!cur&&cur.l===x.l)+'"><span>'+esc(x.l)+man(x)+'</span>'+I.ok+'</button>';
     const groups=[...new Set(list.map(x=>x.g))];
@@ -31215,6 +31217,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
       +'<input type="hidden" data-dn value="'+esc(cur?cur.l:'')+'">'
       +'<button type="button" class="rm-mdp-b'+(cur?' is-set':'')+'" data-rm="hm-mdo" aria-haspopup="listbox" aria-expanded="false"><i aria-hidden="true"></i><b>'+esc(cur?cur.l:'Chọn mục TPAX')+'</b><span class="rm-mdp-cv" aria-hidden="true">'+I.chev+'</span></button>'
       +(cur?'':'<p class="rm-mdp-old">Tên hiện tại “'+esc(name.slice(0,80))+'” chưa phải tên mục TPAX. Chọn mục tương ứng.</p>')
+      +(old?'<p class="rm-mdp-old">Tên đang lưu “'+esc(name.slice(0,80))+'” là loại ảnh trên TPAX, mục đúng là “'+esc(cur.l)+'”. Bấm Lưu để đổi.</p>':'')
       +(it.tenGoc&&plain(it.tenGoc)!==plain(name)?'<p class="rm-dn-was">Tên lúc tạo hồ sơ: '+esc(String(it.tenGoc).slice(0,80))+'</p>':'')
       +(r&&r.trangThai!==DONE?'<p class="rm-dn-was">Garage chưa gửi ảnh: link chụp ảnh sẽ hiện tên mới.</p>':'')
       +'<div class="rm-mdp-l" role="listbox" aria-label="Mục theo TPAX" hidden>'+groups.map((g,i)=>'<p>'+esc(g)+'</p><div class="rm-mdp-g'+(i?' is-rest':'')+'">'+list.filter(x=>x.g===g).map(opt).join('')+'</div>').join('')+'</div></div>';
@@ -32911,7 +32914,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
 <link rel="stylesheet" href="tasco-tpax-claims.css?v=272-lh-hero">
-<script src="tasco-remote-push.js?v=9-target"></script>
+<script src="tasco-remote-push.js?v=10-toan-canh"></script>
 <script src="tasco-tpax-review.js?v=11-pasc-push"></script>
 <script src="tasco-tpax-plan.js?v=1-trinh-pasc"></script>
 <script src="tasco-tpax-gara.js?v=1"></script>
@@ -32924,7 +32927,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-push.js?v=1"></script>
 <script src="tasco-tpax-erp.js?v=262-khoang-ho"></script>
 <script src="tasco-tpax-cmp.js?v=253-nut-thanh-cu"></script>
-<script src="tasco-tpax-claims.js?v=273-pasc-kem-bt"></script>
+<script src="tasco-tpax-claims.js?v=274-toan-canh"></script>
 </body>
 </html>
 
