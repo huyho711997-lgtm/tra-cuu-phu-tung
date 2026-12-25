@@ -6,14 +6,16 @@
   const p2=n=>String(n).padStart(2,'0');
   /* TPAX trả "25/12/2026 00:15", "00:15 25/12/2026", ISO hoặc 20261225: đọc được thì có giờ/ngày riêng, không thì giữ nguyên chữ */
   function when(s){
-    s=String(s??'').trim();let y,m,d,x;
+    s=String(s??'').trim();const raw=s;let y,m,d,x;
+    /* Tin chat TPAX ghi liền 14 số: 20261218140155 */
+    s=s.replace(/^(20\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?\d{0,3}$/,(_,Y,M,D,h,i,c)=>Y+'-'+M+'-'+D+' '+h+':'+i+':'+(c||'00'));
     if((x=/(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s)))[d,m,y]=[+x[1],+x[2],+x[3]];
     else if((x=/(\d{4})-(\d{2})-(\d{2})/.exec(s)))[y,m,d]=[+x[1],+x[2],+x[3]];
     else if((x=/^(20\d{2})(\d{2})(\d{2})(?!\d)/.exec(s)))[y,m,d]=[+x[1],+x[2],+x[3]];
-    if(!y||m<1||m>12||d<1||d>31)return {raw:s,day:'',hm:'',ts:0};
+    if(!y||m<1||m>12||d<1||d>31)return {raw,day:'',hm:'',ts:0};
     const rest=s.replace(x[0],' '),h=/(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(rest)||[];let hh=+(h[1]||0);
     if(/\bPM\b/i.test(rest)&&hh<12)hh+=12;if(/\bAM\b/i.test(rest)&&hh===12)hh=0;
-    return {raw:s,day:y+'-'+p2(m)+'-'+p2(d),hm:h[1]?p2(hh)+':'+h[2]:'',ts:Date.UTC(y,m-1,d,hh,+(h[2]||0),+(h[3]||0))};
+    return {raw,day:y+'-'+p2(m)+'-'+p2(d),hm:h[1]?p2(hh)+':'+h[2]:'',ts:Date.UTC(y,m-1,d,hh,+(h[2]||0),+(h[3]||0))};
   }
   const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
   function dayLabel(day,now=new Date()){
@@ -62,16 +64,33 @@
     const c=counts(list);return [['','Tất cả',(list||[]).length],...['nhan','gd','giay','duyet','xoa','khac'].map(k=>[k,KIND.find(x=>x[0]===k)[1],c[k]])].filter(x=>!x[0]||x[2]).map(([k,l,n])=>'<button type="button" data-lg-k="'+k+'" aria-pressed="'+(k===kind)+'">'+l+'<small>'+(n||0)+'</small></button>').join('');
   }
   const initials=n=>{const w=String(n||'').split(/[\s@._]+/).filter(Boolean);return ((w.length>1?w[w.length-2][0]:'')+(w[w.length-1]||'?')[0]).toUpperCase();};
+  /* Tệp của tin: cùng cách đặt đường dẫn với extension (case-log-jobs.js, filePath) */
+  const EXT=['jpg','jpeg','png','gif','webp','pdf','doc','docx','xls','xlsx'];
+  const extOf=n=>(/\.([a-z0-9]{2,5})$/i.exec(String(n||''))?.[1]||'').toLowerCase(),isImg=n=>/^(jpe?g|png|gif|webp)$/.test(extOf(n));
+  const slug=so=>String(so).replace(/[^A-Za-z0-9_-]/g,'_');
+  const filePath=(so,id,f)=>'f/'+slug(so)+'/'+id+'_'+f.s+'.'+(EXT.includes(extOf(f.n))?extOf(f.n):'bin');
+  const filesIn=(so,v)=>(v?.chat||[]).flatMap(m=>(m.f||[]).filter(f=>!f.m).map(f=>({m,f,p:filePath(so,m.id,f)})));
+  const FIC='<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',WARN='<path d="M12 8v5m0 3v.1"/><path d="M12 3 2.5 20h19z"/>';
+  function filesHtml(so,m,st){
+    if(!m.f?.length)return '';
+    const at=f=>st(filePath(so,m.id,f))||{},im=m.f.filter(f=>!f.m&&isImg(f.n)),rest=m.f.filter(f=>f.m||!isImg(f.n));
+    const tile=f=>{const p=esc(filePath(so,m.id,f)),x=at(f);return x.url?'<button type="button" class="tp-lg-ph" data-lg-img="'+p+'" aria-label="Xem ảnh '+esc(f.n)+'"><img src="'+esc(x.url)+'" alt=""></button>'
+      :'<button type="button" class="tp-lg-ph'+(x.busy?' is-wait':'')+'" data-lg-get="'+p+'"'+(x.busy?' disabled':'')+' aria-label="'+(x.busy?'Đang tải ảnh ':'Tải ảnh ')+esc(f.n)+'">'+(x.busy?'':ic(x.err?WARN:'<path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/>')+'<span>'+(x.err?'Tải lại':'Tải ảnh')+'</span>')+'</button>';};
+    const row=f=>{const x=at(f),p=esc(filePath(so,m.id,f)),t='<span><b>'+esc(f.m?'Tệp lỗi, cần gửi lại':f.n)+'</b><small>';
+      if(f.m)return '<div class="tp-lg-fl is-bad">'+ic(WARN)+t+esc(f.n)+'</small></span></div>';
+      return x.url?'<a class="tp-lg-fl" href="'+esc(x.url)+'" target="_blank" rel="noopener">'+ic(FIC)+t+'Bấm để mở</small></span></a>':'<button type="button" class="tp-lg-fl" data-lg-get="'+p+'"'+(x.busy?' disabled':'')+'>'+ic(FIC)+t+(x.busy?'Đang tải…':x.err?'Chưa tải được. Bấm để thử lại':'Bấm để tải')+'</small></span></button>';};
+    return (im.length?'<div class="tp-lg-g" data-n="'+Math.min(im.length,3)+'">'+im.map(tile).join('')+'</div>':'')+rest.map(row).join('');
+  }
   /* pend: tin đang gửi / chưa gửi được từ app, chưa có trong dữ liệu TPAX */
-  function chatHtml(v,pend=[],now){
+  function chatHtml(v,pend=[],now,so='',st=()=>null){
     const list=order(v?.chat,false),me=String(v?.me||'').toLowerCase();let day=null,last='';
     let h=v?.total>list.length&&list.length?'<p class="tp-lg-more">Đang hiện '+list.length+' tin mới nhất trong '+v.total+' tin.</p>':'';
     for(const m of list){
       const mine=!!me&&m.u===me,key=m.u||m.n;
       if(m.w.day!==day){day=m.w.day;last='';h+='<h5 class="tp-lg-d">'+esc(dayLabel(day,now))+'</h5>';}
-      h+='<div class="tp-lg-m'+(mine?' is-me':'')+(last===key?' is-run':'')+'">'+(mine?'':'<i aria-hidden="true">'+esc(initials(m.n||m.u))+'</i>')+'<div>'+(mine||last===key?'':'<b>'+esc(m.n||m.u||'Không rõ người gửi')+'</b>')+'<p>'+esc(m.x)+'</p><time>'+esc(m.w.hm||(m.w.day?'':m.w.raw))+'</time></div></div>';last=key;
+      h+='<div class="tp-lg-m'+(mine?' is-me':'')+(last===key?' is-run':'')+'">'+(mine?'':'<i aria-hidden="true">'+esc(initials(m.n||m.u))+'</i>')+'<div>'+(mine||last===key?'':'<b>'+esc(m.n||m.u||'Không rõ người gửi')+'</b>')+(m.x?'<p>'+esc(m.x)+'</p>':'')+filesHtml(so,m,st)+'<time>'+esc(m.w.hm||(m.w.day?'':m.w.raw))+'</time></div></div>';last=key;
     }
-    h+=pend.map(p=>'<div class="tp-lg-m is-me is-'+p.st+'"><div><p>'+esc(p.x)+'</p><time>'+(p.st==='send'?'Đang gửi…':esc(p.msg))+'</time>'+(p.st==='err'?'<button type="button" data-lg-redo="'+p.id+'">Soạn lại</button>':'')+'</div></div>').join('');
+    h+=pend.map(p=>'<div class="tp-lg-m is-me is-'+p.st+'"><div>'+(p.x?'<p>'+esc(p.x)+'</p>':'')+(p.f?.length?'<p class="tp-lg-pf">'+ic(FIC)+esc(p.f.length>1?p.f.length+' tệp: ':'')+esc(p.f.map(f=>f.n).join(', '))+'</p>':'')+'<time>'+(p.st==='send'?esc(p.msg||'Đang gửi…'):esc(p.msg))+'</time>'+(p.st==='err'?'<button type="button" data-lg-redo="'+p.id+'">Soạn lại</button>':'')+'</div></div>').join('');
     return h||'<div class="tp-lg-empty">'+ic('<path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>')+'<b>Chưa có tin nhắn nào</b><span>Tin gửi ở đây sẽ hiện trong khung Trao đổi hồ sơ trên TPAX.</span></div>';
   }
   /* Số tin của người khác mới hơn lần xem cuối */
@@ -81,5 +100,5 @@
     return order(v?.chat,false).slice(-n).filter(m=>!me||m.u!==me).length;
   }
   function ago(at,now=Date.now()){const m=Math.floor((now-Date.parse(at))/60000);return !(m>=0)?'':m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.floor(m/60)+' giờ trước':Math.floor(m/1440)+' ngày trước';}
-  return {when,dayLabel,order,events,counts,group,eventsHtml,chipsHtml,chatHtml,unread,mark,ago,initials};
+  return {when,dayLabel,order,events,counts,group,eventsHtml,chipsHtml,chatHtml,unread,mark,ago,initials,filePath,filesIn,isImg,extOf,slug};
 });

@@ -1884,7 +1884,7 @@
   /* ---------- b227: Lịch sử & chat hồ sơ ----------
      Máy trung gian đọc "Quá trình giải quyết" và "Trao đổi hồ sơ" (lệnh claim_log), lưu tpax_catalog k='ls:'+số hồ sơ. Gửi tin dùng lệnh claim_chat.
      Mở bảng: hiện ngay bản đã đọc lần trước rồi tự đọc bản mới. Đang xem chat thì 45 giây đọc lại một lần. */
-  const lgS=new Map(),lgGet=so=>{if(!lgS.has(so))lgS.set(so,{v:null,busy:false,msg:'',pend:[],draft:''});return lgS.get(so);};
+  const lgS=new Map(),lgGet=so=>{if(!lgS.has(so))lgS.set(so,{v:null,busy:false,msg:'',pend:[],draft:'',att:[],file:new Map(),pull:false});return lgS.get(so);};
   let lgUi=null,lgId=0;
   const lgSeen=(so,n)=>{try{if(n!=null)localStorage.setItem('tp_lg_seen:'+so,String(n));const x=localStorage.getItem('tp_lg_seen:'+so);return x==null?null:Number(x);}catch(_){return null;}};
   function lgBadge(so){
@@ -1895,7 +1895,7 @@
     const r=await client.from('tpax_catalog').select('v').eq('k','ls:'+so).maybeSingle();
     if(r.error)return false;const st=lgGet(so);if(r.data?.v)st.v=r.data.v;lgBadge(so);if(lgUi?.so===so)lgUi.paint();return true;
   }
-  const lgErr=m=>/Extension trên máy trung gian|chưa nhận loại lệnh/.test(m)?'Extension trên máy trung gian là bản cũ, cần bản 1.35.124. Hãy tải lại extension rồi F5 tab TPAX.':m;
+  const lgErr=m=>/Extension trên máy trung gian|chưa nhận loại lệnh/.test(m)?'Extension trên máy trung gian là bản cũ, cần bản 1.35.125. Hãy tải lại extension rồi F5 tab TPAX.':m;
   async function lgFetch(so){
     const st=lgGet(so);if(st.busy||openSo!==so)return;
     st.busy=true;st.msg='';lgUi?.head();
@@ -1903,12 +1903,71 @@
     catch(e){st.msg=lgErr(String(e?.message||e));}
     st.busy=false;if(lgUi?.so===so)lgUi.paint();
   }
-  async function lgSend(so,text){
-    const st=lgGet(so),p={id:++lgId,x:text,st:'send',msg:''};st.pend.push(p);lgUi?.paint(true);
+  /* Ảnh / tệp trong tin: máy trung gian lấy từ TPAX vào kho riêng tpax-chat, app mở bằng đường dẫn có hạn 1 giờ.
+     Tự lấy tối đa 12 tệp mới nhất mỗi lần xem, tệp cũ hơn bấm mới tải. */
+  async function lgFiles(so,only){
+    const L=root.TascoTpaxLog,st=lgGet(so);if(st.pull||lgUi?.so!==so)return;
+    const now=Date.now(),all=L.filesIn(so,st.v),fresh=p=>{const x=st.file.get(p);return x?.url&&now-x.at<50*60000;};
+    let need=all.filter(x=>!fresh(x.p)&&(only?x.p===only:!(st.file.get(x.p)?.err||st.file.get(x.p)?.idle)));if(!need.length)return;
+    st.pull=true;const draw=()=>{if(lgUi?.so===so)lgUi.paint();};
+    const sign=async list=>{
+      const r=await client.storage.from('tpax-chat').createSignedUrls(list.map(x=>x.p),3600);if(r.error)return list;
+      const u=new Map((r.data||[]).filter(d=>d.signedUrl&&!d.error).map(d=>[d.path,d.signedUrl]));
+      list.forEach(x=>{if(u.has(x.p))st.file.set(x.p,{url:u.get(x.p),at:Date.now()});});return list.filter(x=>!u.has(x.p));
+    };
     try{
-      const w=await dgJob('claim_chat',{text},60);if(!w.ok)throw Error(lgErr(w.msg));
-      await lgLoad(so);st.pend=st.pend.filter(x=>x!==p);
+      need=await sign(need);if(!only){need.slice(0,-12).forEach(x=>st.file.set(x.p,{idle:true}));need=need.slice(-12);}
+      if(need.length&&openSo===so){
+        need.forEach(x=>st.file.set(x.p,{busy:true}));draw();
+        let m='';try{const w=await dgJob('claim_file',{want:need.map(x=>[x.m.id,x.f.s,x.f.n])},80);if(!w.ok)m=lgErr(w.msg);}catch(e){m=lgErr(String(e?.message||e));}
+        (await sign(need)).forEach(x=>st.file.set(x.p,{err:true}));
+        if(m&&only)tpToast(m);else if(/bản cũ/.test(m))st.msg=m;
+      }
+    }catch(_){need.forEach(x=>{if(!st.file.get(x.p)?.url)st.file.set(x.p,{err:true});});}
+    st.pull=false;draw();
+  }
+  function lgView(so,p){
+    const L=root.TascoTpaxLog,st=lgGet(so),url=x=>st.file.get(x.p)?.url;
+    const items=L.filesIn(so,st.v).filter(x=>L.isImg(x.f.n)&&url(x)).map(x=>({id:x.p,url:url(x),preview:url(x),title:x.f.n,captured_at:L.when(x.m.t).ts?new Date(L.when(x.m.t).ts-7*36e5).toISOString():undefined,category:'Chat hồ sơ'}));
+    if(!items.some(i=>i.id===p))return;
+    if(root.TascoPhotoViewer)root.TascoPhotoViewer.open({items,id:p,total:items.length,theme:'mobile',email:'',restoreFocus(){}});else root.open(items.find(i=>i.id===p).url,'_blank');
+  }
+  /* Giới hạn của TPAX: 5 tệp mỗi tin, 10 MB mỗi tệp, chỉ ảnh / PDF / Word / Excel */
+  async function lgAttach(so,files){
+    const L=root.TascoTpaxLog,st=lgGet(so);
+    for(const f of files){
+      if(st.att.length>=5){tpToast('Mỗi tin gửi tối đa 5 tệp.');break;}
+      let a={id:++lgId,n:f.name,blob:f,t:upMime(f)};
+      try{
+        if(/^image\//.test(a.t)){
+          if(/^image\/(jpeg|png)$/.test(a.t)){const r=await upPrep(f,true,'ho_so');a={...a,n:r.name,blob:r.blob,t:r.mime};}
+          else if(a.t!=='image/gif'){const c=document.createElement('canvas'),b=await createImageBitmap(f),k=Math.min(1,2200/Math.max(b.width,b.height));c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close?.();const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));c.width=c.height=0;if(!o)throw 0;a={...a,n:f.name.replace(/\.[^.]*$/,'')+'.jpg',blob:o,t:'image/jpeg'};}
+          if(!L.isImg(a.n))a.n+=a.t==='image/png'?'.png':a.t==='image/gif'?'.gif':'.jpg';
+          a.url=URL.createObjectURL(a.blob);
+        }else{const x=L.extOf(f.name);if(!LG_MIME[x])throw 0;a.t=LG_MIME[x];}
+      }catch(_){tpToast('Không gửi được "'+f.name+'". Chỉ nhận ảnh, PDF, Word, Excel.');continue;}
+      if(!a.blob.size||a.blob.size>10*1024*1024){if(a.url)URL.revokeObjectURL(a.url);tpToast('"'+f.name+'" vượt quá 10 MB.');continue;}
+      st.att.push(a);if(lgUi?.so===so)lgUi.atts();
+    }
+  }
+  const LG_MIME={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+  async function lgSend(so,text,att=[]){
+    const st=lgGet(so),L=root.TascoTpaxLog,p={id:++lgId,x:text,f:att,st:'send',msg:''};st.pend.push(p);lgUi?.paint(true);const sent=[];
+    try{
+      /* Tệp lên kho tạm trước, máy trung gian lấy gửi vào TPAX rồi tự xóa */
+      const tag='up/'+L.slug(so)+'/'+Date.now()+'_'+p.id+'_';
+      for(const [i,a] of att.entries()){
+        p.msg='Đang tải tệp '+(i+1)+'/'+att.length+'…';if(lgUi?.so===so)lgUi.paint();
+        const f=tag+i+'.'+(L.extOf(a.n)||'jpg'),r=await client.storage.from('tpax-chat').upload(f,a.blob,{contentType:a.t,upsert:false});
+        if(r.error)throw Error('Chưa tải được "'+a.n+'" lên. Kiểm tra mạng rồi gửi lại.');sent.push({p:f,n:a.n});
+      }
+      if(openSo!==so)throw Error('Đã rời hồ sơ nên chưa gửi.');
+      p.msg='Đang gửi…';if(lgUi?.so===so)lgUi.paint();
+      const w=await dgJob('claim_chat',sent.length?{text,files:sent}:{text},sent.length?160:60);sent.queued=true;if(!w.ok)throw Error(lgErr(w.msg));
+      if(/tệp lỗi/.test(w.msg||''))tpToast(w.msg);
+      await lgLoad(so);st.pend=st.pend.filter(x=>x!==p);att.forEach(a=>a.url&&URL.revokeObjectURL(a.url));
     }catch(e){
+      if(sent.length&&!sent.queued)client.storage.from('tpax-chat').remove(sent.map(x=>x.p)).catch(()=>{});
       /* Không chắc tin đã tới TPAX: không mời gửi lại, để người dùng tải lại chat kiểm tra trước */
       const m=String(e?.message||e);p.st=/Chưa rõ|Chờ quá lâu|Không rõ kết quả/.test(m)?'unk':'err';p.msg=p.st==='unk'?'Chưa rõ đã gửi chưa. Bấm tải lại để kiểm tra trước khi gửi lại.':m;
     }
@@ -1922,9 +1981,10 @@
       +'<div class="tp-up-seg tp-lg-seg" role="tablist"><button type="button" role="tab" data-lg-t="ls">'+I.hist+'Lịch sử</button><button type="button" role="tab" data-lg-t="chat">'+I.chat+'Chat hồ sơ</button></div><p class="tp-lg-warn" data-lg-msg role="status" hidden></p>'
       +'<div class="tp-lg-f" data-lg-f><label><span aria-hidden="true">'+I.search+'</span><input type="search" data-lg-q placeholder="Tìm nội dung, người thao tác" aria-label="Tìm trong lịch sử" autocomplete="off"></label><div class="tp-lg-chips" data-lg-chips></div></div>'
       +'<div class="tp-lg-b" data-lg-b></div>'
-      +'<div class="tp-lg-c" data-lg-c><textarea rows="1" maxlength="3000" data-lg-in placeholder="Nhập nội dung trao đổi" aria-label="Nội dung trao đổi"></textarea><button type="button" data-lg-go aria-label="Gửi vào chat hồ sơ" disabled>'+svg('<path d="M4 12 20 4l-5 16-3.5-6.5z"/><path d="m11.5 13.5 4-4"/>')+'</button><small data-lg-me></small></div></div>';
+      +'<div class="tp-lg-c" data-lg-c><div class="tp-lg-at" data-lg-at2 hidden></div><div class="tp-lg-add"><label aria-label="Gửi ảnh">'+I.imgs+'<input type="file" accept="image/*" multiple data-lg-pick="img" hidden></label><label aria-label="Gửi tệp PDF, Word, Excel">'+svg('<path d="m20 11-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12.5 3a3.7 3.7 0 0 1 5.2 5.2L9.2 16.7a1.8 1.8 0 0 1-2.6-2.6L14 6.7"/>')+'<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple data-lg-doc hidden></label></div><textarea rows="1" maxlength="2000" data-lg-in placeholder="Nhập tin nhắn" aria-label="Nội dung trao đổi"></textarea><button type="button" data-lg-go aria-label="Gửi vào chat hồ sơ" disabled>'+svg('<path d="M4 12 20 4l-5 16-3.5-6.5z"/><path d="m11.5 13.5 4-4"/>')+'</button><small data-lg-me></small></div></div>';
     document.body.appendChild(bg);const release=rpPickerViewport(bg),$=k=>bg.querySelector('[data-lg-'+k+']'),box=$('b'),inp=$('in');
-    const grow=()=>{inp.style.height='auto';inp.style.height=Math.min(120,inp.scrollHeight)+'px';$('go').disabled=!inp.value.trim();};
+    const grow=()=>{inp.style.height='auto';inp.style.height=Math.min(120,inp.scrollHeight)+'px';$('go').disabled=!inp.value.trim()&&!st.att.length;};
+    const atts=()=>{const b=$('at2');b.hidden=!st.att.length;b.innerHTML=st.att.map(a=>'<div class="tp-lg-a'+(a.url?'':' is-doc')+'">'+(a.url?'<img src="'+a.url+'" alt="">':'<b>'+esc(L.extOf(a.n).toUpperCase())+'</b><span>'+esc(a.n)+'</span>')+'<button type="button" data-lg-rm="'+a.id+'" aria-label="Bỏ '+esc(a.n)+'">'+I.x+'</button></div>').join('');grow();};
     const head=()=>{
       $('at').textContent=st.busy?'Đang đọc từ TPAX…':st.v?.at?'Cập nhật '+L.ago(st.v.at):'Chưa đọc từ TPAX';$('re').disabled=st.busy;$('re').classList.toggle('is-on',st.busy);
       const v=st.v,part=v?.err?.[tab==='ls'?'ls':'chat'],m=st.msg||(part?'TPAX chưa trả '+(tab==='ls'?'lịch sử':'tin nhắn')+': '+part:'')||(tab==='chat'&&v?.keys?'TPAX có tin nhắn nhưng app chưa nhận ra cách ghi. Báo lại để cập nhật.':'');
@@ -1936,30 +1996,34 @@
       $('f').hidden=chat;$('c').hidden=!chat;
       const near=box.scrollHeight-box.scrollTop-box.clientHeight<80,top=box.scrollTop;
       const wait=!v&&(st.busy||!st.msg);
-      const h=wait?'<div class="dr-skel"><i></i><i></i><i></i></div>':chat?L.chatHtml(v,st.pend):L.eventsHtml(v?.ls,{kind,q});
+      const h=wait?'<div class="dr-skel"><i></i><i></i><i></i></div>':chat?L.chatHtml(v,st.pend,undefined,so,p=>st.file.get(p)):L.eventsHtml(v?.ls,{kind,q});
       if(box.dataset.h!==tab||box._h!==h){box.innerHTML=h;box._h=h;box.scrollTop=chat&&(bottom||near||box.dataset.h!==tab)?box.scrollHeight:box.dataset.h===tab?top:0;box.dataset.h=tab;}
-      if(chat){$('me').textContent=v?.me?'Gửi bằng tài khoản '+gname(v.me)+' trên máy trung gian':'Gửi bằng tài khoản TPAX trên máy trung gian';if(v?.chat){lgSeen(so,L.mark(v));lgBadge(so);}}
+      if(chat){$('me').textContent=v?.me?'Gửi bằng tài khoản '+gname(v.me)+' trên máy trung gian':'Gửi bằng tài khoản TPAX trên máy trung gian';if(v?.chat){lgSeen(so,L.mark(v));lgBadge(so);if(!st.pull)setTimeout(()=>{if(!closed)void lgFiles(so);},0);}}
       else $('chips').innerHTML=L.chipsHtml(v?.ls,kind);
     };
     const go=t=>{tab=t;paint(true);};
     const shut=()=>{if(closed)return;closed=true;clearInterval(timer);st.draft=inp.value;lgUi=null;release();bg.remove();};
-    lgUi={so,paint,head,shut};
-    const send=()=>{const t=inp.value.trim();if(!t)return;inp.value='';st.draft='';grow();void lgSend(so,t);};
+    lgUi={so,paint,head,shut,atts};
+    const send=()=>{const t=inp.value.trim(),a=st.att;if(!t&&!a.length)return;inp.value='';st.draft='';st.att=[];atts();void lgSend(so,t,a);};
     bg.addEventListener('pointerdown',e=>{if(e.target.closest('[data-lg-go]'))e.preventDefault();});   // giữ bàn phím mở khi bấm Gửi
     bg.addEventListener('click',e=>{
       const c=k=>e.target.closest('[data-lg-'+k+']');let b;
       if(e.target===bg||e.target.closest('[data-x]'))return shut();
       if((b=c('t')))return go(b.dataset.lgT);
-      if(c('redo')){const p=st.pend.find(x=>x.id===Number(c('redo').dataset.lgRedo));if(p){st.pend=st.pend.filter(x=>x!==p);inp.value=inp.value.trim()?inp.value+'\n'+p.x:p.x;grow();paint(true);inp.focus();}return;}
+      if(c('redo')){const p=st.pend.find(x=>x.id===Number(c('redo').dataset.lgRedo));if(p){st.pend=st.pend.filter(x=>x!==p);inp.value=[inp.value.trim(),p.x].filter(Boolean).join('\n');st.att=[...st.att,...(p.f||[])].slice(0,5);atts();paint(true);inp.focus();}return;}
       if(c('re')){st.pend=st.pend.filter(p=>p.st!=='unk');left=20;return void lgFetch(so);}
       if((b=c('k'))){kind=b.dataset.lgK;box.scrollTop=0;return paint();}
+      if((b=c('rm'))){const a=st.att.find(x=>x.id===Number(b.dataset.lgRm));if(a?.url)URL.revokeObjectURL(a.url);st.att=st.att.filter(x=>x!==a);return atts();}
+      if((b=c('img')))return lgView(so,b.dataset.lgImg);
+      if((b=c('get')))return void lgFiles(so,b.dataset.lgGet);
       if(c('go'))send();
     });
     bg.addEventListener('input',e=>{if(e.target===inp)grow();else if(e.target.matches('[data-lg-q]')){q=e.target.value;paint();}});
+    bg.addEventListener('change',e=>{if(!e.target.matches('[data-lg-pick],[data-lg-doc]'))return;const fs=[...e.target.files];e.target.value='';void lgAttach(so,fs);});
     bg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();shut();}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target===inp){e.preventDefault();send();}});
     swipeClose(bg,shut);
     timer=setInterval(()=>{if(openSo!==so)return shut();if(tab!=='chat'||document.hidden||st.busy||left<=0)return;left--;void lgFetch(so);},45000);
-    inp.value=st.draft;paint(true);grow();
+    inp.value=st.draft;paint(true);atts();
     lgLoad(so).finally(()=>{if(!closed&&!(Date.now()-Date.parse(st.v?.at)<15000))void lgFetch(so);});
   }
   function tpHeadMenuHtml(){
@@ -2154,7 +2218,7 @@
   /* b211: nút thêm ảnh trong Hồ sơ TPAX mở thẳng thư viện Ảnh (app iPhone có tascoPickPhotos). iOS luôn hiện bảng
      "Thư viện / Chụp ảnh / Chọn tệp" cho ô chọn tệp của web và không cho tắt, nên chặn ô đó rồi gọi bảng chọn native.
      Trình duyệt hoặc bản app cũ chưa có hàm này: giữ nguyên cách cũ. */
-  const PICK_ATTR=[['data-xeadd',12],['data-tpup',6],['data-ttadd',24],['data-nfile',24],['data-rv-file',24],['data-ocr-lib',4]];
+  const PICK_ATTR=[['data-xeadd',12],['data-tpup',6],['data-ttadd',24],['data-nfile',24],['data-rv-file',24],['data-ocr-lib',4],['data-lg-pick',5]];
   let picking=false;
   const nativePick=()=>{const c=root.Capacitor,p=c?.Plugins?.CameraPreview;return c?.isNativePlatform?.()&&typeof p?.tascoPickPhotos==='function'?p:null;};
   async function pickClick(e){

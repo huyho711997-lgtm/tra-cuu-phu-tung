@@ -19,9 +19,19 @@ test('tin chưa chắc đã gửi thì không mời gửi lại',()=>{
   assert.doesNotMatch(L.chatHtml({},[{id:1,x:'a',st:'unk',msg:'m'}]),/data-lg-redo/);assert.match(L.chatHtml({},[{id:1,x:'a',st:'err',msg:'m'}]),/data-lg-redo="1"/);
 });
 test('mở từ thẻ hồ sơ, đọc bằng claim_log, gửi bằng claim_chat; máy chủ nhận hai lệnh',()=>{
-  assert.match(js,/data-lg-open="ls"/);assert.match(js,/data-lg-open="chat"/);assert.match(js,/dgJob\('claim_log',\{\},40\)/);assert.match(js,/dgJob\('claim_chat',\{text\},60\)/);
+  assert.match(js,/data-lg-open="ls"/);assert.match(js,/data-lg-open="chat"/);assert.match(js,/dgJob\('claim_log',\{\},40\)/);assert.match(js,/dgJob\('claim_chat',/);
   assert.match(fs.readFileSync(__dirname+'/../supabase/migrations/20261225070000_tpax_jobs_kind_claim_log.sql','utf8'),/'claim_log','claim_chat'/);
 });
 test('TPAX để trống loại thao tác: phân nhóm theo nội dung thật',()=>{
   for(const [x,k] of [['Bắt đầu giám định chi tiết lần GĐ 2','gd'],['Đã bổ sung hồ sơ chứng từ: Số khung ','giay'],['Bộ phận tiếp nhận chuyển HS sang giám định','nhan'],['Lấy số hồ sơ: TPAX/1 với ước tổn thất 6,000,000','nhan'],['Trình duyệt phương án','duyet'],['Xóa hạng mục Cản trước','xoa'],['Mở hồ sơ bồi thường, chuyển giám định viên','nhan'],['Lưu ghi chú','khac']])assert.deepEqual(L.counts([{x,a:''}]),{[k]:1},x);
+});
+test('giờ tin chat dạng 14 số; tin xếp cũ trước mới sau',()=>{
+  assert.deepEqual([L.when('20261218140155').day,L.when('20261218140155').hm],['2026-12-18','14:01']);
+  assert.deepEqual(L.order([{t:'20261218140155',x:2},{t:'20261218140022',x:1}]).map(m=>m.x),[1,2]);
+});
+test('ảnh và tệp trong tin: đường dẫn khớp extension, trạng thái tải, thoát HTML',()=>{
+  const m={id:'5',t:'20261218140022',x:'',f:[{n:'a.PNG',s:1},{n:'<b>.pdf',s:2},{n:'Tệp 3',s:3,m:1}]},v={chat:[m]};
+  assert.equal(L.filePath('TPAX/X-1/2026/1','5',m.f[0]),'f/TPAX_X-1_2026_1/5_1.png');assert.equal(L.filesIn('S',v).length,2);
+  let h=L.chatHtml(v,[],undefined,'S',()=>null);assert.match(h,/data-lg-get="f\/S\/5_1.png"/);assert.doesNotMatch(h,/<b>\.pdf/);assert.match(h,/Tệp lỗi, cần gửi lại/);
+  h=L.chatHtml(v,[],undefined,'S',()=>({url:'https://x/"y'}));assert.match(h,/data-lg-img=/);assert.match(h,/href="https:\/\/x\/&quot;y"/);
 });
