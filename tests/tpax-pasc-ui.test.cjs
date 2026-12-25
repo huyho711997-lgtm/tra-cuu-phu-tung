@@ -12,7 +12,7 @@ const rec=()=>({so_hs:'TPAX/T/1',bien_xe:'93C15668',gara:'Gara Quang Minh',detai
 function render(s,extra){
   const state=Object.assign({s,loaded:true,ref:new Map(),saved:s?R.stamp(s):''},extra||{});
   const ctx={RV:()=>R,RVI:{shield:'<svg/>',ai:'<svg/>',cam:'<svg/>',warn:'<svg/>',save:'<svg/>',ok:'<svg/>'},esc:String,rvGet:()=>state,openSo:'TPAX/T/1',rvBgPhotos:()=>[{}],LOAI_S:{PT:'PT',NC:'NC',SON:'Sơn'}};
-  vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvRefHtml('),src.indexOf('  function rvPaint(')),ctx);
+  Object.assign(ctx,{rvStage:()=>({k:'open',t:''}),rvLocked:()=>false});vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvRefHtml('),src.indexOf('  function rvPaint(')),ctx);
   return {h:ctx.rvHtml(rec()),ctx,state};
 }
 
@@ -79,7 +79,7 @@ test('b189 Làm PASC: hạng mục phụ (loại PHU của TPAX) nằm chung m�
   const p=R.pascPlan(s,r);assert.equal(p.complete,true);assert.equal(p.rows.length,2);
   const state={s,loaded:true,ref:new Map(),saved:R.stamp(s)};
   const ctx={RV:()=>R,RVI:{shield:'',ai:'',cam:'',warn:'',save:'',ok:''},esc:String,rvGet:()=>state,openSo:'X',rvBgPhotos:()=>[],LOAI_S:{}};
-  vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvRefHtml('),src.indexOf('  function rvPaint(')),ctx);
+  Object.assign(ctx,{rvStage:()=>({k:'open',t:''}),rvLocked:()=>false});vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvRefHtml('),src.indexOf('  function rvPaint(')),ctx);
   const h=ctx.rvHtml(r);
   assert.doesNotMatch(h,/tp-pasc-phusec|<span>Hạng mục phụ<\/span><em|<span>Hạng mục chính<\/span>|data-rv-phupick/);
   assert.equal((h.match(/<ol class="tp-dg-ls">/g)||[]).length,1);

@@ -3086,3 +3086,8 @@ html.dark .tp-hs-more{color:#8fd0d6}html.dark .tp-hs-aerr{color:#ffb1aa}html.dar
 html.dark .tp-dg-c button{background:var(--ws-bg,#0c1b30);border-color:var(--ws-line,#35557a);color:var(--ws-text,#eef5fb)}
 html.dark .tp-dg-c.is-ch button{background:#3a2f20;border-color:#6b5632}html.dark .tp-dg-c.is-ok button{background:#1c3a31;border-color:#3d6f59}html.dark .tp-dg-c.is-ret button{background:#40282c;border-color:#7a474b}
 html.dark .tp-dg-tot dt,html.dark .tp-dg-tot .is-sub dd,html.dark .tp-dg-tnote{color:var(--ws-muted,#a9c0d4)}html.dark .tp-dg-tot .is-sum dd,html.dark .tp-dg-tnote b{color:var(--ws-text,#eef5fb)}html.dark .tp-dg-tot .is-ded dd{color:#ffb1aa}
+
+/* b233: Làm PASC khóa theo trạng thái */
+.tp-pasc-lock-act{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;width:100%}
+.tp-pasc-lock-act .dt-btn{display:flex;align-items:center;justify-content:center;gap:6px;box-sizing:border-box;min-width:0;min-height:46px;padding:6px 4px}
+.tp-pasc-c button:disabled{opacity:1;cursor:default}

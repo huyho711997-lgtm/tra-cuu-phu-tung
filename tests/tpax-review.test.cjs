@@ -136,7 +136,7 @@ test('app: tab Làm PASC, nạp file, lệnh có trong migration',()=>{
 test('tổng quan PASC gọn: không có dòng thì không hiển thị ba số 0, có dữ liệu giữ đúng tiền',()=>{
   const vm=require('node:vm'),src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
   const ctx={RVI:{shield:'<svg/>'},esc:String,ago:()=>''};vm.createContext(ctx);
-  vm.runInContext(src.slice(src.indexOf('  function rvSummaryHtml('),src.indexOf('  function rvHtml(')),ctx);
+  ctx.openSo='S';ctx.rvLocked=()=>false;vm.runInContext(src.slice(src.indexOf('  function rvSummaryHtml('),src.indexOf('  function rvHtml(')),ctx);
   const record=rec(),info=R.info(record);
   let st={loaded:true,s:null},h=ctx.rvSummaryHtml(record,st,info,R.pascPlan(null,record).total,R);
   assert.match(h,/Chưa có báo giá/);assert.doesNotMatch(h,/tp-rv-summary-values|<dd>/);
@@ -169,7 +169,7 @@ test('PASC bản nháp có bố cục đề xuất và xem trước, không hi�
   const record=rec(),s=R.build({lines:[{ten:'Cản trước',loai:'PT',sl:1,tien:1000000}]},record);
   const state={s,loaded:true,ref:new Map(),saved:R.stamp(s)};
   const ctx={RV:()=>R,RVI:{shield:'<svg/>',ai:'',cam:'',warn:'',save:''},esc:String,rvGet:()=>state,openSo:record.so_hs,rvBgPhotos:()=>[],rvRefHtml:()=>'',LOAI_S:{PT:'PT',NC:'NC',SON:'Sơn'}};
-  vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvSummaryHtml('),src.indexOf('  function rvPaint(')),ctx);
+  Object.assign(ctx,{rvStage:()=>({k:'open',t:''}),rvLocked:()=>false});vm.createContext(ctx);vm.runInContext(src.slice(src.indexOf('  function rvSummaryHtml('),src.indexOf('  function rvPaint(')),ctx);
   const h=ctx.rvHtml(record);
   assert.match(h,/Đề xuất/);assert.match(h,/Lưu nháp/);assert.match(h,/Xem trước TPAX/);assert.match(h,/Đã lưu nháp/);assert.match(h,/data-rv-edit=/);assert.match(h,/data-rv-gg/);
   assert.doesNotMatch(h,/Duyệt hồ sơ|Lưu lên TPAX|Lấy từ TPAX|Khấu hao|<select/);
