@@ -1895,7 +1895,7 @@
     const r=await client.from('tpax_catalog').select('v').eq('k','ls:'+so).maybeSingle();
     if(r.error)return false;const st=lgGet(so);if(r.data?.v)st.v=r.data.v;lgBadge(so);if(lgUi?.so===so)lgUi.paint();return true;
   }
-  const lgErr=m=>/Extension trên máy trung gian|chưa nhận loại lệnh/.test(m)?'Extension trên máy trung gian là bản cũ, cần bản 1.35.125. Hãy tải lại extension rồi F5 tab TPAX.':m;
+  const lgErr=m=>/Chưa gửi\.$/.test(m)?m:/Extension trên máy trung gian|chưa nhận loại lệnh/.test(m)?'Extension trên máy trung gian là bản cũ, cần bản 1.35.125. Hãy tải lại extension rồi F5 tab TPAX.':m;
   async function lgFetch(so){
     const st=lgGet(so);if(st.busy||openSo!==so)return;
     st.busy=true;st.msg='';lgUi?.head();
@@ -1951,9 +1951,16 @@
     }
   }
   const LG_MIME={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+  /* Bản cũ bỏ qua tệp và chỉ gửi phần chữ, nên phải chặn trước khi gửi */
+  async function lgOld(){
+    const k=await client.from('tpax_relay').select('device_id').limit(1).maybeSingle(),id=k.data?.device_id;if(!id)return false;
+    const d=await client.from('tpax_devices').select('version').eq('id',id).maybeSingle(),v=String(d.data?.version||'').split('.').map(Number);
+    return v.length===3&&(v[0]-1||v[1]-35||v[2]-125)<0;
+  }
   async function lgSend(so,text,att=[]){
     const st=lgGet(so),L=root.TascoTpaxLog,p={id:++lgId,x:text,f:att,st:'send',msg:''};st.pend.push(p);lgUi?.paint(true);const sent=[];
     try{
+      if(att.length&&await lgOld())throw Error('Extension trên máy trung gian là bản cũ nên chưa gửi được tệp. Hãy tải lại extension (bản 1.35.125) rồi F5 tab TPAX. Chưa gửi.');
       /* Tệp lên kho tạm trước, máy trung gian lấy gửi vào TPAX rồi tự xóa */
       const tag='up/'+L.slug(so)+'/'+Date.now()+'_'+p.id+'_';
       for(const [i,a] of att.entries()){
@@ -1987,7 +1994,7 @@
     const atts=()=>{const b=$('at2');b.hidden=!st.att.length;b.innerHTML=st.att.map(a=>'<div class="tp-lg-a'+(a.url?'':' is-doc')+'">'+(a.url?'<img src="'+a.url+'" alt="">':'<b>'+esc(L.extOf(a.n).toUpperCase())+'</b><span>'+esc(a.n)+'</span>')+'<button type="button" data-lg-rm="'+a.id+'" aria-label="Bỏ '+esc(a.n)+'">'+I.x+'</button></div>').join('');grow();};
     const head=()=>{
       $('at').textContent=st.busy?'Đang đọc từ TPAX…':st.v?.at?'Cập nhật '+L.ago(st.v.at):'Chưa đọc từ TPAX';$('re').disabled=st.busy;$('re').classList.toggle('is-on',st.busy);
-      const v=st.v,part=v?.err?.[tab==='ls'?'ls':'chat'],m=st.msg||(part?'TPAX chưa trả '+(tab==='ls'?'lịch sử':'tin nhắn')+': '+part:'')||(tab==='chat'&&v?.keys?'TPAX có tin nhắn nhưng app chưa nhận ra cách ghi. Báo lại để cập nhật.':'');
+      const v=st.v,part=v?.err?.[tab==='ls'?'ls':'chat'],m=st.msg||(part?'TPAX chưa trả '+(tab==='ls'?'lịch sử':'tin nhắn')+': '+part:'')||(tab==='chat'&&(v?.chat||[]).some(x=>!x.id)?'Extension trên máy trung gian là bản cũ nên chưa lấy được ảnh, tệp. Hãy tải lại extension (bản 1.35.125) rồi F5 tab TPAX.':'');
       $('msg').textContent=m;$('msg').hidden=!m;
     };
     const paint=bottom=>{

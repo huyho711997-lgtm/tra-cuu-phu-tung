@@ -35,3 +35,10 @@ test('ảnh và tệp trong tin: đường dẫn khớp extension, trạng thái
   let h=L.chatHtml(v,[],undefined,'S',()=>null);assert.match(h,/data-lg-get="f\/S\/5_1.png"/);assert.doesNotMatch(h,/<b>\.pdf/);assert.match(h,/Tệp lỗi, cần gửi lại/);
   h=L.chatHtml(v,[],undefined,'S',()=>({url:'https://x/"y'}));assert.match(h,/data-lg-img=/);assert.match(h,/href="https:\/\/x\/&quot;y"/);
 });
+test('extension cũ trả tin không có mã: app báo cần cập nhật',()=>{assert.match(js,/some\(x=>!x\.id\)\?'Extension trên máy trung gian là bản cũ/);});
+test('bản extension cũ thì không gửi tin kèm tệp',async()=>{
+  const code=js.slice(js.indexOf('  async function lgOld(){'),js.indexOf('  async function lgSend('));
+  const old=v=>new Function('client',code+'return lgOld();')({from:t=>{const q={select:()=>q,eq:()=>q,limit:()=>q,maybeSingle:async()=>({data:t==='tpax_relay'?{device_id:'a'}:{version:v}})};return q;}});
+  for(const [v,r] of [['1.35.124',true],['1.35.99',true],['1.35.125',false],['1.36.0',false],['2.0.0',false]])assert.equal(await old(v),r,v);
+  assert.match(js,/if\(att\.length&&await lgOld\(\)\)throw/);
+});
