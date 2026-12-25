@@ -39,7 +39,7 @@ test('extension chưa có btdocs: lấy tạm GCN và Tờ trình bồi thườn
   assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs','gcn','pascbt']);
   const h=ctx.btdHtml(SO);
   assert.match(h,/2\/6 tài liệu/);assert.match(h,/BM\.TPAX\.XCG\.01\.10 Tờ trình bồi thường<\/b><small>PDF gốc/);
-  assert.equal((h.match(/Cần cập nhật extension để lấy mẫu này/g)||[]).length,4);assert.match(h,/docs\/tpax-tai-lieu-boi-thuong\.md/);
+  assert.doesNotMatch(h,/Cần cập nhật extension|docs\//);assert.match(h,/chưa lấy được các mẫu 01\.07, 01\.08, 01\.13, 01\.14/);
 });
 test('lỗi khác thì báo đúng câu của máy trung gian; hồ sơ còn chờ duyệt thì không hiện khối',async()=>{
   const a=setup({loads:{btdocs:{failed:true,message:'Máy trung gian chưa mở TPAX.'}}});
