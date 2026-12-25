@@ -1,5 +1,5 @@
-/* b251/b252: trong trình xem ảnh hồ sơ:
-   1) Thanh "Ảnh cấp đơn · Báo giá": chia đôi màn hình (dọc: ảnh đơn ở trên, ảnh tổn thất ở dưới; ngang: đơn bên trái).
+/* b251-b253: trong trình xem ảnh hồ sơ:
+   1) Hai nút "Cấp đơn" và "Báo giá" trên thanh công cụ (thay hai nút thu nhỏ/phóng to): chia đôi màn hình (dọc: ảnh đơn ở trên, ảnh tổn thất ở dưới; ngang: đơn bên trái).
       Nhớ đang mở hay đóng, đang xem ảnh đơn nào, mức phóng và chiều xoay, nên sang hạng mục khác vẫn giữ nguyên.
    2) Hiệu ứng làm rõ ảnh chạy ngay trên ảnh đang tải bản nét. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxCmp=api;})(typeof self!=='undefined'?self:this,function(root){'use strict';
@@ -37,15 +37,16 @@
         if(ok&&fxId===(ov.dataset.photoId||'')){fx.classList.add('is-done');fx.querySelector('b').textContent='Đã làm rõ';endT=root.setTimeout(()=>{fx.hidden=true;},900);}else fx.hidden=true;},90);
     }
 
-    /* ---- thanh chọn + chia đôi ---- */
+    /* ---- nút trên thanh công cụ + chia đôi ---- */
     const icon={don:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.3 7 10 4-1.7 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
       gia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'};
-    const NAME={don:'Ảnh cấp đơn',gia:'Báo giá'};
-    const seg=(cls)=>Object.keys(NAME).map(m=>'<button type="button" class="'+cls+'" data-src="'+m+'">'+icon[m]+'<span>'+NAME[m]+'</span></button>').join('');
-    const dock=el('div','tp-refdock',seg('tp-ref'));dock.setAttribute('role','group');dock.setAttribute('aria-label','Mở ảnh đối chiếu');stage.appendChild(dock);
-    const refit=()=>{const d=ov.querySelector('.viewer-doc');dock.style.bottom=(d&&!d.hidden?d.offsetHeight+16:12)+'px';ov.dispatchEvent(new root.Event('tp-refit'));};
-    if(root.ResizeObserver){const d=ov.querySelector('.viewer-doc');if(d)new root.ResizeObserver(()=>{if(!dock.hidden)refit();}).observe(d);}
-    dock.addEventListener('click',e=>{const m=e.target.closest('[data-src]')?.dataset.src;if(!m)return;S.on=m;save();show();});
+    const NAME={don:'Ảnh cấp đơn',gia:'Báo giá'},SHORT={don:'Cấp đơn',gia:'Báo giá'};
+    /* Chụm hai ngón / chạm đúp vẫn phóng to được nên hai nút thu nhỏ, phóng to nhường chỗ */
+    const tools=ov.querySelector('.viewer-tools'),head=tools?.firstChild||null;
+    tools?.querySelectorAll('[data-viewer-action="zoom-out"],[data-viewer-action="zoom-in"]').forEach(b=>{b.hidden=true;});
+    const btns=Object.keys(NAME).map(m=>{const b=el('button','viewer-tool tp-ref',icon[m]+'<span>'+SHORT[m]+'</span>');b.type='button';b.dataset.src=m;b.setAttribute('aria-label',NAME[m]);b.setAttribute('aria-pressed','false');tools?.insertBefore(b,head);
+      b.addEventListener('click',()=>{if(!pane){S.on=m;save();show();}else if(mode===m)close();else swap(m);});return b;});
+    const mark=()=>btns.forEach(b=>b.setAttribute('aria-pressed',String(!!pane&&b.dataset.src===mode)));
     let pane=null,list=[],index=0,loading=false,err='',folded=false,mode='don',seq=0;
     const key=()=>so+(mode==='don'?'':'|'+mode);
     const view=()=>{const it=list[index];return it?(S.view[it.key||it.url]=S.view[it.key||it.url]||{z:1,x:0,y:0,r:0}):null;};
@@ -58,7 +59,7 @@
     }
     function paint(){
       if(!pane)return;
-      const it=list[index],box=pane.querySelector('.tp-cmp-view'),top=pane.querySelector('.tp-cmp-top'),strip=pane.querySelector('.tp-cmp-strip'),msg=pane.querySelector('.tp-cmp-msg');
+      const it=list[index],box=pane.querySelector('.tp-cmp-view'),top=pane.querySelector('.tp-cmp-bar'),strip=pane.querySelector('.tp-cmp-strip'),msg=pane.querySelector('.tp-cmp-msg');
       msg.hidden=!!it;
       if(!it){box.querySelector('img').removeAttribute('src');box.querySelector('img').hidden=true;strip.hidden=true;pane.classList.add('is-empty');
         msg.innerHTML=loading?'<i class="tp-cmp-spin" aria-hidden="true"></i><p>'+(mode==='don'?'Đang lấy ảnh cấp đơn từ ERP…':'Đang tải ảnh báo giá…')+'</p>':'<p>'+esc(err||(mode==='don'?'Đơn chưa có ảnh đính kèm trên ERP.':'Hồ sơ chưa có ảnh báo giá.'))+'</p><button type="button" data-cmp="reload">Lấy lại</button>';
@@ -67,7 +68,7 @@
         S.pick[key()]=it.key||it.url;save();sharpen(it);
       }
       box.classList.toggle('is-sharpening',!!it?.busy);
-      pane.querySelectorAll('.tp-cmp-seg [data-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.src===mode)));
+      mark();
       top.querySelector('b').textContent=it?it.title:NAME[mode];
       top.querySelector('small').textContent=it?it.category+(err?' · '+err:''):'';
       top.querySelector('em').textContent=list.length?(index+1)+'/'+list.length:'';
@@ -98,6 +99,7 @@
       list=next;err=msg;loading=false;index=pickIndex(list,key());thumbs();paint();
     }
     const swap=m=>{if(m===mode)return;mode=m;S.on=m;save();load(false);};
+    function close(){S.on='';save();seq++;pane.remove();pane=null;ov.classList.remove('tp-cmp');mark();if(folded){folded=false;ov.querySelector('.viewer-doc-head[aria-expanded="false"]')?.click();}}
     function gestures(box){
       const pts=new Map();let g=null,lastTap=null;
       const mid=()=>{const [a,b]=[...pts.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};};
@@ -125,16 +127,15 @@
     function show(){
       mode=S.on||'don';
       if(pane)return;
-      pane=el('section','tp-cmp-pane','<div class="tp-cmp-bar"><div class="tp-cmp-seg" role="group" aria-label="Nguồn ảnh đối chiếu">'+seg('')+'</div><button type="button" data-cmp="rotate" aria-label="Xoay ảnh đối chiếu">⟳</button><button type="button" data-cmp="close" aria-label="Đóng chia đôi">✕</button></div>'
-        +'<div class="tp-cmp-view"><img alt="" draggable="false" referrerpolicy="no-referrer" hidden><div class="tp-cmp-msg"></div><div class="tp-cmp-top"><b></b><small></small><em aria-live="polite"></em></div><i class="tp-cmp-scan" aria-hidden="true"></i><button type="button" class="tp-cmp-nav is-prev" data-cmp="prev" aria-label="Ảnh trước">‹</button><button type="button" class="tp-cmp-nav is-next" data-cmp="next" aria-label="Ảnh sau">›</button></div><div class="tp-cmp-strip" hidden></div>');
+      pane=el('section','tp-cmp-pane','<div class="tp-cmp-bar"><div class="tp-cmp-title"><b></b><small></small></div><em aria-live="polite"></em><button type="button" data-cmp="rotate" aria-label="Xoay ảnh đối chiếu">⟳</button><button type="button" data-cmp="close" aria-label="Đóng chia đôi">✕</button></div>'
+        +'<div class="tp-cmp-view"><img alt="" draggable="false" referrerpolicy="no-referrer" hidden><div class="tp-cmp-msg"></div><i class="tp-cmp-scan" aria-hidden="true"></i><button type="button" class="tp-cmp-nav is-prev" data-cmp="prev" aria-label="Ảnh trước">‹</button><button type="button" class="tp-cmp-nav is-next" data-cmp="next" aria-label="Ảnh sau">›</button></div><div class="tp-cmp-strip" hidden></div>');
       pane.setAttribute('aria-label','Ảnh đối chiếu');
-      ov.insertBefore(pane,stage);ov.classList.add('tp-cmp');dock.hidden=true;refit();
+      ov.insertBefore(pane,stage);ov.classList.add('tp-cmp');mark();
       gestures(pane.querySelector('.tp-cmp-view'));drag(pane.querySelector('.tp-cmp-strip'));
       pane.addEventListener('click',e=>{
         const strip=pane.querySelector('.tp-cmp-strip'),t=e.target.closest('[data-cmp-i]');if(t){if(!(strip._skip>Date.now()))go(+t.dataset.cmpI);return;}
-        const src=e.target.closest('[data-src]')?.dataset.src;if(src)return swap(src);
         const a=e.target.closest('[data-cmp]')?.dataset.cmp;if(!a)return;
-        if(a==='close'){S.on='';save();seq++;pane.remove();pane=null;ov.classList.remove('tp-cmp');dock.hidden=false;if(folded){folded=false;ov.querySelector('.viewer-doc-head[aria-expanded="false"]')?.click();}root.setTimeout(refit,0);return;}
+        if(a==='close')return close();
         if(a==='prev')go(index-1);if(a==='next')go(index+1);if(a==='reload')load(true);
         if(a==='rotate'){const v=view();if(v){v.r=(v.r+90)%360;v.z=1;v.x=0;v.y=0;layout();}}
       });
@@ -143,7 +144,7 @@
       root.setTimeout(()=>{const h=ov.querySelector('.viewer-doc-head[aria-expanded="true"]');if(h&&pane){h.click();folded=true;}},0);
       load(false);
     }
-    if(S.on)show();else root.setTimeout(refit,0);
+    if(S.on)show();
     return {busy};
   }
   return {attach,pickIndex,state};

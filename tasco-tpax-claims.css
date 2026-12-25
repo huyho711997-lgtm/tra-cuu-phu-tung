@@ -3200,26 +3200,20 @@ html.dark .tp-cd-err{background:rgba(220,80,80,.18);color:#ffb4b4}
 @keyframes tpFxCorner{0%,100%{opacity:.55}50%{opacity:1}}
 @keyframes tpFxDone{0%{background:rgba(214,255,250,.28)}35%{background:transparent;opacity:1}100%{opacity:0}}
 /* b251: chia đôi màn hình với ảnh cấp đơn */
-.tp-refdock{position:absolute;z-index:6;left:50%;bottom:12px;transform:translateX(-50%);display:flex;padding:3px;gap:3px;border-radius:16px;background:linear-gradient(180deg,rgba(24,46,76,.94),rgba(11,24,44,.96));box-shadow:0 0 0 1px rgba(150,214,232,.2),0 14px 30px -14px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.tp-refdock[hidden]{display:none}.cloud-photo-viewer.is-immersive .tp-refdock{visibility:hidden}
-.tp-ref{display:flex;align-items:center;justify-content:center;gap:7px;min-width:136px;height:40px;padding:0 14px;border:0;border-radius:13px;background:transparent;color:#e4f1f5;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;cursor:pointer;touch-action:manipulation}
-.tp-ref+.tp-ref{box-shadow:-2px 0 0 -1px rgba(150,214,232,.18)}
-.tp-ref svg{width:17px;height:17px;color:#8fdbe2}
-.tp-ref:active{background:linear-gradient(135deg,#2b8a96,#1d6a86);transform:scale(.97)}
+.cloud-photo-viewer .viewer-tool.tp-ref{color:#c9ecef}
+.cloud-photo-viewer .viewer-tool.tp-ref svg{color:#8fdbe2}
+.cloud-photo-viewer .viewer-tool.tp-ref[aria-pressed=true]{color:#fff;background:linear-gradient(135deg,#2b8a96,#1d6a86);box-shadow:0 8px 18px -10px rgba(29,106,134,.95)}
+.cloud-photo-viewer .viewer-tool.tp-ref[aria-pressed=true] svg{color:#fff}
 .cloud-photo-viewer.tp-cmp{grid-template-areas:'head' 'ref' 'stage' 'tools';grid-template-rows:auto minmax(0,1fr) minmax(0,1fr) auto}
 .cloud-photo-viewer.tp-cmp.is-immersive{grid-template-rows:0 minmax(0,1fr) minmax(0,1fr) 0}
 .cloud-photo-viewer.tp-cmp .viewer-filmstrip{display:none}
 .tp-cmp-pane{grid-area:ref;display:flex;flex-direction:column;min-width:0;min-height:0;background:#08121f;border-bottom:2px solid rgba(132,191,199,.45)}
 .tp-cmp-bar{flex:none;display:flex;align-items:center;gap:8px;padding:7px 10px}
-.tp-cmp-seg{flex:1;min-width:0;display:flex;padding:3px;gap:3px;border-radius:13px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(150,214,232,.14)}
-.tp-cmp-seg button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 6px;border:0;border-radius:10px;background:transparent;color:#a9c3d1;font-family:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
-.tp-cmp-seg button[aria-pressed=true]{background:linear-gradient(135deg,#2b8a96,#1d6a86);color:#fff;box-shadow:0 6px 14px -8px rgba(29,106,134,.95)}
-.tp-cmp-seg svg{width:15px;height:15px}
+.tp-cmp-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;color:#eaf4f8}
+.tp-cmp-title b,.tp-cmp-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-cmp-title b{font-size:12.5px}.tp-cmp-title small{font-size:10px;color:#9cc3cb}
+.tp-cmp-bar>em{flex:none;font-style:normal;font-size:11px;font-weight:700;color:#cfe3ea}
 .tp-cmp-bar>button{flex:none;width:38px;height:38px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.06);color:#dbe9f1;font:700 15px/1 system-ui;cursor:pointer}
-.tp-cmp-top{position:absolute;z-index:2;left:8px;right:8px;top:6px;display:flex;align-items:center;gap:8px;min-width:0;padding:5px 10px;border-radius:10px;background:rgba(8,18,33,.72);color:#eaf4f8;pointer-events:none}
-.tp-cmp-top b{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}
-.tp-cmp-top small{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:#9cc3cb}
-.tp-cmp-top em{flex:none;font-style:normal;font-size:11px;font-weight:700}
 .tp-cmp-scan{display:none;position:absolute;z-index:1;top:0;bottom:0;left:0;width:34%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(120,214,226,.06) 40%,rgba(150,232,240,.26) 92%,rgba(232,255,255,.95) 98.6%,transparent);animation:tpCmpScan 1.7s cubic-bezier(.45,.05,.55,.95) infinite}
 .tp-cmp-view.is-sharpening .tp-cmp-scan{display:block}
 @keyframes tpCmpScan{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
