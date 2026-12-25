@@ -134,7 +134,13 @@ test('b264: đối chiếu Thông báo tai nạn bỏ Giờ xảy ra và Điện
   assert.deepEqual(d.rows.map(r=>r.l),['Biển số','Ngày xảy ra','Địa điểm','Nguyên nhân','Lái xe']);
   assert.ok(!d.rows.some(r=>/Giờ xảy ra|Điện thoại/.test(r.l)));assert.equal(d.fill,true);assert.ok(!d.rows.some(r=>r.s==='miss'));
   /* các thẻ khác không bật fill */
-  row.k='dk';assert.ok(!ctx.phDocInfo(so,{bt:1}).fill);
+  row.k='dkx';assert.ok(!ctx.phDocInfo(so,{bt:1}).fill);
+  /* b269: Đăng kiểm bỏ Chủ xe, thêm Số đăng kiểm (seri tem) và Hiệu lực từ */
+  Object.assign(cur,{dangkiem_so:'KC 0000001',dangkiem_hieu_luc:'26/03/2026',dangkiem_het_han:'26/03/2028'});hs.ten_kh='CHỦ XE MẪU';
+  row.k='dk';const k=JSON.parse(JSON.stringify(ctx.phDocInfo(so,{bt:1})));
+  assert.deepEqual(k.rows.map(r=>r.l),['Biển số','Số đăng kiểm','Số khung','Số máy','Hiệu lực từ','Hiệu lực đến']);
+  assert.equal(k.rows[1].v,'KC 0000001');assert.equal(k.rows[4].v,'26/03/2026');assert.equal(k.fill,true);assert.ok(!k.rows.some(r=>r.l==='Chủ xe'));
+  delete cur.dangkiem_so;assert.equal(ctx.phDocInfo(so,{bt:1}).rows[1].s,'miss');
   /* chạy đúng đoạn tính ô rộng trong mobile.html */
   const mobile=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
   const a=mobile.indexOf('      const wide=d.rows.map('),b=mobile.indexOf('\n',mobile.indexOf('      if(d.fill)',a));assert.ok(a>0&&b>a);

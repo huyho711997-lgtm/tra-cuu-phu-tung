@@ -62,7 +62,9 @@ test('giao diện: chỗ đặt thẻ, ẩn khi không có dữ liệu, thoát k
   assert.match(css,/\.tp-lh-tag\[hidden\],\.tp-phi-tag\[hidden\]\{display:none!important\}/);assert.match(css,/@media\(max-width:360px\)\{[^}]*:has\(\.tp-phi-tag/);
 });
 test('phiên bản: mobile.html và sw.js cùng bản mới',()=>{
-  assert.ok(html.includes('tasco-tpax-claims.js?v=268-the-phi-lh')&&html.includes('tasco-tpax-claims.css?v=268-the-phi-lh'));
+  /* b269: bản sau được tăng tiếp, chỉ yêu cầu không thấp hơn b268 */
+  const jsV=+(/tasco-tpax-claims\.js\?v=(\d+)/.exec(html)||[])[1];assert.ok(jsV>=268,'claims.js v>=268');
+  assert.ok(html.includes('tasco-tpax-claims.css?v=268-the-phi-lh'));
   assert.ok(html.includes('tasco-tpax-hsbt.js?v=4-the-phi')&&sw.includes('tasco-tpax-hsbt.js?v=4-the-phi'));
-  assert.match(sw,/CACHE_VERSION = 'v322'/);
+  assert.ok(+(/CACHE_VERSION = 'v(\d+)'/.exec(sw)||[])[1]>=322);
 });
