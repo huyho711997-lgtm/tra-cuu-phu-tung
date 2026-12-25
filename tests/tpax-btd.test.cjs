@@ -48,8 +48,9 @@ test('lỗi khác thì báo đúng câu của máy trung gian; hồ sơ còn ch�
 });
 test('nối vào luồng: duyệt xong đọc lại trạng thái thì lấy tài liệu; khối nằm đầu tab Duyệt giá và màn bồi thường',()=>{
   assert.match(src,/if\(fresh&&openSo===so&&typeof btdKick==='function'\)btdKick\(so,true\);/);
-  assert.match(src,/return btd\+notices\+\(typeof syBarHtml/);assert.match(src,/if\(hs\)return hs\.top\+btd\+hs\.seg\+list\+hs\.act;/);
-  assert.match(src,/if\(e\.target\.closest\('\[data-btd-refresh\]'\)\)\{btdAuto\.add\(openSo\);return btdLoad\(openSo,true\);\}/);
+  assert.match(src,/data-btd-head aria-label="Tài liệu bồi thường"[^>]*hidden>/);assert.match(src,/if\(e\.target\.closest\('\[data-btd-head\]'\)\)return btdSheet\(\);/);
+  assert.match(src,/btdAuto\.add\(so\);return void btdLoad\(so,true\);/);
+  assert.doesNotMatch(src,/hs\.top\+btd|return btd\+/);
   for(const r of [/\.tp-btd\{/,/\.tp-btd-pdf\{/,/html\.dark \.tp-btd-pdf/,/prefers-reduced-motion:reduce\)\{\.tp-btd/])assert.match(css,r);
   assert.ok(fs.existsSync(require.resolve('../docs/tpax-tai-lieu-boi-thuong.md')));
 });

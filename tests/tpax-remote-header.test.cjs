@@ -23,8 +23,8 @@ test('lịch sử, chat và nút ba chấm trong header, 8 công cụ nằm tron
   assert.match(header,/data-head-toggle[\s\S]*aria-expanded="false"/);
   assert.match(header,/data-head-menu hidden/);
   assert.equal((header.match(/class="tp-head-item"/g)||[]).length,8);
-  assert.equal((header.match(/class="rb-ic/g)||[]).length,4);
-  assert.match(header,/data-lg-open="ls"[\s\S]*data-lg-open="chat"[\s\S]*data-head-toggle/);
+  assert.equal((header.match(/class="rb-ic/g)||[]).length,5);
+  assert.match(header,/data-btd-head[\s\S]*data-lg-open="ls"[\s\S]*data-lg-open="chat"[\s\S]*data-head-toggle/);
   assert.match(header,/data-rm-new aria-label="Tạo hồ sơ giám định từ xa"/);
   assert.equal((el.innerHTML.match(/data-rm-new/g)||[]).length,1);
   assert.doesNotMatch(body,/data-rm-new|tp-rmnew/);
