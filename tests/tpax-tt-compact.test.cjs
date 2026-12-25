@@ -29,5 +29,5 @@ test('b203: nhãn biểu tượng của TPAX đọc theo mã, mỗi hạng mục
  assert.match(o,/<b>1<\/b><span>Thay thế[^]*<b>2<\/b><span>Sửa chữa[^]*<b>1<\/b><span>Thu hồi/);assert.match(o,/Không chính hãng/);
  assert.equal((o.match(/data-ttadd="/g)||[]).length,3);
  o=ctx.tonThatHtml({ton_that:[{ten:'A',thay_the_sc:'S',thay_the_sc_ten:'Thay thế',thu_hoi_ten:'Không thu hồi'}]});assert.match(o,/is-thay">Thay thế/,'nhãn chữ vừa sửa trên app được ưu tiên');
- assert.match(s,/kind:'tt_photo',\s*changes:paths=>\(\{hang_muc:h\.hang_muc,[^}]*create:false,append:true,paths\}\)/);
+ assert.match(s,/kind:'tt_photo',loai:'TT',ma:h\.hang_muc,\s*changes:paths=>\(\{hang_muc:h\.hang_muc,[^}]*create:false,append:true,paths\}\)/);
 });

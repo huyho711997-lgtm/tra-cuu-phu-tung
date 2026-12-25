@@ -3135,3 +3135,19 @@ html.dark .tp-up-qr[aria-pressed=true]{background:#1b3450;border-color:#3b8794}h
 .tp-up-q:not([hidden])+div .tp-up-l{max-height:28vh}
 /* b239: đã giao hết ảnh cho iPhone, thoát app được */
 .tp-up-tip.is-go{color:#1b6b49;font-weight:700}html.dark .tp-up-tip.is-go{color:#a9ddc3}
+/* ===== b241: ảnh vừa thêm hiện ngay, đồng bộ TPAX chạy ngầm ===== */
+.tp-pq{position:relative}
+.tp-pq>.tp-sk{display:block;width:100%;height:100%}
+.tp-pq-i{position:absolute;right:5px;top:5px;width:20px;height:20px;box-sizing:border-box;border-radius:50%;background:rgba(24,48,86,.78);box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.tp-pq.is-wait .tp-pq-i::before{content:"";position:absolute;inset:4px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#84e0d2;animation:tpRpSpin .8s linear infinite}
+.tp-pq.is-err .tp-pq-i{display:grid;place-items:center;background:#c2412f;color:#fff;font:800 13px/1 'Plus Jakarta Sans',sans-serif}
+.tp-pq.is-err img{filter:saturate(.55) brightness(.92)}
+.tp-pq:focus-visible{outline:2px solid var(--ws-accent-text,#2f6f78);outline-offset:2px}
+.tp-pq-new{display:grid;gap:8px;margin:0 0 12px}
+.tp-pq-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 10px;padding:13px 14px;border-radius:18px;background:var(--ws-surface,#fff);box-shadow:0 0 0 1px var(--ws-line,#c7dde3)}
+.tp-pq-row>b{font-size:14.5px;font-weight:800;color:var(--ws-text,#183056)}
+.tp-pq-row .tp-tt-ph{flex:1 0 100%;min-width:0;margin:0;padding:0}
+.tp-pq-row.is-err .tp-tt-sync-tag{margin:0;padding:5px 9px;border-radius:99px;background:#fff1ee;color:#a04438}html.dark .tp-pq-row.is-err .tp-tt-sync-tag{background:#3a2230;color:#ffb4ab}
+.tp-docup-photos>.tp-sk{display:block;width:100%;max-width:96px;aspect-ratio:1;border-radius:10px}
+.tp-docup-footer.is-one{grid-template-columns:1fr}
+@media(prefers-reduced-motion:reduce){.tp-pq.is-wait .tp-pq-i::before{animation-duration:2.4s}}

@@ -11,6 +11,5 @@ test('b204: lô đầu tạo hạng mục, lô sau bổ sung; bắt buộc đủ
   const f=cut('  function ttNew(','  /* Hộp tải ảnh lên TPAX dùng chung');
   assert.match(f,/create:!sent,\.\.\.\(sent\?\{append:true\}:\{\}\)/);
   assert.match(f,/&&pick&&md&&pa&&pics\.length&&!busy/);
-  assert.match(cut('  async function tpUploadBox(','bg.remove();stop();'),/o\.ready\?f:/);
-  assert.match(s,/changes:o\.changes\(paths,sent\)/);
+  assert.match(cut('  function pqPrep(','  /* o: {label'),/ready\?f:await tpShrink\(f\)/);
 });
