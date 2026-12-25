@@ -202,6 +202,22 @@
       return {docs};
     }catch(e){return {status:Number(e?.status)||0,error:'TPAX không trả tài liệu: '+String(e?.state_info?.message_body||e?.message||(e?.status?'HTTP '+e.status:'')).slice(0,200)};}
   }
+  // 1.35.135: MAIN world, chỉ đọc. TB tai nạn (BM.01.01) và biên bản xác định thiệt hại (BM.01.04) TPAX không lưu trong hồ sơ,
+  // chỉ in ra khi xem. Dùng đúng lệnh in của nút xem mẫu trên TPAX; không lưu, không ký, không gửi.
+  async function printForm(code,soId,type){
+    if(typeof window.Service!=='function'||typeof CommonService!=='function')return {skip:true};
+    const label=type==='tb'?'Thông báo tai nạn':'Biên bản giám định';
+    try{
+      const s=new window.Service(false);s.showErrorMsg=false;
+      const r=await s.postData('/CarClaim/CarCompensation/layThongTinChiTietHoSo',{ma_doi_tac:'TASCO',so_id:soId});
+      if(r?.state_info?.status!=='OK')throw r;
+      const h=r.data_info?.ho_so;
+      if(h?.so_hs!==code||String(h.so_id)!==soId)return {error:'TPAX trả hồ sơ khác hồ sơ yêu cầu.'};
+      const pdf=await new CommonService().InPdf({ma_mau_in:type==='tb'?'ESCS_TBTN_YCBT':'ESCS_BBGD_XAC_DINH_THIET_HAI_XCG',ma_doi_tac:h.ma_doi_tac||'',ma_doi_tac_ql:h.ma_doi_tac_ql||'',nv:'XE',so_id:h.so_id,so_id_hd:h.so_id_hd||0,so_id_dt:h.so_id_dt||0});
+      if(typeof pdf!=='string'||!pdf.startsWith('JVBERi'))return {error:'TPAX không in được '+label+'.'};
+      return {docs:[{name:label,data:pdf}]};
+    }catch(e){return {status:Number(e?.status)||0,error:'TPAX không in được '+label+': '+String(e?.state_info?.message_body||e?.message||(e?.status?'HTTP '+e.status:'')).slice(0,200)};}
+  }
   async function run(job,tabs,{request,auth},patchJob){
     const started=Date.now(),code=String(job.so_hs||''),id=String(job.id||''),type=job.changes?.documentType||'gcn';
     if(!['gcn','tb','bb','pasc','pascbt','btdocs'].includes(type))throw Error('Loại PDF không hợp lệ.');
@@ -240,6 +256,14 @@
     };
     // Giấy chứng nhận thuộc hợp đồng: đọc thẳng trước. TB/BB vẫn ưu tiên màn hồ sơ vì còn bản mẫu in ở đó.
     if(type==='gcn'){const done=await direct();if(done)return done;}
+    if(type==='tb'||type==='bb'){ // PDF đã lưu trong hồ sơ trước; chưa lưu thì in từ mẫu, không cần mở màn Phê duyệt. Không được nữa mới mở màn như cũ.
+      const done=await direct();if(done)return done;
+      const r=await readInTabs(tabs,printForm,[code,soId,type]);
+      if(r?.docs?.length){
+        await patchJob(id,{changes:{envelope:await seal(job.changes?.publicKey,r.docs,code,id,type)}});
+        return 'Đã in '+names[type]+' từ mẫu TPAX.';
+      }
+    }
     const url='https://claim.tpax.vn/Manager/Approved?so_hs='+encodeURIComponent(code);
     const isApproved=value=>{try{const u=new URL(value);return u.origin==='https://claim.tpax.vn'&&u.pathname.toLowerCase()==='/manager/approved';}catch(_){return false;}};
     const execute=async(tabId,func,world,args=[])=> (await chrome.scripting.executeScript({target:{tabId},world,func,args}))?.[0]?.result;
@@ -301,5 +325,5 @@
     if(Date.now()-lastPrune<60000)return;lastPrune=Date.now();
     await request('/rest/v1/tpax_jobs?kind=eq.'+KIND+'&status=in.(done,error,conflict)&created_at=lt.'+encodeURIComponent(new Date(Date.now()-TTL).toISOString())+'&changes=neq.%7B%7D',{method:'PATCH',headers:{...auth,Prefer:'return=minimal'},body:JSON.stringify({changes:{}})});
   }
-  const api={KIND,run,prune,seal,openCase,directDocs,readGcn,readInTabs,btDocs,sameCase,readCerts};if(typeof module==='object'&&module.exports)module.exports=api;else root.tpaxContractPdf=api;
+  const api={KIND,run,prune,seal,openCase,directDocs,readGcn,readInTabs,btDocs,printForm,sameCase,readCerts};if(typeof module==='object'&&module.exports)module.exports=api;else root.tpaxContractPdf=api;
 })(typeof self!=='undefined'?self:globalThis);

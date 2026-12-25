@@ -31,3 +31,5 @@ của mỗi mẫu bằng `getfiles`. Hồ sơ không lưu GCN thì lấy GCN the
 ## b281–b282
 
 Mở bằng nút tài liệu trên đầu hồ sơ (cạnh Lịch sử), không còn nằm trong tab Duyệt. Thêm **Thông báo tai nạn** (`tb`) và **Biên bản giám định** (`bb`), lấy bằng hai lệnh `contract_pdf` loại `tb`, `bb` sau lệnh `btdocs`.
+
+**1.35.135:** TB tai nạn và biên bản giám định không được TPAX lưu trong hồ sơ. Lệnh `tb`/`bb` lấy PDF đã lưu nếu có, không có thì in mẫu `ESCS_TBTN_YCBT` (BM.01.01) / `ESCS_BBGD_XAC_DINH_THIET_HAI_XCG` (BM.01.04) bằng `printForm` (chỉ đọc).
