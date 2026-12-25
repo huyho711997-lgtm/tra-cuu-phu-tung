@@ -1020,6 +1020,9 @@ window.tascoSetBootTheme();
 .viewer-stage.is-zoomed .viewer-gesture-hint{opacity:0}
 .viewer-filmstrip{grid-area:film;position:relative;display:flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));background:#0a1322;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x}
 .viewer-filmstrip::-webkit-scrollbar{display:none}
+/* b236: đang hiện ảnh nhỏ, chờ ảnh gốc: báo gọn ở góc, không che ảnh */
+.cloud-photo-viewer[data-preview] .viewer-loading:not([hidden]){inset:12px auto auto 50%;transform:translateX(-50%);display:flex;flex-direction:row;align-items:center;gap:7px;width:auto;height:auto;margin:0;padding:6px 12px;border-radius:99px;background:rgba(8,22,40,.72);color:#dcebf2;font-size:11px;white-space:nowrap}
+.cloud-photo-viewer[data-preview] .viewer-loading>span{width:12px;height:12px;margin:0;border-width:2px}
 .viewer-film-thumb{display:block;flex:0 0 48px;width:48px;height:48px;padding:2px;border:2px solid transparent;border-radius:9px;overflow:hidden;background:transparent;opacity:.55;transition:opacity .15s,border-color .15s}
 .viewer-film-thumb img{display:block;width:100%;height:100%;object-fit:cover;border-radius:5px;pointer-events:none}
 .viewer-film-thumb.is-current{border-color:var(--viewer-accent);opacity:1}
@@ -5840,15 +5843,18 @@ window.TascoDrive=(()=>{
     const text={ok:'Đã kết nối Google Drive. Mở app TASCO DLK trên điện thoại để đẩy video.',denied:'Bạn đã từ chối cấp quyền Google Drive.',expired:'Liên kết kết nối đã hết hạn hoặc đã dùng. Tạo lại trong Tài khoản → Google Drive.',client:'Client ID/Secret không đúng. Kiểm tra lại trên Google Cloud.',norefresh:'Google không trả mã duy trì kết nối. Thu hồi quyền của app tại myaccount.google.com/permissions rồi kết nối lại.',network:'Không kết nối được Google. Thử lại.',error:'Kết nối Google Drive chưa thành công. Thử lại.'}[p]||'Kết nối Google Drive chưa thành công.';
     setTimeout(()=>toast(text),1500);
   })();
-  async function download(fileId){
+  async function download(fileId,{signal}={}){return fetchFile({action:'download',fileId},signal);}
+  /* b236: ảnh thu nhỏ do Drive tạo sẵn (vài chục KB); lỗi NO_THUMB khi Drive chưa tạo kịp */
+  async function thumb(fileId,size,{signal}={}){return fetchFile({action:'thumb',fileId,size},signal);}
+  async function fetchFile(body,signal){
     const token=await accessToken();let res;
-    try{res=await fetch(FN,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+token},body:JSON.stringify({action:'download',fileId})});}
-    catch(_){throw err('NETWORK','Không kết nối được máy chủ.');}
+    try{res=await fetch(FN,{method:'POST',cache:'no-store',signal,headers:{'Content-Type':'application/json',apikey:ANON,Authorization:'Bearer '+token},body:JSON.stringify(body)});}
+    catch(_){if(signal?.aborted)throw err('ABORTED','Đã huỷ.');throw err('NETWORK','Không kết nối được máy chủ.');}
     if(!res.ok){let d={};try{d=await res.json();}catch(_){}throw err(d.code||'HTTP_'+res.status,d.error||'Không mở được tệp (mã '+res.status+').');}
     return res.blob();
   }
   async function remove(fileId){return call({action:'delete-file',fileId});}
-  return {configure:v=>{options=v;},status,upload,download,remove,openSetup,close,isConnected:async()=>{try{return Boolean((await status()).connected);}catch(_){return false;}},invalidate:()=>{cache=null;}};
+  return {configure:v=>{options=v;},status,upload,download,thumb,remove,openSetup,close,isConnected:async()=>{try{return Boolean((await status()).connected);}catch(_){return false;}},invalidate:()=>{cache=null;}};
 })();
 </script>
 <style id="tascoDutyStyles">
@@ -17688,6 +17694,7 @@ window.TascoPhotoViewer=(()=>{
   const size=value=>!value?'Chưa có thông tin':value<1024*1024?(value/1024).toFixed(0)+' KB':(value/(1024*1024)).toFixed(2)+' MB';
   function open(options){
     active?.close();
+    for(const item of options.items)if(item.load){item.url=item.url||item.preview||'lazy:'+item.id;item.lazyUrl=item.url;}
     let items=options.items.filter(item=>item.url),index=items.findIndex(item=>item.id===options.id);
     if(index<0)return;
     const overlay=document.createElement('div');overlay.id='cloudLightbox';overlay.className='cloud-photo-viewer';overlay.dataset.cloudTheme=options.theme;overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label','Trình xem ảnh');
@@ -17800,8 +17807,19 @@ window.TascoPhotoViewer=(()=>{
       if(show){overlay.classList.remove('is-immersive');paintInfo();actionButton('close-info').focus({preventScroll:true});}else actionButton('info').focus({preventScroll:true});
     }
     function paintFilm(){
-      film.innerHTML=items.map((row,i)=>`<button type="button" class="viewer-film-thumb${i===index?' is-current':''}" data-viewer-index="${i}" aria-label="Xem ảnh ${i+1}: ${escape(row.title||'Ảnh của tôi')}" aria-current="${i===index?'true':'false'}"><img src="${escape(row.preview||row.url)}" data-original="${escape(row.url)}" alt="" loading="lazy" decoding="async"></button>`).join('')+(options.hasMore?.()?'<button type="button" class="viewer-film-more" data-viewer-action="load-more" aria-label="Tải thêm ảnh">'+glyph('plus')+'</button>':'');
+      film.innerHTML=items.map((row,i)=>`<button type="button" class="viewer-film-thumb${i===index?' is-current':''}" data-viewer-index="${i}" aria-label="Xem ảnh ${i+1}: ${escape(row.title||'Ảnh của tôi')}" aria-current="${i===index?'true':'false'}"><img ${row.thumb&&!row.preview?`data-film-lazy="${i}"`:`src="${escape(row.preview||row.url)}" data-original="${escape(row.url)}"`} alt="" loading="lazy" decoding="async"></button>`).join('')+(options.hasMore?.()?'<button type="button" class="viewer-film-more" data-viewer-action="load-more" aria-label="Tải thêm ảnh">'+glyph('plus')+'</button>':'');
+      filmSeen?.disconnect();const lazy=film.querySelectorAll('[data-film-lazy]');
+      if(lazy.length){filmSeen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){filmSeen.unobserve(e.target);const row=items[e.target.dataset.filmLazy];row?.thumb().then(u=>{row.preview=u;e.target.src=u;}).catch(()=>{});}},{root:film,rootMargin:'0px 160px'});lazy.forEach(n=>filmSeen.observe(n));}
     }
+    /* b236: mục có row.load() chỉ tải ảnh gốc khi xem tới. Giữ ảnh đang xem và hai ảnh kề bên, ảnh khác trả bộ nhớ ngay
+       (mỗi ảnh gốc giải nén ra 12-48 MB, giữ cả bộ là iPhone đóng app). */
+    let filmSeen=null;
+    function loadFull(row){
+      if(row.fullUrl)return Promise.resolve(row.fullUrl);
+      if(!row.fullTask){const ac=row.fullAbort=new AbortController(),task=row.fullTask=row.load(ac.signal).then(u=>{if(closed||row.fullTask!==task){URL.revokeObjectURL(u);throw new Error('Đã rời ảnh.');}row.fullUrl=row.url=u;return u;}).finally(()=>{if(row.fullTask===task)row.fullTask=null;});}
+      return row.fullTask;
+    }
+    function dropFull(row){row.fullAbort?.abort();row.fullTask=null;if(row.fullUrl){URL.revokeObjectURL(row.fullUrl);row.fullUrl='';row.url=row.lazyUrl;}}
     function controls(){
       const row=current();overlay.querySelector('[data-viewer-title]').textContent=row.title||'Ảnh của tôi';overlay.querySelector('[data-viewer-date]').textContent=date(row.captured_at);
       overlay.querySelector('[data-viewer-counter]').textContent=(index+1)+' / '+Math.max(items.length,options.total||0);
@@ -17878,10 +17896,18 @@ window.TascoPhotoViewer=(()=>{
       overlay.dataset.media='image';
       image.onload=()=>{
         if(token!==loadToken||closed)return;naturalWidth=image.naturalWidth;naturalHeight=image.naturalHeight;ready=naturalWidth>0;dimensions.set(current().id,{width:naturalWidth,height:naturalHeight});overlay.dataset.loading='false';overlay.querySelector('.viewer-loading').hidden=true;image.style.visibility='visible';fit();paintMarks();paintInfo();if(TascoPhotoExport.isIOS)prepareExport().catch(()=>{});
-        for(const neighbor of [items[index-1],items[index+1]])if(neighbor){const preload=new Image();preload.src=neighbor.url;}
+        for(const neighbor of [items[index-1],items[index+1]])if(neighbor){if(neighbor.load){loadFull(neighbor).catch(()=>{});continue;}const preload=new Image();preload.src=neighbor.url;}
       };
       image.onerror=()=>{if(token!==loadToken||closed)return;ready=false;overlay.dataset.loading='false';overlay.querySelector('.viewer-loading').hidden=true;overlay.querySelector('.viewer-error').hidden=false;render();};
-      image.alt=current().title||'Ảnh của tôi';image.src=current().url;
+      const row=current();image.alt=row.title||'Ảnh của tôi';
+      delete overlay.dataset.preview;if(!row.load){image.src=row.url;return;}
+      items.forEach((item,i)=>{if(item.load&&Math.abs(i-index)>1)dropFull(item);});
+      if(row.fullUrl){image.src=row.fullUrl;return;}
+      /* hiện ngay ảnh thu nhỏ, ảnh gốc về thì thay vào; chưa có ảnh gốc thì các nút phóng to, xoay, lưu vẫn khóa */
+      const onFull=image.onload;image.removeAttribute('src');
+      const small=u=>{if(token!==loadToken||closed||row.fullUrl)return;image.onload=()=>{if(token!==loadToken||closed||row.fullUrl)return;naturalWidth=image.naturalWidth;naturalHeight=image.naturalHeight;image.style.visibility='visible';overlay.dataset.preview='true';fit();};image.src=u;};
+      if(row.preview)small(row.preview);else row.thumb?.().then(u=>{row.preview=u;small(u);}).catch(()=>{});
+      loadFull(row).then(u=>{if(token!==loadToken||closed)return;delete overlay.dataset.preview;image.onload=onFull;image.src=u;}).catch(()=>{if(token===loadToken&&!closed)image.onerror();});
     }
     async function additional(){
       if(loadingMore||closed||!options.hasMore?.())return;loadingMore=true;controls();const more=actionButton('load-more');if(more)more.disabled=true;
@@ -17894,7 +17920,7 @@ window.TascoPhotoViewer=(()=>{
       if(closed)return;const gone=items.filter(item=>ids.has(item.id));if(!gone.length)return;
       const wasId=current().id,wasIndex=index,currentGone=ids.has(wasId);
       items=items.filter(item=>!ids.has(item.id));
-      options.total=Math.max(0,(options.total||0)-gone.length);
+      gone.forEach(item=>{if(item.load)dropFull(item);});options.total=Math.max(0,(options.total||0)-gone.length);
       if(!items.length){close();return;}
       for(const item of gone){rotations.delete(item.id);dimensions.delete(item.id);}
       paintFilm();
@@ -17949,7 +17975,7 @@ window.TascoPhotoViewer=(()=>{
       finally{downloading=false;if(!closed)render();}
     }
     function close(){
-      if(closed)return;closed=true;invalidateExport(true);TascoPhotoExport.close();controller.abort();observer.disconnect();cancelAnimationFrame(raf);clearTimeout(tapTimer);clearTimeout(noticeTimer);image.onload=image.onerror=null;stopVideo();overlay.remove();Object.assign(document.body.style,savedStyle);Object.assign(document.documentElement.style,savedHtmlStyle);window.scrollTo(scrollX,scrollY);if(focus?.isConnected)focus.focus({preventScroll:true});else options.restoreFocus?.();if(active?.close===close)active=null;
+      if(closed)return;closed=true;invalidateExport(true);TascoPhotoExport.close();controller.abort();observer.disconnect();cancelAnimationFrame(raf);clearTimeout(tapTimer);clearTimeout(noticeTimer);image.onload=image.onerror=null;filmSeen?.disconnect();items.forEach(item=>{if(item.load)dropFull(item);});image.removeAttribute('src');stopVideo();overlay.remove();Object.assign(document.body.style,savedStyle);Object.assign(document.documentElement.style,savedHtmlStyle);window.scrollTo(scrollX,scrollY);if(focus?.isConnected)focus.focus({preventScroll:true});else options.restoreFocus?.();if(active?.close===close)active=null;
     }
     function midpoint(){const [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};}
     function beginPinch(){const mid=midpoint(),rect=stage.getBoundingClientRect();gesture={type:'pinch',distance:mid.distance,zoom,anchorX:(mid.x-rect.left-rect.width/2-x)/zoom,anchorY:(mid.y-rect.top-rect.height/2-y)/zoom};clearTimeout(tapTimer);lastTap=null;}
@@ -32880,7 +32906,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=235-cap-duyet">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=236-anh-nhe">
 <script src="tasco-remote-push.js?v=9-target"></script>
 <script src="tasco-tpax-review.js?v=11-pasc-push"></script>
 <script src="tasco-tpax-plan.js?v=1-trinh-pasc"></script>
@@ -32889,7 +32915,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-sync.js?v=3"></script>
 <script src="tasco-tpax-gcn.js?v=5-to-trinh"></script>
 <script src="tasco-tpax-log.js?v=3"></script>
-<script src="tasco-tpax-claims.js?v=235-cap-duyet"></script>
+<script src="tasco-tpax-claims.js?v=236-anh-nhe"></script>
 </body>
 </html>
 

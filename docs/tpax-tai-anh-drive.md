@@ -16,3 +16,9 @@
 Đo giả lập trong Chrome (đường lên 1,6 MB/giây): 310 ảnh từ ~437 giây còn ~122 giây.
 
 Test: `tests/tpax-tai-nhanh.test.cjs`.
+
+## Xem ảnh Drive không hết bộ nhớ (b236)
+
+- Ô nhỏ (lưới Tất cả ảnh, danh sách tệp, bảng OCR, AI đọc giấy tờ) dùng `thumbUrl`: ảnh 360 px do Drive tạo sẵn, lấy qua `tasco-drive` action `thumb`. Drive chưa tạo kịp (NO_THUMB) thì app tự thu nhỏ, lần lượt từng ảnh.
+- `blobUrl` (ảnh gốc) chỉ còn cho xem tệp lẻ, giữ tối đa 4 ảnh.
+- Trình xem ảnh nhận mục có `load(signal)` và `thumb()`: mở ngay bằng ảnh nhỏ, chỉ tải ảnh gốc của ảnh đang xem và hai ảnh kề bên, rời xa thì hủy tải và trả bộ nhớ. Mục không có `load` chạy như cũ.

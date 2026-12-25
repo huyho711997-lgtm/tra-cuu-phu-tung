@@ -8,6 +8,7 @@
 //  POST action=session + claim/category   tải tệp vào thư mục của hồ sơ TPAX (Dữ liệu TPAX/<số hồ sơ>/<Giấy tờ | Ảnh tổn thất>).
 //  POST action=delete-file fileId         xóa tệp (thùng rác Drive + danh sách).
 //  POST action=download fileId            (mọi tài khoản đang hoạt động) đọc tệp đã đăng ký ở tpax_claim_files.
+//  POST action=thumb fileId, size         (như download) ảnh thu nhỏ do Drive tạo sẵn, cho lưới ảnh.
 // Client secret + refresh token chỉ nằm trong bảng tasco_drive_config (RLS khóa, chỉ service role đọc), không bao giờ gửi xuống app.
 // drive.file: video nặng; spreadsheets: lịch trực đồng bộ 2 chiều với Google Sheet (Edge Function tasco-duty).
 const SCOPE = 'openid email https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets';
@@ -273,7 +274,8 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
       }
 
       // Đọc lại một tệp đã đăng ký trong tpax_claim_files (người xem không phải chủ Drive nên không mở được liên kết Drive).
-      if (action === 'download') {
+      // b236: action=thumb trả ảnh thu nhỏ (vài chục KB) thay vì ảnh gốc 1-2 MB. Drive chưa tạo kịp thì báo NO_THUMB để app tự thu nhỏ.
+      if (action === 'download' || action === 'thumb') {
         if (!cfg?.refresh_token) throw new HttpError(409, 'DRIVE_NOT_CONNECTED', 'Quản trị viên chưa kết nối Google Drive.');
         const fileId = String(body.fileId || '');
         if (!FILE_ID_RE.test(fileId)) throw new HttpError(400, 'INVALID_INPUT', 'Mã tệp không hợp lệ.');
@@ -282,6 +284,19 @@ export function createHandler({ createClient, env, fetchImpl = globalThis.fetch 
         if (!row) throw new HttpError(404, 'FILE_NOT_FOUND', 'Không tìm thấy tệp.');
         if (Number(row.size) > MAX_DOWNLOAD) throw new HttpError(413, 'FILE_TOO_LARGE', 'Tệp quá lớn để xem trong app, hãy mở trên Drive.');
         const at = await accessToken(cfg);
+        if (action === 'thumb') {
+          const px = Math.min(1600, Math.max(120, Math.round(Number(body.size)) || 360));
+          const noThumb = () => new HttpError(404, 'NO_THUMB', 'Drive chưa có ảnh thu nhỏ của tệp này.');
+          const mr = await google('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?fields=thumbnailLink', { headers: { Authorization: 'Bearer ' + at } }, 'đọc ảnh thu nhỏ');
+          const link = mr.ok ? String((await mr.json().catch(() => ({}))).thumbnailLink || '') : '';
+          if (!mr.ok && rateLimited(mr.status, await mr.text().catch(() => ''))) throw busyError(mr.status);
+          let u; try { u = new URL(link.replace(/=s\d+[^=]*$/, '') + '=s' + px); } catch (_) { throw noThumb(); }
+          if (u.protocol !== 'https:' || !/(^|\.)googleusercontent\.com$/.test(u.hostname)) throw noThumb(); // chỉ gửi mã truy cập cho máy chủ ảnh của Google
+          const tr = await google(u.href, { headers: { Authorization: 'Bearer ' + at }, redirect: 'manual' }, 'tải ảnh thu nhỏ');
+          const type = String(tr.headers.get('content-type') || '').split(';')[0];
+          if (!tr.ok || !/^image\/(jpeg|png|webp|gif)$/.test(type)) { await tr.arrayBuffer?.().catch(() => null); if (tr.status === 429) throw busyError(429); throw noThumb(); }
+          return new Response(tr.body, { status: 200, headers: { ...cors, 'Content-Type': type, 'Content-Security-Policy': 'sandbox; default-src \'none\'', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
+        }
         const gr = await google('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media', { headers: { Authorization: 'Bearer ' + at }, signal: AbortSignal.timeout(60000) }, 'tải tệp');
         if (!gr.ok) { await gr.arrayBuffer?.().catch(() => null); throw new HttpError(gr.status === 404 ? 404 : 502, 'GOOGLE_ERROR', 'Không đọc được tệp trên Drive (mã ' + gr.status + ').', { googleStatus: gr.status }); }
         return new Response(gr.body, { status: 200, headers: { ...cors, 'Content-Type': row.mime, 'Content-Security-Policy': 'sandbox; default-src \'none\'', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
