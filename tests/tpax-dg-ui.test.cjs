@@ -11,10 +11,10 @@ function fixture({pa='S',locked=false,approved=false,kho='',manual=false,photos=
     bang_gia:{vcx:{pt_giam_gia_khac:10}},tinh_toan:{ls_duyet:{}}};
   const lines=D.toRows(v),l=lines[0];
   l.ok=locked;D.setColRate(l,'son',10);if(manual)D.setDiscount(l,45000);if(pa==='T')D.setKh(l,20);
-  const st={loaded:true,v,c:{...D.caseOf(v),approved},lines,kho,f:'all',onlyCh:false,conf:[],vuEdit:[],wh:new Map()};
+  const st={loaded:true,v,c:{...D.caseOf(v),approved,hanh_dong:'PHUONG_AN',vai_tro:'Duyệt chính'},lines,kho,f:'all',onlyCh:false,conf:[],vuEdit:[],wh:new Map()};
   const listeners={};const bg={innerHTML:'',addEventListener:(k,fn)=>listeners[k]=fn,remove(){}};
   let dirty=0;const opened=[],viewOptions=[];
-  const ctx={rows:[{so_hs:v.so_hs,trang_thai:'Chờ duyệt PASC'}],plain:x=>D.fold(x),stPaint(){},openSo:v.so_hs,recBySo:{[v.so_hs]:{}},root:{TascoTpaxReview:{info:()=>({hang:'Ford',hieu:'Ranger',nam:2024})}},dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
+  const ctx={rows:[{so_hs:v.so_hs,trang_thai:'Chờ duyệt PASC'}],plain:x=>D.fold(x),stPaint(){},openSo:v.so_hs,recBySo:{[v.so_hs]:{data:{ma_trang_thai:'TPAX/TTHS/06'}}},root:{TascoTpaxReview:{info:()=>({hang:'Ford',hieu:'Ranger',nam:2024})}},dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
     document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
     ttEditing:()=>false,dgWarehouse(){},dgDirty(){dirty++},dgPaint(){},swipeClose(){},tpToast(){},
     DGI:{repair:'<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/></svg>',replace:'<svg viewBox="0 0 24 24"><path d="M4 7h16M20 17H4"/></svg>',ok:'✓',ret:'↩',warn:'!',sync:'↻',zalo:'◯',shield:'✓',lock:'♙'},I:{x:'×',imgs:'<svg/>',edit:'<svg/>'},
@@ -182,7 +182,7 @@ test('cụm trạng thái đã duyệt, đã đọc và xung đột cùng một 
 test('Hoàn tất: tổng tiền, công tắc, loại duyệt và nút xác nhận giữ đúng luồng',async()=>{
   const f=fixture();
   const events={},body={scrollTop:23},bg={innerHTML:'',querySelector:s=>s==='.tp-dg-fbody'?body:null,addEventListener:(k,fn)=>events[k]=fn,remove(){bg.removed=true}};
-  const rec={detail:{qua_trinh_xu_ly:[{nd:'Trình phê duyệt giá khắc phục tổn thất'}]}};
+  const rec={data:{ma_trang_thai:'TPAX/TTHS/06'},detail:{qua_trinh_xu_ly:[{nd:'Trình phê duyệt giá khắc phục tổn thất'}]}};
   f.st.auto=true;f.st.c.vai_tro='Duyệt chính';
   const calls=[];Object.assign(f.ctx,{recBySo:{[f.ctx.openSo]:rec},root:{},document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},dgApprove:async()=>calls.push(f.st.retry.payload),dgStore:async()=>{},dgJob:async()=>{throw Error('Không được gọi lưu khi không có dòng sửa')},setTimeout(){}});
   vm.runInContext(take('  function dgDone(){','  /* b137:'),f.ctx);
@@ -200,6 +200,7 @@ test('Hoàn tất: tổng tiền, công tắc, loại duyệt và nút xác nh�
   change('data-f-auto',{checked:false});assert.doesNotMatch(bg.innerHTML,/data-f-yk|data-f-ld/);assert.match(bg.innerHTML,/data-f-go disabled/);
   change('data-f-auto',{checked:true});assert.match(bg.innerHTML,/Ý kiến kiểm thử/);assert.equal(body.scrollTop,23);
   rec.detail.qua_trinh_xu_ly[0].nd='Trình phê duyệt giá kèm bồi thường, bảo lãnh';
+  f.st.c.hanh_dong='';   // loại tờ trình chỉ còn theo nhật ký
   f.ctx.dgDone();assert.match(bg.innerHTML,/value="pasc_bt_bl" data-f-ld checked/);assert.match(bg.innerHTML,/role="switch" data-f-bl/);
   change('data-f-ld',{value:'pasc'});assert.doesNotMatch(bg.innerHTML,/data-f-bl/);
   await events.click({target:{closest:s=>s==='[data-x]'?{}:null}});assert.ok(bg.removed);assert.equal(calls.length,0);
@@ -353,4 +354,49 @@ test('giá kho trên thẻ hạng mục là một hàng riêng, giá trung tính
   assert.match(card,/tp-dg-kc-price[\s\S]*?<strong>11\.200\.000<\/strong>/);
   assert.match(card,/tp-dg-kc-diff[^>]*>\+ 800\.000/);
   assert.doesNotMatch(card,/Kho 11\.200\.000 · cao hơn/);
+});
+test('b271: số vừa gõ được ghi vào dòng trước khi bấm Duyệt, kể cả khi Safari không bắn change (giá không nhảy về 0)',async()=>{
+  const f=fixture();const {l,bg,click}=f;
+  // mô phỏng: bấm × (Sơn về 0) rồi gõ số mới, ô tự định dạng nên không có change
+  f.listeners.click({target:{closest:s=>s==='[data-dg-clear]'?{closest:()=>({querySelector:()=>inp})}:null}});
+  var inp={value:'0',disabled:false,dataset:{dgA:'son'},matches:s=>s==='[data-dg-a]'||s.includes('input[data-dg-a]'),focus(){},setSelectionRange(){}};
+  inp.value='0';f.ctx.dgGet().lines[0].a.son=0;
+  inp.value='300.000';inp._dgTyped=true;bg.querySelectorAll=()=>[inp];
+  click('data-dg-next',{});
+  assert.equal(l.a.son,300000);assert.equal(inp._dgTyped,false);
+  assert.match(source,/bg\.addEventListener\('focusout',e=>\{if\(e\.target\?\.matches\?\.\(NUM_IN\)\)flushTyped\(\);\}\);/);
+  assert.match(source,/const typed=flushTyped\(\);\n      if\(e\.target===bg\|\|e\.target\.closest\('\[data-x\]'\)\)/);
+  assert.match(source,/swipeClose\(bg,\(\)=>\{flushTyped\(\);bg\.remove\(\);dgPaint\(\);\}/);
+});
+test('b271: không phải bước duyệt PASC thì Hoàn tất chỉ duyệt, không gửi lệnh lưu giá, tổng lấy đúng giá TPAX',async()=>{
+  const f=fixture();
+  const events={},body={scrollTop:0},bg={innerHTML:'',querySelector:s=>s==='.tp-dg-fbody'?body:null,addEventListener:(k,fn)=>events[k]=fn,remove(){bg.removed=true}};
+  const rec={data:{ma_trang_thai:'TPAX/TTHS/06'},detail:{qua_trinh_xu_ly:[{nd:'Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh'}]}};
+  f.st.auto=true;f.st.c.hanh_dong='PHUONG_AN_BOI_THUONG_BAO_LANH';
+  const l=f.st.lines[0];l.a.son=300000;l.ok=true;D.refresh(l);   // sửa giá trên app
+  const jobs=[],calls=[];Object.assign(f.ctx,{recBySo:{[f.ctx.openSo]:rec},root:{},document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
+    dgApprove:async()=>calls.push(f.st.retry.payload),dgStore:async()=>{},dgJob:async(k)=>{jobs.push(k);throw Error('Không được gọi lưu giá')},setTimeout(){}});
+  vm.runInContext(take('  function dgDone(){','  /* b137:'),f.ctx);
+  f.ctx.dgDone();
+  assert.match(bg.innerHTML,/Không ghi phương án lên TPAX/);assert.match(bg.innerHTML,/1 thay đổi trên app sẽ không được lưu/);
+  assert.doesNotMatch(bg.innerHTML,/Thay đổi giá <em>/);assert.doesNotMatch(bg.innerHTML,/hạng mục chưa duyệt/);
+  assert.match(bg.innerHTML,/Chỉ gửi lệnh duyệt/);assert.match(bg.innerHTML,/data-f-go>✓Duyệt hồ sơ/);
+  await events.click({target:{closest:s=>s==='[data-f-go]'?{}:null}});
+  assert.deepEqual(jobs,[]);assert.equal(calls.length,1);
+  assert.equal(calls[0].expect.tong_duyet,450000);   // tổng duyệt TPAX đang lưu, không phải 300.000 sửa trên app
+  // chưa rõ loại tờ trình: mặc định không ghi, có công tắc tự bật
+  f.st.c.hanh_dong='';rec.detail.qua_trinh_xu_ly=[];bg.removed=false;f.st.busy='';
+  f.ctx.dgDone();assert.match(bg.innerHTML,/role="switch" data-f-write>/);assert.match(bg.innerHTML,/Đang tắt: chỉ gửi lệnh duyệt/);
+  events.change({target:{matches:s=>s==='[data-f-write]',checked:true}});
+  assert.match(bg.innerHTML,/role="switch" data-f-write checked/);assert.match(bg.innerHTML,/Thay đổi giá <em>1/);
+});
+test('b271: khóa sửa giá khi không ghi phương án, lệnh lưu giá chỉ đi khi hồ sơ đang 06',()=>{
+  assert.match(source,/const dgPriceRo=so=>\{if\(dgRo\(so\)\)return true;const w=dgWrite\(so\);return !w\.write&&w\.sure;\};/);
+  assert.match(source,/function dgOpen\(id\)\{[\s\S]{0,200}const ro=dgPriceRo\(so\);/);
+  assert.match(source,/if\(!st\.lines\.length\|\|dgPriceRo\(so\)\)return;/);
+  assert.match(source,/if\(kind==='dg_save'&&!\/\\\/06\$\/\.test\(String\(r\.data\.ma\|\|''\)\)\)throw Error/);
+  assert.match(source,/await dgGuard\(openSo,kind\)/);
+  assert.match(source,/guard:\{hanh_dong:'PHUONG_AN',vai_tro:'Duyệt chính',ma_trang_thai:'TPAX\/TTHS\/06'/);
+  const f=fixture();f.st.c.hanh_dong='BOI_THUONG_BAO_LANH';
+  const h=f.ctx.dgHtml({});assert.match(h,/Không ghi phương án lên TPAX/);assert.match(h,/Chỉ duyệt/);assert.match(h,/data-dg-reset disabled/);
 });

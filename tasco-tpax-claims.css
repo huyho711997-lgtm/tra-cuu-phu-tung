@@ -1468,6 +1468,9 @@ html.dark .tp-dg-conf-actions button.is-main{background:#28517b;border-color:#43
 .tp-dg-ffooter button:disabled{opacity:.45;cursor:default}
 .tp-dg-ffooter svg{width:16px;height:16px;flex:none}
 html.dark .tp-dg-fnotice.is-warn{background:#4a3924;color:#efca80}
+/* b271: chỉ người duyệt PASC mới ghi phương án; công tắc tự bật khi chưa rõ loại tờ trình */
+.tp-dg-fwrite .tp-dg-fna{margin:6px 2px 0;font-size:11px;line-height:1.4;color:var(--ws-muted,#587484)}
+.tp-dg-fnowrite small{overflow-wrap:anywhere}
 /* b267: chờ máy trung gian duyệt. Lớp phủ và thẻ xoay dùng lại của "Đang đồng bộ hồ sơ"; thêm các bước, đồng hồ chờ, trạng thái xong / lỗi. */
 .tp-dg-runfx .tp-dg-runcard{width:min(272px,100%);gap:6px;padding:20px 16px 14px}
 .tp-dg-runcard .tp-load-orbit{transition:background .25s ease,color .25s ease}

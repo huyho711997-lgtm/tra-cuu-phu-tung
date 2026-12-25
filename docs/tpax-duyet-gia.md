@@ -254,3 +254,26 @@ Bấm "Lưu & duyệt" (hoặc "Duyệt lại") hiện lớp phủ giống "Đan
 Thẻ liệt kê từng bước sẽ làm: Lưu giá duyệt lên TPAX, loại duyệt đã chọn, Gửi bảo lãnh (nếu có). Mỗi bước có trạng thái chờ / đang chạy / xong / lỗi, kèm đồng hồ thời gian chờ.
 Xong: dấu tích, câu máy trung gian trả về, tự đóng sau 1,8 giây. Lỗi: giữ lại với câu lỗi và nút Đóng. "Chạy nền" chỉ ẩn lớp phủ, lệnh vẫn chạy.
 Dòng trạng thái trong tab quay icon và có vạch chạy; nút dưới đáy có hiệu ứng khi đang lưu, duyệt, gửi bảo lãnh. Lệnh gửi máy trung gian không đổi.
+
+## Chỉ người duyệt PASC mới ghi phương án (b271)
+
+Trước b271, bấm "Lưu & duyệt" luôn gửi `dg_save` khi có dòng đổi giá, kể cả khi đang duyệt tờ trình "kèm bồi thường, bảo lãnh" hay khi mình chỉ là Phối hợp/kiểm tra,
+nên TPAX ghi "Cán bộ cập nhật phương án tại màn hình phê duyệt" sai người. Từ b271 app chỉ gửi `dg_save` khi đủ cả ba (`TascoTpaxDg.writeMode`):
+
+| Điều kiện | Nguồn |
+|---|---|
+| Tờ trình là duyệt phương án thuần (`hanh_dong` = `PHUONG_AN`); thiếu thì dòng "Trình phê duyệt giá khắc phục tổn thất" mới nhất | `dg:` `hanh_dong` (extension đọc thẳng từ TPAX), `detail.qua_trinh_xu_ly` |
+| Hồ sơ ở 06 Chờ duyệt PASC (đọc lại ngay trước khi gửi lệnh) | `tpax_claims.data.ma_trang_thai` |
+| Vai trò của mình trên tờ trình là "Duyệt chính" | `dg:` `tinh_toan.ls_duyet.phe_duyet` |
+
+- Tờ trình `PHUONG_AN_BOI_THUONG(_BAO_LANH)`, `PHUONG_AN_BAO_LANH`, `BOI_THUONG(_BAO_LANH)`, vai trò Phối hợp/kiểm tra, hoặc không ở 06: chỉ duyệt. Tab khóa sửa giá, số vụ, Reset giá; nút dưới đáy là "Duyệt hồ sơ"; màn Hoàn tất ghi "Không ghi phương án lên TPAX", tổng tiền và số đối chiếu gửi `dg_approve` lấy đúng giá TPAX đang lưu.
+- Chưa đủ dữ liệu để kết luận: vẫn cho sửa giá, nhưng màn Hoàn tất có công tắc "Ghi giá đã sửa lên TPAX", mặc định tắt.
+- `dg_save` gửi kèm `guard: {hanh_dong:'PHUONG_AN', vai_tro:'Duyệt chính', ma_trang_thai:'TPAX/TTHS/06', chac}`.
+
+**Đề xuất cho extension (chưa sửa máy trung gian):** trong `dg_save`, trước khi gọi `LuuChiTietTinhToan`, đọc lại `Liet_ke_trang` / `LayChiTietTinhToan`
+và dừng (`error`) nếu `hanh_dong` của tờ trình khác `PHUONG_AN`, `ls_duyet.phe_duyet` khác "Duyệt chính", hoặc hồ sơ không ở `TPAX/TTHS/06`. Như vậy bản app cũ còn trong bộ nhớ đệm cũng không ghi sai được.
+
+## Giá nhảy về 0 sau khi sửa rồi bấm Duyệt (b271)
+
+Màn hạng mục chỉ ghi số đã gõ khi trình duyệt bắn sự kiện `change`. Ô tiền tự định dạng lại bằng mã trong lúc gõ; Safari trên iPhone có lúc không bắn `change`
+(dễ gặp sau nút xóa ×, nút này đã ghi 0 vào dòng), nên bấm Duyệt khóa dòng với số cũ là 0. Từ b271: ô số đánh dấu "đã gõ" ở sự kiện `input`, và mọi thao tác (Duyệt, Tiếp theo, Mở khoá, Đóng, vuốt đóng, mở ảnh) ghi số đang gõ vào dòng trước; rời ô (`focusout`) cũng ghi.

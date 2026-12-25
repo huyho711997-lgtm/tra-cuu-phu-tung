@@ -75,7 +75,7 @@ test('b160 tra kho nền: mỗi hạng mục có V.tư tra một lần theo kho�
     client:{from:t=>{assert.equal(t,'lich_su_bao_gia');return Object.create(q,{filters:{value:[],writable:true}});}},
     setTimeout:(f)=>{f();return 1;},clearTimeout(){},document:{querySelector:()=>null},dgPaint(){painted++},dgDirty(){dirty++},
     askDel:async()=>{asked++;return true;}};
-  ctx.dgRo=()=>false;
+  ctx.dgRo=()=>false;ctx.dgPriceRo=()=>false;
   vm.createContext(ctx);
   vm.runInContext(take('  /* b160: tra kho tự động (như','  /* b160: dòng tóm tắt')+take('  /* Giá kho cho dòng có V.tư (b160)','  /* Màn chi tiết một hạng mục:')+';this.api={dgWarehouse,dgWh,dgWhApplyAll};',ctx);
   ctx.api.dgWarehouse('S1');ctx.api.dgWarehouse('S1');

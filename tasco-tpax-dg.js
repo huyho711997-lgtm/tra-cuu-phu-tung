@@ -363,6 +363,31 @@
     const keys=/^pasc_/.test(tr.k)?[tr.k,'pasc']:tr.k?[tr.k]:['pasc','pasc_bt','pasc_bt_bl','bt_bl'];
     return {trinh:tr,role:c?.vai_tro||'',phoiHop:/phoi hop|kiem tra/.test(fold(c?.vai_tro)),options:keys.map(k=>({k,...LOAI_DUYET[k]})),def:keys[0],guarantee:(k)=>/(^|_)bl$/.test(k)};
   }
+  /* ---------- b271: có được ghi phương án (dg_save) lên TPAX không ----------
+     Chỉ người duyệt PASC mới ghi giá / giảm giá / khấu hao / số vụ. Ghi khi đủ cả ba:
+       1) tờ trình là duyệt phương án thuần (hanh_dong PHUONG_AN do extension đọc thẳng từ TPAX; thiếu thì dòng "Trình phê duyệt giá khắc phục tổn thất" mới nhất trong nhật ký),
+       2) hồ sơ ở 06 Chờ duyệt PASC (ma_trang_thai),
+       3) vai trò của mình trên tờ trình là "Duyệt chính" (ls_duyet.phe_duyet).
+     Tờ trình kèm bồi thường / bảo lãnh, bồi thường, bảo lãnh, hoặc vai trò Phối hợp/kiểm tra: chỉ duyệt, không ghi (sure).
+     Thiếu dữ liệu để kết luận: mặc định không ghi, người dùng tự bật ở màn Hoàn tất (sure=false). */
+  function writeMode(rec,c,code){
+    const real=HANH_DONG[c?.hanh_dong]||'',tr=trinhOf(rec),k=real||tr.k,src=real?'TPAX':tr.k?'nhật ký hồ sơ':'';
+    const n=(/^TPAX\/TTHS\/(\d+)$/.exec(String(code||'').trim().toUpperCase())||[])[1]||'',role=fold(c?.vai_tro);
+    const kind=k==='pasc'?'Duyệt phương án (PASC)':k?((LOAI_DUYET[k]||{}).label||'Duyệt bồi thường, bảo lãnh'):'';
+    const out=(write,sure,why)=>({write,sure,k,src,kind,why,code:n});
+    if(!k)return out(false,false,'Chưa xác định được loại tờ trình đang duyệt.');
+    if(k!=='pasc')return out(false,true,'Tờ trình '+kind.charAt(0).toLowerCase()+kind.slice(1)+': chỉ duyệt, không ghi phương án lên TPAX.');
+    if(n&&n!=='06')return out(false,true,'Hồ sơ không ở bước Chờ duyệt PASC nên không ghi phương án.');
+    if(/phoi hop|kiem tra/.test(role))return out(false,true,'Bạn là Phối hợp/kiểm tra trên tờ trình này, không phải người duyệt PASC.');
+    if(!/duyet chinh/.test(role))return out(false,false,'Chưa đọc được vai trò của bạn trên tờ trình.');
+    if(!n)return out(false,false,'Chưa đọc được trạng thái hồ sơ.');
+    return out(true,true,'Đang duyệt PASC với vai trò Duyệt chính.');
+  }
+  /* Dòng như TPAX đang lưu (bỏ mọi sửa trên app): dùng khi không ghi phương án, để tổng tiền và số đối chiếu gửi lệnh duyệt khớp TPAX */
+  function asStored(l){
+    const x={...l,a:{...(l.sourceA||l.a)},dk:{...(l.dk0||l.dk)},dkOff:!!l.dkOff0,dr:l.dr0||0,kh:l.kh0??l.kh,khEdit:false,pa:l.pa0??l.pa,paEdit:false,ok:false,returned:false,returnNote:''};
+    return refresh(x);
+  }
   /* b137: diễn giải câu extension trả về cho người dùng không ngồi máy trung gian.
      Không bao giờ yêu cầu thao tác tay trên máy trung gian; nói đúng TPAX đã ghi gì / chưa ghi gì. */
   const NOTHING_SAVED=/không có gì khác|không cần lưu|khong co gi khac|khong can luu/i;
@@ -398,5 +423,5 @@
   function setDocNote(marks,k,note){const o={...(marks||{})};o[k]={...(o[k]||{}),note:String(note||'').trim().slice(0,200),at:new Date().toISOString()};return o;}
   const APPROVE_TEXT='Đồng ý phê duyệt';
   const KINDS=['dg_load','dg_save','dg_approve','dg_return'];
-  return {COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,DOC_NOTES,docState,setDocMark,setDocNote,jobMsg,savedSomething,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,WH_YEAR_PROMPT,whYear,whVehicleName,whVehicleKey,whVehicleMatch,whInspectionYear,applyWarehouse,khFilter,summaryText,whKind,whPick,whCompare,whHigh,whYears};
+  return {writeMode,asStored,COLS,COL_L,QUICK,KINDS,APPROVE_TEXT,DOC_NOTES,docState,setDocMark,setDocNote,jobMsg,savedSomething,LOAI_DUYET,breakdown,colCuts,trinhOf,approvalChoices,ttoanSum,num,amt,pctIn,fmt,fold,sum,keyOf,toRows,caseOf,discount,khAmt,remain,tlOf,refresh,clampLine,setAmount,setColRate,quick,quickOn,setDiscount,setKh,togglePa,resetLine,rates,changed,totals,methodWarning,noCut,insights,savePlan,diffRows,applyWork,useWork,workOf,warehouseStats,WH_YEAR_PROMPT,whYear,whVehicleName,whVehicleKey,whVehicleMatch,whInspectionYear,applyWarehouse,khFilter,summaryText,whKind,whPick,whCompare,whHigh,whYears};
 });

@@ -4245,7 +4245,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   const dgGet=so=>dgS[so]||(dgS[so]={v:null,c:null,lines:[],loaded:false,busy:'',msg:'',mk:'',f:'all',onlyCh:false,kho:'',wh:new Map(),vuEdit:[],conf:[],auto:true,after:'',t:0,view:'giay',docs:{},dt:0});
   const DGI={repair:svg('<path d="M14.7 6.3a4.2 4.2 0 0 0-5.4 5.4L4 17a2.1 2.1 0 1 0 3 3l5.3-5.3a4.2 4.2 0 0 0 5.4-5.4l-3 3-3-3z"/>'),replace:svg('<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4 4m-4-4 4-4"/>'),ok:svg('<path d="m5 12 5 5 9-10"/>'),ret:svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),lock:svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),warn:svg('<path d="M12 8v5m0 3.5h.01"/><circle cx="12" cy="12" r="9"/>'),sync:svg('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>'),zalo:svg('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/>'),shield:svg('<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>')};
   async function dgJob(kind,changes,tries){
-    if(/^dg_(save|approve|return)$/.test(kind))await dgGuard(openSo);
+    if(/^dg_(save|approve|return)$/.test(kind))await dgGuard(openSo,kind);
     const r=await client.from('tpax_jobs').insert({kind,so_hs:openSo,changes:changes||{},before:{}}).select('id').single();
     if(r.error){
       if(/tpax_jobs_kind_check|violates check/i.test(r.error.message||''))throw Error('Máy chủ chưa nhận loại lệnh này.');
@@ -4449,13 +4449,18 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     return {k,t,pasc:n==='05'};
   }
   const dgRo=so=>(typeof hsOn==='function'&&hsOn(so))||!!dgGet(so).c?.approved||!!dgGet(so).stale||dgStage(so).k!=='wait';
+  /* b271: chỉ người duyệt PASC mới ghi phương án lên TPAX (TascoTpaxDg.writeMode). Tờ trình kèm bồi thường / bảo lãnh, bồi thường, bảo lãnh
+     hoặc vai trò Phối hợp/kiểm tra: khóa sửa giá, Hoàn tất chỉ duyệt. Chưa chắc: vẫn cho sửa nhưng mặc định không ghi, người dùng tự bật khi Hoàn tất. */
+  const dgWrite=so=>{const st=dgGet(so),rec=recBySo[so];return DG().writeMode(rec,st.c,stCode(rec));};
+  const dgPriceRo=so=>{if(dgRo(so))return true;const w=dgWrite(so);return !w.write&&w.sure;};
   /* Trước lệnh ghi (lưu giá, duyệt, trả hồ sơ): đọc lại trạng thái mới nhất, không còn chờ duyệt thì dừng */
-  async function dgGuard(so){
+  async function dgGuard(so,kind){
     const r=await client.from('tpax_claims').select('ma:data->>ma_trang_thai,trang_thai').eq('so_hs',so).maybeSingle();
     if(r.error||!r.data)throw Error('Chưa kiểm tra được trạng thái hồ sơ nên chưa gửi lệnh. Hãy thử lại.');
     const rec={data:{ma_trang_thai:r.data.ma,trang_thai:r.data.trang_thai}},row=rows.find(x=>x.so_hs===so),t=clean(r.data.trang_thai);
     if(row)row.trang_thai=t;if(recBySo[so]?.data)recBySo[so].data.ma_trang_thai=r.data.ma;stPaint(so);
     if(dgStage(so,rec).k!=='wait')throw Error('Hồ sơ đang "'+t+'", không ở bước chờ duyệt.');
+    if(kind==='dg_save'&&!/\/06$/.test(String(r.data.ma||'')))throw Error('Hồ sơ đang "'+t+'", không ở bước Chờ duyệt PASC nên không ghi phương án lên TPAX.');
   }
   function dgHtml(rec){
     const D=DG();if(!D)return '<p class="tp-hint">Đang tải Duyệt giá…</p>';
@@ -4471,12 +4476,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(hs&&hs.tab==='giay')return hs.top+hs.seg+hs.body+hs.act;
     if(!hs&&st.v&&st.stale&&stage.k==='wait')return (msg?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+msg+'</section>':'')+'<section class="tp-pasc-empty-card tp-dg-early"><span class="tp-pasc-empty-ic">'+DGI.sync+'</span><b>Hồ sơ đã được trình lại</b><p>'+(st.busy==='load'?'App đang đọc tờ trình mới từ TPAX, xong sẽ hiện hạng mục để duyệt.':'Bản trên app là tờ trình cũ. Đọc tờ trình mới để duyệt.')+'</p><button type="button" class="dt-btn is-main" data-dg-fetch'+dis+'>'+(st.busy==='load'?'Đang đọc…':'Đọc tờ trình mới')+'</button></section>';
     if(!st.v)return (msg?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+msg+'</section>':'')+'<section class="rb-sec rm-dv-sec tp-rv-sec"><h4><span>Duyệt giá</span></h4><p class="tp-hint">Chưa có dữ liệu tờ trình trên app. Máy trung gian đọc tờ trình đang chờ duyệt của hồ sơ trên TPAX (hạng mục, tiền đề xuất và duyệt từng cột V.tư / N.công / Sơn, tỷ lệ giảm giá, khấu hao), rồi bạn duyệt từng hạng mục ngay trên điện thoại.</p><button type="button" class="dt-btn is-main tp-dg-wide" data-dg-fetch'+dis+'>'+DGI.sync+(st.busy==='load'?'Đang đọc tờ trình…':'Đọc tờ trình từ TPAX')+'</button></section>';
-    const c=st.c,t=D.totals(st.lines),ro=dgRo(so);
+    const c=st.c,t=D.totals(st.lines),ro=dgRo(so),wm=dgWrite(so),pro=ro||(!wm.write&&wm.sure);
     const approvedMeta=[c.ngay_duyet,c.nsd_duyet].filter(Boolean).map(esc).join(' · ');
     const lock=ro?'<div class="tp-dg-note is-'+(c.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(c.approved?'Tờ trình đã được duyệt':'Hồ sơ không ở bước chờ duyệt')+'</b>'+(c.approved?(approvedMeta?'<small>'+approvedMeta+'</small>':''):'<small>'+esc(stage.t||'Chưa rõ trạng thái, hãy đồng bộ lại hồ sơ')+'</small>')+'</div><span class="tp-dg-note-tag">Chỉ xem</span></div>':'';
     const conf=st.conf.length?'<div class="tp-dg-conflict"><div class="tp-dg-note is-wait"><span class="tp-dg-note-icon">'+DGI.warn+'</span><div class="tp-dg-note-copy"><b>TPAX đã đổi '+st.conf.length+' hạng mục</b><small>Trùng với hạng mục bạn đã sửa</small></div></div><ul class="tp-dg-conf-items">'+st.conf.slice(0,6).map(x=>'<li>'+esc(x.name)+'</li>').join('')+(st.conf.length>6?'<li class="is-more">+'+(st.conf.length-6)+' hạng mục khác</li>':'')+'</ul><div class="tp-dg-conf-actions"><button type="button" data-dg-conf="new">'+DGI.sync+'Lấy giá mới</button><button type="button" class="is-main" data-dg-conf="keep">'+DGI.lock+'Giữ giá của tôi</button></div></div>':'';
-    const notices=msg||lock||conf?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+lock+msg+conf+'</section>':'';
-    const vu=c.vu.map(x=>{const e=st.vuEdit.find(y=>y.lh_nv===x.lh_nv&&y.sdt===x.sdt);const n=e?e.so_vu:x.so_vu;return '<button type="button" class="tp-dg-chip" data-dg-vu="'+esc(x.lh_nv+'|'+x.sdt)+'"'+(ro?' disabled':'')+'>Số vụ <b>'+n+'</b>'+(x.tien_mien_thuong?' · khấu trừ '+D.fmt(x.tien_mien_thuong/(x.so_vu||1))+'/vụ':'')+(e&&e.so_vu!==x.so_vu?' · đã sửa':'')+'</button>';}).join('');
+    const wnote=!ro&&!wm.write?'<div class="tp-dg-note is-'+(wm.sure?'info':'wait')+' tp-dg-nowrite"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(wm.sure?'Không ghi phương án lên TPAX':'Chưa rõ có được ghi phương án không')+'</b><small>'+esc(wm.why+(wm.sure?' Giá chỉ để xem.':' Giá sửa ở đây chỉ ghi khi bạn bật ở bước Hoàn tất.'))+'</small></div><span class="tp-dg-note-tag">'+(wm.sure?'Chỉ duyệt':'Kiểm tra')+'</span></div>':'';
+    const notices=msg||lock||conf||wnote?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+lock+wnote+msg+conf+'</section>':'';
+    const vu=c.vu.map(x=>{const e=st.vuEdit.find(y=>y.lh_nv===x.lh_nv&&y.sdt===x.sdt);const n=e?e.so_vu:x.so_vu;return '<button type="button" class="tp-dg-chip" data-dg-vu="'+esc(x.lh_nv+'|'+x.sdt)+'"'+(pro?' disabled':'')+'>Số vụ <b>'+n+'</b>'+(x.tien_mien_thuong?' · khấu trừ '+D.fmt(x.tien_mien_thuong/(x.so_vu||1))+'/vụ':'')+(e&&e.so_vu!==x.so_vu?' · đã sửa':'')+'</button>';}).join('');
     const sub='<section class="tp-dg-kho" aria-label="Lọc nguồn giá kho"><div class="tp-dg-kho-head"><span>Giá kho</span><button type="button" class="tp-dg-rl" data-dg-fetch title="Tải lại tờ trình từ TPAX" aria-label="Tải lại tờ trình từ TPAX"'+dis+'>'+DGI.sync+'Tải lại</button></div><div class="tp-dg-kho-tabs" role="group" aria-label="Nguồn giá kho">'+[['','Tất cả'],['C','Chính hãng'],['K','Không chính hãng']].map(([k,l])=>'<button type="button" data-dg-kho="'+k+'" aria-pressed="'+(st.kho===k)+'">'+l+'</button>').join('')+'</div>'+dgYearPanel(so,st)+dgWhSum(so,st,D,ro)+'</section>';
     const fl='<div class="tp-dg-fl" role="group" aria-label="Lọc loại hạng mục">'+[['all','Tất cả'],['vt','Phụ tùng'],['nc','Nhân công'],['son','Sơn']].map(([k,l])=>'<button type="button" data-dg-f="'+k+'" aria-pressed="'+(st.f===k)+'">'+l+'</button>').join('')+'</div>';
     const only='<label class="tp-dg-switch"><span>Chỉ đã chỉnh</span><input type="checkbox" role="switch" data-dg-onlych'+(st.onlyCh?' checked':'')+'><i aria-hidden="true"></i></label>';
@@ -4494,7 +4500,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const list='<section class="rb-sec rm-dv-sec tp-rv-sec tp-dg-list"><div class="tp-dg-listhead"><h4><span>Hạng mục</span><em class="tp-ck-n">'+show.length+'/'+t.n+'</em></h4>'+only+'</div>'+fl+'<ol class="tp-dg-ls">'+show.map(card).join('')+'</ol>'+(show.length?'':'<p class="tp-hint">Không có hạng mục phù hợp bộ lọc.</p>')+tot+'</section>';
     const after=st.after==='approved'?'<div class="tp-rv-after"><p>'+DGI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-dg-zalo="submitter">'+DGI.zalo+'Gửi người trình qua Zalo</button></div>':'';
     const act=ro?'<div class="tp-dg-dock" aria-label="Thao tác hồ sơ"><div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div></div>':
-      '<div class="tp-dg-dock" aria-label="Thao tác duyệt giá">'+after+(st.retry&&!st.busy?'<button type="button" class="dt-btn is-main tp-dg-wide" data-dg-reapprove>'+DGI.shield+'Duyệt lại: '+esc(st.retry.label)+'</button>':'')+'<div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-reset'+dis+'>'+DGI.sync+'Reset giá</button><button type="button" class="dt-btn" data-dg-return'+dis+'>'+DGI.ret+'Trả hồ sơ</button><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div><button type="button" class="dt-btn is-main tp-dg-dock-done'+(/^(save|approve|guar)$/.test(st.busy||'')?' is-running':'')+'" data-dg-done'+dis+'>'+DGI.shield+(st.busy==='save'?'Đang lưu lên TPAX…':st.busy==='approve'?'Đang duyệt trên TPAX…':st.busy==='guar'?'Đang gửi bảo lãnh…':'Hoàn tất ('+t.ok+'/'+t.n+' đã duyệt)')+'</button></div>';
+      '<div class="tp-dg-dock" aria-label="Thao tác duyệt giá">'+after+(st.retry&&!st.busy?'<button type="button" class="dt-btn is-main tp-dg-wide" data-dg-reapprove>'+DGI.shield+'Duyệt lại: '+esc(st.retry.label)+'</button>':'')+'<div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-reset'+(dis||(pro?' disabled':''))+'>'+DGI.sync+'Reset giá</button><button type="button" class="dt-btn" data-dg-return'+dis+'>'+DGI.ret+'Trả hồ sơ</button><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div><button type="button" class="dt-btn is-main tp-dg-dock-done'+(/^(save|approve|guar)$/.test(st.busy||'')?' is-running':'')+'" data-dg-done'+dis+'>'+DGI.shield+(st.busy==='save'?'Đang lưu lên TPAX…':st.busy==='approve'?'Đang duyệt trên TPAX…':st.busy==='guar'?'Đang gửi bảo lãnh…':pro?'Duyệt hồ sơ':'Hoàn tất ('+t.ok+'/'+t.n+' đã duyệt)')+'</button></div>';
     const ds=dgDocs(so),seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(st.view==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Duyệt giấy tờ</span><em class="'+(ds.miss.length||ds.bad.length?'is-bad':ds.pending.length?'is-wait':'is-ok')+'">'+ds.reviewed+'/'+ds.n+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(st.view!=='giay')+'"><i aria-hidden="true">'+TI.duyet+'</i><span>Duyệt giá</span><em class="'+(t.ok===t.n?'is-ok':'is-wait')+'">'+t.ok+'/'+t.n+'</em></button></div>';
     if(hs)return hs.top+hs.seg+list+hs.act;
     return notices+(typeof syBarHtml==='function'?syBarHtml(so):'')+seg+(st.view==='giay'?dgDocsHtml(so,ro):sub+list)+act;
@@ -4969,7 +4975,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function dgWhRepaint(so){clearTimeout(dgWhT);dgWhT=setTimeout(()=>{if(openSo!==so)return;if(dvTab==='duyet')dgPaint();else{const sh=document.querySelector('.tp-dg-ds');if(sh&&sh._paint)sh._paint();}},250);}
   /* Áp giá kho cho mọi dòng chưa duyệt có V.tư cao hơn kho (hỏi trước, chưa ghi TPAX) */
   async function dgWhApplyAll(){
-    const so=openSo,st=dgGet(so),D=DG();if(!st.c||dgRo(so)||st.whYear?.busy||!dgVehReady(dgVeh(recBySo[so],st)))return;
+    const so=openSo,st=dgGet(so),D=DG();if(!st.c||dgPriceRo(so)||st.whYear?.busy||!dgVehReady(dgVeh(recBySo[so],st)))return;
     const hi=D.whHigh(st.lines,dgWhStat(so));if(!hi.list.length)return;
     const names=hi.list.slice(0,5).map(x=>x.l.name).join(', ')+(hi.list.length>5?' và '+(hi.list.length-5)+' hạng mục khác':'');
     if(!await askDel({title:'Áp giá kho cho '+hi.list.length+' hạng mục?',text:'Đổi tiền V.tư về giá kho (trung vị × số lượng), giảm tổng '+D.fmt(hi.over)+' đ: '+names+'. Chưa ghi gì lên TPAX.',ok:'Áp giá kho'}))return;
@@ -4978,7 +4984,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   /* Màn chi tiết một hạng mục: ảnh, ba cột tiền, giảm giá, khấu hao, giá kho, Trả lại / Duyệt / Tiếp theo */
   function dgOpen(id){
     const so=openSo,st=dgGet(so),D=DG();let l=dgLine(so,id);if(!l||document.querySelector('.tp-dg-ds'))return;
-    const ro=dgRo(so);
+    const ro=dgPriceRo(so);
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-ds';bg._id=id;
     const order=()=>{const D2=DG();return st.lines.filter(x=>(st.f==='all'||D2.num(x.p[st.f])||D2.num(x.a[st.f]))&&(!st.onlyCh||D2.changed(x)));};
     const go=nid=>{const n=dgLine(so,nid);if(!n)return bg.remove();l=n;bg._id=nid;paint();dgWarehouse(so,l);};
@@ -5044,9 +5050,16 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       return false;
     };
     bg.addEventListener('change',e=>{
-      const f=e.target;if(f._dgCleared&&f.value==='0')return;
+      const f=e.target;f._dgTyped=false;if(f._dgCleared&&f.value==='0')return;
       if(commitField(f,f.value))done();
     });
+    /* b271: số đã gõ phải được ghi vào dòng trước mọi thao tác (Duyệt, Tiếp theo, Đóng, ...).
+       Safari trên iPhone có lúc không bắn sự kiện change khi ô tiền được định dạng lại bằng mã trong lúc gõ (đặc biệt sau nút xóa ×),
+       nên trước đây bấm Duyệt sẽ khóa dòng với số cũ (0 sau khi xóa) dù ô đang hiện số mới. */
+    const NUM_IN='input[data-dg-a],input[data-dg-tl],input[data-dg-d],input[data-dg-kh]';
+    const flushTyped=()=>{let any=false;(bg.querySelectorAll?bg.querySelectorAll(NUM_IN):[]).forEach(f=>{if(!f._dgTyped)return;f._dgTyped=false;if(f._dgCleared&&f.value==='0')return;if(commitField(f,f.value))any=true;});if(any)dgDirty(so);return any;};
+    bg.addEventListener('input',e=>{if(e.target?.matches?.(NUM_IN))e.target._dgTyped=true;},true);
+    bg.addEventListener('focusout',e=>{if(e.target?.matches?.(NUM_IN))flushTyped();});
     // Tiền đồng: định dạng trực tiếp, giữ con trỏ theo số chữ số thay vì vị trí dấu chấm.
     // Không áp dụng cho tỷ lệ %, vì dấu chấm/phẩy ở đó có nghĩa là phần thập phân.
     const formatMoneyInput=e=>{
@@ -5095,7 +5108,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       return {title:(l.name||'Hạng mục')+' · '+(i+1)+'/'+o.length,cols:3,badge,tag:l.returned?'Đã trả lại':l.ok?'Đã duyệt':'Chờ duyệt',tagCls:l.returned?'warn':l.ok?'ok':'',rows,note:w.length?'⚠ '+w.join(' · '):'',
         actions:ro?[]:[{k:'ret',label:l.returned?'Bỏ trả lại':'Trả lại',cls:'is-ghost'},l.ok?{k:'unlock',label:'Mở khoá',cls:'is-ghost'}:{k:'ok',label:'Duyệt',cls:'is-main'},{k:'next',label:'Tiếp theo',cls:'is-ghost'}]};
     };
-    const openLine=bt0=>{const ps=linePhotos();if(!ps.length)return false;phOpen(String(bt0??ps[0].bt),ps.map(x=>String(x.bt)),{info:lineInfo,act:async(k,api)=>{
+    const openLine=bt0=>{flushTyped();const ps=linePhotos();if(!ps.length)return false;phOpen(String(bt0??ps[0].bt),ps.map(x=>String(x.bt)),{info:lineInfo,act:async(k,api)=>{
       api.close();const before=l.id;
       if(k==='ret')await doRet();else if(k==='ok')await doOk();else if(k==='next')next();else if(k==='unlock'){l.ok=false;done();}
       if(!bg.isConnected)return;
@@ -5108,6 +5121,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         if(!f||!commitField(f,'0'))return;
         f._dgCleared=true;dgDirty(so);paint(f);f.focus({preventScroll:true});f.setSelectionRange(0,f.value.length);return;
       }
+      const typed=flushTyped();
       if(e.target===bg||e.target.closest('[data-x]')){bg.remove();return dgPaint();}
       const po=e.target.closest('[data-ph-open]');if(po){const c=phCtx(po);if(!ro||true){const ps=linePhotos();if(ps.length&&c.some(b=>ps.some(p=>String(p.bt)===String(b))))return openLine(po.dataset.phOpen);}return phOpen(po.dataset.phOpen,c);}
       if(e.target.closest('[data-dg-next]'))return next();
@@ -5121,8 +5135,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       if(e.target.closest('[data-dg-unlock]')){l.ok=false;return done();}
       if(e.target.closest('[data-dg-ret]'))return doRet();
       if(e.target.closest('[data-dg-ok]'))return doOk();
+      if(typed)paint();
     });
-    swipeClose(bg,()=>{bg.remove();dgPaint();},()=>!(document.activeElement&&bg.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'));
+    swipeClose(bg,()=>{flushTyped();bg.remove();dgPaint();},()=>!(document.activeElement&&bg.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'));
   }
   function dgZalo(kind){
     const so=openSo,st=dgGet(so),rec=recBySo[so],D=DG(),RVm=root.TascoTpaxReview;if(!rec||document.querySelector('.tp-rv-zs'))return;
@@ -5170,13 +5185,18 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   /* Hoàn tất: cảnh báo giấy tờ -> bảng cũ/mới -> xác nhận -> dg_save (extension xem trước + ghi theo nhóm + đọc lại đối chiếu) -> dg_approve nếu chọn */
   function dgDone(){
     const so=openSo,st=dgGet(so),rec=recBySo[so],D=DG(),RVm=root.TascoTpaxReview;if(!rec||st.busy||!st.c||dgRo(so)||document.querySelector('.tp-dg-fs'))return;
-    const t=D.totals(st.lines),rows=D.diffRows(st.lines),docs=dgDocIssues(so);
-    const pend=t.n-t.ok-t.ret,xs=st.lines.filter(l=>l.ok&&D.num(l.a.x));
-    if(xs.length)return tpToast(xs.length+' hạng mục còn tiền chưa rõ cột, hãy chuyển vào V.tư / N.công / Sơn trước.');
-    const vuCh=st.vuEdit.filter(e=>{const o=st.c.vu.find(x=>x.lh_nv===e.lh_nv&&x.sdt===e.sdt);return o&&o.so_vu!==e.so_vu;});
+    /* b271: chỉ ghi phương án khi đang duyệt PASC (D.writeMode). Không ghi thì mọi tổng và số đối chiếu gửi lệnh duyệt lấy đúng giá TPAX đang lưu */
+    const wm=dgWrite(so),docs=dgDocIssues(so);let optW=false;
+    const canW=()=>wm.write||(!wm.sure&&optW);
+    const rowsAll=D.diffRows(st.lines),xs=st.lines.filter(l=>l.ok&&D.num(l.a.x));
+    if(wm.write&&xs.length)return tpToast(xs.length+' hạng mục còn tiền chưa rõ cột, hãy chuyển vào V.tư / N.công / Sơn trước.');
+    const vuAll=st.vuEdit.filter(e=>{const o=st.c.vu.find(x=>x.lh_nv===e.lh_nv&&x.sdt===e.sdt);return o&&o.so_vu!==e.so_vu;});
+    let t,rows,vuCh,bk,pend;
+    const calc=()=>{const w=canW(),L=w?st.lines:st.lines.map(D.asStored);t=D.totals(L);rows=w?rowsAll:[];vuCh=w?vuAll:[];bk=D.breakdown(L,st.c,w?st.vuEdit:null);pend=w?t.n-t.ok-t.ret:0;};
+    calc();
     let yk=D.APPROVE_TEXT,auto=st.auto;
-    const bk=D.breakdown(st.lines,st.c,st.vuEdit),ch=D.approvalChoices(rec,st.c);
-    const alertsHtml=dgAlertsHtml(so,rec,st,bk);
+    const ch=D.approvalChoices(rec,st.c);
+    const alertsHtml=dgAlertsHtml(so,rec,canW()?st:{...st,lines:st.lines.map(D.asStored),vuEdit:[]},bk);
     let ld=st.ld&&ch.options.some(o=>o.k===st.ld)?st.ld:ch.def,bl=!!st.bl;
     let step='',saved=false;
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-fs';
@@ -5184,10 +5204,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const money=(label,value,minus=false)=>'<div'+(minus?' class="is-ded"':'')+'><dt>'+label+'</dt><dd>'+(minus?'− ':'')+D.fmt(value)+' đ</dd></div>';
       const toggle=(attr,checked,label,sub)=>'<label class="tp-dg-ftoggle"><span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span><input type="checkbox" role="switch" '+attr+(checked?' checked':'')+'><i aria-hidden="true"></i></label>';
       bg.innerHTML='<div class="dr-sheet tp-dg-fsheet" role="dialog" aria-modal="true" aria-labelledby="tp-dg-ftitle"><div class="dr-sheet-h"><div class="tp-dg-fheading"><span class="tp-dg-ficon">'+DGI.shield+'</span><div><h4 id="tp-dg-ftitle">Hoàn tất duyệt giá</h4><small>Kiểm tra trước khi xác nhận</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-dg-fbody">'+
-      alertsHtml+
+      alertsHtml+dgWriteHtml(wm,optW,rowsAll.length+vuAll.length,toggle)+
       ((docs.miss.length||docs.bad.length)?'<div class="tp-dg-fnotice is-warn">'+DGI.warn+'<div><b>Giấy tờ chưa ổn</b><ul>'+docs.miss.map(x=>'<li>'+esc(x)+' chưa có</li>').join('')+docs.bad.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div></div>':'')+
       (pend?'<div class="tp-dg-fnotice is-warn">'+DGI.warn+'<div><b>'+pend+' hạng mục chưa duyệt</b><small>Giữ nguyên giá TPAX đang lưu.</small></div></div>':'')+
-      (rows.length?'<section class="tp-dg-fcard"><h5>Thay đổi giá <em>'+rows.length+'</em></h5><table class="tp-dg-tb"><thead><tr><th>Hạng mục</th><th>Cũ</th><th>Mới</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.name)+(r.pa!==r.pa0?'<small>'+(r.pa==='T'?'Thay thế':'Sửa chữa')+'</small>':'')+'</td><td>'+D.fmt(r.old)+(r.d0?'<small>giảm '+D.fmt(r.d0)+'</small>':'')+'</td><td><b>'+D.fmt(r.now)+'</b>'+(r.d?'<small>giảm '+D.fmt(r.d)+'</small>':'')+(r.kh?'<small>KH '+r.kh+'%</small>':'')+'</td></tr>').join('')+'</tbody></table></section>':'<div class="tp-dg-fnotice is-neutral">'+DGI.ok+'<span>Không có hạng mục đã duyệt nào thay đổi giá so với TPAX.</span></div>')+
+      (rows.length?'<section class="tp-dg-fcard"><h5>Thay đổi giá <em>'+rows.length+'</em></h5><table class="tp-dg-tb"><thead><tr><th>Hạng mục</th><th>Cũ</th><th>Mới</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.name)+(r.pa!==r.pa0?'<small>'+(r.pa==='T'?'Thay thế':'Sửa chữa')+'</small>':'')+'</td><td>'+D.fmt(r.old)+(r.d0?'<small>giảm '+D.fmt(r.d0)+'</small>':'')+'</td><td><b>'+D.fmt(r.now)+'</b>'+(r.d?'<small>giảm '+D.fmt(r.d)+'</small>':'')+(r.kh?'<small>KH '+r.kh+'%</small>':'')+'</td></tr>').join('')+'</tbody></table></section>':canW()?'<div class="tp-dg-fnotice is-neutral">'+DGI.ok+'<span>Không có hạng mục đã duyệt nào thay đổi giá so với TPAX.</span></div>':'')+
       (vuCh.length?'<div class="tp-dg-fnotice is-neutral">'+DGI.sync+'<span>Số vụ đổi: '+vuCh.map(v=>v.so_vu).join(', ')+'.</span></div>':'')+
       '<section class="tp-dg-fcard tp-dg-fmoney"><h5>Tổng hợp chi phí</h5><dl>'+money('Tổng đề xuất',t.dx)+money('Tổng duyệt',t.duyet)+money('Giảm giá',bk.giam,true)+(bk.kh?money('Khấu hao',bk.kh,true):'')+(bk.otherSum?money('Giảm trừ',bk.otherSum,true):'')+(bk.mt?money('Khấu trừ',bk.mt,true):'')+'<div class="tp-dg-fpay"><dt>Số tiền bồi thường</dt><dd>'+D.fmt(bk.bt)+' đ</dd></div></dl></section>'+
       '<section class="tp-dg-fcard tp-dg-fapproval">'+toggle('data-f-auto',auto,'Duyệt hồ sơ trên TPAX','Sau khi lưu giá thành công')+
@@ -5195,15 +5215,16 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         ch.options.map(o=>'<label class="tp-dg-ldo"><input type="radio" name="dg-ld" value="'+o.k+'" data-f-ld'+(o.k===ld?' checked':'')+'><span><b>'+esc(o.label)+'</b><small>'+esc(o.desc)+'</small></span></label>').join('')+
         (ch.guarantee(ld)?toggle('data-f-bl',bl,'Gửi bảo lãnh qua Zalo','Cho cố vấn dịch vụ sau khi duyệt'):'')+'</fieldset>'+
         '<label class="tp-dg-fopinion"><span>Ý kiến duyệt</span><textarea class="tp-in" rows="2" maxlength="300" data-f-yk>'+esc(yk)+'</textarea></label>':'')+'</section>'+
-      '<div class="tp-dg-fnotice is-neutral">'+DGI.shield+'<span>Máy trung gian ghi giá theo từng nhóm quyền lợi / đối tượng rồi đọc lại đối chiếu. Tờ trình đã được duyệt hoặc giá TPAX thay đổi so với lúc đọc thì dừng, không ghi.</span></div>'+
+      (canW()?'<div class="tp-dg-fnotice is-neutral">'+DGI.shield+'<span>Máy trung gian ghi giá theo từng nhóm quyền lợi / đối tượng rồi đọc lại đối chiếu. Tờ trình đã được duyệt hoặc giá TPAX thay đổi so với lúc đọc thì dừng, không ghi.</span></div>':'<div class="tp-dg-fnotice is-neutral">'+DGI.shield+'<span>Chỉ gửi lệnh duyệt. Giá, giảm giá, khấu hao và số vụ trên TPAX giữ nguyên như người trình đã lưu.</span></div>')+
       '</div><div class="tp-dg-ffooter"><button type="button" data-x>Hủy</button><button type="button" class="is-main" data-f-go'+(!rows.length&&!vuCh.length&&!auto?' disabled':'')+'>'+ (auto?DGI.shield:DGI.ok)+(rows.length||vuCh.length?(auto?'Lưu & duyệt':'Lưu lên TPAX'):'Duyệt hồ sơ')+'</button></div></div>';
       const body=bg.querySelector('.tp-dg-fbody');if(body)body.scrollTop=scroll;};
     paintF();document.body.appendChild(bg);
     bg.addEventListener('input',e=>{if(e.target.matches('[data-f-yk]'))yk=e.target.value;});
-    bg.addEventListener('change',e=>{if(e.target.matches('[data-f-auto]')){auto=e.target.checked;st.auto=auto;paintF();}else if(e.target.matches('[data-f-ld]')){ld=e.target.value;st.ld=ld;paintF();}else if(e.target.matches('[data-f-bl]')){bl=e.target.checked;st.bl=bl;}});
+    bg.addEventListener('change',e=>{if(e.target.matches('[data-f-write]')){optW=e.target.checked;calc();paintF();return;}if(e.target.matches('[data-f-auto]')){auto=e.target.checked;st.auto=auto;paintF();}else if(e.target.matches('[data-f-ld]')){ld=e.target.value;st.ld=ld;paintF();}else if(e.target.matches('[data-f-bl]')){bl=e.target.checked;st.bl=bl;}});
     bg.addEventListener('click',async e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return bg.remove();
       if(!e.target.closest('[data-f-go]'))return;
+      if(canW()&&xs.length)return tpToast(xs.length+' hạng mục còn tiền chưa rõ cột, hãy chuyển vào V.tư / N.công / Sơn trước.');
       bg.remove();
       /* b267: hiệu ứng chờ như Đồng bộ hồ sơ, báo từng bước máy trung gian làm; lệnh gửi giữ nguyên */
       const fx=dgFx([...(rows.length||vuCh.length?[['save','Lưu giá duyệt lên TPAX']]:[]),...(auto?[['approve',(D.LOAI_DUYET[ld]||{}).label||'Duyệt trên TPAX']]:[]),...(auto&&bl&&ch.guarantee(ld)?[['guar','Gửi bảo lãnh cho cố vấn dịch vụ']]:[])]);
@@ -5211,7 +5232,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         if(rows.length||vuCh.length){
           step='save';st.busy='save';st.msg='Chờ máy trung gian lưu giá duyệt lên TPAX…';st.mk='wait';dgPaint();fx.run('save');
           const plan=D.savePlan(st.lines,vuCh);
-          const w=await dgJob('dg_save',{so_id:st.c.so_id,bt:st.c.bt,...plan,expect:{tong_duyet:t.duyet,tong_giam:t.giam}},200);
+          /* guard: điều kiện app đã xét, để extension tự kiểm lại trước khi ghi (đề xuất trong docs/tpax-duyet-gia.md, mục b271) */
+          const w=await dgJob('dg_save',{so_id:st.c.so_id,bt:st.c.bt,...plan,expect:{tong_duyet:t.duyet,tong_giam:t.giam},guard:{hanh_dong:'PHUONG_AN',vai_tro:'Duyệt chính',ma_trang_thai:'TPAX/TTHS/06',chac:wm.write}},200);
           if(!w.ok)throw Error(D.jobMsg('dg_save',w.msg));
           saved=D.savedSomething(w.msg);
           st.msg='✓ '+(w.msg||'Đã lưu giá duyệt lên TPAX.');st.mk='ok';fx.ok('save');
@@ -5233,6 +5255,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       }
     });
     swipeClose(bg,()=>{bg.remove();},()=>document.activeElement?.tagName!=='TEXTAREA');
+  }
+  /* b271: khối ở đầu màn Hoàn tất nói rõ có ghi phương án lên TPAX hay không */
+  function dgWriteHtml(wm,optW,nCh,toggle){
+    if(!wm||wm.write)return '';
+    const src=wm.src?' Theo '+wm.src+'.':'';
+    if(wm.sure)return '<div class="tp-dg-fnotice is-neutral tp-dg-fnowrite">'+DGI.lock+'<div><b>Không ghi phương án lên TPAX</b><small>'+esc(wm.why+src+(nCh?' '+nCh+' thay đổi trên app sẽ không được lưu.':''))+'</small></div></div>';
+    return '<section class="tp-dg-fcard tp-dg-fwrite">'+toggle('data-f-write',optW,'Ghi giá đã sửa lên TPAX',esc(wm.why+' Chỉ bật khi bạn là người duyệt PASC của hồ sơ này.'))+(optW?'':'<p class="tp-dg-fna">Đang tắt: chỉ gửi lệnh duyệt, giá trên TPAX giữ nguyên.</p>')+'</section>';
   }
   /* b266: cảnh báo hồ sơ cho người duyệt ở màn Hoàn tất (TascoTpaxHsbt.dgAlerts). Chỉ hiển thị: không chặn Lưu & duyệt, không đổi giá hay giảm trừ, không ghi TPAX. */
   const dgAlertIcon=()=>svg('<path d="M10.3 4.2 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4m0 3.2h.01"/>');
@@ -5349,7 +5378,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
   }
   async function dgResetAll(){
-    const so=openSo,st=dgGet(so),D=DG();if(!st.lines.length||dgRo(so))return;
+    const so=openSo,st=dgGet(so),D=DG();if(!st.lines.length||dgPriceRo(so))return;
     if(!await askDel({title:'Reset giá?',text:'Đưa mọi hạng mục về tiền đề xuất, giảm giá và phương án ban đầu; bỏ dấu đã duyệt / trả lại trên app. Chưa ghi gì lên TPAX.',ok:'Reset giá'}))return;
     st.lines.forEach(D.resetLine);dgDirty(so);dgPaint();
   }
@@ -5369,7 +5398,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(e.target.closest('[data-dg-whall]')){dgWhApplyAll();return true;}
     const yr=e.target.closest('[data-dg-year]');if(yr){yr.dataset.dgYear==='manual'?dgYearManual(openSo):dgYearRead(openSo,true);return true;}
     const k=e.target.closest('[data-dg-kho]');if(k){const st=dgGet(openSo);st.kho=k.dataset.dgKho;dgPaint();return true;}
-    const vu=e.target.closest('[data-dg-vu]');if(vu){const st=dgGet(openSo),[lh,sdt]=vu.dataset.dgVu.split('|'),o=st.c.vu.find(x=>x.lh_nv===lh&&x.sdt===sdt);const cur=(st.vuEdit.find(x=>x.lh_nv===lh&&x.sdt===sdt)||o||{}).so_vu||1;const v=prompt('Số vụ (1–99), chỉ ghi lên TPAX khi Hoàn tất:',String(cur));if(v===null)return true;const n=Math.round(Number(v));if(!(n>=1&&n<=99)){tpToast('Số vụ phải từ 1 đến 99.');return true;}st.vuEdit=st.vuEdit.filter(x=>!(x.lh_nv===lh&&x.sdt===sdt)).concat([{lh_nv:lh,sdt,so_vu:n}]);dgDirty(openSo);dgPaint();return true;}
+    const vu=e.target.closest('[data-dg-vu]');if(vu){if(dgPriceRo(openSo))return true;const st=dgGet(openSo),[lh,sdt]=vu.dataset.dgVu.split('|'),o=st.c.vu.find(x=>x.lh_nv===lh&&x.sdt===sdt);const cur=(st.vuEdit.find(x=>x.lh_nv===lh&&x.sdt===sdt)||o||{}).so_vu||1;const v=prompt('Số vụ (1–99), chỉ ghi lên TPAX khi Hoàn tất:',String(cur));if(v===null)return true;const n=Math.round(Number(v));if(!(n>=1&&n<=99)){tpToast('Số vụ phải từ 1 đến 99.');return true;}st.vuEdit=st.vuEdit.filter(x=>!(x.lh_nv===lh&&x.sdt===sdt)).concat([{lh_nv:lh,sdt,so_vu:n}]);dgDirty(openSo);dgPaint();return true;}
     if(e.target.closest('[data-dg-reset]')){dgResetAll();return true;}
     if(e.target.closest('[data-dg-return]')){dgReturn();return true;}
     const z=e.target.closest('[data-dg-zalo]');if(z){dgZalo(z.dataset.dgZalo);return true;}
