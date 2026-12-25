@@ -224,3 +224,6 @@ Phần duyệt giá từng hạng mục và đánh giá giấy tờ giờ đồn
 
 ## b254: giảm trừ theo tỷ lệ
 `pt_giam_tru` (ls_duyet_ct / vcx) là phần trăm trên (tiền duyệt − giảm giá − khấu hao). App tính lại số tiền theo giá đang duyệt; `dg_save` vốn gửi tỷ lệ này nên TPAX tự tính lại khi lưu.
+
+## b256: duyệt giấy tờ ngay trên ảnh
+Trình xem ảnh giấy tờ có nút "Duyệt" / "Chưa hợp lệ", dùng chung `dgd:` với danh sách Duyệt giấy tờ. Chỉ hiện khi hồ sơ đang chờ duyệt.

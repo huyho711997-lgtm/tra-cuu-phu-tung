@@ -3540,18 +3540,41 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(ph.so!==so)return [];
     return ph.list.filter(x=>reqOf(x)?.k==='bg').map(x=>{const it=phItem(ttRenamePhoto(x,so));return {key:it.id,url:it.url,title:it.title,category:'Báo giá · '+(it.captured_at?new Date(it.captured_at).toLocaleDateString('vi-VN'):''),full:!!it.full,sharpen:it.full?null:()=>phFullFor(so,it)};});
   }
+  /* b256: duyệt ngay trên ảnh giấy tờ. Dùng chung đánh giá với danh sách "Duyệt giấy tờ" (lưu trên app, không ghi TPAX) */
+  function phDocReview(so,it){
+    const d=phDocInfo(so,it);if(!d||openSo!==so)return d;
+    const q=reqOf(ph.list.find(r=>String(r.bt)===String(it.bt))),st=dgGet(so);
+    if(!st.loaded)return {...d,actions:[{k:'doc-wait',label:'Đang tải đánh giá…',cls:'is-ghost',off:true}]};
+    const r=hsOn(so)?hsRow(so,q.k):dgDocs(so).rows.find(x=>x.k===q.k);if(!r)return d;
+    const ok=r.mark==='ok',bad=r.mark==='bad',tag=ok?'Đã duyệt':bad?'Chưa hợp lệ':'Chờ duyệt',tagCls=ok?'ok':bad?'warn':'';
+    if(docRo(so))return r.mark?{...d,tag,tagCls}:d;
+    return {...d,tag,tagCls,note:bad&&r.note?'⚠ '+r.note:d.note,actions:[{k:'doc-bad|'+q.k,label:bad?'Sửa lý do':'Chưa hợp lệ',cls:'is-ghost'},{k:'doc-ok|'+q.k,label:ok?'Bỏ duyệt':'Duyệt',cls:ok?'is-ghost':'is-main'}]};
+  }
+  function phDocAct(so,act,api){
+    const [a,k]=String(act).split('|');if(!k||openSo!==so||docRo(so))return;
+    const st=dgGet(so);
+    if(a==='doc-bad'){api.close();dgDocReason(k);return;}
+    if(a==='doc-ok'){st.docs=DG().setDocMark(st.docs,k,'ok');dgDocDirty(so);dgPaint();document.getElementById('cloudLightbox')?.dispatchEvent(new Event('tp-docrefresh'));}
+  }
+  /* mở ảnh trước khi đọc xong đánh giá: đọc rồi vẽ lại khung đối chiếu */
+  function phDocWatch(so,ov){
+    const st=dgGet(so);if(st.loaded||!recBySo[so])return;
+    if(!st.loading){st.loading=true;dgLoad(so).finally(()=>{st.loading=false;});}
+    const t=setInterval(()=>{if(ov.isConnected&&!st.loaded)return;clearInterval(t);if(ov.isConnected)ov.dispatchEvent(new Event('tp-docrefresh'));},300);
+  }
   function phOpen(bt,ctx,extra){
     if(!window.TascoPhotoViewer)return phOpenLegacy(bt);
     const so=openSo;
     const src=(ctx&&ctx.length?ctx.map(b=>ph.list.find(x=>String(x.bt)===String(b))).filter(Boolean):ph.list);
     const items=src.map(x=>phItem(ttRenamePhoto(x)));if(!items.some(i=>i.id==='tpax-'+bt))return;
-    window.TascoPhotoViewer.open({items,id:'tpax-'+bt,theme:'mobile',email:'',total:items.length,docInfo:it=>extra?.info?extra.info(it):phDocInfo(so,it),onDocAction:extra?.act,direction:it=>phDirGet(so,it),onDirection:(it,v)=>phDirSet(so,it,v)});
+    window.TascoPhotoViewer.open({items,id:'tpax-'+bt,theme:'mobile',email:'',total:items.length,docInfo:it=>extra?.info?extra.info(it):phDocReview(so,it),onDocAction:extra?.act||((k,api)=>phDocAct(so,k,api)),direction:it=>phDirGet(so,it),onDirection:(it,v)=>phDirSet(so,it,v)});
     const ov=document.getElementById('cloudLightbox');if(!ov)return;
     if(!recBySo[so])client.from('tpax_claims').select('data,detail').eq('so_hs',so).maybeSingle().then(x=>{if(!x.error&&x.data){recBySo[so]=x.data;if(ov.isConnected)ov.dispatchEvent(new Event('tp-docrefresh'));}},()=>{});
     // Xem bằng ảnh 720px (đủ đọc giấy tờ). Ảnh còn mờ: xin làm nét ảnh đang xem + ảnh kế bên. Ảnh gốc chỉ tải khi bấm nút "Xem ảnh gốc".
     const pill=document.createElement('button');pill.type='button';pill.className='tp-vp';pill.setAttribute('aria-live','polite');
     pill.innerHTML='<span class="tp-vp-r" aria-hidden="true"></span><span class="tp-vp-t"></span><i class="tp-vp-b" aria-hidden="true"></i>';
     phViewerClean(ov,pill);const pt=pill.querySelector('.tp-vp-t');
+    if(!extra?.info)phDocWatch(so,ov);
     const cmp=root.TascoTpaxCmp?.attach(ov,{so,client,checkRelay:tpRefreshRelay,wait:phWait,quote:()=>phQuote(so)});
     const cur=()=>items.find(i=>i.id===ov.dataset.photoId)||items.find(i=>i.id==='tpax-'+bt);
     const busyFull=new Set(),wantMed=new Set(),medBusy=new Set();let errMsg='';
