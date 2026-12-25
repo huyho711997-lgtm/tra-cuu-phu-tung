@@ -16,6 +16,7 @@ waitfor(){ for _ in $(seq 1 "$3"); do [ "$(get "$1" "$2")" = True ] && return 0;
   xcrun simctl spawn "$UDID" log show --last 12m --style compact --predicate 'process == "nsurlsessiond" OR process == "BgTest" OR process == "runningboardd"' 2>/dev/null | grep -iE "bgtest" | grep -iE "launch|wake|resum|suspend|delay|discretion|penalt|handleEvents" | cut -c1-260 | tail -40; return 1; }
 run(){ SIMCTL_CHILD_SEED=$2 SIMCTL_CHILD_TAG=$1 xcrun simctl launch "$UDID" $APP >/dev/null; }
 out(){ xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null; note "thoát app ra ngoài" "$1"; [ "$(get "L('ok')<$2" "$1")" = True ] || { echo "LỖI: ảnh lên gần hết trước khi thoát, phép thử không có ý nghĩa"; exit 1; }; }
+xcrun simctl launch "$UDID" com.apple.Preferences >/dev/null; sleep 5   # mở sẵn: lần đầu trên máy ảo mới có thể mất cả phút
 echo "== 1. Thoát app khi mới tải được ít ảnh, không mở lại"
 run a 40; waitfor "L('ok')>=1" a 120; out a 25
 waitfor "L('ok')==40" a 300; note "đủ ảnh trên Drive, app vẫn ở ngoài" a
