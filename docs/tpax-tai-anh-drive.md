@@ -22,3 +22,12 @@ Test: `tests/tpax-tai-nhanh.test.cjs`.
 - Ô nhỏ (lưới Tất cả ảnh, danh sách tệp, bảng OCR, AI đọc giấy tờ) dùng `thumbUrl`: ảnh 360 px do Drive tạo sẵn, lấy qua `tasco-drive` action `thumb`. Drive chưa tạo kịp (NO_THUMB) thì app tự thu nhỏ, lần lượt từng ảnh.
 - `blobUrl` (ảnh gốc) chỉ còn cho xem tệp lẻ, giữ tối đa 4 ảnh.
 - Trình xem ảnh nhận mục có `load(signal)` và `thumb()`: mở ngay bằng ảnh nhỏ, chỉ tải ảnh gốc của ảnh đang xem và hai ảnh kề bên, rời xa thì hủy tải và trả bộ nhớ. Mục không có `load` chạy như cũ.
+
+## Tải lên chạy ngầm (b238)
+
+- `upJobs`: mỗi lần chọn ảnh là một lượt, chạy lần lượt bằng `upRun` (vẫn tối đa `UP_PAR` luồng), không gắn với bảng hay hồ sơ đang mở. Nút "Thêm" trong danh sách tệp cũng đi qua đây.
+- Đóng bảng không hủy tải. Nút nổi `.tp-ud` (lớp 9590: trên hồ sơ, dưới các bảng) hiện % ở mọi màn hình, kéo lên xuống được, chạm để mở bảng. Xong tự ẩn sau 6 giây; còn tệp lỗi thì giữ lại để tải tiếp.
+- Đăng xuất/đổi tài khoản: `upDrop` dừng và bỏ hết. Nút "Cập nhật ứng dụng" gọi `TascoDriveQueue.leave()` để hỏi trước.
+- Giới hạn: hàng đợi nằm trong bộ nhớ. Thoát app thì tạm dừng; tắt hẳn hoặc nạp lại app thì mất phần chưa tải.
+
+Test: `tests/tpax-tai-ngam.test.cjs`.

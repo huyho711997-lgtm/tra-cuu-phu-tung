@@ -25,7 +25,6 @@ html.tp-lock #tascoStatusBackdrop{z-index:8001;background-color:var(--app-navy)}
 .tp-th{flex:none;width:52px;height:52px;display:grid;place-items:center;padding:0;border:1px solid var(--ws-line);border-radius:12px;background:var(--ws-soft);color:var(--ws-muted);font-size:10.5px;font-weight:800;overflow:hidden;cursor:pointer}
 .tp-th img{width:100%;height:100%;object-fit:cover}
 .tp-del{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--ws-soft);color:var(--ws-muted);cursor:pointer}.tp-del svg{width:14px;height:14px}
-.tp-prog{margin:8px 0 0;color:var(--ws-accent-text);font-size:12px;font-weight:600}
 .tp-pick{z-index:9600}.tp-view{z-index:9700}.tp-view .dr-sheet{max-height:88vh}.tp-vb{overflow:auto;padding:0 16px 8px;text-align:center}.tp-vb img{max-width:100%;max-height:70vh;border-radius:14px}
 .dr-pick svg{width:16px;height:16px}
 /* Lọc nhanh hồ sơ chờ duyệt: một chạm, đếm toàn Zone, rõ trạng thái bật/tắt. */
@@ -3107,3 +3106,30 @@ html.dark #tpaxPage .dr-lv .is-ok{background:#234137;color:#9ad9b5}html.dark #tp
 html.dark .tp-all.is-sel .dr-sheet-h h4{color:#8fd0d6}
 .tp-all-seg button{white-space:nowrap}
 @media(max-width:350px){.tp-all-seg button{font-size:11px!important;gap:4px;padding-inline:2px}.tp-all-seg em{padding:0 4px;font-size:10px}}
+/* ===== b238: tải lên Drive chạy ngầm. Nút nổi cùng kiểu thẻ báo .tp-aib; nằm trên hồ sơ (9500), dưới các bảng (9700) ===== */
+.tp-ud{--p:0%;position:fixed;right:12px;bottom:var(--ud-y,calc(158px + env(safe-area-inset-bottom,0px)));z-index:9590;display:flex;align-items:center;max-width:calc(100vw - 24px);padding:5px;border:0;border-radius:999px;background:linear-gradient(135deg,#213468 0%,#183056 100%);color:#fff;font-family:'Plus Jakarta Sans',sans-serif;text-align:left;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;box-shadow:0 14px 30px -10px rgba(10,22,48,.6),0 0 0 1px rgba(255,255,255,.1) inset;animation:tpUdIn .32s cubic-bezier(.2,.8,.2,1)}
+.tp-ud-r{flex:none;position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:conic-gradient(#84e0d2 var(--p),rgba(255,255,255,.16) 0)}
+.tp-ud-r::before{content:"";position:absolute;inset:4px;border-radius:50%;background:#183056}
+.tp-ud-r b{position:relative;display:grid;place-items:center;font-size:12px;font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tp-ud-r svg{width:20px;height:20px}
+.tp-ud-t{display:grid;gap:3px;max-width:0;min-width:0;overflow:hidden;opacity:0;white-space:nowrap;transition:max-width .34s cubic-bezier(.2,.8,.2,1),opacity .22s,padding .34s}
+.tp-ud.is-open .tp-ud-t{max-width:240px;padding:0 16px 0 11px;opacity:1}
+.tp-ud-t b{font-size:13.5px;font-weight:800;line-height:1.2;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis}
+.tp-ud-t small{font-size:11.5px;font-weight:600;line-height:1.2;color:rgba(255,255,255,.78);overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.tp-ud.is-ok .tp-ud-r{color:#7ff0c4}.tp-ud.is-off .tp-ud-r{background:rgba(255,255,255,.16);color:#cfdde6}
+.tp-ud.is-err .tp-ud-r{background:#ff9d9d;color:#ff9d9d}.tp-ud.is-err .tp-ud-r b{font-size:19px}
+.tp-ud:active{filter:brightness(1.1)}.tp-ud:focus-visible{outline:2px solid #7ff0c4;outline-offset:2px}
+@keyframes tpUdIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.tp-ud{animation:none}.tp-ud-t{transition:none}}
+.tp-up-who{display:block;margin-bottom:3px;font-size:11px;font-weight:700;color:#84e0d2}
+.tp-up-sum>div:last-child{min-width:0}
+.tp-up-f .dt-btn.is-wide{flex:1 0 100%}
+.tp-up-q{display:grid;gap:6px;margin:2px 0 12px}.tp-up-q[hidden]{display:none}
+.tp-up-qr{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;min-height:44px;padding:8px 13px;border:1px solid #e1eef1;border-radius:14px;background:#f6fafb;color:#12394a;font:inherit;text-align:left;overflow:hidden;cursor:pointer}
+.tp-up-qr b{font-size:13px;font-weight:800}.tp-up-qr small{font-size:11.5px;color:#6b8c98;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-up-qr em{font-style:normal;font-size:11.5px;font-weight:700;color:#1d6a86;font-variant-numeric:tabular-nums}
+.tp-up-qr i{position:absolute;left:0;bottom:0;height:3px;width:var(--p,0%);background:linear-gradient(90deg,#2b8a96,#84e0d2);transition:width .25s}
+.tp-up-qr[aria-pressed=true]{background:#e6f3f5;border-color:#2b8a96}.tp-up-qr.is-err em{color:#b3261e}
+html.dark .tp-up-qr{background:#13263d;border-color:rgba(255,255,255,.1);color:#edf5f7}html.dark .tp-up-qr small{color:#a9bccb}html.dark .tp-up-qr em{color:#84e0d2}
+html.dark .tp-up-qr[aria-pressed=true]{background:#1b3450;border-color:#3b8794}html.dark .tp-up-qr.is-err em{color:#ffb4ab}
+.tp-up-q:not([hidden])+div .tp-up-l{max-height:28vh}

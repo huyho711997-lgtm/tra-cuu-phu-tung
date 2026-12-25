@@ -2162,7 +2162,7 @@
       const items=list.filter(f=>f.category===k),box=el.querySelector('[data-tp-files="'+k+'"]'),c=el.querySelector('[data-cnt="'+k+'"]');
       if(c){c.textContent=items.length;c.hidden=!items.length;}
       if(!box)return;
-      box.innerHTML='<section class="rb-sec rm-dv-sec"><h4><span>'+l+'</span><label class="dt-btn tp-add">'+I.plus+'Thêm<input type="file" multiple accept="image/*,application/pdf" data-up="'+k+'" hidden></label></h4><p class="tp-hint">'+hint+'</p><div class="tp-fl">'+(items.length?items.map(f=>fileRow(f,f.uploaded_by===me&&f.tpax_status==='pending')).join(''):'<p class="tp-none">Chưa có tệp nào.</p>')+'</div><p class="tp-prog" data-prog="'+k+'" hidden></p></section>';
+      box.innerHTML='<section class="rb-sec rm-dv-sec"><h4><span>'+l+'</span><label class="dt-btn tp-add">'+I.plus+'Thêm<input type="file" multiple accept="image/*,application/pdf" data-up="'+k+'" hidden></label></h4><p class="tp-hint">'+hint+'</p><div class="tp-fl">'+(items.length?items.map(f=>fileRow(f,f.uploaded_by===me&&f.tpax_status==='pending')).join(''):'<p class="tp-none">Chưa có tệp nào.</p>')+'</div></section>';
       box.querySelectorAll('img[data-thumb]').forEach(async(im,i)=>{if(i>11)return;try{im.src=await thumbUrl(im.dataset.thumb);}catch(_){im.replaceWith(Object.assign(document.createElement('span'),{textContent:'ẢNH'}));}});
     });
   }
@@ -2506,90 +2506,160 @@
     items.forEach(it=>{if(it.st==='wait'){it.st='cancel';}});
     return items;
   }
-  async function uploadFiles(so,cat,files){
-    const prog=()=>document.querySelector('.tp-detail [data-prog="'+cat+'"]');
-    const say=t=>{const p=prog();if(!p)return;p.hidden=!t;p.textContent=t||'';};
-    let items;
-    try{
-      say('Đang chuẩn bị tải '+files.length+' tệp…');
-      items=await upRun(so,cat,files,{shrink:upShrinkOn(),on:(it,all)=>{const ok=all.filter(x=>x.st==='ok').length;say('Đang tải '+ok+'/'+all.length+' tệp · '+Math.floor(all.reduce((a,x)=>a+upFrac(x),0)*100/all.length)+'%');}});
-    }catch(e){say(e.message||'Không tải lên được.');return;}
-    say('');await paintFiles(so);
-    const bad=items.filter(x=>x.st==='err'),ok=items.filter(x=>x.st==='ok').length;
-    const p=prog();if(p&&bad.length){p.hidden=false;p.textContent='Đã tải '+ok+' tệp. Lỗi: '+bad.map(x=>x.name+': '+x.msg).join('; ');}
+  async function uploadFiles(so,cat,files){if(so&&files.length)upAdd(so,cat,files,upShrinkOn());}
+  /* ---------- b238: tải lên Drive chạy ngầm ----------
+     Mỗi lần chọn ảnh là một lượt trong upJobs, chạy lần lượt (mỗi lượt vẫn UP_PAR luồng) và không gắn với bảng hay hồ sơ đang mở.
+     Nút nổi .tp-ud báo tiến độ ở mọi màn hình; chạm vào để mở lại bảng chi tiết. Đăng xuất hoặc đổi tài khoản thì dừng và bỏ hết. */
+  const upJobs=[];
+  let upSeq=0,upBusy=false,upUid='',upAuth=null,upView=null,udEl=null,udPeekT=0,udHideT=0,udRaf=0;
+  const upPlate=so=>rows.find(r=>r.so_hs===so)?.bien_xe||so;
+  const upCat=k=>(CATS.find(c=>c[0]===k)||[])[1]||'';
+  const upRedo=j=>j.items.filter(x=>x.f&&(x.st==='err'||x.st==='cancel'));
+  const upCnt=(j,s)=>j.items.filter(x=>x.st===s).length;
+  const upActive=()=>upJobs.some(j=>j.st!=='done');
+  const upItems=fs=>[...fs].map((f,i)=>({i,f,name:f.name,st:'wait',sent:0,total:f.size,msg:''}));
+  function upAdd(so,cat,files,shrink){
+    if(!upActive())upSweep();
+    const j={id:++upSeq,so,cat,shrink,items:upItems(files),st:'wait',round:0,t0:0,ctl:null};upJobs.push(j);
+    if(!upAuth)upAuth=client.auth.onAuthStateChange?.((ev,s)=>{const id=s?.user?.id||'';if(ev==='SIGNED_OUT'||(upUid&&id&&id!==upUid))upDrop();if(id)upUid=id;})||true;
+    udPeek();upPaint();void upPump();return j;
   }
-  function upOpen(){
-    const so=openSo;if(!so||document.querySelector('.tp-up-sheet'))return;
-    let cat=['ho_so','bo_sung','tai_nan'].includes(dvTab)?'ho_so':'ton_that',ctl=null,t0=0,state='idle',items=[],raf=0,summary='';
+  async function upPump(){
+    if(upBusy)return;upBusy=true;
+    try{for(let j;(j=upJobs.find(x=>x.st==='wait'));)await upJob(j);}finally{upBusy=false;}
+    if(upJobs.length){udPeek();upPaint();}
+  }
+  async function upJob(j){
+    j.st='run';j.t0=Date.now();j.ctl=new AbortController();upPaint();
+    try{j.items=await upRun(j.so,j.cat,j.items.map(x=>x.f),{shrink:j.shrink,signal:j.ctl.signal,on:(it,all)=>{j.items=all;upSoon();}});}
+    catch(e){const m=String(e?.message||'Không tải lên được.').slice(0,140);j.items.forEach(x=>{if(x.st!=='ok'){x.st='err';x.msg=m;}});}
+    j.items.forEach(x=>{if(x.st==='ok')x.f=null;});   // xong thì nhả tệp gốc khỏi bộ nhớ
+    j.st='done';if(!upJobs.includes(j))return;        // đã đăng xuất
+    upPaint();if(openSo===j.so)paintFiles(j.so);
+  }
+  function upStop(j){if(j.st==='run')j.ctl?.abort();else if(j.st==='wait'){j.items.forEach(x=>{x.st='cancel';});j.st='done';}upPaint();}
+  function upAgain(j){const fs=upRedo(j).map(x=>x.f);if(j.st!=='done'||!fs.length)return;j.items=upItems(fs);j.round++;j.st='wait';upPaint();void upPump();}
+  /* Dọn các lượt đã xong; lượt còn tệp lỗi giữ lại để tải tiếp */
+  function upSweep(){for(let i=upJobs.length;i--;)if(upJobs[i].st==='done'&&!upCnt(upJobs[i],'err'))upJobs.splice(i,1);}
+  function upDrop(){const a=upJobs.splice(0);a.forEach(j=>j.ctl?.abort());upUid='';upView?.shut();upPaint();}
+  /* vài trăm tệp × 10 luồng: vẽ tối đa ~7 lần/giây để dành máy cho việc nén và gửi ảnh */
+  function upSoon(){if(!udRaf)udRaf=setTimeout(upPaint,150);}
+  function upPaint(){clearTimeout(udRaf);udRaf=0;upView?.paint();udPaint();}
+  function udPeek(){clearTimeout(udPeekT);udPeekT=setTimeout(()=>{udPeekT=0;udPaint();},4200);}
+  function udMake(){
+    const b=document.createElement('button');b.type='button';b.className='tp-ud';
+    b.innerHTML='<span class="tp-ud-r"><b data-udp></b></span><span class="tp-ud-t"><b data-udt></b><small data-uds></small></span>';
+    try{const y=+localStorage.getItem('tp_ud_y');if(y>0)b.style.setProperty('--ud-y',y+'px');}catch(_){}
+    /* Kéo lên xuống để không che nội dung đang làm */
+    let y0=0,b0=0,mv=false,id=null;
+    b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button)return;id=e.pointerId;y0=e.clientY;b0=innerHeight-b.getBoundingClientRect().bottom;mv=false;try{b.setPointerCapture(id);}catch(_){}});
+    b.addEventListener('pointermove',e=>{
+      if(e.pointerId!==id)return;const d=y0-e.clientY;
+      if(Math.abs(d)>6)mv=true;
+      if(mv)b.style.setProperty('--ud-y',Math.round(Math.max(20,Math.min(innerHeight-130,b0+d)))+'px');
+    });
+    const end=e=>{if(e.pointerId!==id)return;id=null;if(mv){try{localStorage.setItem('tp_ud_y',String(parseInt(b.style.getPropertyValue('--ud-y'),10)||0));}catch(_){}setTimeout(()=>{mv=false;},0);}};
+    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+    b.addEventListener('click',()=>{if(!mv)upSheet('');});
+    document.body.appendChild(b);return b;
+  }
+  function udPaint(){
+    if(!upJobs.length||upView){clearTimeout(udHideT);udHideT=0;udEl?.remove();udEl=null;return;}
+    if(!udEl?.isConnected)udEl=udMake();
+    const all=upJobs.flatMap(j=>j.items),n=all.length,ok=all.filter(x=>x.st==='ok').length,bad=all.filter(x=>x.st==='err').length,act=upActive(),
+      j=upJobs.find(x=>x.st==='run')||upJobs.find(x=>x.st==='wait')||upJobs.at(-1),k=act?'run':bad?'err':ok?'ok':'off',
+      pc=act?Math.floor(upJobs.reduce((a,x)=>a+(x.st==='wait'?0:x.items.reduce((s,i)=>s+upFrac(i),0)),0)*100/n):100,
+      more=upJobs.length>1?' · '+upJobs.length+' lượt':'';
+    const set=(q,t)=>{const e=udEl.querySelector(q);if(e.textContent!==t)e.textContent=t;};
+    const cls='tp-ud is-'+k+(!act||udPeekT?' is-open':'');if(udEl.className!==cls)udEl.className=cls;
+    udEl.style.setProperty('--p',pc+'%');
+    if(k==='run')set('[data-udp]',pc+'%');else if(udEl.dataset.k!==k)udEl.querySelector('[data-udp]').innerHTML=k==='ok'?I.check:k==='err'?'!':I.x;
+    set('[data-udt]',{run:'Đang tải lên Drive',ok:'Đã tải xong '+ok+' tệp',err:bad+' tệp chưa tải được',off:'Đã dừng tải'}[k]);
+    set('[data-uds]',k==='err'?'Chạm để tải tiếp':upPlate(j.so)+' · '+ok+'/'+n+more);
+    if(udEl.dataset.k!==k){udEl.dataset.k=k;udEl.setAttribute('aria-label',{run:'Đang tải ảnh lên Drive, mở chi tiết',ok:'Đã tải xong lên Drive, mở chi tiết',err:'Có tệp chưa tải được, mở để tải tiếp',off:'Đã dừng tải lên Drive'}[k]);}
+    if(k==='ok'||k==='off'){if(!udHideT)udHideT=setTimeout(()=>{udHideT=0;if(!upActive()&&!upView){upSweep();udPaint();}},6000);}
+    else{clearTimeout(udHideT);udHideT=0;}
+  }
+  root.addEventListener('beforeunload',e=>{if(upActive()){e.preventDefault();e.returnValue='';}});
+  /* Trang khác hỏi trước khi nạp lại app (nút Cập nhật ứng dụng) */
+  root.TascoDriveQueue={active:upActive,
+    leave:()=>upActive()?askDel({title:'Đang tải ảnh lên Drive',text:'Cập nhật bây giờ sẽ ngắt '+upJobs.flatMap(j=>j.items).filter(x=>!['ok','err','cancel'].includes(x.st)).length+' tệp chưa xong. Bạn nên chờ tải xong rồi cập nhật.',ok:'Vẫn cập nhật',icon:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'}):Promise.resolve(true)};
+  function upOpen(){if(openSo)upSheet(openSo);}
+  /* so có giá trị: mở từ hồ sơ (chọn ảnh). Rỗng: mở từ nút nổi (xem tiến độ). */
+  function upSheet(from){
+    if(upView)return;
+    let cat=['ho_so','bo_sung','tai_nan'].includes(dvTab)?'ho_so':'ton_that';const so=from||openSo;
+    const first=l=>l.find(j=>j.st==='run')||l.find(j=>j.st==='wait');
+    let cur=from?first(upJobs.filter(j=>j.so===so)):first(upJobs)||upJobs.find(j=>upCnt(j,'err'))||upJobs.at(-1);
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-up-sheet';document.body.appendChild(bg);
-    const seg=()=>CATS.map(([k,l])=>'<button type="button" role="tab" data-uc="'+k+'" aria-selected="'+(k===cat)+'"'+(state!=='idle'?' disabled':'')+'>'+esc(l)+'</button>').join('');
-    const IDLE=()=>'<div class="tp-up-seg" role="tablist">'+seg()+'</div>'
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-label="Đẩy ảnh lên Drive"><div class="dr-sheet-h"><h4>Đẩy ảnh lên Drive</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-up-b"><div class="tp-up-q" data-q hidden></div><div data-main></div></div></div>';
+    const body=bg.querySelector('.tp-up-b'),main=bg.querySelector('[data-main]'),q=bg.querySelector('[data-q]');
+    const text=(e,t)=>{if(e&&e.textContent!==t)e.textContent=t;};
+    const seg=()=>CATS.map(([k,l])=>'<button type="button" role="tab" data-uc="'+k+'" aria-selected="'+(k===cat)+'">'+esc(l)+'</button>').join('');
+    const FORM=()=>'<div class="tp-up-seg" role="tablist">'+seg()+'</div>'
         +'<label class="tp-up-drop" data-drop><span class="tp-up-di">'+I.up+'</span><b>Chọn ảnh hoặc PDF</b><small>Có thể chọn nhiều tệp, hoặc kéo thả vào đây</small><input type="file" multiple accept="image/*,application/pdf" hidden></label>'
         +'<label class="tp-up-opt"><span class="tp-up-oi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></span><span class="tp-up-ot"><b>Tối ưu dung lượng ảnh</b><small>Giấy tờ '+UP_IMG.ho_so[0]+' px, ảnh tổn thất '+UP_IMG.ton_that[0]+' px: tải nhanh hơn nhiều, vẫn rõ nét, giữ giờ chụp. PDF giữ nguyên.</small></span><span class="tp-up-tg"><input type="checkbox" data-shrink'+(upShrinkOn()?' checked':'')+'><i></i></span></label>'
     const lab=it=>{const pc=it.st==='ok'?100:(it.total?Math.min(100,Math.round(it.sent*100/it.total)):0);
       return {pc,txt:(it.st==='ok'||it.st==='up'?upSize(it.total)+' · ':'')+({wait:'Chờ đến lượt',prep:'Đang nén ảnh',up:pc+'%',ok:'Đã lên Drive',err:it.msg||'Lỗi',cancel:'Đã hủy'}[it.st])};};
-    const shell=()=>{
-      if(!bg.querySelector('.tp-up-b'))bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Đẩy ảnh lên Drive</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-up-b"></div></div>';
-      return bg.querySelector('.tp-up-b');
+    const pct=j=>j.st==='run'?Math.floor(j.items.reduce((a,x)=>a+upFrac(x),0)*100/j.items.length):j.st==='wait'?0:Math.round(upCnt(j,'ok')*100/j.items.length);
+    /* Danh sách các lượt: hiện khi có từ hai lượt, hoặc khi đang ở ô chọn ảnh mà có lượt chạy ngầm */
+    const paintQ=()=>{
+      const show=cur?upJobs.length>1:upJobs.length>0;q.hidden=!show;if(!show){q.innerHTML='';q.dataset.k='';return;}
+      const key=upJobs.map(j=>j.id).join()+'|'+(cur?.id||0);
+      if(q.dataset.k!==key){q.dataset.k=key;q.innerHTML=upJobs.map(j=>'<button type="button" class="tp-up-qr" data-uj="'+j.id+'" aria-pressed="'+(j===cur)+'"><b>'+esc(upPlate(j.so))+'</b><small>'+esc(upCat(j.cat))+'</small><em></em><i></i></button>').join('');}
+      upJobs.forEach((j,k)=>{const r=q.children[k],bad=upCnt(j,'err');r.classList.toggle('is-err',j.st==='done'&&bad>0);
+        text(r.querySelector('em'),j.st==='wait'?'Chờ đến lượt':j.st==='run'?upCnt(j,'ok')+'/'+j.items.length:bad?bad+' lỗi':upCnt(j,'ok')?'Xong '+upCnt(j,'ok'):'Đã hủy');r.querySelector('i').style.setProperty('--p',pct(j)+'%');});
     };
-    /* Chỉ dựng lại phần thân khi đổi trạng thái; trong lúc tải chỉ cập nhật chữ/thanh tiến độ tại chỗ nên không bị chớp */
+    /* Chỉ dựng lại khi đổi lượt/trạng thái; trong lúc tải chỉ cập nhật chữ và thanh tiến độ tại chỗ nên không bị chớp */
     const paint=()=>{
-      raf=0;const body=shell();
-      if(state==='idle'){
-        body.dataset.mode='idle';
-        body.innerHTML='<div data-idle>'+IDLE()+'</div>';return;
+      if(cur&&!upJobs.includes(cur))cur=null;
+      if(!cur&&!so)return shut();
+      paintQ();
+      if(!cur){if(main.dataset.k!=='form'){main.dataset.k='form';body.dataset.mode='idle';main.innerHTML=FORM();}return;}
+      const j=cur,items=j.items,ok=upCnt(j,'ok'),bad=upCnt(j,'err'),run=upCnt(j,'up')+upCnt(j,'prep'),sent=items.reduce((a,x)=>a+x.sent,0),sec=Math.max(.5,(Date.now()-j.t0)/1000),frac=items.reduce((a,x)=>a+upFrac(x),0),p=pct(j),
+        left=j.st==='run'&&sec>4&&frac>=1?sec/frac*(items.length-frac):0,key=j.id+':'+j.round;
+      if(main.dataset.k!==key){
+        main.dataset.k=key;body.dataset.mode='';
+        main.innerHTML='<div class="tp-up-sum"><div class="tp-up-ring"><b><span data-pc></span><small>%</small></b></div><div><small class="tp-up-who">'+esc(upPlate(j.so)+' · '+upCat(j.cat))+'</small><strong data-st></strong><em data-sub></em></div></div><ul class="tp-up-l">'+items.map(()=>'<li><span class="n"></span><em></em><i></i></li>').join('')+'</ul><div class="tp-up-f" data-ft></div>';
       }
-      const ok=items.filter(x=>x.st==='ok').length,run=items.filter(x=>x.st==='up'||x.st==='prep').length,sent=items.reduce((a,x)=>a+x.sent,0),sec=Math.max(.5,(Date.now()-t0)/1000),frac=items.reduce((a,x)=>a+upFrac(x),0),pct=state==='run'?Math.floor(frac*100/items.length):Math.round(ok*100/items.length),
-        left=state==='run'&&sec>4&&frac>=1?sec/frac*(items.length-frac):0;
-      if(!body.querySelector('.tp-up-l')){
-        body.innerHTML='<div class="tp-up-sum"><div class="tp-up-ring"><b><span data-pc></span><small>%</small></b></div><div><strong data-st></strong><em data-sub></em></div></div><ul class="tp-up-l">'+items.map(()=>'<li><span class="n"></span><em></em><i></i></li>').join('')+'</ul><div class="tp-up-f" data-ft></div>';
-        body.dataset.mode='';
-      }
-      body.querySelector('.tp-up-ring').style.setProperty('--p',pct+'%');
-      body.querySelector('[data-pc]').textContent=pct;
-      body.querySelector('[data-st]').textContent=state==='run'?'Đang tải lên Drive'+(left?left<60?' · còn dưới 1 phút':' · còn ~'+Math.ceil(left/60)+' phút':''):(summary||'Hoàn tất');
-      body.querySelector('[data-sub]').textContent=ok+'/'+items.length+' tệp'+(state==='run'?' · '+run+' luồng · '+upSize(sent/sec)+'/giây':'');
-      const lis=body.querySelectorAll('.tp-up-l li');
+      main.querySelector('.tp-up-ring').style.setProperty('--p',p+'%');text(main.querySelector('[data-pc]'),String(p));
+      text(main.querySelector('[data-st]'),j.st==='wait'?'Chờ lượt trước tải xong':j.st==='run'?'Đang tải lên Drive'+(left?left<60?' · còn dưới 1 phút':' · còn ~'+Math.ceil(left/60)+' phút':''):bad?'Xong, có '+bad+' tệp lỗi':upCnt(j,'cancel')?'Đã dừng':'Đã tải xong');
+      text(main.querySelector('[data-sub]'),ok+'/'+items.length+' tệp'+(j.st==='run'?' · '+run+' luồng · '+upSize(sent/sec)+'/giây':''));
+      const lis=main.querySelectorAll('.tp-up-l li');
       items.forEach((it,k)=>{const li=lis[k];if(!li)return;const L=lab(it),cls='is-'+it.st;
         if(li.className!==cls)li.className=cls;
-        const n=li.querySelector('.n');if(n.textContent!==it.name)n.textContent=it.name;
-        const em=li.querySelector('em');if(em.textContent!==L.txt)em.textContent=L.txt;
-        li.querySelector('i').style.setProperty('--p',L.pc+'%');});
-      if(body.dataset.mode!==state){
-        body.dataset.mode=state;
-        body.querySelector('[data-ft]').innerHTML=state==='run'?'<button type="button" class="dt-btn" data-ucancel>Hủy phần còn lại</button><p class="tp-up-tip">Giữ app mở tới khi xong. Thoát ra ngoài thì tạm dừng, mở lại app sẽ tải tiếp.</p>'
-          :'<button type="button" class="dt-btn" data-x>Đóng</button>'+(redo().length?'<button type="button" class="dt-btn is-main" data-uretry>Tải tiếp '+redo().length+' tệp</button>':cat==='ho_so'&&ok?'<button type="button" class="dt-btn is-main" data-ugo>Bổ sung bằng AI</button>':'');
+        text(li.querySelector('.n'),it.name);text(li.querySelector('em'),L.txt);li.querySelector('i').style.setProperty('--p',L.pc+'%');});
+      if(body.dataset.mode!==j.st){
+        body.dataset.mode=j.st;const n=upRedo(j).length,here=openSo===j.so;
+        main.querySelector('[data-ft]').innerHTML=j.st!=='done'?'<button type="button" class="dt-btn is-main is-wide" data-x>Ẩn bảng, tải ngầm</button><button type="button" class="dt-btn" data-ucancel>Hủy phần còn lại</button>'+(so?'<button type="button" class="dt-btn" data-uform>Thêm ảnh khác</button>':'')+'<p class="tp-up-tip">Bạn cứ làm việc khác trong app, ảnh vẫn tải tiếp. Thoát hẳn ra ngoài thì tạm dừng, mở lại app sẽ tải tiếp.</p>'
+          :n?'<button type="button" class="dt-btn" data-uskip>Bỏ '+n+' tệp này</button><button type="button" class="dt-btn is-main" data-uretry>Tải tiếp '+n+' tệp</button>'
+          :'<button type="button" class="dt-btn" data-x>Đóng</button>'+(!here?'<button type="button" class="dt-btn is-main" data-ugo>Mở hồ sơ</button>':j.cat==='ho_so'&&ok?'<button type="button" class="dt-btn is-main" data-ugo>Bổ sung bằng AI</button>':'<button type="button" class="dt-btn is-main" data-uform>Thêm ảnh khác</button>');
       }
     };
-    /* vài trăm tệp × 10 luồng: vẽ tối đa ~7 lần/giây để dành máy cho việc nén và gửi ảnh */
-    const sched=()=>{if(!raf)raf=setTimeout(paint,150);};
-    const redo=()=>items.filter(x=>x.f&&(x.st==='err'||x.st==='cancel'));
-    const start=async files=>{
-      files=[...files];if(!files.length||state!=='idle')return;
+    const start=files=>{
+      files=[...files];if(!files.length||cur||!so)return;
       const sh=bg.querySelector('[data-shrink]')?.checked??true;try{localStorage.setItem('tp_up_shrink',sh?'1':'0');}catch(_){}
-      ctl=new AbortController();state='run';t0=Date.now();items=files.map((f,i)=>({i,f,name:f.name,st:'wait',sent:0,total:f.size,msg:''}));paint();
-      try{
-        const res=await upRun(so,cat,files,{shrink:sh,signal:ctl.signal,on:(it,all)=>{items=all;sched();}});
-        items=res;const bad=res.filter(x=>x.st==='err').length,can=res.filter(x=>x.st==='cancel').length;
-        summary=bad?'Xong, có '+bad+' tệp lỗi':(can?'Đã dừng':'Đã tải xong');
-      }catch(e){items=[];summary='';state='idle';paint();bg.querySelector('.tp-up-b').insertAdjacentHTML('afterbegin','<p class="tp-an-w">⚠ '+esc(e.message||'Không tải lên được.')+'</p>');return;}
-      state='done';if(raf){clearTimeout(raf);raf=0;}paint();
-      if(openSo===so)paintFiles(so);
+      cur=upAdd(so,cat,files,sh);paint();
     };
-    const shut=()=>{if(state==='run'){if(!confirm('Đang tải lên. Đóng sẽ hủy các tệp chưa xong. Đóng?'))return false;ctl?.abort();}bg.remove();return true;};
+    /* Đóng bảng không hủy tải: phần đang chạy chuyển xuống nút nổi */
+    const shut=()=>{if(!bg.isConnected)return true;bg.remove();upView=null;if(!upActive())upSweep();udPaint();return true;};
     bg.addEventListener('click',e=>{
-      if(e.target===bg||e.target.closest('[data-x]'))return shut();
-      const c=e.target.closest('[data-uc]');if(c&&state==='idle'){cat=c.dataset.uc;paint();return;}
-      if(e.target.closest('[data-ucancel]')){ctl?.abort();return;}
-      if(e.target.closest('[data-uretry]')){const fs=redo().map(x=>x.f);if(state!=='done'||!fs.length)return;state='idle';shell().innerHTML='';return void start(fs);}
-      if(e.target.closest('[data-ugo]')){bg.remove();setTab('bo_sung');}
+      if(e.target===bg||e.target.closest('[data-x]'))return void shut();
+      const c=e.target.closest('[data-uc]');if(c){cat=c.dataset.uc;main.querySelectorAll('[data-uc]').forEach(b=>b.setAttribute('aria-selected',String(b===c)));return;}
+      const r=e.target.closest('[data-uj]');if(r){cur=upJobs.find(j=>j.id===+r.dataset.uj)||cur;return paint();}
+      if(e.target.closest('[data-uform]')){cur=null;return paint();}
+      if(!cur)return;
+      if(e.target.closest('[data-ucancel]'))return upStop(cur);
+      if(e.target.closest('[data-uretry]'))return upAgain(cur);
+      if(e.target.closest('[data-uskip]')){upJobs.splice(upJobs.indexOf(cur),1);return void shut();}
+      if(e.target.closest('[data-ugo]')){const s=cur.so;shut();if(openSo===s)setTab('bo_sung');else noticeOpen(s);}
     });
     bg.addEventListener('change',e=>{const f=e.target.closest('input[type=file]');if(f)start(f.files);if(e.target.matches('[data-shrink]'))try{localStorage.setItem('tp_up_shrink',e.target.checked?'1':'0');}catch(_){}});
-    bg.addEventListener('dragover',e=>{if(state==='idle'){e.preventDefault();bg.querySelector('[data-drop]')?.classList.add('is-over');}});
-    bg.addEventListener('dragleave',e=>{bg.querySelector('[data-drop]')?.classList.remove('is-over');});
-    bg.addEventListener('drop',e=>{if(state!=='idle')return;e.preventDefault();start(e.dataTransfer?.files||[]);});
+    bg.addEventListener('dragover',e=>{if(!cur){e.preventDefault();bg.querySelector('[data-drop]')?.classList.add('is-over');}});
+    bg.addEventListener('dragleave',()=>{bg.querySelector('[data-drop]')?.classList.remove('is-over');});
+    bg.addEventListener('drop',e=>{if(cur)return;e.preventDefault();start(e.dataTransfer?.files||[]);});
     swipeClose(bg,shut);
-    paint();
+    upView={paint,shut};paint();udPaint();
   }
   async function removeFile(fid,btn){
     btn.disabled=true;

@@ -28530,6 +28530,7 @@ try { if (/[?&]_u=\d+/.test(location.search)) history.replaceState(history.state
  * GitHub Pages giữ cache ~10 phút nên sau khi có bản mới có thể cần bấm nút này. */
 async function tascoUpdateApp(button) {
   if (!button || button.dataset.busy) return;
+  if (window.TascoDriveQueue?.active() && !await window.TascoDriveQueue.leave()) return;  // b238: đang tải ảnh ngầm thì hỏi trước
   button.dataset.busy = '1';
   const status = button.querySelector('[data-update-status]');
   const idle = status ? status.textContent : '';
@@ -32906,7 +32907,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=10">
 <script src="tasco-home-highlights.js?v=9"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=237-thanh-loc">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=238-tai-ngam">
 <script src="tasco-remote-push.js?v=9-target"></script>
 <script src="tasco-tpax-review.js?v=11-pasc-push"></script>
 <script src="tasco-tpax-plan.js?v=1-trinh-pasc"></script>
@@ -32915,7 +32916,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-sync.js?v=3"></script>
 <script src="tasco-tpax-gcn.js?v=5-to-trinh"></script>
 <script src="tasco-tpax-log.js?v=3"></script>
-<script src="tasco-tpax-claims.js?v=237-thanh-loc"></script>
+<script src="tasco-tpax-claims.js?v=238-tai-ngam"></script>
 </body>
 </html>
 
