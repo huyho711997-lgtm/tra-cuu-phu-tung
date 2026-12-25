@@ -22,7 +22,7 @@ test('bỏ ghi chú dưới hạng mục, giữ nút tải ảnh thực tế tro
  assert.match(s,/data-ttf=/);assert.match(s,/data-hmph=/);
 });
 test('b203: nhãn biểu tượng của TPAX đọc theo mã, mỗi hạng mục có nút thêm ảnh gửi lệnh append',()=>{
- const ctx={I:{edit:'',addph:''},esc:String,ttRenameRows:r=>r.ton_that};vm.createContext(ctx);
+ const ctx={I:{edit:'',addph:''},esc:String,ttNewBtn:()=>'',ttRenameRows:r=>r.ton_that};vm.createContext(ctx);
  vm.runInContext(s.slice(s.indexOf('  function tonThatHtml('),s.indexOf('  // Keep decoded image elements')),ctx);
  const i='<i class="fas fa-check" title="x"></i>',h=(pa,th,ch)=>({ten:'A',hang_muc:'H',thay_the_sc:pa,thay_the_sc_ten:i,thu_hoi:th,thu_hoi_ten:i,chinh_hang:ch,chinh_hang_ten:i});
  let o=ctx.tonThatHtml({ton_that:[h('T','C','C'),h('S','K','K'),h('S','K','C')]});

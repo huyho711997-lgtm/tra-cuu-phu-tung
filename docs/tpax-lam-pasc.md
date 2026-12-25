@@ -121,7 +121,7 @@ App đọc ảnh, giữ dòng OCR, ghép hạng mục có tìm kiếm; sửa s�
 
 ## b204: thêm hạng mục bằng tay (tab Tổn thất)
 
-- Nút "Thêm hạng mục" dưới 4 ô thống kê (có cả khi hồ sơ chưa có hạng mục). Chỉ dùng khi hồ sơ ở bước giám định chi tiết (04/05).
+- Nút "Thêm hạng mục" dưới 4 ô thống kê (có cả khi hồ sơ chưa có hạng mục). Điều kiện trạng thái: xem b244 ở cuối tài liệu.
 - Bắt buộc: tên theo danh mục TPAX, mức độ, phương án, ít nhất 1 ảnh (TPAX tạo hạng mục bằng cách phân loại ảnh). Hạng mục đã có trên cùng đối tượng bị khóa trong danh sách chọn.
 - Gửi lệnh `tt_photo`: lô đầu tối đa 6 ảnh với `create:true`; các lô sau `create:false, append:true` (cần extension 1.35.114). Bấm Thử lại không gửi lại các lô đã xong.
 - Extension đọc lại bảng tổn thất ngay sau khi tạo; app tải lại hồ sơ và ảnh khi xong, kể cả khi đóng hộp giữa chừng sau lô đầu.
@@ -171,3 +171,22 @@ Lệnh `case_back`, `changes={step,from}`, mỗi lệnh lùi đúng một bướ
 - Nút Zalo theo số điện thoại chỉ hiện khi tên gara trùng hẳn và duy nhất trong danh bạ gara.
 
 Test: `tests/tpax-gia-gara.test.cjs`.
+
+## b243: thanh nút Làm PASC
+
+- Dùng chung thành phần `.tp-dg-dock` với tab Duyệt giá: ba nút công cụ đều nhau (Lưu nháp, Gửi gara, Trình duyệt), nút chính "Xem trước TPAX" trải hết chiều ngang.
+
+## b244 / extension 1.35.127: thêm hạng mục theo trạng thái
+
+| Trạng thái | Nút "Thêm hạng mục" |
+|---|---|
+| 02, 03 | Khóa, chờ sang bước giám định chi tiết |
+| 04 Chờ giám định chi tiết | Thêm được |
+| 05 Đã giám định chi tiết | Hỏi "Mở lại giám định" (`case_back` step `gd`), xong tự mở bảng thêm |
+| 06 Chờ duyệt PASC | Mở bảng trạng thái để hủy trình trước |
+| 07 trở đi, hồ sơ hủy | Ẩn |
+
+- Căn cứ: đối chiếu `tpax_jobs` với `qua_trinh_xu_ly`, cả 18 lệnh tạo thành công (21-25/12/2026) đều chạy khi hồ sơ ở 04. Chưa có lần nào tạo ở 05 nên chưa biết TPAX có từ chối hay không; app chọn cách an toàn.
+- Thêm ảnh vào hạng mục đã có (`append`) và sửa mức độ / phương án đã chạy thật ở 05 nên giữ nguyên.
+- Mở lại giám định thì TPAX tự hủy kết thúc báo giá gara (nhật ký hồ sơ 0008687, 24/12/2026).
+- Extension kiểm tra trạng thái thật trên TPAX trước khi tải ảnh; khác 04 thì dừng, không để lại ảnh ở mục chưa phân loại.
