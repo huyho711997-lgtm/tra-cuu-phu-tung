@@ -22,6 +22,8 @@
     const v = await diskVersion().catch(() => ''), st = await load();
     if (!v || st.tried === v) return 'skip'; // tried: đã nạp một lần mà không nhận bản này thì không lặp
     if (st.seen !== v) { await save({ ...st, seen: v }); return 'seen'; }
+    // 1.35.136: làn hỏi lệnh mới chạy cùng nhịp báo thức nên lúc kiểm tra hay đang bận; chờ tối đa 25 giây cho rảnh.
+    for (let i = 0; i < 25 && root.tpaxJobsBusy?.(); i++) { await new Promise((r) => setTimeout(r, 1000)); await load(); } // gọi API để worker không ngủ
     if (root.tpaxJobsBusy?.()) return 'busy';
     await save({ tried: v, reloadTabs: true });
     chrome.runtime.reload();
