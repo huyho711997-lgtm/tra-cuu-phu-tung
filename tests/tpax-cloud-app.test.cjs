@@ -121,5 +121,30 @@ test('đối chiếu GPLX, Số khung và GCN gọn; giữ cảnh báo hết h�
   row.k='sk';d=info();assert.deepEqual(d.rows.map(r=>r.l),['Số khung','Số máy']);assert.equal(d.paired,true);
   row.k='gcn';d=info();assert.deepEqual(d.rows.map(r=>r.l),['Số GCN','Loại hình','Biển số','Chủ xe']);assert.equal(d.paired,true);
   row.k='dkx';d=info();assert.equal(d.paired,false);assert.ok(d.rows.some(r=>r.l==='Biển số'));
-  const mobile=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');assert.ok(mobile.includes("!d.paired&&(r.v||'').length>24?' is-wide':''"));
+  const mobile=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');assert.ok(mobile.includes("!d.paired&&(r.v||'').length>24"));assert.ok(mobile.includes("wide[i]?' is-wide':''"));
+});
+
+test('b264: đối chiếu Thông báo tai nạn bỏ Giờ xảy ra và Điện thoại, ô lẻ giãn cả hàng',()=>{
+  const so='TPAX/TEST',row={bt:1,k:'tb'},hs={so_hs:so,bien_xe:'47A00000',ngay_tai_nan:'2026-12-20'};
+  const cur={dia_diem:'Đường mẫu, Tỉnh mẫu',nguyen_nhan:'Va chạm mẫu',ten_lxe:'NGƯỜI LÁI XE MẪU',dthoai_lxe:'0900000000'};
+  const rec={detail:{ho_so:{ngay_xr:'10:00 20/12/2026'}}};
+  const ctx={ph:{list:[row]},reqOf:r=>({k:r.k,l:r.k}),recBySo:{[so]:rec},rows:[hs],tnCur:()=>cur,tnVal:String};
+  vm.createContext(ctx);const source=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');vm.runInContext(source.slice(source.indexOf('  const dcGet='),source.indexOf('  function phOpen(bt,ctx')),ctx);
+  const d=JSON.parse(JSON.stringify(ctx.phDocInfo(so,{bt:1})));
+  assert.deepEqual(d.rows.map(r=>r.l),['Biển số','Ngày xảy ra','Địa điểm','Nguyên nhân','Lái xe']);
+  assert.ok(!d.rows.some(r=>/Giờ xảy ra|Điện thoại/.test(r.l)));assert.equal(d.fill,true);assert.ok(!d.rows.some(r=>r.s==='miss'));
+  /* các thẻ khác không bật fill */
+  row.k='dk';assert.ok(!ctx.phDocInfo(so,{bt:1}).fill);
+  /* chạy đúng đoạn tính ô rộng trong mobile.html */
+  const mobile=fs.readFileSync(path.join(__dirname,'..','mobile.html'),'utf8');
+  const a=mobile.indexOf('      const wide=d.rows.map('),b=mobile.indexOf('\n',mobile.indexOf('      if(d.fill)',a));assert.ok(a>0&&b>a);
+  const layout=(vals,extra={})=>vm.runInNewContext(mobile.slice(a,b)+';wide',{d:{rows:vals.map(v=>({v})),...extra}});
+  const long='171/21 Lý Thái Tổ, Phường Buôn Ma Thuột, Tỉnh Đắk Lắk';
+  assert.deepEqual(Array.from(layout(['47H04864','10:00 20/12/2026',long,'Va vào xe 47A77762','ĐÀO QUỐC THUẦN'],{fill:true})),[false,false,true,false,false]);
+  assert.deepEqual(Array.from(layout(['47H04864','10:00 20/12/2026',long,'Lùi xe va vào cột điện bên đường','ĐÀO QUỐC THUẦN'],{fill:true})),[false,false,true,true,true]);
+  assert.deepEqual(Array.from(layout(['47H04864','10:00 20/12/2026','Ngắn','Ngắn','ĐÀO QUỐC THUẦN'],{fill:true})),[false,false,false,false,true]);
+  assert.deepEqual(Array.from(layout(['A',long,'B'],{fill:true})),[true,true,true]);
+  /* không fill: giữ hành vi cũ */
+  assert.deepEqual(Array.from(layout(['A','B','C'])),[false,false,false]);
+  assert.deepEqual(Array.from(layout(['A',long],{paired:true})),[false,false]);
 });
