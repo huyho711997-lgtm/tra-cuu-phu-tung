@@ -272,9 +272,15 @@ nên TPAX ghi "Cán bộ cập nhật phương án tại màn hình phê duyệt
 - `dg_save` gửi kèm `guard: {hanh_dong:'PHUONG_AN', vai_tro:'Duyệt chính', ma_trang_thai:'TPAX/TTHS/06', chac}`.
 
 **Đề xuất cho extension (chưa sửa máy trung gian):** trong `dg_save`, trước khi gọi `LuuChiTietTinhToan`, đọc lại `Liet_ke_trang` / `LayChiTietTinhToan`
-và dừng (`error`) nếu `hanh_dong` của tờ trình khác `PHUONG_AN`, `ls_duyet.phe_duyet` khác "Duyệt chính", hoặc hồ sơ không ở `TPAX/TTHS/06`. Như vậy bản app cũ còn trong bộ nhớ đệm cũng không ghi sai được.
+và dừng (`error`) nếu `hanh_dong` của tờ trình không bắt đầu bằng `PHUONG_AN` (b273), `ls_duyet.phe_duyet` khác "Duyệt chính", hoặc hồ sơ không ở `TPAX/TTHS/06`. Như vậy bản app cũ còn trong bộ nhớ đệm cũng không ghi sai được.
 
 ## Giá nhảy về 0 sau khi sửa rồi bấm Duyệt (b271)
 
 Màn hạng mục chỉ ghi số đã gõ khi trình duyệt bắn sự kiện `change`. Ô tiền tự định dạng lại bằng mã trong lúc gõ; Safari trên iPhone có lúc không bắn `change`
 (dễ gặp sau nút xóa ×, nút này đã ghi 0 vào dòng), nên bấm Duyệt khóa dòng với số cũ là 0. Từ b271: ô số đánh dấu "đã gõ" ở sự kiện `input`, và mọi thao tác (Duyệt, Tiếp theo, Mở khoá, Đóng, vuốt đóng, mở ảnh) ghi số đang gõ vào dòng trước; rời ô (`focusout`) cũng ghi.
+
+### b273: tờ trình phương án kèm bồi thường / bảo lãnh vẫn ghi PASC
+
+Người dùng xác nhận: với tờ trình "Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh" (hồ sơ vẫn ở 06 Chờ duyệt PASC) người duyệt chính vẫn điều chỉnh PASC.
+`writeMode` coi mọi tờ trình có phương án (`PHUONG_AN`, `PHUONG_AN_BOI_THUONG`, `PHUONG_AN_BAO_LANH`, `PHUONG_AN_BOI_THUONG_BAO_LANH`) như nhau: ghi khi hồ sơ 06 và mình là Duyệt chính.
+Chỉ tờ trình `BOI_THUONG`, `BOI_THUONG_BAO_LANH` (và các bước bồi thường, bảo lãnh 08/10) mới chỉ duyệt. `dg_save.guard` gửi `hanh_dong` thật và `loai_trinh`; đề xuất cho extension sửa theo: dừng khi `hanh_dong` không bắt đầu bằng `PHUONG_AN`.

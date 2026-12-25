@@ -4449,7 +4449,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     return {k,t,pasc:n==='05'};
   }
   const dgRo=so=>(typeof hsOn==='function'&&hsOn(so))||!!dgGet(so).c?.approved||!!dgGet(so).stale||dgStage(so).k!=='wait';
-  /* b271: chỉ người duyệt PASC mới ghi phương án lên TPAX (TascoTpaxDg.writeMode). Tờ trình kèm bồi thường / bảo lãnh, bồi thường, bảo lãnh
+  /* b271/b273: chỉ người duyệt PASC mới ghi phương án lên TPAX (TascoTpaxDg.writeMode). Tờ trình phương án, kể cả kèm bồi thường / bảo lãnh, được ghi; tờ trình chỉ bồi thường, bảo lãnh
      hoặc vai trò Phối hợp/kiểm tra: khóa sửa giá, Hoàn tất chỉ duyệt. Chưa chắc: vẫn cho sửa nhưng mặc định không ghi, người dùng tự bật khi Hoàn tất. */
   const dgWrite=so=>{const st=dgGet(so),rec=recBySo[so];return DG().writeMode(rec,st.c,stCode(rec));};
   const dgPriceRo=so=>{if(dgRo(so))return true;const w=dgWrite(so);return !w.write&&w.sure;};
@@ -5236,7 +5236,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
           step='save';st.busy='save';st.msg='Chờ máy trung gian lưu giá duyệt lên TPAX…';st.mk='wait';dgPaint();fx.run('save');
           const plan=D.savePlan(st.lines,vuCh);
           /* guard: điều kiện app đã xét, để extension tự kiểm lại trước khi ghi (đề xuất trong docs/tpax-duyet-gia.md, mục b271) */
-          const w=await dgJob('dg_save',{so_id:st.c.so_id,bt:st.c.bt,...plan,expect:{tong_duyet:t.duyet,tong_giam:t.giam},guard:{hanh_dong:'PHUONG_AN',vai_tro:'Duyệt chính',ma_trang_thai:'TPAX/TTHS/06',chac:wm.write}},200);
+          const w=await dgJob('dg_save',{so_id:st.c.so_id,bt:st.c.bt,...plan,expect:{tong_duyet:t.duyet,tong_giam:t.giam},guard:{hanh_dong:st.c.hanh_dong||'',loai_trinh:wm.k,vai_tro:'Duyệt chính',ma_trang_thai:'TPAX/TTHS/06',chac:wm.write}},200);
           if(!w.ok)throw Error(D.jobMsg('dg_save',w.msg));
           saved=D.savedSomething(w.msg);
           st.msg='✓ '+(w.msg||'Đã lưu giá duyệt lên TPAX.');st.mk='ok';fx.ok('save');

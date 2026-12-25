@@ -6,8 +6,15 @@ const W=(hd,role,code,nd)=>D.writeMode(rec(nd),{hanh_dong:hd,vai_tro:role},code)
 test('chỉ ghi khi tờ trình duyệt phương án thuần, đang 06 và mình là Duyệt chính',()=>{
   assert.deepEqual([W('PHUONG_AN','Duyệt chính','TPAX/TTHS/06').write,W('PHUONG_AN','Duyệt chính','TPAX/TTHS/06').sure],[true,true]);
 });
-test('tờ trình kèm bồi thường, bảo lãnh / bồi thường / bảo lãnh: không ghi, chắc chắn',()=>{
-  for(const hd of ['PHUONG_AN_BOI_THUONG_BAO_LANH','PHUONG_AN_BOI_THUONG','PHUONG_AN_BAO_LANH','BOI_THUONG_BAO_LANH','BOI_THUONG']){
+test('b273: tờ trình phương án kèm bồi thường / bảo lãnh vẫn ghi PASC như PHUONG_AN',()=>{
+  for(const hd of ['PHUONG_AN_BOI_THUONG_BAO_LANH','PHUONG_AN_BOI_THUONG','PHUONG_AN_BAO_LANH']){
+    const w=W(hd,'Duyệt chính','TPAX/TTHS/06');assert.equal(w.write,true,hd);assert.equal(w.sure,true,hd);
+    assert.equal(W(hd,'Phối hợp/kiểm tra','TPAX/TTHS/06').write,false,hd);
+  }
+  assert.match(W('PHUONG_AN_BOI_THUONG_BAO_LANH','Duyệt chính','TPAX/TTHS/06').why,/phương án kèm bồi thường, bảo lãnh với vai trò Duyệt chính/);
+});
+test('tờ trình chỉ bồi thường / bảo lãnh: không ghi, chắc chắn',()=>{
+  for(const hd of ['BOI_THUONG_BAO_LANH','BOI_THUONG']){
     const w=W(hd,'Duyệt chính','TPAX/TTHS/06');assert.equal(w.write,false,hd);assert.equal(w.sure,true,hd);assert.match(w.why,/không ghi phương án/);
   }
 });
@@ -17,7 +24,8 @@ test('Phối hợp/kiểm tra hoặc không ở 06: không ghi',()=>{
 });
 test('thiếu hanh_dong thì theo dòng Trình mới nhất trong nhật ký; thiếu hết thì chưa chắc, mặc định không ghi',()=>{
   assert.equal(W('','Duyệt chính','TPAX/TTHS/06','Trình phê duyệt giá khắc phục tổn thất').write,true);
-  const kem=W('','Duyệt chính','TPAX/TTHS/06','Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh');assert.equal(kem.write,false);assert.equal(kem.sure,true);assert.equal(kem.src,'nhật ký hồ sơ');
+  const kem=W('','Duyệt chính','TPAX/TTHS/06','Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh');assert.equal(kem.write,true);assert.equal(kem.src,'nhật ký hồ sơ');
+  const bt=W('','Duyệt chính','TPAX/TTHS/06','Trình phê duyệt chi phí bồi thường kèm bảo lãnh');assert.equal(bt.write,false);assert.equal(bt.sure,true);
   for(const w of [W('','Duyệt chính','TPAX/TTHS/06'),W('PHUONG_AN','','TPAX/TTHS/06'),W('PHUONG_AN','Duyệt chính','')]){assert.equal(w.write,false);assert.equal(w.sure,false);}
 });
 test('asStored bỏ mọi sửa trên app: tổng và tiền bồi thường khớp số TPAX đang lưu',()=>{

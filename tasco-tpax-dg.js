@@ -365,10 +365,11 @@
   }
   /* ---------- b271: có được ghi phương án (dg_save) lên TPAX không ----------
      Chỉ người duyệt PASC mới ghi giá / giảm giá / khấu hao / số vụ. Ghi khi đủ cả ba:
-       1) tờ trình là duyệt phương án thuần (hanh_dong PHUONG_AN do extension đọc thẳng từ TPAX; thiếu thì dòng "Trình phê duyệt giá khắc phục tổn thất" mới nhất trong nhật ký),
+       1) tờ trình có duyệt phương án: PHUONG_AN, hoặc phương án kèm bồi thường / bảo lãnh (b273, người dùng xác nhận vẫn điều chỉnh PASC được)
+          (hanh_dong do extension đọc thẳng từ TPAX; thiếu thì dòng "Trình phê duyệt giá khắc phục tổn thất ..." mới nhất trong nhật ký),
        2) hồ sơ ở 06 Chờ duyệt PASC (ma_trang_thai),
        3) vai trò của mình trên tờ trình là "Duyệt chính" (ls_duyet.phe_duyet).
-     Tờ trình kèm bồi thường / bảo lãnh, bồi thường, bảo lãnh, hoặc vai trò Phối hợp/kiểm tra: chỉ duyệt, không ghi (sure).
+     Tờ trình chỉ bồi thường / chỉ bảo lãnh / bồi thường kèm bảo lãnh, hoặc vai trò Phối hợp/kiểm tra: chỉ duyệt, không ghi (sure).
      Thiếu dữ liệu để kết luận: mặc định không ghi, người dùng tự bật ở màn Hoàn tất (sure=false). */
   function writeMode(rec,c,code){
     const real=HANH_DONG[c?.hanh_dong]||'',tr=trinhOf(rec),k=real||tr.k,src=real?'TPAX':tr.k?'nhật ký hồ sơ':'';
@@ -376,12 +377,12 @@
     const kind=k==='pasc'?'Duyệt phương án (PASC)':k?((LOAI_DUYET[k]||{}).label||'Duyệt bồi thường, bảo lãnh'):'';
     const out=(write,sure,why)=>({write,sure,k,src,kind,why,code:n});
     if(!k)return out(false,false,'Chưa xác định được loại tờ trình đang duyệt.');
-    if(k!=='pasc')return out(false,true,'Tờ trình '+kind.charAt(0).toLowerCase()+kind.slice(1)+': chỉ duyệt, không ghi phương án lên TPAX.');
+    if(!/^pasc/.test(k))return out(false,true,'Tờ trình '+kind.charAt(0).toLowerCase()+kind.slice(1)+': chỉ duyệt, không ghi phương án lên TPAX.');
     if(n&&n!=='06')return out(false,true,'Hồ sơ không ở bước Chờ duyệt PASC nên không ghi phương án.');
     if(/phoi hop|kiem tra/.test(role))return out(false,true,'Bạn là Phối hợp/kiểm tra trên tờ trình này, không phải người duyệt PASC.');
     if(!/duyet chinh/.test(role))return out(false,false,'Chưa đọc được vai trò của bạn trên tờ trình.');
     if(!n)return out(false,false,'Chưa đọc được trạng thái hồ sơ.');
-    return out(true,true,'Đang duyệt PASC với vai trò Duyệt chính.');
+    return out(true,true,'Đang duyệt '+(k==='pasc'?'PASC':kind.replace(/^Duyệt /,'').toLowerCase())+' với vai trò Duyệt chính.');
   }
   /* Dòng như TPAX đang lưu (bỏ mọi sửa trên app): dùng khi không ghi phương án, để tổng tiền và số đối chiếu gửi lệnh duyệt khớp TPAX */
   function asStored(l){

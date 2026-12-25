@@ -368,11 +368,11 @@ test('b271: số vừa gõ được ghi vào dòng trước khi bấm Duyệt, k
   assert.match(source,/const typed=flushTyped\(\);\n      if\(e\.target===bg\|\|e\.target\.closest\('\[data-x\]'\)\)/);
   assert.match(source,/swipeClose\(bg,\(\)=>\{flushTyped\(\);bg\.remove\(\);dgPaint\(\);\}/);
 });
-test('b271: không phải bước duyệt PASC thì Hoàn tất chỉ duyệt, không gửi lệnh lưu giá, tổng lấy đúng giá TPAX',async()=>{
+test('b271/b273: tờ trình chỉ bồi thường, bảo lãnh thì Hoàn tất chỉ duyệt, không gửi lệnh lưu giá, tổng lấy đúng giá TPAX',async()=>{
   const f=fixture();
   const events={},body={scrollTop:0},bg={innerHTML:'',querySelector:s=>s==='.tp-dg-fbody'?body:null,addEventListener:(k,fn)=>events[k]=fn,remove(){bg.removed=true}};
-  const rec={data:{ma_trang_thai:'TPAX/TTHS/06'},detail:{qua_trinh_xu_ly:[{nd:'Trình phê duyệt giá khắc phục tổn thất kèm bồi thường, bảo lãnh'}]}};
-  f.st.auto=true;f.st.c.hanh_dong='PHUONG_AN_BOI_THUONG_BAO_LANH';
+  const rec={data:{ma_trang_thai:'TPAX/TTHS/06'},detail:{qua_trinh_xu_ly:[{nd:'Trình phê duyệt chi phí bồi thường kèm bảo lãnh'}]}};
+  f.st.auto=true;f.st.c.hanh_dong='BOI_THUONG_BAO_LANH';
   const l=f.st.lines[0];l.a.son=300000;l.ok=true;D.refresh(l);   // sửa giá trên app
   const jobs=[],calls=[];Object.assign(f.ctx,{recBySo:{[f.ctx.openSo]:rec},root:{},document:{querySelector:()=>null,createElement:()=>bg,body:{appendChild(){}}},
     dgApprove:async()=>calls.push(f.st.retry.payload),dgStore:async()=>{},dgJob:async(k)=>{jobs.push(k);throw Error('Không được gọi lưu giá')},setTimeout(){}});
@@ -396,7 +396,11 @@ test('b271: khóa sửa giá khi không ghi phương án, lệnh lưu giá chỉ
   assert.match(source,/if\(!st\.lines\.length\|\|dgPriceRo\(so\)\)return;/);
   assert.match(source,/if\(kind==='dg_save'&&!\/\\\/06\$\/\.test\(String\(r\.data\.ma\|\|''\)\)\)throw Error/);
   assert.match(source,/await dgGuard\(openSo,kind\)/);
-  assert.match(source,/guard:\{hanh_dong:'PHUONG_AN',vai_tro:'Duyệt chính',ma_trang_thai:'TPAX\/TTHS\/06'/);
+  assert.match(source,/guard:\{hanh_dong:st\.c\.hanh_dong\|\|'',loai_trinh:wm\.k,vai_tro:'Duyệt chính',ma_trang_thai:'TPAX\/TTHS\/06'/);
   const f=fixture();f.st.c.hanh_dong='BOI_THUONG_BAO_LANH';f.st.lines[0].a.son=0;f.st.lines[0].ok=true;
   const h=f.ctx.dgHtml({});assert.equal(f.st.lines[0].a.son,450000);assert.equal(f.st.lines[0].ok,false);   // bỏ nháp, hiện giá TPAXassert.match(h,/Không ghi phương án lên TPAX/);assert.match(h,/Chỉ duyệt/);assert.match(h,/data-dg-reset disabled/);
+});
+test('b273: tờ trình phương án kèm bồi thường, bảo lãnh vẫn sửa và ghi PASC',()=>{
+  const f=fixture();f.st.c.hanh_dong='PHUONG_AN_BOI_THUONG_BAO_LANH';
+  const h=f.ctx.dgHtml({});assert.doesNotMatch(h,/Không ghi phương án lên TPAX/);assert.doesNotMatch(h,/data-dg-reset disabled/);assert.match(h,/Hoàn tất \(/);
 });
