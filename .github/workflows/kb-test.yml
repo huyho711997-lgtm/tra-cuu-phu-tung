@@ -1,0 +1,14 @@
+name: Thử bàn phím iOS (tạm)
+on: { push: { paths: ["native/tests/kb/**", ".github/workflows/kb-test.yml"] } }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - run: bash native/tests/kb/run.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: anh, path: /tmp/kbout, if-no-files-found: ignore }

@@ -1,0 +1,17 @@
+name: Kb
+options: { bundleIdPrefix: vn.tascodlk.test, deploymentTarget: { iOS: "15.0" } }
+targets:
+  Kb:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: vn.tascodlk.kb, SWIFT_VERSION: "5.0" } }
+    info: { path: App/Info.plist, properties: { UILaunchScreen: {} } }
+  KbUI:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UI]
+    dependencies: [{ target: Kb }]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: vn.tascodlk.kbui, SWIFT_VERSION: "5.0", GENERATE_INFOPLIST_FILE: YES, TEST_TARGET_NAME: Kb } }
+schemes:
+  Kb: { build: { targets: { Kb: all, KbUI: [test] } }, test: { targets: [KbUI] } }
