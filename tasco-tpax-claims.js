@@ -2168,15 +2168,16 @@
   }
   /* Vuốt xuống ở phần tay nắm/tiêu đề để ẩn bảng; onClose trả false nếu chưa đóng (bảng sẽ bật lại) */
   function swipeClose(bg,onClose,canStart=()=>true){
-    let y0=0,dy=0,t0=0,drag=false,sh=null,id=0;
+    let y0=0,dy=0,t0=0,drag=false,held=false,sh=null,id=0;
     bg.addEventListener('pointerdown',e=>{
       const sd=e.target.closest('.dr-sheet');if(!canStart()||!sd||(e.pointerType==='mouse'&&e.button!==0))return;
       if(e.clientY-sd.getBoundingClientRect().top>76||e.target.closest('[data-x]'))return;
-      sh=sd;drag=true;y0=e.clientY;dy=0;t0=Date.now();id=e.pointerId;sd.style.transition='none';
-      try{sd.setPointerCapture(id);}catch(_){}
+      sh=sd;drag=true;y0=e.clientY;dy=0;t0=Date.now();id=e.pointerId;sd.style.transition='none';held=false;
     });
     bg.addEventListener('pointermove',e=>{
       if(!drag||e.pointerId!==id)return;dy=Math.max(0,e.clientY-y0);sh.style.transform='translateY('+dy+'px)';
+      /* giữ con trỏ khi đã kéo thật; giữ ngay lúc nhấn thì bấm chuột vào nút trên tiêu đề không ăn */
+      if(!held&&dy>6){held=true;try{sh.setPointerCapture(id);}catch(_){}}
       bg.style.setProperty('--sw',String(Math.max(0,1-dy/500)));
     });
     const end=e=>{
@@ -2332,7 +2333,7 @@
         return '<div class="tp-ac'+(mine?'':' is-lock')+'" data-id="'+id+'"><button type="button" class="tp-ac-b" data-aopen="'+id+'" aria-label="'+esc(f.name)+'">'+(img?'<img alt="" draggable="false" data-t="'+id+'"'+(thumbs.has(f.drive_file_id)?' src="'+thumbs.get(f.drive_file_id)+'"':'')+'>':'<span class="tp-ac-f">'+(f.mime==='application/pdf'?'PDF':'TỆP')+'</span>')+'<small>'+esc(CATS.find(c=>c[0]===f.category)?.[1]||'')+'</small></button>'
           +(mine?'<button type="button" class="tp-ac-x" data-adel="'+id+'" aria-label="Xóa tệp">×</button><i class="tp-ac-ck" aria-hidden="true"></i>':'')+'</div>';};
       bg.innerHTML='<div class="dr-sheet tp-all"><div class="dr-sheet-h"><h4 data-at-title aria-live="polite">Tất cả ảnh trên Drive</h4><div class="tp-all-hb"><button type="button" class="tp-all-pill" data-asel hidden>Chọn</button><button type="button" class="tp-all-pill tp-all-done" data-aend>Xong</button><button type="button" class="tp-all-x" data-x aria-label="Đóng">'+I.x+'</button></div></div>'
-        +'<div class="tp-vb tp-all-b"><div class="tp-up-seg tp-all-seg" role="tablist">'+tabs+'</div>'
+        +'<div class="tp-vb tp-all-b"><div class="tp-all-top"><div class="tp-up-seg tp-all-seg" role="tablist">'+tabs+'</div></div>'
         +(shown.length?'<div class="tp-ag">'+shown.map(cell).join('')+'</div>':'<div class="dr-empty">Chưa có tệp nào trong mục này. Dùng nút mũi tên lên ở góc trên để đẩy ảnh lên Drive.</div>')+'</div>'
         +'<div class="tp-sb"><p class="tp-sb-note" data-snote role="status" hidden></p><div class="tp-sb-r"><button type="button" class="tp-sb-all" data-sall><i class="tp-sb-ck" aria-hidden="true"></i><span>Chọn tất cả</span></button><button type="button" class="tp-sb-del" data-sdel disabled>'+TRASH+'<span>Xóa</span><b hidden>0</b></button></div></div></div>';
       const sc=bg.querySelector('.tp-all-b');if(top)sc.scrollTop=top;

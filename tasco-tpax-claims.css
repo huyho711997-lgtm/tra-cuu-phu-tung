@@ -458,12 +458,14 @@ input.tp-ck:checked::after,.tp-an-fs input[type=checkbox]:checked::after{transfo
 /* ===== Xem tất cả ảnh trên Drive ===== */
 .tp-all.dr-sheet{max-height:92vh;display:flex;flex-direction:column}
 .tp-all-b{overflow:auto;padding-bottom:20px;text-align:left}
-.tp-all-seg{grid-template-columns:repeat(3,1fr);position:sticky;top:0;z-index:2}
+/* b237: thanh lọc dính trên cùng, có nền lót kín hai bên để ảnh cuộn qua không lộ quanh góc bo */
+.tp-all-top{position:sticky;top:-2px;z-index:4;margin:0 -16px;padding:4px 16px 10px;background:var(--ws-surface,#fff)}
+.tp-all-seg{grid-template-columns:repeat(3,1fr);margin:0}
 .tp-all-seg button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px!important}
 .tp-all-seg em{font-style:normal;min-width:18px;height:18px;padding:0 5px;border-radius:99px;display:inline-grid;place-items:center;font-size:10.5px;background:#cfe0e6;color:#12394a}
 .tp-all-seg [aria-selected=true] em{background:#12394a;color:#fff}
 .tp-ag{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.tp-ac{position:relative}
+.tp-ac{position:relative;isolation:isolate}   /* nút xóa, dấu tích chỉ xếp lớp trong ô ảnh, không đè lên thanh lọc */
 .tp-ac-b{all:unset;box-sizing:border-box;position:relative;display:block;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;cursor:pointer;background:linear-gradient(110deg,#e3eef1 30%,#f3f9fa 50%,#e3eef1 70%);background-size:200% 100%;animation:tpAnSk 1.2s linear infinite;box-shadow:0 0 0 1px rgba(18,57,74,.08),0 6px 12px -8px rgba(18,57,74,.5)}
 .tp-ac-b:has(img[src]){animation:none}
 .tp-ac-b img{width:100%;height:100%;object-fit:cover;display:block}
@@ -3101,3 +3103,7 @@ html.dark .tp-dg-tot dt,html.dark .tp-dg-tot .is-sub dd,html.dark .tp-dg-tnote{c
 #tpaxPage .dr-lv .is-cur{background:#193358;color:#fff}
 #tpaxPage .dr-lv>i{flex:none;width:9px;height:1.5px;border-radius:2px;background:var(--ws-line,#c8dce3)}
 html.dark #tpaxPage .dr-lv .is-ok{background:#234137;color:#9ad9b5}html.dark #tpaxPage .dr-lv .is-cur{background:#28517b;color:#fff}
+/* b237: tiêu đề "Đã chọn n ảnh" đọc rõ ở nền tối; nhãn thanh lọc không xuống dòng trên máy hẹp */
+html.dark .tp-all.is-sel .dr-sheet-h h4{color:#8fd0d6}
+.tp-all-seg button{white-space:nowrap}
+@media(max-width:350px){.tp-all-seg button{font-size:11px!important;gap:4px;padding-inline:2px}.tp-all-seg em{padding:0 4px;font-size:10px}}
