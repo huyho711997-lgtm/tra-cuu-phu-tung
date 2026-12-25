@@ -2658,15 +2658,34 @@ html.dark .tp-pasc-editor .pe-ph-tabs button[aria-pressed=true]{background:#274a
 .tp-tt-add:focus-within{outline:2px solid var(--app-teal,#387c89);outline-offset:2px}
 .tp-docup-status[data-state=ask] .tp-docup-state-icon svg{width:20px;height:20px}
 
-/* b204: thêm hạng mục bằng tay */
-.tp-tt-new{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin:10px 0 2px;border:1.5px dashed var(--ws-line,#b9d4db);border-radius:14px;background:var(--ws-surface,#fff);color:var(--ws-accent-text,#2f6f78);font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
-.tp-tt-new svg{width:17px;height:17px}
-.tp-tt-new:active{background:var(--ws-soft,#edf5f6)}
-/* b244: dòng nhỏ báo điều kiện theo trạng thái hồ sơ */
-.tp-tt-new.has-sub{min-height:56px;padding:8px 14px;text-align:left}
-.tp-tt-new small{display:block;margin-top:1px;color:var(--ws-muted,#5b6f82);font-size:12px;font-weight:600;line-height:1.35}
-.tp-tt-new:disabled{color:var(--ws-muted,#5b6f82);cursor:default}
-.tp-tt-new:disabled:active{background:var(--ws-surface,#fff)}
+/* b204: thêm hạng mục bằng tay. b265: làm lại thành thẻ hành động cùng nhịp với các khối của tab (viền 1px, bo 18px, bóng nhẹ),
+   ô icon bo tròn màu chính, chữ + dòng phụ rõ, mũi tên khi bấm được; khoá thì icon khoá màu dịu */
+.tp-tt-new{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:62px;margin:0;padding:11px 14px 11px 11px;border:0;border-radius:18px;background:var(--ws-surface,#fff);box-shadow:0 0 0 1px var(--ws-line,#c7dde3),var(--ws-shadow,0 6px 28px rgba(24,48,86,.05));color:var(--ws-text,#183056);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .14s ease,background .16s ease}
+.tp-tt-new:not(:disabled):active{transform:scale(.985);background:var(--ws-soft,#edf5f7)}
+.tp-tt-new:focus-visible{outline:2px solid var(--app-teal,#63adb6);outline-offset:2px}
+.tp-hint+.tp-tt-new{margin-top:12px}
+.tp-tt-new-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,#2a4f86,var(--app-navy,#183056));color:#fff;box-shadow:0 7px 14px -8px rgba(24,48,86,.8),inset 0 1px 0 rgba(255,255,255,.16)}
+.tp-tt-new-ic svg{width:19px;height:19px;stroke-width:2.2}
+.tp-tt-new>span{display:grid;gap:2px;min-width:0;font-size:14.5px;font-weight:800;line-height:1.25;letter-spacing:-.005em}
+.tp-tt-new small{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.35;letter-spacing:0;color:var(--ws-muted,#526c81)}
+.tp-tt-new-go{display:grid;place-items:center;width:28px;height:28px;border-radius:10px;background:var(--ws-soft,#edf5f7);color:var(--ws-accent-text,#39747e)}
+.tp-tt-new-go svg{width:15px;height:15px;stroke-width:2.4}
+/* 05: bấm được nhưng phải mở lại giám định trước */
+.tp-tt-new.is-reopen .tp-tt-new-ic{background:linear-gradient(145deg,#4a9aa5,var(--app-teal-ink,#39747e));box-shadow:0 7px 14px -8px rgba(57,116,126,.8),inset 0 1px 0 rgba(255,255,255,.18)}
+.tp-tt-new.is-reopen small{color:var(--app-teal-ink,#39747e)}
+/* 06: đang chờ duyệt PASC, khoá thêm (bấm để xem trạng thái / hủy trình). Màu hổ phách cùng chấm trạng thái ở thẻ đầu */
+.tp-tt-new.is-trinh .tp-tt-new-ic{background:color-mix(in srgb,#d98a00 13%,var(--ws-surface,#fff));color:#b26f00;box-shadow:inset 0 0 0 1px color-mix(in srgb,#d98a00 26%,transparent)}
+.tp-tt-new.is-trinh small::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#e9a21a;box-shadow:0 0 0 3px color-mix(in srgb,#e9a21a 22%,transparent)}
+.tp-tt-new.is-trinh .tp-tt-new-go{background:color-mix(in srgb,#d98a00 10%,var(--ws-surface,#fff));color:#b26f00}
+/* 02/03 hoặc chưa đọc được trạng thái: khoá hẳn */
+.tp-tt-new:disabled{cursor:default;background:color-mix(in srgb,var(--ws-soft,#edf5f7) 55%,var(--ws-surface,#fff))}
+.tp-tt-new:disabled>span{color:var(--ws-muted,#526c81)}
+.tp-tt-new:disabled .tp-tt-new-ic{background:var(--ws-surface,#fff);color:var(--ws-muted,#526c81);box-shadow:inset 0 0 0 1px var(--ws-line,#c7dde3)}
+html.dark .tp-tt-new-ic{background:var(--app-teal,#63adb6);color:#0b1b30;box-shadow:none}
+html.dark .tp-tt-new.is-reopen .tp-tt-new-ic{background:#84bfc7}
+html.dark .tp-tt-new.is-reopen small{color:#84bfc7}
+html.dark .tp-tt-new.is-trinh .tp-tt-new-ic,html.dark .tp-tt-new.is-trinh .tp-tt-new-go{background:color-mix(in srgb,#e9a21a 18%,var(--ws-surface,#183056));color:#f3bf55}
+@media(prefers-reduced-motion:reduce){.tp-tt-new{transition:none}.tp-tt-new:not(:disabled):active{transform:none}}
 .tp-tte-sheet.tp-ttn{top:var(--rp-picker-top,0px);bottom:auto;height:var(--rp-picker-height,100%)}
 .tp-tte-sheet.tp-ttn>.dr-sheet{display:flex;flex-direction:column;max-height:calc(100% - env(safe-area-inset-top,0px) - 6px);padding-bottom:0;overflow:hidden}
 .tp-ttn .dr-sheet-h{flex:none}
@@ -2822,8 +2841,6 @@ html.dark .tp-pl .pl-note.is-err{background:rgba(207,75,63,.24);color:#ffc0b8}
 .tp-xe-new:focus-within,.tp-xe-add:focus-within i{outline:2px solid var(--ws-accent-text,#2f6f78);outline-offset:1px}
 html.dark .tp-xe h5 em.is-full{color:#86dcb0}
 @media(prefers-reduced-motion:reduce){.tp-xe-new{transition:none}}
-/* b210: nút thêm hạng mục liền nhịp với các khối, bỏ viền nét đứt */
-.tp-tt .tp-tt-new{margin:0;border:0;border-radius:16px;box-shadow:0 0 0 1px var(--ws-line,#c7dde3)}
 /* b212: thanh lùi trạng thái trong Thông tin tai nạn */
 /* b213-b215: bảng chọn hạng GPLX. Màu và nút lấy từ bộ chung của app (--app-*, --ws-*, .dt-btn), không đặt màu riêng */
 .tp-gplx .dr-sheet-h{padding-bottom:14px}
