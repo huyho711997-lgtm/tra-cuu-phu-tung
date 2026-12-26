@@ -2916,16 +2916,6 @@ html.dark .tp-pl .pl-btn.is-main{background:linear-gradient(135deg,#2f7f86,#2362
 html.dark .tp-pl .pl-crit .is-yes[aria-checked=true]{background:rgba(31,138,109,.28);color:#a9e8d3}
 html.dark .tp-pl .pl-crit .is-no[aria-checked=true]{background:rgba(199,122,24,.26);color:#ffd79a}
 html.dark .tp-pl .pl-note{background:rgba(199,122,24,.2);color:#ffdba6}
-.tp-pl .pl-drift{border-color:#eec98a;background:#fdf6e9;color:#6f4106}
-.tp-pl .pl-drift h5{margin:0;color:inherit}
-.tp-pl .pl-drift ul{list-style:none;margin:6px 0 0;padding:0}
-.tp-pl .pl-drift li{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;padding:7px 0;border-top:1px solid rgba(199,122,24,.25);font-size:12px}
-.tp-pl .pl-drift li b{grid-column:1/-1;font-size:12.5px}
-.tp-pl .pl-drift li span:last-child{text-align:right}
-.tp-pl .pl-drift li strong{font-size:13px;font-variant-numeric:tabular-nums}
-.tp-pl .pl-drift p{margin:4px 0 0;font-size:11.5px;line-height:1.45}
-.tp-pl .pl-drift .pl-reopen{width:100%;margin:10px 0 2px}
-html.dark .tp-pl .pl-drift{border-color:rgba(199,122,24,.45);background:rgba(199,122,24,.16);color:#ffdba6}
 html.dark .tp-pl .pl-note.is-ok{background:rgba(31,138,109,.24);color:#a9e8d3}
 html.dark .tp-pl .pl-note.is-err{background:rgba(207,75,63,.24);color:#ffc0b8}
 /* b209, b210: ảnh xe trong tab Tổn thất. Cùng khuôn với danh sách hạng mục: tiêu đề nhỏ nằm ngoài, thẻ trắng, dải ảnh vuốt ngang */
@@ -3960,3 +3950,34 @@ html.dark .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn[data-dg-return
 .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn[data-dg-zalo]{background:transparent}
 html.dark .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn[data-rv-plan],html.dark .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn[data-dg-return]{border:0;background:#24405f}
 @media(max-width:350px){.tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn svg{display:none}}
+
+/* b331: cập nhật giá mới một nút */
+.tp-pl .dr-sheet{position:relative}
+.tp-pl .pl-diff{border:1px solid #efd9ab;border-radius:16px;background:var(--ws-surface,#fff);overflow:hidden}
+.tp-pl .pl-diff header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#fdf4e1;color:#7a4b06}
+.tp-pl .pl-diff header b{font-size:13.5px}.tp-pl .pl-diff header span{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:#fff;color:#7a4b06}
+.tp-pl .pl-tot{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;padding:11px 12px;border-bottom:1px solid var(--ws-line,#eef2f4)}
+.tp-pl .pl-tot>div:last-child{text-align:right}.tp-pl .pl-tot small{display:block;font-size:11px;color:var(--ws-muted,#527080)}
+.tp-pl .pl-tot s{font-size:18px;font-weight:700;color:#8a9aa4}.tp-pl .pl-tot strong{font-size:20px;font-weight:800;color:#0f7a62;font-variant-numeric:tabular-nums}.tp-pl .pl-tot i{font-style:normal;color:#8a9aa4}
+.tp-pl .pl-diff ul{list-style:none;margin:0;padding:2px 12px}.tp-pl .pl-diff li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;font-size:12.5px;color:var(--ws-text,#173350)}
+.tp-pl .pl-diff li+li{border-top:1px solid var(--ws-line,#eef2f4)}.tp-pl .pl-diff li b{min-width:0;font-weight:700}.tp-pl .pl-diff li span{flex:none;color:#8a9aa4;font-variant-numeric:tabular-nums}.tp-pl .pl-diff li strong{color:var(--ws-text,#173350);font-weight:800}
+.tp-pl .pl-oldrow{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:10px 12px;border:1px solid var(--ws-line,#dbe7ec);border-radius:14px;background:var(--ws-surface,#fff);text-align:left;font-size:12px;font-weight:650;color:var(--ws-muted,#527080)}
+.tp-pl .pl-oldrow svg{flex:none;width:16px;height:16px;transition:transform .2s}.tp-pl .pl-oldrow[aria-expanded=true] svg{transform:rotate(180deg)}
+.tp-pl .pl-foot>.is-wide{grid-column:1/-1}
+.tp-pl .pl-foot>.pl-link{grid-column:1/-1;border:0;background:none;padding:2px;font-size:12.5px;font-weight:700;color:var(--ws-muted,#527080)}
+.tp-pl .pl-upd[hidden]{display:none}
+.tp-pl .pl-upd-dim{position:absolute;inset:0;z-index:4;border-radius:inherit;background:rgba(12,28,44,.45)}
+.tp-pl .pl-upd-card{position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:94%;overflow-y:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:24px 24px 0 0;background:var(--ws-surface,#fff);text-align:left;box-shadow:0 -10px 30px -12px rgba(10,30,50,.35)}
+.tp-pl .pl-upd-card h5{margin:0;font-size:18px;font-weight:800;color:var(--ws-text,#173350)}.tp-pl .pl-upd-card p{margin:3px 0 0;font-size:12px;line-height:1.45;color:var(--ws-muted,#527080)}
+.tp-pl .pl-upd-card .pl-upd-msg{margin-top:8px;padding:9px 11px;border-radius:12px;background:#fdf1df;color:#7a4b06}
+.tp-pl .pl-upd-card ol{list-style:none;margin:12px 0 0;padding:0}.tp-pl .pl-upd-card li{position:relative;display:flex;gap:12px;padding:8px 0}
+.tp-pl .pl-upd-card li:not(:last-child):after{content:"";position:absolute;left:13px;top:38px;bottom:-6px;width:2px;background:var(--ws-line,#dbe7ec)}
+.tp-pl .pl-upd-card li>i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--ws-soft,#eef4f6);color:var(--ws-text,#173350);font-style:normal;font-size:12px;font-weight:800}
+.tp-pl .pl-upd-card li>i svg{width:15px;height:15px}.tp-pl .pl-upd-card li b{display:block;font-size:13.5px;font-weight:800;color:var(--ws-text,#173350)}.tp-pl .pl-upd-card li small{display:block;margin-top:1px;font-size:11.5px;color:var(--ws-muted,#527080)}
+.tp-pl .pl-upd-card li.is-done>i{background:#1f8a6d;color:#fff}.tp-pl .pl-upd-card li.is-done:after{background:#1f8a6d}
+.tp-pl .pl-upd-card li.is-run>i{background:var(--ws-surface,#fff)}.tp-pl .pl-upd-card li.is-run>i em{margin:0}
+.tp-pl .pl-upd-card li.is-err>i{background:#c2562f;color:#fff}
+.tp-pl .pl-upd-card li.is-you>i{background:var(--ws-surface,#fff);border:2px dashed #c99a3c;color:#7a4b06}
+.tp-pl .pl-upd-btns{display:grid;grid-template-columns:.8fr 1.2fr;gap:10px;margin-top:14px}.tp-pl .pl-upd-btns.is-one{grid-template-columns:1fr}
+html.dark .tp-pl .pl-diff{border-color:rgba(199,122,24,.45)}html.dark .tp-pl .pl-diff header,html.dark .tp-pl .pl-upd-card .pl-upd-msg{background:rgba(199,122,24,.18);color:#ffdba6}
+html.dark .tp-pl .pl-diff header span{background:rgba(255,255,255,.12);color:#ffdba6}html.dark .tp-pl .pl-tot strong{color:#8fe3cf}

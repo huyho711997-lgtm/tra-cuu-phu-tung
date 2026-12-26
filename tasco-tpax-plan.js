@@ -72,13 +72,13 @@
   function open(host,so){
     const {esc,I,client,job,toast,viewport,swipe,pdf,confirm,plate}=host;
     if(document.querySelector('.tp-pl'))return;
-    const st={s:null,d:null,busy:'',msg:'',mk:'',tab:'pa',ask:false,each:false,who:false};
+    const st={s:null,d:null,busy:'',msg:'',mk:'',tab:'pa',ask:false,each:false,who:false,upd:null,old:false};
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-pl';
-    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Phương án và trình duyệt"><div class="dr-sheet-h"><h4>Phương án &amp; trình duyệt</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb pl-body"></div><footer class="pl-foot"></footer></div>';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Phương án và trình duyệt"><div class="dr-sheet-h"><h4>Phương án &amp; trình duyệt</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb pl-body"></div><footer class="pl-foot"></footer><div class="pl-upd" hidden></div></div>';
     document.body.appendChild(bg);const release=viewport(bg),q=x=>bg.querySelector(x);let closed=false;
     const close=()=>{if(closed)return;closed=true;release();bg.remove();};
     const dirty=()=>st.s&&!locked(st.s)&&(planDirty(st.s.pa,st.d.plan)||btvDirty(st.s,st.d.btv));
-    const leave=async()=>{if(st.busy==='save'||st.busy==='submit')return toast('Đang ghi lên TPAX, hãy chờ xong.');if(dirty()&&!await confirm({title:'Bỏ thay đổi chưa lưu?',text:'Các số vừa sửa chưa được ghi lên TPAX.',ok:'Bỏ'}))return;close();};
+    const leave=async()=>{if(st.busy==='save'||st.busy==='submit'||st.upd?.phase==='run')return toast('Đang ghi lên TPAX, hãy chờ xong.');if(dirty()&&!await confirm({title:'Bỏ thay đổi chưa lưu?',text:'Các số vừa sửa chưa được ghi lên TPAX.',ok:'Bỏ'}))return;close();};
     /* Bản đọc mới: giữ phần đang sửa dở, trừ phần vừa lưu xong */
     const adopt=(s,done)=>{
       const o=st.s,d=st.d;s.crit=s.crit||[];
@@ -111,8 +111,45 @@
     };
     const note=(k,t,x)=>'<div class="pl-note is-'+k+'" role="status">'+(k==='ok'?I.check:k==='wait'?'<i class="tp-docup-spin"></i>':'')+'<span><b>'+esc(t)+'</b>'+(x?'<small>'+esc(x)+'</small>':'')+'</span></div>';
     const differ=()=>st.s&&st.s.pa&&st.s.so_xe===1&&st.s.so_nv===1?drift(st.s.pa,host.draft?.()):[];
-    const canReopen=()=>!!(st.s&&!st.s.cho&&host.canReopen?.());
-    const driftCard=list=>list.length?'<section class="pl-card pl-drift" role="alert"><h5>'+list.length+' hạng mục khác với tab Làm PASC</h5><ul>'+list.map(x=>'<li><b>'+esc(x.ten)+'</b><span>App <strong>'+fmt(x.app)+'</strong></span><span>TPAX <strong>'+fmt(x.tpax)+'</strong></span></li>').join('')+'</ul>'+(canReopen()?'<p>Phương án trên TPAX còn giữ giá cũ. Mở lại báo giá, sau đó lưu giá mới ở Xem trước TPAX.</p><button type="button" class="pl-btn is-main pl-reopen" data-pl-reopen'+(st.busy?' disabled':'')+'>Mở lại báo giá để cập nhật giá</button>':'<p>Màn này lấy số trên TPAX, số sửa trên app chưa được đẩy lên. Muốn đưa lên: Hủy kết thúc báo giá trên TPAX (nếu đã kết thúc), rồi vào Xem trước TPAX để lưu lại. Bỏ qua nếu số trên TPAX đã được chỉnh có chủ ý.</p>')+'</section>':'';
+    const canUpdate=()=>!!(st.s&&!st.s.cho&&host.canUpdate?.());
+    /* b331: TPAX còn giữ giá cũ -> thẻ so sánh cũ/mới và một nút cập nhật; phương án cũ thu gọn */
+    const stale=()=>canUpdate()&&differ().length>0;
+    const driftCard=list=>{
+      if(!list.length)return '';
+      const mine=host.draft?.(),now=mine&&mine.complete?mine.rows.reduce((n,r)=>n+r.dx,0):null,old=st.s.pa.dx;
+      return '<section class="pl-diff" role="alert"><header><b>TPAX đang giữ giá cũ</b><span>'+list.length+' mục lệch</span></header>'+
+        (now!=null&&old!=null?'<div class="pl-tot"><div><small>Đề xuất trên TPAX</small><s>'+fmt(old)+'</s></div><i>→</i><div><small>Giá mới trên app</small><strong>'+fmt(now)+'</strong></div></div>':'')+
+        '<ul>'+list.map(x=>'<li><b>'+esc(x.ten)+'</b><span><s>'+fmt(x.tpax)+'</s> → <strong>'+fmt(x.app)+'</strong></span></li>').join('')+'</ul></section>';
+    };
+    const oldRow=()=>{const p=st.s.pa;return '<button type="button" class="pl-oldrow" data-pl-old aria-expanded="'+st.old+'"><span>Phương án cũ: '+p.so_vu+' vụ · miễn thường '+fmt(p.mt_vu)+(st.s.btv.xong?' · đã đánh giá':'')+'</span>'+I.chev+'</button>';};
+    const STEPS=['Mở lại báo giá gara','Lưu giá mới','Tạo phương án mới'];
+    function updPanel(){
+      const u=st.upd;if(!u)return '';
+      const info=host.updateInfo?.()||{},li=(n,cls,t,x)=>'<li class="'+cls+'"><i>'+(cls==='is-done'?I.check:cls==='is-run'?'<em class="tp-docup-spin"></em>':cls==='is-err'?I.x:n)+'</i><span><b>'+t+'</b><small>'+x+'</small></span></li>';
+      const cls=n=>u.phase==='ask'?'':u.phase==='done'||n<u.step?'is-done':n===u.step?(u.phase==='err'?'is-err':'is-run'):'';
+      const sub=['Mở giám định rồi kết thúc lại ngay',(info.lines||0)+' dòng · đề xuất '+fmt(info.proposal||0),'Báo giá được kết thúc và khóa lại'];
+      const title={ask:'Cập nhật giá mới?',run:'Đang cập nhật…',err:'Dừng ở bước '+u.step,done:'Đã cập nhật giá mới'}[u.phase];
+      const lead={ask:esc(info.bien||so)+' · ghi lên TPAX, khoảng vài phút',run:'Bước '+u.step+'/3 · giữ app mở, đừng sửa hồ sơ này trên TPAX',err:'',done:'Kiểm tra số vụ, giảm trừ, đánh giá rồi trình duyệt'}[u.phase];
+      const btns=u.phase==='ask'?'<button type="button" class="pl-btn" data-pl-upd-close>Để sau</button><button type="button" class="pl-btn is-main" data-pl-upd-go>Bắt đầu</button>':
+        u.phase==='err'?'<button type="button" class="pl-btn" data-pl-upd-close>Đóng</button>'+(u.retry?'<button type="button" class="pl-btn is-main" data-pl-upd-go>Chạy tiếp</button>':'<button type="button" class="pl-btn is-main" data-pl-upd-reload>Đọc lại TPAX</button>'):
+        u.phase==='done'?'<button type="button" class="pl-btn is-main" data-pl-upd-close>Kiểm tra phương án</button>':'';
+      return '<div class="pl-upd-dim"></div><div class="pl-upd-card" role="dialog" aria-label="'+title+'"><h5>'+title+'</h5>'+(lead?'<p>'+lead+'</p>':'')+(u.msg?'<p class="pl-upd-msg" role="alert">'+esc(u.msg)+'</p>':'')+
+        '<ol>'+STEPS.map((t,i)=>li(i+1,cls(i+1),t,sub[i])).join('')+li(4,'is-you','Bạn kiểm tra rồi trình duyệt','App không tự trình')+'</ol>'+(btns?'<div class="pl-upd-btns'+(u.phase==='done'?' is-one':'')+'">'+btns+'</div>':'')+'</div>';
+    }
+    function paintUpd(){const x=q('.pl-upd');x.innerHTML=updPanel();x.hidden=!st.upd;}
+    async function runUpdate(){
+      if(st.busy||st.upd?.phase==='run')return;
+      st.upd={phase:'run',step:1};st.msg='';paintUpd();
+      const r=await host.update(n=>{st.upd={phase:'run',step:n};paintUpd();});
+      if(closed)return;
+      if(!r.ok){st.upd={phase:'err',step:r.step,msg:r.msg,retry:true};paintUpd();await load();paintUpd();return;}
+      /* Đọc lại phương án để chắc TPAX đã tính theo giá mới, không chỉ tin lệnh lưu */
+      await load();if(closed)return;
+      const left=st.mk==='err'?null:differ();
+      st.upd=left===null?{phase:'err',step:3,msg:'Đã lưu giá và kết thúc báo giá nhưng chưa đọc lại được phương án. '+st.msg,retry:false}:
+        left.length?{phase:'err',step:3,msg:'Đã lưu báo giá nhưng phương án trên TPAX còn '+left.length+' mục khác giá mới. Hãy kiểm tra trên TPAX trước khi trình.',retry:false}:{phase:'done',step:3};
+      st.old=false;paint();paintUpd();
+    }
     const same=f=>{const v=new Set(st.s.pa.rows.filter(f==='kh'?r=>r.vt>0:()=>true).map(r=>st.d.plan.rows[r.hang_muc][f]));return v.size===1?[...v][0]:v.size?null:0;};
     const sums=()=>{const c=calc(st.s.pa,st.d.plan),row=(l,v,cls='')=>'<div class="'+cls+'"><dt>'+l+'</dt><dd>'+v+'</dd></div>';return row('Đề xuất',fmt(c.dx))+(c.gg?row('Giảm giá','−'+fmt(c.gg)):'')+(c.kh?row('Khấu hao','−'+fmt(c.kh)):'')+(c.gt?row('Giảm trừ','−'+fmt(c.gt)):'')+row('Miễn thường · '+(st.d.plan.vu||0)+' vụ','−'+fmt(c.mt))+row(planDirty(st.s.pa,st.d.plan)?'Bồi thường (tạm tính)':'Bồi thường',fmt(c.bt)+' đ','is-sum');};
     const pctIn=(k,v,ma,dis)=>'<span class="pl-pct"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-pl-pct="'+k+'"'+(ma?' data-ma="'+esc(ma)+'"':'')+' value="'+(v==null?'':esc(Number.isFinite(v)?pctText(v):''))+'"'+(v==null?' placeholder="—" title="Các hạng mục đang khác nhau"':'')+(dis?' disabled':'')+' aria-label="'+(k==='kh'?'Khấu hao':'Giảm trừ')+' phần trăm"><i>%</i></span>';
@@ -148,6 +185,7 @@
     function foot(lock){
       const s=st.s,d=st.d;
       if(st.busy)return '<button type="button" class="pl-btn is-main" disabled>'+({load:'Đang đọc TPAX…',save:'Đang lưu lên TPAX…',submit:'Đang trình duyệt…'}[st.busy])+'</button>';
+      if(s&&s.pa&&!st.old&&stale())return '<button type="button" class="pl-btn is-main is-wide" data-pl-upd>Cập nhật giá mới lên TPAX</button><button type="button" class="pl-link" data-pl-load>Đọc lại TPAX</button>';
       if(!s||lock)return '<button type="button" class="pl-btn" data-x>Đóng</button><button type="button" class="pl-btn is-main" data-pl-load>Đọc lại TPAX</button>';
       if(st.tab==='gui'){
         if(st.ask)return '<p class="pl-ask"><b>Trình duyệt '+esc(ACT[d.hd].toLowerCase())+'?</b><span>'+esc(plate(so)||so)+' · bồi thường '+fmt(s.pa.tong)+' đ. '+(differ().length?'Còn '+differ().length+' hạng mục khác tab Làm PASC. ':'')+'Trình bằng tài khoản '+esc(s.nsd||'đang đăng nhập ở máy trung gian')+', TPAX sẽ gửi email cho người duyệt.</span></p><button type="button" class="pl-btn" data-pl-no>Hủy</button><button type="button" class="pl-btn is-main" data-pl-yes>Trình duyệt</button>';
@@ -164,11 +202,13 @@
       else if(st.msg)h+=note(st.mk,st.mk==='ok'?'Đã ghi lên TPAX':'Chưa hoàn tất',st.msg);
       if(s){
         if(s.pa)h='<section class="pl-head"><div><b>'+esc(plate(so)||'')+'</b><small>'+esc(so)+'</small></div><p>'+esc(s.pa.ten)+'</p><strong>'+fmt(s.pa.boi_thuong)+' đ<small>Bồi thường trên TPAX</small></strong></section>'+h;
-        if(lock&&!(st.mk==='ok'&&st.msg))h+=note(s.cho?'ok':'warn',s.cho?'Đã trình duyệt':'Chỉ xem',lock);
+        if(lock&&!stale()&&!(st.mk==='ok'&&st.msg))h+=note(s.cho?'ok':'warn',s.cho?'Đã trình duyệt':'Chỉ xem',lock);
         if(s.pa){
           const ok={pa:!planDirty(s.pa,st.d.plan),btv:s.btv.xong&&!btvDirty(s,st.d.btv),gui:!!s.cho};
-          if(st.tab!=='btv')h+=driftCard(differ());
-          h+='<div class="pl-tabs" role="tablist">'+[['pa','Phương án'],['btv','Đánh giá'],['gui','Trình duyệt']].map(([k,l],i)=>'<button type="button" role="tab" aria-selected="'+(st.tab===k)+'" class="'+(ok[k]?'is-done':'')+'" data-pl-tab="'+k+'"><i>'+(ok[k]?I.check:i+1)+'</i>'+l+'</button>').join('')+'</div>'+(st.tab==='pa'?tabPlan(lock):st.tab==='btv'?tabBtv(lock):tabSend(lock));
+          const old=stale();
+          if(old){h+=driftCard(differ())+oldRow();}
+          else if(differ().length&&st.tab!=='btv')h+=driftCard(differ());
+          if(!old||st.old)h+='<div class="pl-tabs" role="tablist">'+[['pa','Phương án'],['btv','Đánh giá'],['gui','Trình duyệt']].map(([k,l],i)=>'<button type="button" role="tab" aria-selected="'+(st.tab===k)+'" class="'+(ok[k]?'is-done':'')+'" data-pl-tab="'+k+'"><i>'+(ok[k]?I.check:i+1)+'</i>'+l+'</button>').join('')+'</div>'+(st.tab==='pa'?tabPlan(lock):st.tab==='btv'?tabBtv(lock):tabSend(lock));
         }
       }
       body.innerHTML=h;q('.pl-foot').innerHTML=foot(lock);body.scrollTop=top;
@@ -190,8 +230,12 @@
       const d=st.d,ds=b.dataset;
       if(ds.plTab){st.tab=ds.plTab;st.ask=false;if(st.mk==='ok')st.msg='';paint();q('.pl-body').scrollTop=0;return;}
       if('plLoad' in ds)return load();
-      /* b293: mở lại báo giá gara để ghi giá mới (TPAX không cho ghi đè báo giá đã kết thúc) */
-      if('plReopen' in ds){if(st.busy)return;st.busy='load';paint();return Promise.resolve(host.reopen()).then(done=>{st.busy='';if(done)return close();paint();},e=>{st.busy='';st.msg=String(e?.message||e);st.mk='err';paint();});}
+      /* b331: cập nhật giá mới một nút */
+      if('plUpd' in ds){if(!st.busy){st.upd={phase:'ask',step:1};paintUpd();}return;}
+      if('plUpdGo' in ds)return runUpdate();
+      if('plUpdClose' in ds){st.upd=null;st.tab='pa';paintUpd();return paint();}
+      if('plUpdReload' in ds){st.upd=null;paintUpd();return load();}
+      if('plOld' in ds){st.old=!st.old;return paint();}
       if('plSave' in ds)return save();
       if('plUndo' in ds){if(st.tab==='pa')d.plan=draftPlan(st.s.pa);else d.btv=draftBtv(st.s);return paint();}
       if(ds.plVu){d.plan.vu=Math.min(20,Math.max(1,d.plan.vu+Number(ds.plVu)));return paint();}
