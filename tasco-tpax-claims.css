@@ -3715,3 +3715,18 @@ html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#3
 @keyframes tpFxBurst{0%{box-shadow:0 0 0 0 rgba(160,240,215,.55)}100%{box-shadow:0 0 0 18px rgba(160,240,215,0)}}
 @keyframes tpFxDraw{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.tp-load-card::before,.tp-load-orbit::before,.tp-load-orbit::after,.tp-load-orbit i,.tp-load-orbit svg path,.tp-dg-runcard .tp-dg-runsteps li>i,.tp-dg-runcard .tp-dg-runsteps li>i::after{animation:none!important}}
+
+/* b311: thẻ và màn "Trình bồi thường / bảo lãnh" */
+.tp-bt-entry{display:flex;align-items:center;gap:11px;margin:0 0 9px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#1d3b5e,#14304f);color:#fff;text-align:left}
+.tp-bt-entry>i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(143,227,207,.16);color:#8fe3cf}
+.tp-bt-entry>i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tp-bt-entry>div{flex:1;min-width:0;display:grid;gap:1px}
+.tp-bt-entry b{font-size:13.5px;font-weight:800}
+.tp-bt-entry small{font-size:11.5px;color:rgba(255,255,255,.76)}
+.tp-bt-entry button{flex:none;min-height:34px;padding:0 16px;border:0;border-radius:10px;background:#8fe3cf;color:#0d2b3f;font-family:inherit;font-size:12.5px;font-weight:800}
+.tp-bt .bt-flow{list-style:none;display:grid;gap:9px;margin:0;padding:2px 0 9px}
+.tp-bt .bt-flow li{display:flex;align-items:center;gap:10px}
+.tp-bt .bt-flow i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ws-soft,#edf4f6);color:var(--ws-text,#173350);font-size:11px;font-style:normal;font-weight:800}
+.tp-bt .bt-flow span{display:grid;gap:1px}
+.tp-bt .bt-flow b{font-size:12.5px;font-weight:750;color:var(--ws-text,#173350)}
+.tp-bt .bt-flow small{font-size:11px;color:var(--ws-muted,#587484)}

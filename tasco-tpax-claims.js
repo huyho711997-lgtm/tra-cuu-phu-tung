@@ -4660,6 +4660,12 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const so=openSo,P=root.TascoTpaxPlan;if(!so)return;if(!P)return tpToast('Hãy tải lại app để dùng phần trình duyệt.');
     P.open({esc,I:{...I,file:TI.hop_dong},client,job:dgJob,toast:tpToast,viewport:rpPickerViewport,swipe:swipeClose,pdf:gcnOpen,confirm:askDel,plate:x=>recBySo[x]?.bien_xe||rows.find(r=>r.so_hs===x)?.bien_xe||'',ready:()=>rvLoad(so),draft:()=>plDraft(so),canReopen:()=>openSo===so&&stCode(lastRec)==='TPAX/TTHS/05',reopen:reopenQuote,after:k=>{if(k==='pasc_submit'){dgGet(so).loaded=false;if(openSo===so)loadExtra(so,true,true);}}},so);
   }
+  /* b311: trình bồi thường / bảo lãnh sau khi duyệt phương án (tasco-tpax-trinh.js) */
+  const btCard=so=>{const T=root.TascoTpaxTrinh;return T?T.card(T.stepOf(stCode(recBySo[so])),{esc,icon:DGI.ok}):'';};
+  function btOpen(){
+    const so=openSo,T=root.TascoTpaxTrinh;if(!so)return;if(!T)return tpToast('Hãy tải lại app để dùng phần trình duyệt.');
+    T.open({esc,I,client,job:dgJob,toast:tpToast,viewport:rpPickerViewport,swipe:swipeClose,plate:x=>recBySo[x]?.bien_xe||rows.find(r=>r.so_hs===x)?.bien_xe||'',after:()=>{dgGet(so).loaded=false;if(openSo===so)loadExtra(so,true,true);}},so);
+  }
   function rvHandle(e){
     if(!e.target.closest('[data-dv]')&&!e.target.closest('[data-rv-dock]')&&!e.target.closest('[data-rv-zalo]'))return false;
     if(e.target.closest('[data-rv-retry]')){rvLoad(openSo,true);return true;}
@@ -4930,10 +4936,11 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const stage=dgStage(so);
     if(stage.k==='early')return '<section class="tp-pasc-empty-card tp-dg-early"><span class="tp-pasc-empty-ic">'+DGI.lock+'</span><b>Chưa tới bước duyệt</b><p>Hồ sơ đang "'+esc(stage.t)+'", '+(st.v?'tờ trình trước không còn hiệu lực':'chưa có tờ trình')+'. Khi trình PASC và hồ sơ sang "Chờ duyệt PASC", phần duyệt giấy tờ và duyệt giá sẽ mở.</p>'+(stage.pasc?'<button type="button" class="dt-btn is-main" data-dg-pasc>Tới Làm PASC</button>':'')+'</section>';
     const hs=typeof hsOn==='function'&&hsOn(so)?hsHtml(so,msg):null;
+    const bt=typeof btCard==='function'?btCard(so):'';
     if(typeof btdHead==='function'){btdHead(so);btdKick(so);}   // b281: tải sẵn tài liệu bồi thường khi đang ở tab Duyệt
     if(hs&&hs.tab==='giay')return hs.top+hs.seg+hs.body+hs.act;
     if(!hs&&st.v&&st.stale&&stage.k==='wait')return (msg?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+msg+'</section>':'')+'<section class="tp-pasc-empty-card tp-dg-early"><span class="tp-pasc-empty-ic">'+DGI.sync+'</span><b>Hồ sơ đã được trình lại</b><p>'+(st.busy==='load'?'App đang đọc tờ trình mới từ TPAX, xong sẽ hiện hạng mục để duyệt.':'Bản trên app là tờ trình cũ. Đọc tờ trình mới để duyệt.')+'</p><button type="button" class="dt-btn is-main" data-dg-fetch'+dis+'>'+(st.busy==='load'?'Đang đọc…':'Đọc tờ trình mới')+'</button></section>';
-    if(!st.v)return (msg?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+msg+'</section>':'')+'<section class="rb-sec rm-dv-sec tp-rv-sec"><h4><span>Duyệt giá</span></h4><p class="tp-hint">Chưa có dữ liệu tờ trình trên app. Máy trung gian đọc tờ trình đang chờ duyệt của hồ sơ trên TPAX (hạng mục, tiền đề xuất và duyệt từng cột V.tư / N.công / Sơn, tỷ lệ giảm giá, khấu hao), rồi bạn duyệt từng hạng mục ngay trên điện thoại.</p><button type="button" class="dt-btn is-main tp-dg-wide" data-dg-fetch'+dis+'>'+DGI.sync+(st.busy==='load'?'Đang đọc tờ trình…':'Đọc tờ trình từ TPAX')+'</button></section>';
+    if(!st.v)return bt+(msg?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+msg+'</section>':'')+'<section class="rb-sec rm-dv-sec tp-rv-sec"><h4><span>Duyệt giá</span></h4><p class="tp-hint">Chưa có dữ liệu tờ trình trên app. Máy trung gian đọc tờ trình đang chờ duyệt của hồ sơ trên TPAX (hạng mục, tiền đề xuất và duyệt từng cột V.tư / N.công / Sơn, tỷ lệ giảm giá, khấu hao), rồi bạn duyệt từng hạng mục ngay trên điện thoại.</p><button type="button" class="dt-btn is-main tp-dg-wide" data-dg-fetch'+dis+'>'+DGI.sync+(st.busy==='load'?'Đang đọc tờ trình…':'Đọc tờ trình từ TPAX')+'</button></section>';
     const wm=dgWrite(so),pro0=!dgRo(so)&&!wm.write&&wm.sure;
     /* b271: không được ghi phương án thì bản nháp sửa giá trên app vô nghĩa: hiện đúng giá TPAX đang lưu (ví dụ dòng đã lỡ về 0 trong nháp) */
     /* b275: tờ trình đã duyệt cũng vậy: hiện giá TPAX, không còn hỏi Lấy giá mới / Giữ giá của tôi */
@@ -4966,7 +4973,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       '<div class="tp-dg-dock" aria-label="Thao tác duyệt giá">'+after+(st.retry&&!st.busy?'<button type="button" class="dt-btn is-main tp-dg-wide" data-dg-reapprove>'+DGI.shield+'Duyệt lại: '+esc(st.retry.label)+'</button>':'')+'<div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-reset'+(dis||(pro?' disabled':''))+'>'+DGI.sync+'Reset giá</button><button type="button" class="dt-btn" data-dg-return'+dis+'>'+DGI.ret+'Trả hồ sơ</button><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div><button type="button" class="dt-btn is-main tp-dg-dock-done'+(/^(save|approve|guar)$/.test(st.busy||'')?' is-running':'')+'" data-dg-done'+dis+'>'+DGI.shield+(st.busy==='save'?'Đang lưu lên TPAX…':st.busy==='approve'?'Đang duyệt trên TPAX…':st.busy==='guar'?'Đang gửi bảo lãnh…':pro?'Duyệt hồ sơ':'Hoàn tất ('+t.ok+'/'+t.n+' đã duyệt)')+'</button></div>';
     const ds=dgDocs(so),seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(st.view==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Duyệt giấy tờ</span><em class="'+(ds.miss.length||ds.bad.length?'is-bad':ds.pending.length?'is-wait':'is-ok')+'">'+ds.reviewed+'/'+ds.n+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(st.view!=='giay')+'"><i aria-hidden="true">'+TI.duyet+'</i><span>Duyệt giá</span><em class="'+(c.approved||t.ok===t.n?'is-ok':'is-wait')+'">'+(c.approved?'Đã duyệt':t.ok+'/'+t.n)+'</em></button></div>';
     if(hs)return hs.top+hs.seg+list+hs.act;
-    return notices+(typeof syBarHtml==='function'?syBarHtml(so):'')+seg+(st.view==='giay'?dgDocsHtml(so,ro):sub+list)+act;
+    return bt+notices+(typeof syBarHtml==='function'?syBarHtml(so):'')+seg+(st.view==='giay'?dgDocsHtml(so,ro):sub+list)+act;
   }
   /* b160: tra kho tự động (như Khung duyệt giá của extension). Mỗi hạng mục có V.tư tải một lần các báo giá cùng tên
      (không phân biệt hoa thường), cùng hãng + dòng xe, năm sản xuất ±2, tối đa 200 dòng mới nhất. Chọn nguồn (theo loại hàng của
@@ -5866,6 +5873,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(e.target.closest('[data-dg-return]')){dgReturn();return true;}
     const z=e.target.closest('[data-dg-zalo]');if(z){dgZalo(z.dataset.dgZalo);return true;}
     if(e.target.closest('[data-dg-done]')){dgDone();return true;}
+    if(e.target.closest('[data-bt-open]')){btOpen();return true;}
     if(e.target.closest('[data-dg-reapprove]')){dgReapprove();return true;}
     return false;
   }

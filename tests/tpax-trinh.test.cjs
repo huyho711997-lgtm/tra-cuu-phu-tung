@@ -1,0 +1,16 @@
+const test=require('node:test'),assert=require('node:assert'),fs=require('node:fs'),path=require('node:path');
+const T=require('../tasco-tpax-trinh.js'),read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+test('chỉ mở ở Đã duyệt PASC (bồi thường) và Đã duyệt HSBT (bảo lãnh)',()=>{
+  assert.equal(T.stepOf('TPAX/TTHS/07'),'bt');assert.equal(T.stepOf('TPAX/TTHS/09'),'bl');
+  for(const c of ['05','06','08','11','17'])assert.equal(T.stepOf('TPAX/TTHS/'+c),'');
+});
+test('loại trình theo hồ sơ',()=>{
+  assert.equal(T.defaultAct({step:'bt',co_bl:true}),'BOI_THUONG_BAO_LANH');
+  assert.equal(T.defaultAct({step:'bt',co_bl:false}),'BOI_THUONG');
+  assert.ok(T.actBlock({co_bl:false,so_xe:2},'BOI_THUONG_BAO_LANH'));
+  assert.deepEqual(T.actions({step:'bl'}).map(x=>x[0]),['BAO_LANH']);
+});
+test('được nạp và nối vào app',()=>{
+  assert.ok(read('mobile.html').includes('tasco-tpax-trinh.js?v='));assert.ok(read('sw.js').includes('./tasco-tpax-trinh.js?v='));
+  const c=read('tasco-tpax-claims.js');assert.ok(c.includes("closest('[data-bt-open]')"));assert.ok(c.includes('return bt+notices+'));
+});
