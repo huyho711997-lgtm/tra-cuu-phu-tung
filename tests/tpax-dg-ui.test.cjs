@@ -222,7 +222,13 @@ test('form Trả hồ sơ: lý do bắt buộc, gợi ý không gửi lệnh, h�
   vm.runInContext(take('  function dgReturn(){','  async function dgResetAll()'),f.ctx);
   const click=(selector,data={})=>events.click({target:{closest:s=>s===selector?{dataset:data}:null}});
   const submit=()=>events.submit({preventDefault(){}});
+  const tick=(i,checked=true)=>events.change({target:{matches:s=>s==='[data-return-tpax]',value:String(i),checked}});
+  vm.runInContext(take('  const DG_REJECT_REASONS=','  function dgReturn(){'),f.ctx);
   f.ctx.dgReturn();assert.match(bg.innerHTML,/47A00000[\s\S]*?Gara mẫu/);
+  assert.equal((bg.innerHTML.match(/data-return-tpax/g)||[]).length,5);
+  // Có nội dung nhưng chưa chọn lý do TPAX thì không gửi
+  inp.value='Có nội dung';inputEvents.input();await submit();assert.equal(calls.length,0);assert.equal(go.disabled,true);
+  tick(3);assert.equal(go.disabled,false);tick(3,false);assert.equal(go.disabled,true);tick(3);tick(1);inp.value='';inputEvents.input();
   assert.match(bg.innerHTML,/required[\s\S]*?data-return-why/);assert.equal(go.disabled,true);
   inp.value='  ';inputEvents.input();await submit();assert.equal(calls.length,0);assert.equal(go.disabled,true);
   click('[data-return-reason]',{returnReason:'0'});assert.equal(inp.value,'Bổ sung giấy tờ');assert.equal(go.disabled,false);
@@ -230,8 +236,10 @@ test('form Trả hồ sơ: lý do bắt buộc, gợi ý không gửi lệnh, h�
   inp.value='Lý do tự nhập';click('[data-return-reason]',{returnReason:'1'});assert.equal(inp.value,'Lý do tự nhập\nKiểm tra lại báo giá');
   click('[data-x]');assert.equal(cleanup,1);assert.equal(calls.length,0);
   inp.value='';f.ctx.dgReturn();inp.value='  Kiểm tra lại báo giá  ';inputEvents.input();
-  await submit();await submit();assert.equal(calls.length,1);assert.equal(calls[0][0],'dg_return');assert.equal(calls[0][1].ly_do,'Kiểm tra lại báo giá');assert.equal(cleanup,2);
-  f.ctx.dgReturn();f.st.c.approved=true;inp.value='Không được gửi';await submit();assert.equal(calls.length,1);assert.equal(cleanup,3);
+  assert.equal(go.disabled,true);tick(4);tick(0);
+  await submit();await submit();assert.equal(calls.length,1);assert.equal(calls[0][0],'dg_return');assert.equal(calls[0][1].ly_do,'Kiểm tra lại báo giá');
+  assert.deepEqual(Array.from(calls[0][1].ly_do_ds),['Thiếu ảnh tổn thất','Sai thông tin, điều chỉnh lại']);assert.equal(cleanup,2);
+  f.ctx.dgReturn();f.st.c.approved=true;inp.value='Không được gửi';tick(0);await submit();assert.equal(calls.length,1);assert.equal(cleanup,3);
 });
 test('thanh thao tác nằm ngoài vùng cuộn, đổi tab ẩn đúng và nút vẫn gọi đúng hàm',()=>{
   const f=fixture();const actions={kind:'actions'};

@@ -5611,6 +5611,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     catch(e){st.busy='';fx.fail(String(e.message||e));if(await dgGone(so,String(e.message||e)))return;st.msg='⚠ '+(e.message||e)+' Chưa ghi gì thêm lên TPAX.';st.mk='err';dgPaint();}
   }
   /* Trả hồ sơ: lý do bắt buộc, chỉ gửi lệnh sau khi người dùng xác nhận trong form. */
+  // Đúng 5 ô "Lý do từ chối" TPAX bắt chọn khi trả tờ trình; extension tick theo đúng chữ này.
+  const DG_REJECT_REASONS=['Thiếu ảnh tổn thất','Thừa/Thiếu hạng mục','Điều chỉnh phương án thay/sửa/KT sau','Điều chỉnh phương án giá','Sai thông tin, điều chỉnh lại'];
   function dgReturn(){
     const so=openSo,st=dgGet(so),rec=recBySo[so];
     const hs=typeof hsOn==='function'&&hsOn(so),lock=()=>!st.c||(hs?!hsReady(so):dgRo(so));
@@ -5620,16 +5622,21 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-return-sheet';
     bg.innerHTML='<form class="dr-sheet tp-dg-return-form" role="dialog" aria-modal="true" aria-labelledby="tp-dg-return-title" aria-describedby="tp-dg-return-note"><div class="dr-sheet-h"><div class="tp-dg-return-heading"><span class="tp-dg-return-icon">'+DGI.ret+'</span><div><h4 id="tp-dg-return-title">Trả hồ sơ</h4><small>Từ chối tờ trình trên TPAX</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
       '<div class="tp-dg-return-body"><div class="tp-dg-return-case"><div><small>Hồ sơ TPAX</small><b>'+esc(rec?.bien_xe||'Hồ sơ đang mở')+'</b><span>'+esc(rec?.gara||'')+'</span></div><span class="tp-dg-return-id">'+esc(so)+'</span></div>'+
+      '<section class="tp-dg-return-reason" role="group" aria-labelledby="tp-dg-return-tpax"><div class="tp-dg-return-label"><b id="tp-dg-return-tpax">Lý do từ chối trên TPAX <em>*</em></b><small>Chọn ít nhất 1</small></div><div class="tp-dg-return-opts">'+DG_REJECT_REASONS.map((r,i)=>'<label class="tp-dg-return-opt"><input type="checkbox" value="'+i+'" data-return-tpax><span>'+esc(r)+'</span></label>').join('')+'</div></section>'+
       '<section class="tp-dg-return-reason"><div class="tp-dg-return-label"><label for="tp-dg-return-why">Lý do trả hồ sơ <em>*</em></label><small>Bắt buộc</small></div><textarea id="tp-dg-return-why" class="tp-in" rows="3" required placeholder="Nhập nội dung cần điều chỉnh…" data-return-why>'+esc(fix.map(x=>'- '+x).join('\n'))+'</textarea>'+
       '<div class="tp-dg-return-suggest"><span>Gợi ý lý do</span><div>'+reasons.map((r,i)=>'<button type="button" data-return-reason="'+i+'">'+esc(r)+'</button>').join('')+'</div></div></section>'+
-      '<div class="tp-dg-return-note" id="tp-dg-return-note">'+DGI.warn+'<span>Lý do sẽ được ghi vào ô ý kiến. Khi xác nhận, máy trung gian sẽ bấm Từ chối tờ trình trên TPAX.</span></div></div>'+
+      '<div class="tp-dg-return-note" id="tp-dg-return-note">'+DGI.warn+'<span>Lý do sẽ được ghi vào ô ý kiến. Khi xác nhận, máy trung gian sẽ chọn lý do và bấm Từ chối tờ trình trên TPAX.</span></div></div>'+
       '<div class="tp-dg-return-footer"><button type="button" data-x>Hủy</button><button type="submit" data-return-go disabled>'+DGI.ret+'Xác nhận trả</button></div></form>';
     const inp=bg.querySelector('[data-return-why]'),go=bg.querySelector('[data-return-go]');
     let closed=false,stopFit=()=>{};
     const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
     const close=()=>{if(closed)return;closed=true;stopFit();document.removeEventListener('keydown',key,true);bg.remove();};
-    const sync=()=>{go.disabled=!inp.value.trim();};
+    const picked=new Set(),sync=()=>{go.disabled=!inp.value.trim()||!picked.size;};
     inp.addEventListener('input',sync);
+    bg.addEventListener('change',e=>{
+      const c=e.target;if(!c.matches('[data-return-tpax]'))return;
+      if(c.checked)picked.add(Number(c.value));else picked.delete(Number(c.value));sync();
+    });
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
       const b=e.target.closest('[data-return-reason]');if(!b)return;
@@ -5637,10 +5644,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     });
     bg.addEventListener('submit',async e=>{
       e.preventDefault();if(closed)return;
-      const why=inp.value.trim();if(!why)return sync();
+      const why=inp.value.trim(),ds=DG_REJECT_REASONS.filter((_,i)=>picked.has(i));if(!why||!ds.length)return sync();
       if(openSo!==so||st.busy||lock()||st.c.bt!==target.bt||st.c.so_id!==target.so_id){close();tpToast('Tờ trình đã thay đổi, hãy kiểm tra lại hồ sơ.');return;}
       close();st.busy='return';st.msg='Chờ máy trung gian trả hồ sơ trên TPAX…';st.mk='wait';dgPaint();
-      try{const w=await dgJob('dg_return',{...target,ly_do:why},160);if(!w.ok)throw Error(w.msg);if(typeof dgStatusAfter==='function')dgStatusAfter(so);st.busy='';st.msg='✓ '+(w.msg||'Đã trả hồ sơ.');st.mk='ok';setTimeout(()=>{if(openSo===so)dgFetch();},1500);}
+      try{const w=await dgJob('dg_return',{...target,ly_do:why,ly_do_ds:ds},160);if(!w.ok)throw Error(w.msg);if(typeof dgStatusAfter==='function')dgStatusAfter(so);st.busy='';st.msg='✓ '+(w.msg||'Đã trả hồ sơ.');st.mk='ok';setTimeout(()=>{if(openSo===so)dgFetch();},1500);}
       catch(e){st.busy='';if(await dgGone(so,String(e.message||e)))return;st.msg='⚠ '+(e.message||e);st.mk='err';}
       if(openSo===so)dgPaint();
     });

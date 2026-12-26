@@ -38,7 +38,7 @@ test('đang đồng bộ tay hồ sơ này thì không gửi thêm lệnh',async
 });
 test('nối vào luồng: duyệt và trả hồ sơ xong thì đọc lại trạng thái; tờ trình đã duyệt không hỏi giữ giá',()=>{
   assert.match(take('  async function dgApprove(so,fx){','  async function dgReapprove'),/if\(!w2\.ok\)throw[\s\S]*fx\?\.ok\('approve'\);\n    if\(typeof dgStatusAfter==='function'\)dgStatusAfter\(so\);/);
-  assert.match(src,/await dgJob\('dg_return',\{\.\.\.target,ly_do:why\},160\);if\(!w\.ok\)throw Error\(w\.msg\);if\(typeof dgStatusAfter==='function'\)dgStatusAfter\(so\);/);
+  assert.match(src,/await dgJob\('dg_return',\{\.\.\.target,ly_do:why,ly_do_ds:ds\},160\);if\(!w\.ok\)throw Error\(w\.msg\);if\(typeof dgStatusAfter==='function'\)dgStatusAfter\(so\);/);
   assert.match(src,/const conf=!ro&&st\.conf\.length\?/);
   assert.match(src,/if\(st\.c\?\.approved&&st\.conf\?\.length\)st\.conf=\[\];/);
   assert.match(css,/\.rm-st-chip\.is-sync>i\{animation:tpDot/);

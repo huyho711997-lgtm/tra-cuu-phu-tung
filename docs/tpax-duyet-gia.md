@@ -116,7 +116,10 @@ chạy đúng chức năng "Gửi bảo lãnh" của extension (Thông báo duy�
 
 ### `dg_return` — trả hồ sơ
 
-`{"so_id":"…","bt":"…","ly_do":"…"}`. `ly_do` bắt buộc. Điền vào ô ý kiến rồi Từ chối, như `rejectOnTpax` của extension.
+`{"so_id":"…","bt":"…","ly_do":"…","ly_do_ds":["Điều chỉnh phương án giá"]}`. `ly_do` bắt buộc. Điền vào ô ý kiến rồi Từ chối, như `rejectOnTpax` của extension.
+
+Từ 2026-12-26 TPAX mở thêm hộp "Lý do từ chối" (ô `#ly_do_tu_choi_N`, nút `#btnXacNhanLyDoTuChoi`). `ly_do_ds` là đúng chữ các ô người duyệt đã chọn trên app; extension tick theo chữ rồi bấm nút trong hộp, thiếu hoặc không khớp thì đóng hộp và báo lỗi, không tự chọn hộ.
+Máy trung gian cần chạy bản vá một lần: `node tools/tpax-tra-ho-so/install.cjs "<thư mục extension>"`.
 
 ## Lời giao — phiên Claude Code trên máy trung gian DESKTOP-C297LUE, làm 4 lệnh Duyệt giá
 
