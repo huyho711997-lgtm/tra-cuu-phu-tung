@@ -3554,3 +3554,24 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button>small.is-nlk{ba
 #tpaxPage .tp-hl-i b{font-size:12.5px;font-weight:800;line-height:1.35}
 #tpaxPage .tp-hl-i small{font-size:11.5px;line-height:1.4}
 html.dark #tpaxPage .tp-hl-i{border-color:rgba(199,122,24,.45);background:rgba(199,122,24,.16);color:#ffdba6}
+
+/* b297: AI soát toàn bộ giấy tờ */
+.tp-ai-all{display:grid;gap:7px;min-width:0}
+.tp-ai-go{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:42px;padding:0 12px;border:1px solid rgba(94,196,200,.55);border-radius:12px;background:linear-gradient(135deg,#1c6f80,#264f86);color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;line-height:1.2;box-shadow:0 6px 16px -8px rgba(28,111,128,.8)}
+.tp-ai-go svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.tp-ai-go span{position:relative}
+.tp-ai-go.is-busy::before{content:'';position:absolute;inset:0 auto 0 0;width:var(--p,0%);background:rgba(255,255,255,.18);transition:width .35s ease}
+.tp-ai-list{display:grid;gap:5px}
+.tp-ai-r{display:flex;align-items:center;gap:9px;width:100%;min-width:0;padding:7px 9px;border:1px solid var(--ws-line,#d6e2e8);border-radius:11px;background:transparent;color:var(--ws-text,#173350);text-align:left;font-family:inherit}
+.tp-ai-r>i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-style:normal;font-size:12px;font-weight:800;line-height:1;background:rgba(120,140,160,.18)}
+.tp-ai-r>span{display:grid;gap:1px;flex:1;min-width:0}
+.tp-ai-r b{font-size:11.5px;font-weight:800}
+.tp-ai-r small{font-size:10.5px;line-height:1.35;color:var(--ws-muted,#587484);overflow-wrap:anywhere}
+.tp-ai-r>svg{width:14px;height:14px;flex:none;opacity:.55}
+.tp-ai-r.is-ok>i{background:rgba(31,158,122,.18);color:#1f9e7a}
+.tp-ai-r.is-bad{border-color:rgba(214,126,44,.55);background:rgba(214,126,44,.09)}
+.tp-ai-r.is-bad>i{background:rgba(214,126,44,.22);color:#c96f1c}
+.tp-ai-r.is-bad small{color:#c96f1c;font-weight:700}
+#cloudLightbox .viewer-doc button.viewer-doc-all{flex:none;margin:0 10px 6px;min-height:30px;border:1px dashed rgba(94,196,200,.55);border-radius:10px;background:rgba(40,120,140,.16);color:#bfeef0;font-family:inherit;font-size:11px;font-weight:800;line-height:1.2}
+#cloudLightbox .viewer-doc button.viewer-doc-all:disabled{opacity:.75}
+#cloudLightbox .viewer-doc.is-collapsed button.viewer-doc-all{display:none}

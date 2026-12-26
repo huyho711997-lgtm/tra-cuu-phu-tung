@@ -20,7 +20,7 @@ test('b296: hồ sơ khác đang mở thì không giữ trang; đăng xuất / �
   assert.equal(src.split('pdfPg.clear()').length-1,2);
 });
 test('b296: AI soát đọc cả trang PDF; trang PDF không gọi tải ảnh TPAX, không lưu hướng xoay',()=>{
-  assert.ok(src.includes('all=pages.concat(photos)'));assert.ok(src.includes('x.pdf?x.url:'));
+  assert.ok(src.includes('all2=pages.concat('));assert.ok(src.includes('x.pdf?x.url:'));
   assert.ok(src.includes('if(!it.pdf)phDirSet'));assert.ok(src.includes('pill.hidden=!!it.pdf'));
   assert.ok(html.includes('preparePrivatePdf,pdfImages,'));
 });

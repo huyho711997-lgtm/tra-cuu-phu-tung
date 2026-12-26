@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const src=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8').replace(/\r/g,'');
-const block=src.slice(src.indexOf('  const CHK_MAX=8'),src.indexOf('  async function chkRun'));
+const block=src.slice(src.indexOf('  const CHK_MAX=8'),src.indexOf('  /* b297:'));
 const ctx={root:{tascoAiAllowed:()=>true,TascoAsk:{readDocument(){}}}};vm.createContext(ctx);
 vm.runInContext(block+';this.api={chkRow,chkApply,chkS};',ctx);
 const {chkRow,chkApply,chkS}=ctx.api;
