@@ -137,7 +137,7 @@ test('b264: đối chiếu Thông báo tai nạn bỏ Giờ xảy ra và Điện
   row.k='tem';assert.ok(!ctx.phDocInfo(so,{bt:1}).fill);
   /* b270: Đăng ký xe bỏ Nhãn hiệu (mã id), bật fill */
   row.k='dkx';const x=JSON.parse(JSON.stringify(ctx.phDocInfo(so,{bt:1})));
-  assert.deepEqual(x.rows.map(r=>r.l),['Biển số','Chủ xe','Số khung','Số máy','Loại xe']);assert.equal(x.fill,true);
+  assert.deepEqual(x.rows.map(r=>r.l),['Biển số','Chủ xe','Số khung','Số máy']);assert.equal(x.fill,true);
   /* b269: Đăng kiểm bỏ Chủ xe, thêm Số đăng kiểm (seri tem) và Hiệu lực từ */
   Object.assign(cur,{dangkiem_so:'KC 0000001',dangkiem_hieu_luc:'26/03/2026',dangkiem_het_han:'26/03/2028'});hs.ten_kh='CHỦ XE MẪU';
   row.k='dk';const k=JSON.parse(JSON.stringify(ctx.phDocInfo(so,{bt:1})));

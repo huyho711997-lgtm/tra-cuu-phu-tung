@@ -3720,7 +3720,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const row=ph.list.find(r=>String(r.bt)===String(it.bt)),q=it.docK?REQ.find(x=>x.k===it.docK):row&&reqOf(row);if(!q)return null;
     const rec=recBySo[so],hs=rows.find(x=>x.so_hs===so)||{},cur=(rec&&tnCur(rec,so))||{},R=(l,v,s,n)=>({l,v:v||'',s:v?(s||'ok'):'miss',n:n||''});
     const plate=hs.bien_xe||dcGet(rec,['doi_tuong_hthi','doi_tuong','bien_so']),owner=hs.ten_kh||'';
-    const frame=dcGet(rec,['so_khung']),engine=dcGet(rec,['so_may']),type=dcGet(rec,['loai_xe']);
+    const frame=dcGet(rec,['so_khung']),engine=dcGet(rec,['so_may']);
+    /* b306: gara đối chiếu theo tên đầy đủ (detail.ho_so.ten_gara), tên viết tắt trên danh sách chỉ là tên khớp phụ */
+    const garaFull=String(rec?.detail?.ho_so?.ten_gara||'').trim(),gara=()=>({...R('Gara',garaFull||hs.gara),alt:garaFull&&hs.gara&&garaFull!==hs.gara?[hs.gara]:[]});
     const xr=dcDay(hs.ngay_tai_nan)||dcDate(dcGet(rec,['ngay_xr','ngay_xay_ra','ngay_tn']));
     /* hạn giấy tờ phải còn hiệu lực tại ngày tai nạn */
     const exp=(v,label)=>{const t=dcDate(v);return !v?'ok':(isNaN(t)||isNaN(xr))?'ok':t<xr?'warn':'ok';};
@@ -3738,13 +3740,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       case 'dk':rowsOut=[R('Biển số',plate),R('Số đăng kiểm',cur.dangkiem_so),R('Số khung',frame),R('Số máy',engine),R('Hiệu lực từ',cur.dangkiem_hieu_luc),R('Hiệu lực đến',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];break;
       case 'tem':rowsOut=[R('Biển số',plate),R('Số seri tem',cur.dangkiem_so),R('Có hiệu lực từ',cur.dangkiem_hieu_luc),R('Đến ngày',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];note='“Số đăng kiểm” là số seri in trên tem kiểm định, không phải số phiếu.';break;
       /* b270: bỏ Nhãn hiệu (hieu_xe trên TPAX là mã id, không phải tên hãng) */
-      case 'dkx':rowsOut=[R('Biển số',plate),R('Chủ xe',owner),R('Số khung',frame),R('Số máy',engine),R('Loại xe',type)];break;
+      case 'dkx':rowsOut=[R('Biển số',plate),R('Chủ xe',owner),R('Số khung',frame),R('Số máy',engine)];break;
       case 'sk':rowsOut=[R('Số khung',frame),R('Số máy',engine)];break;
-      case 'bg':rowsOut=[R('Biển số',plate),R('Gara',hs.gara),R('Khách hàng',owner),R('Ước tổn thất',hs.so_tien!=null&&hs.so_tien!==''?money(hs.so_tien):'')];break;
-      case 'gcn':rowsOut=[R('Số GCN',hs.gcn),R('Loại hình',hs.lh_nv),R('Biển số',plate),R('Chủ xe',owner)];break;
+      case 'bg':rowsOut=[R('Biển số',plate),gara(),R('Khách hàng',owner),R('Ước tổn thất',hs.so_tien!=null&&hs.so_tien!==''?money(hs.so_tien):'')];break;
+      case 'gcn':rowsOut=[R('Số GCN',hs.gcn),lhRow(rec,hs,R),R('Biển số',plate),R('Chủ xe',owner)];break;
       /* b264: TBTN không đối chiếu Giờ xảy ra và Điện thoại (ngày đã kèm giờ; SĐT không cần soát trên giấy) */
       case 'tb':rowsOut=[R('Biển số',plate),R('Ngày xảy ra',dcGet(rec,['ngay_xr','ngay_xay_ra','ngay_tn'])),R('Địa điểm',cur.dia_diem),R('Nguyên nhân',cur.nguyen_nhan),R('Lái xe',cur.ten_lxe)];break;
-      case 'bb':rowsOut=[R('Số hồ sơ',so),R('Biển số',plate),R('Gara',hs.gara),R('Ngày mở',dmy(hs.ngay_mo)),R('Ngày tai nạn',dmy(hs.ngay_tai_nan)),R('Giám định viên',gname(hs.gdv))];break;
+      case 'bb':rowsOut=[R('Số hồ sơ',so),R('Biển số',plate),gara(),R('Ngày mở',dmy(hs.ngay_mo)),R('Ngày tai nạn',dmy(hs.ngay_tai_nan)),R('Giám định viên',gname(hs.gdv))];break;
       default:return null;
     }
     if(!rec){note='Đang tải dữ liệu hồ sơ…';}
@@ -3817,10 +3819,30 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   /* b304: "Số đăng kiểm" trên TPAX là số seri tem (VB-2646014), không phải số phiếu / số chứng nhận (26KĐG/023764/4701D).
      Hỏi AI bằng tên mục nói rõ; giá trị có dấu "/" là số phiếu nên bỏ (coi như không thấy, không báo lệch). */
   const CHK_SERI='Số seri tem kiểm định (dòng "Số seri tem KĐ", dạng VB-2646014; KHÔNG lấy số phiếu hay số chứng nhận kiểm định)';
-  const chkAsk=l=>l==='Số đăng kiểm'||l==='Số seri tem'?CHK_SERI:l;
+  const chkAsk=l=>l==='Số đăng kiểm'||l==='Số seri tem'?CHK_SERI:l==='Loại hình'&&typeof CHK_LH==='string'?CHK_LH:l;
   const chkFields=(f,labels)=>{const out={};for(const l of labels){const v=String(f?.[chkAsk(l)]??'').trim();if(v&&!(chkAsk(l)===CHK_SERI&&v.includes('/')))out[l]=v;}return out;};
+  /* b306: tên gara so theo phần tên riêng: bỏ cụm loại hình doanh nghiệp ("Công ty TNHH" = "Công ty trách nhiệm hữu hạn") */
+  const chkGaraKey=v=>(' '+chkFold(v)+' ').replace(/ o to /g,' oto ').replace(/ (trach nhiem huu han|mot thanh vien|doanh nghiep tu nhan|cong ty|co phan|tnhh|mtv|dntn|cp)(?= )/g,'').trim();
+  function chkGara(a,b){
+    const x=chkGaraKey(a),y=chkGaraKey(b);if(!x||!y)return false;if(x===y)return true;
+    const p=x.split(' '),q=new Set(y.split(' '));
+    return Math.min(p.length,q.size)>=3&&p.filter(w=>q.has(w)).length/Math.max(p.length,q.size)>=0.75;
+  }
+  /* b306: loại hình bảo hiểm: hiển thị VCX / TNDS và so với phần đã mua trên giấy chứng nhận */
+  const lhKind=c=>{const t=String(c||'').toUpperCase();return t.startsWith('VCX')?'VCX':t.startsWith('TNDS_BB')?'TNDS bắt buộc':t.startsWith('TNDS')?'TNDS tự nguyện':'';};
+  const lhRead=v=>[...new Set(String(v||'').split(/[,;+|\n]/).map(chkFold).flatMap(t=>[
+    /\bvcx|vat chat/.test(t)?'VCX':'',
+    /tnds|trach nhiem dan su/.test(t)?(/tu nguyen|\btn\b/.test(t)?'TNDS tự nguyện':/bat buoc|\bbb\b/.test(t)?'TNDS bắt buộc':'TNDS'):''
+  ]).filter(Boolean))];
+  function lhRow(rec,hs,R){
+    const list=Array.isArray(rec?.detail?.lh_nv)?rec.detail.lh_nv.map(x=>x?.ma).filter(Boolean):[];
+    const codes=list.length?list:[hs.lh_nv].filter(Boolean),need=[...new Set(codes.map(lhKind))];
+    return need.length&&need.every(Boolean)?{...R('Loại hình',need.join(' + ')),need}:R('Loại hình',codes.join(', '));
+  }
+  const CHK_LH='Loại hình bảo hiểm ĐÃ MUA theo giấy chứng nhận (chỉ ghi trong: VCX, TNDS bắt buộc, TNDS tự nguyện; cách nhau bằng dấu phẩy. Phần để dấu x hoặc không có số tiền, phí là KHÔNG mua)';
   function chkSame(label,a,b){
     const k=chkKind(label);
+    if(/^gara$/i.test(label))return chkGara(a,b);
     if(/^biển số/i.test(label))return chkPlate(a)===chkPlate(b);
     if(k==='date')return !!chkDate(a)&&chkDate(a)===chkDate(b);
     if(k==='money')return String(a).replace(/\D/g,'')===String(b).replace(/\D/g,'');
@@ -3838,7 +3860,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const vals=[...new Set(reads.map(x=>String(x[label]||'').trim()).filter(Boolean))];
       if(!vals.length)miss.push(label);
       else if(!shown)extra.push(vals[0]);
-      else if(vals.some(v=>chkSame(label,shown,v)))hit++;
+      else if(label==='Loại hình'&&r.need){
+        const got=lhRead(vals.join(', '));
+        if(!got.length)miss.push(label);
+        else if(r.need.every(n=>got.includes(n)||(n.startsWith('TNDS')&&got.includes('TNDS'))))hit++;
+        else bad.push(got.join(', '));
+      }
+      else if([shown,...(r.alt||[])].some(x=>vals.some(v=>chkSame(label,x,v))))hit++;
       else bad.push(vals.join(' | '));
     }
     const keep=r.s==='warn'&&r.n?r.n+' · ':'';
