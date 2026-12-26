@@ -7,7 +7,13 @@
   const clean=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
   const money=n=>n==null||n===''?'—':Number(n).toLocaleString('vi-VN')+' đ';
   const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?m[3]+'/'+m[2]+'/'+m[1]:'—';};
-  const gname=e=>String(e||'').split('@')[0]||'—';
+  /* b308: hiện và lọc theo họ tên GĐV; lọc vẫn khớp theo tài khoản (r.gdv) nên hai người trùng tên "Huy" không lẫn */
+  const gdvNames=new Map(),gname=e=>gdvNames.get(String(e||''))||String(e||'').split('@')[0]||'—';
+  /* mỗi tài khoản lấy họ tên xuất hiện nhiều nhất (vài hồ sơ chuyển người có thể ghi tên khác) */
+  function gdvLearn(list){
+    const n={};for(const r of list){const e=r.gdv,t=String(r.ten_gdv||'').trim();if(e&&t){n[e]=n[e]||{};n[e][t]=(n[e][t]||0)+1;}}
+    gdvNames.clear();for(const e in n)gdvNames.set(e,Object.keys(n[e]).sort((a,b)=>n[e][b]-n[e][a])[0]);
+  }
   const hue=t=>{let h=0;for(const ch of String(t||''))h=(h*31+ch.charCodeAt(0))%360;return h;};
   const ago=iso=>{if(!iso)return 'chưa có';const m=Math.round((Date.now()-new Date(iso))/60000);return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.floor(m/60)+' giờ trước':new Date(iso).toLocaleString('vi-VN');};
   const svg=p=>'<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
@@ -61,10 +67,13 @@
     try{
       const all=[];
       for(let s=0;;s+=1000){
-        const r=await client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,lh_nv,so_hd,gcn,don_vi_xu_ly,duyet').eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
+        const page=extra=>client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,lh_nv,so_hd,gcn,don_vi_xu_ly,duyet'+extra).eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
+        let r=await page(',ten_gdv:detail->ho_so->>ten_gdv');
+        if(r.error)r=await page('');   /* không lấy được họ tên GĐV thì vẫn tải danh sách, hiện tên đăng nhập */
         if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;
       }
-      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,r.trang_thai,lv?'chờ lv'+lv.cho:''].join(' '));});
+      if(typeof gdvLearn==='function')gdvLearn(all);
+      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,typeof gname==='function'&&r.gdv?gname(r.gdv):'',r.trang_thai,lv?'chờ lv'+lv.cho:''].join(' '));});
       rows=all;
       const s=await client.from('tpax_sync_status').select('*').eq('key','claims').maybeSingle();
       status=s.data||null;
@@ -128,7 +137,7 @@
     if(loading&&!rows.length){body.innerHTML='<div class="dr-skel"><i></i><i></i><i></i></div>';return;}
     if(err){body.innerHTML='<div class="dr-empty"><b>Chưa xem được</b>'+esc(err)+'</div>';return;}
     /* Bộ lọc mặc định: GĐV huy.hq (chỉ gán một lần khi mở, sau đó theo lựa chọn của bạn) */
-    if(!gdvInit&&rows.length){gdvInit=true;const m=rows.find(r=>gname(r.gdv)===DEFAULT_GDV);if(m)gdv=m.gdv;}
+    if(!gdvInit&&rows.length){gdvInit=true;const m=rows.find(r=>String(r.gdv||'').split('@')[0]===DEFAULT_GDV);if(m)gdv=m.gdv;}
     const gs=[...new Set(rows.map(r=>r.gdv).filter(Boolean))];
     const gdvLabel=gdv?gname(gdv):'Tất cả GĐV',stLabel=pendingOnly?'Chờ duyệt':!sts.size?'Mọi trạng thái':sts.size===1?[...sts][0]:sts.size+' trạng thái';
     $('[data-pick=gdv] span').textContent=gdvLabel;$('[data-pick=gdv]').classList.toggle('is-on',!!gdv);$('[data-pick=gdv]').setAttribute('aria-label','Giám định viên: '+gdvLabel);$('[data-pick=gdv]').setAttribute('title',gdvLabel);

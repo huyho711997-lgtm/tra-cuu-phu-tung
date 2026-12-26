@@ -1656,9 +1656,11 @@ html.dark .tp-dg-return-note{background:#4b2e31;color:#ffbbb4}
 #tpaxPage .tp-search-clear input:focus{outline:1px solid var(--app-teal,#387c89);outline-offset:0;border-color:var(--app-teal,#387c89)}
 #tpaxPage .tp-search-clear>svg{left:12px;width:15px;height:15px}
 /* Ba nút chung một hệ kích thước, nền và trạng thái; số đếm thay cho mũi tên ở nút nhanh. */
-#tpaxPage .tp-compact-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px;width:100%}
+#tpaxPage .tp-compact-filters{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.95fr);gap:5px;margin-top:7px;width:100%}
 #tpaxPage .tp-compact-filters .dr-pick,#tpaxPage .tp-compact-filters .tp-waiting-quick{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;min-width:0;width:100%;min-height:42px;height:42px;margin:0;padding:0 7px;gap:4px;border:1px solid var(--ws-line,#c9dfe3);border-radius:10px;background:var(--ws-bg,#edf5f7);color:var(--ws-text,#153250);font:700 12px/1.2 'Plus Jakarta Sans',sans-serif;white-space:nowrap;text-align:left;overflow:hidden;transition:border-color .2s,background .2s,transform .12s}
 #tpaxPage .tp-compact-filters .dr-pick>svg{width:12px;height:12px;flex:none;color:var(--ws-muted,#587484)}
+#tpaxPage .tp-compact-filters .dr-pick>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:400px){#tpaxPage .tp-compact-filters .dr-pick,#tpaxPage .tp-compact-filters .tp-waiting-quick{font-size:11px;padding-inline:4px;gap:3px}}
 #tpaxPage .tp-compact-filters .tp-waiting-icon{display:none}
 #tpaxPage .tp-compact-filters .tp-waiting-text{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #tpaxPage .tp-compact-filters .tp-waiting-text b{font:inherit;white-space:nowrap}
