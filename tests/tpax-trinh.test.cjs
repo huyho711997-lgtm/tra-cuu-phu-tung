@@ -20,3 +20,8 @@ test('bản nháp số vụ / giảm trừ: phát hiện thay đổi và chặn 
   d.rows['1'].gt=10;assert.match(T.errors(c,d),/nguyên nhân/);d.rows['1'].nn='TPAX/GTBT/02';assert.equal(T.errors(c,d),'');
   assert.ok(Number.isNaN(T.pct('101')));assert.equal(T.pct('12,5'),12.5);
 });
+test('b317: dòng tiền khớp số bồi thường TPAX',()=>{
+  const b=T.breakdown({tien:619600,calc:{rows:[{gt:10},{gt:10}],tt:{tien_duyet_gia:1244000,tien_giam_tru:124400,tien_mien_thuong_sau_thue:500000}}});
+  assert.deepEqual(b.minus,[['Giảm trừ bồi thường (10%)',124400],['Miễn thường khách hàng chịu',500000]]);assert.equal(b.rest,0);
+  assert.equal(T.breakdown({tien:1,calc:{rows:[]}}),null);
+});

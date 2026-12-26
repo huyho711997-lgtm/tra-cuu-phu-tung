@@ -16,6 +16,14 @@
     for(const r of c.rows){const x=d.rows[r.bt];if(!Number.isFinite(x.kh)||!Number.isFinite(x.gt))return r.ten+': % phải từ 0 đến 100.';if(x.gt>0&&!x.nn)return 'Chọn nguyên nhân giảm trừ.';}
     return '';
   }
+  // Dòng tiền: tiền duyệt trừ dần ra số bồi thường, đúng các số TPAX đã lưu
+  function breakdown(s){
+    const t=s.calc&&s.calc.tt;if(!t||!t.tien_duyet_gia)return null;
+    const n=k=>Number(t[k])||0,pcts=new Set(s.calc.rows.map(r=>r.gt)),one=pcts.size===1?[...pcts][0]:0;
+    const minus=[['Giảm giá',n('tien_giam_gia')],['Khấu hao',n('tien_khau_hao')],['Giảm trừ bồi thường'+(one?' ('+String(one).replace('.',',')+'%)':''),n('tien_giam_tru')],['Giảm trừ lỗi',n('tien_giam_tru_loi')],['Giảm trừ khác',n('tien_giam_tru_khac')],['Miễn thường khách hàng chịu',n('tien_mien_thuong_sau_thue')],['Đối trừ thanh lý',n('tien_dtru_thanh_ly')],['Đối trừ người thứ ba',n('tien_dtru_ntba')]].filter(x=>x[1]>0);
+    const rest=n('tien_duyet_gia')-minus.reduce((a,x)=>a+x[1],0)+n('tien_thue')-(Number(s.tien)||0);
+    return {gross:n('tien_duyet_gia'),minus,tax:n('tien_thue'),rest:Math.abs(rest)>1?rest:0};
+  }
   const oldExt=m=>/chưa được hỗ trợ|bản cũ|chưa có lệnh|chưa nhận loại lệnh/i.test(m)?'Extension trên máy trung gian chưa có lệnh trình bồi thường. Hãy chờ extension tự nạp bản 1.35.143 rồi thử lại.':m;
   /* Thẻ mở màn trình, đặt đầu tab Duyệt */
   /* b316: thẻ gộp ở tab Làm PASC khi hồ sơ đã qua bước lập phương án: số tiền, tiến trình và nút trình.
@@ -89,12 +97,14 @@
         '<label class="pl-f"><span class="pl-l">Khấu hao phụ tùng</span>'+pctIn('kh',same('kh'),'',dis||!c.rows.some(r=>r.vt>0))+'</label>'+
         '<label class="pl-f"><span class="pl-l">Giảm trừ bồi thường</span>'+pctIn('gt',same('gt'),'',dis)+'</label>'+
         '<button type="button" class="pl-more" data-bt-each aria-expanded="'+st.each+'">Chỉnh riêng từng hạng mục'+(I.chev||'')+'</button>'+
-        (st.each?'<ul class="pl-rows"><li class="pl-rows-h"><span>Hạng mục</span><em>Khấu hao</em><em>Giảm trừ</em></li>'+c.rows.map(r=>'<li><span><b>'+esc(r.ten)+'</b><small>'+(r.vu&&d.vu>1?'Vụ '+esc(r.vu)+' · ':'')+fmt(r.tien)+' đ</small></span>'+(r.vt>0?pctIn('kh',d.rows[r.bt].kh,r.bt,dis):'<em>—</em>')+pctIn('gt',d.rows[r.bt].gt,r.bt,dis)+'</li>').join('')+'</ul>':'')+'</section>'+
+        (st.each?'<ul class="pl-rows"><li class="pl-rows-h"><span>Hạng mục</span><em>Khấu hao</em><em>Giảm trừ</em></li>'+c.rows.map(r=>'<li><span><b>'+esc(r.ten)+'</b><small>'+(r.vu&&d.vu>1?'Vụ '+esc(r.vu)+' · ':'')+fmt(r.tien)+' đ'+(r.gtt>0?' · trừ '+fmt(r.gtt):'')+(r.kht>0?' · KH '+fmt(r.kht):'')+'</small></span>'+(r.vt>0?pctIn('kh',d.rows[r.bt].kh,r.bt,dis):'<em>—</em>')+pctIn('gt',d.rows[r.bt].gt,r.bt,dis)+'</li>').join('')+'</ul>':'')+'</section>'+
         '<section class="pl-card" data-bt-nnbox'+(hasGt?'':' hidden')+'><h5>Nguyên nhân giảm trừ</h5><div class="pl-nn">'+reasons.map(([m,l])=>'<button type="button" role="checkbox" aria-checked="'+nn.has(m)+'" data-bt-nn="'+m+'"'+dis+'><i>'+I.check+'</i><span>'+esc(l)+'</span></button>').join('')+'</div></section>';
     }
     function form(){
       const s=st.s,dis=st.busy?' disabled':'';
-      const sum='<dl class="pl-sum">'+(s.mien_thuong?'<div><dt>Miễn thường khách hàng chịu</dt><dd>'+fmt(s.mien_thuong)+' đ</dd></div>':'')+'<div><dt>Đánh giá bồi thường viên</dt><dd>'+(s.btv?'Đã đánh giá':'Chưa có')+'</dd></div><div><dt>Người thụ hưởng</dt><dd>'+(s.so_thu_huong?s.so_thu_huong+' dòng':'Chưa nhập')+'</dd></div><div class="is-sum"><dt>Số tiền bồi thường</dt><dd>'+fmt(s.tien)+' đ</dd></div></dl>';
+      const money=(l,v,cl)=>'<div'+(cl?' class="'+cl+'"':'')+'><dt>'+l+'</dt><dd>'+v+' đ</dd></div>',bd=breakdown(s);
+      const lines=bd?money('Tiền duyệt sửa chữa',fmt(bd.gross))+bd.minus.map(([l,v])=>money(l,'−'+fmt(v),'is-minus')).join('')+(bd.tax?money('Thuế',fmt(bd.tax)):'')+(bd.rest?money('Khoản khác',(bd.rest>0?'−':'+')+fmt(Math.abs(bd.rest)),'is-minus'):''):s.mien_thuong?money('Miễn thường khách hàng chịu','−'+fmt(s.mien_thuong),'is-minus'):'';
+      const sum='<dl class="pl-sum">'+lines+money('Số tiền bồi thường',fmt(s.tien),'is-sum')+'<div class="is-info"><dt>Đánh giá bồi thường viên</dt><dd>'+(s.btv?'Đã đánh giá':'Chưa có')+'</dd></div><div><dt>Người thụ hưởng</dt><dd>'+(s.so_thu_huong?s.so_thu_huong+' dòng':'Chưa nhập')+'</dd></div></dl>';
       const flow=s.cap.length?'<section class="pl-card"><h5>Luồng phê duyệt</h5><ol class="bt-flow">'+s.cap.map((c,i)=>'<li><i>'+(i+1)+'</i><span><b>'+esc(c.ten.split('/').pop().trim())+'</b><small>'+c.so_nguoi+' người có quyền'+(c.cuoi?' · duyệt cuối':'')+'</small></span></li>').join('')+'</ol></section>':'';
       const hist=s.ls.length?'<section class="pl-card"><h5>Các lần trình</h5><ul class="pl-hist">'+s.ls.map(x=>'<li><b>'+esc((x.loai?x.loai+' · ':'')+(x.tt==='D'?'Đã duyệt':x.tt==='C'?'Chờ duyệt':x.tt==='T'?'Từ chối':'Đã xử lý'))+'</b><small>'+esc(x.nguoi+' trình '+x.ngay+(x.ngay_duyet?' · '+x.duyet+' '+x.ngay_duyet:'')+(x.nd_duyet?' · '+x.nd_duyet:''))+'</small></li>').join('')+'</ul></section>':'';
       if(s.chan||st.sent)return editor()+sum+flow+hist;
@@ -150,6 +160,6 @@
     swipe(bg,()=>{leave();return false;},()=>!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''));
     paint();load();
   }
-  const api={stepOf,actions,actBlock,defaultAct,draftOf,dirtyOf,pct,errors,oldExt,pascCard,open};
+  const api={stepOf,actions,actBlock,defaultAct,draftOf,dirtyOf,pct,errors,oldExt,breakdown,pascCard,open};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxTrinh=api;
 })(typeof self!=='undefined'?self:globalThis);

@@ -3793,3 +3793,9 @@ html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#3
 .tp-bp .bp-foot{margin:-3px 0 0;text-align:center;font-size:10.5px;color:var(--ws-muted,#587484)}
 html.dark .tp-bp .bp-main,html.dark .tp-bp .bp-steps .is-now i{background:#8fe3cf;border-color:#8fe3cf;color:#0d2b3f}
 html.dark .tp-bp .bp-nums .is-cut dd{color:#6fdcbc}
+
+/* b317: dòng tiền trong màn trình */
+.tp-bt .pl-sum .is-minus dd{color:#b4463c}
+.tp-bt .pl-sum .is-info{padding-top:8px;margin-top:3px;border-top:1px dashed var(--ws-line,#d3e2e7)}
+.tp-bt .pl-sum .is-sum dd{font-size:18px}
+html.dark .tp-bt .pl-sum .is-minus dd{color:#ffab9f}
