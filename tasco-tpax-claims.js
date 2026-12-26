@@ -3738,7 +3738,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       }
       /* b269: bỏ Chủ xe; thêm Số đăng kiểm (= dangkiem_so, số seri tem kiểm định, không phải số phiếu) và Hiệu lực từ, xếp 3 cặp */
       case 'dk':rowsOut=[R('Biển số',plate),R('Số đăng kiểm',cur.dangkiem_so),R('Số khung',frame),R('Số máy',engine),R('Hiệu lực từ',cur.dangkiem_hieu_luc),R('Hiệu lực đến',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];break;
-      case 'tem':rowsOut=[R('Biển số',plate),R('Số seri tem',cur.dangkiem_so),R('Có hiệu lực từ',cur.dangkiem_hieu_luc),R('Đến ngày',cur.dangkiem_het_han,exp(cur.dangkiem_het_han),expN(cur.dangkiem_het_han))];note='“Số đăng kiểm” là số seri in trên tem kiểm định, không phải số phiếu.';break;
+      case 'tem':rowsOut=[R('Biển số',plate),R('Số seri tem',cur.dangkiem_so)];break;   /* b307: bỏ hai ô ngày (tem chỉ in tháng/năm); hạn đăng kiểm soát ở thẻ Đăng kiểm */
       /* b270: bỏ Nhãn hiệu (hieu_xe trên TPAX là mã id, không phải tên hãng) */
       case 'dkx':rowsOut=[R('Biển số',plate),R('Chủ xe',owner),R('Số khung',frame),R('Số máy',engine)];break;
       case 'sk':rowsOut=[R('Số khung',frame),R('Số máy',engine)];break;
@@ -3746,12 +3746,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       case 'gcn':rowsOut=[R('Số GCN',hs.gcn),lhRow(rec,hs,R),R('Biển số',plate),R('Chủ xe',owner)];break;
       /* b264: TBTN không đối chiếu Giờ xảy ra và Điện thoại (ngày đã kèm giờ; SĐT không cần soát trên giấy) */
       case 'tb':rowsOut=[R('Biển số',plate),R('Ngày xảy ra',dcGet(rec,['ngay_xr','ngay_xay_ra','ngay_tn'])),R('Địa điểm',cur.dia_diem),R('Nguyên nhân',cur.nguyen_nhan),R('Lái xe',cur.ten_lxe)];break;
-      case 'bb':rowsOut=[R('Số hồ sơ',so),R('Biển số',plate),gara(),R('Ngày mở',dmy(hs.ngay_mo)),R('Ngày tai nạn',dmy(hs.ngay_tai_nan)),R('Giám định viên',gname(hs.gdv))];break;
+      /* b307: bỏ Số hồ sơ; GĐV hiện họ tên (ho_so.ten_gdv), chưa tải được chi tiết mới dùng tên đăng nhập */
+      case 'bb':rowsOut=[R('Biển số',plate),gara(),R('Ngày mở',dmy(hs.ngay_mo)),R('Ngày tai nạn',dmy(hs.ngay_tai_nan)),R('Giám định viên',String(rec?.detail?.ho_so?.ten_gdv||'').trim()||(hs.gdv?gname(hs.gdv):''))];break;
       default:return null;
     }
     if(!rec){note='Đang tải dữ liệu hồ sơ…';}
     /* fill: ô lẻ đứng một mình trên hàng thì giãn hết chiều ngang, không chừa ô trống bên cạnh (thẻ TBTN, Đăng kiểm, Đăng ký xe) */
-    return {title:q.l,rows:rowsOut,note,paired:q.k==='gplx'||q.k==='gcn'||q.k==='sk',fill:q.k==='tb'||q.k==='dk'||q.k==='dkx'};
+    return {title:q.l,rows:rowsOut,note,paired:q.k==='gplx'||q.k==='gcn'||q.k==='sk',fill:q.k==='tb'||q.k==='dk'||q.k==='dkx'||q.k==='bb'};
   }
   /* nhớ chiều xoay/lật từng ảnh TPAX: thoát ra vào lại vẫn giữ (lưu trong máy, theo hồ sơ + mã ảnh) */
   const PHDIR_K='tpaxPhDir',phDir=(()=>{try{return JSON.parse(localStorage.getItem(PHDIR_K)||'{}')||{};}catch(_){return {};}})();
