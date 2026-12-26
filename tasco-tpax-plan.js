@@ -72,7 +72,7 @@
   function open(host,so){
     const {esc,I,client,job,toast,viewport,swipe,pdf,confirm,plate}=host;
     if(document.querySelector('.tp-pl'))return;
-    const st={s:null,d:null,busy:'',msg:'',mk:'',tab:'pa',ask:false,each:false,who:false,upd:null,old:false,pick:new Set(),bulk:''};
+    const st={s:null,d:null,busy:'',msg:'',mk:'',tab:'pa',ask:false,each:true,who:false,upd:null,old:false,pick:new Set(),bulk:''};
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-pl';
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Phương án và trình duyệt"><div class="dr-sheet-h"><h4>Phương án &amp; trình duyệt</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb pl-body"></div><footer class="pl-foot"></footer><div class="pl-upd" hidden></div></div>';
     document.body.appendChild(bg);const release=viewport(bg),q=x=>bg.querySelector(x);let closed=false;
@@ -151,28 +151,29 @@
       st.old=false;paint();paintUpd();
     }
     const same=f=>{const v=new Set(st.s.pa.rows.filter(f==='kh'?r=>r.vt>0:()=>true).map(r=>st.d.plan.rows[r.hang_muc][f]));return v.size===1?[...v][0]:v.size?null:0;};
-    const sums=()=>{const c=calc(st.s.pa,st.d.plan),row=(l,v,cls='')=>'<div class="'+cls+'"><dt>'+l+'</dt><dd>'+v+'</dd></div>';return row('Đề xuất',fmt(c.dx))+(c.gg?row('Giảm giá','−'+fmt(c.gg)):'')+(c.kh?row('Khấu hao','−'+fmt(c.kh)):'')+(c.gt?row('Giảm trừ','−'+fmt(c.gt)):'')+row('Miễn thường · '+(st.d.plan.vu||0)+' vụ','−'+fmt(c.mt))+row(planDirty(st.s.pa,st.d.plan)?'Bồi thường (tạm tính)':'Bồi thường',fmt(c.bt)+' đ','is-sum');};
+    /* b334: số tiền nằm ngay trên thẻ đầu, đổi theo tay đang sửa */
+    const sums=()=>{const s=st.s,c=calc(s.pa,st.d.plan),dirty=planDirty(s.pa,st.d.plan),cell=(l,v)=>'<div><dt>'+l+'</dt><dd>'+v+'</dd></div>';
+      return '<strong>'+fmt(dirty?c.bt:s.pa.boi_thuong)+' đ<small>'+(dirty?'Bồi thường tạm tính':'Bồi thường trên TPAX')+'</small></strong><dl class="pl-nums">'+cell('Đề xuất',fmt(c.dx))+(c.gg?cell('Giảm giá','−'+fmt(c.gg)):'')+(c.kh?cell('Khấu hao','−'+fmt(c.kh)):'')+(c.gt?cell('Giảm trừ','−'+fmt(c.gt)):'')+cell('Miễn thường · '+(st.d.plan.vu||0)+' vụ','−'+fmt(c.mt))+'</dl>';};
     const pctIn=(k,v,ma,dis)=>'<span class="pl-pct"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-pl-pct="'+k+'"'+(ma?' data-ma="'+esc(ma)+'"':'')+' value="'+(v==null?'':esc(Number.isFinite(v)?pctText(v):''))+'"'+(v==null?' placeholder="—" title="Các hạng mục đang khác nhau"':'')+(dis?' disabled':'')+' aria-label="'+(k==='kh'?'Khấu hao':'Giảm trừ')+' phần trăm"><i>%</i></span>';
     function tabPlan(lock){
-      const s=st.s,d=st.d.plan,no=lock||planLocked(s),dis=no||st.busy?' disabled':'',nn=new Set(s.pa.rows.flatMap(r=>d.rows[r.hang_muc].nn.split(',').filter(Boolean))),hasGt=s.pa.rows.some(r=>d.rows[r.hang_muc].gt>0),zero=s.pa.rows.filter(r=>!r.dx).map(r=>r.ten);
+      const s=st.s,d=st.d.plan,no=lock||planLocked(s),dis=no||st.busy?' disabled':'',nn=new Set(s.pa.rows.flatMap(r=>d.rows[r.hang_muc].nn.split(',').filter(Boolean))),hasGt=s.pa.rows.some(r=>d.rows[r.hang_muc].gt>0),n=s.pa.rows.filter(r=>st.pick.has(r.hang_muc)).length;
+      const name=r=>'<span><b>'+esc(r.ten)+'</b><small'+(r.dx?'':' class="is-zero"')+'>'+(r.dx?fmt(r.dx-r.gg)+' đ':'Đang 0 đ')+'</small></span>';
       return (no&&!lock?note('warn','Không chỉnh số được từ app',no):'')+
-        (zero.length?note('warn','Hạng mục đang 0 đ',zero.join(', ')):'')+
-        '<section class="pl-card"><div class="pl-f"><span class="pl-l">Số vụ</span><div class="pl-step"><button type="button" data-pl-vu="-1" aria-label="Bớt một vụ"'+(d.vu<=1?' disabled':dis)+'>−</button><b data-pl-vuv>'+d.vu+'</b><button type="button" data-pl-vu="1" aria-label="Thêm một vụ"'+(d.vu>=20?' disabled':dis)+'>+</button></div></div>'+
-        '<label class="pl-f"><span class="pl-l">Miễn thường / vụ</span><span class="pl-money"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" data-pl-mt value="'+fmt(d.mt)+'"'+dis+'><i>đ</i></span></label>'+
-        '<label class="pl-f"><span class="pl-l">Khấu hao phụ tùng</span>'+pctIn('kh',same('kh'),'',dis||!s.pa.rows.some(r=>r.vt>0))+'</label>'+
-        '<label class="pl-f"><span class="pl-l">Giảm trừ bồi thường</span>'+pctIn('gt',same('gt'),'',dis)+'</label>'+
-        '<button type="button" class="pl-more" data-pl-each aria-expanded="'+st.each+'">Chỉnh riêng từng hạng mục'+I.chev+'</button>'+
-        (st.each?(dis?'':bulkBar())+'<ul class="pl-rows"><li class="pl-rows-h"><span>Hạng mục</span><em>Khấu hao</em><em>Giảm trừ</em></li>'+s.pa.rows.map(r=>'<li>'+(dis?'<span><b>'+esc(r.ten)+'</b><small>'+fmt(r.dx-r.gg)+' đ</small></span>':'<button type="button" class="pl-pick" role="checkbox" aria-checked="'+st.pick.has(r.hang_muc)+'" data-pl-pick="'+esc(r.hang_muc)+'"><i>'+I.check+'</i><span><b>'+esc(r.ten)+'</b><small>'+fmt(r.dx-r.gg)+' đ</small></span></button>')+(r.vt>0?pctIn('kh',d.rows[r.hang_muc].kh,r.hang_muc,dis):'<em>—</em>')+pctIn('gt',d.rows[r.hang_muc].gt,r.hang_muc,dis)+'</li>').join('')+'</ul>':'')+'</section>'+
-        '<section class="pl-card" data-pl-nnbox'+(hasGt?'':' hidden')+'><h5>Nguyên nhân giảm trừ</h5><div class="pl-nn">'+REASONS.map(([m,l])=>'<button type="button" role="checkbox" aria-checked="'+nn.has(m)+'" data-pl-nn="'+m+'"'+dis+'><i>'+I.check+'</i><span>'+esc(l)+'</span></button>').join('')+'</div></section>'+
-        '<dl class="pl-sum" data-pl-sum>'+sums()+'</dl>';
+        '<section class="pl-grid"><div class="pl-tile"><span class="pl-l">Số vụ</span><div class="pl-step"><button type="button" data-pl-vu="-1" aria-label="Bớt một vụ"'+(d.vu<=1?' disabled':dis)+'>−</button><b data-pl-vuv>'+d.vu+'</b><button type="button" data-pl-vu="1" aria-label="Thêm một vụ"'+(d.vu>=20?' disabled':dis)+'>+</button></div></div>'+
+        '<label class="pl-tile"><span class="pl-l">Miễn thường / vụ</span><span class="pl-money"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" data-pl-mt value="'+fmt(d.mt)+'"'+dis+'><i>đ</i></span></label>'+
+        '<label class="pl-tile"><span class="pl-l">Khấu hao phụ tùng</span>'+pctIn('kh',same('kh'),'',dis||!s.pa.rows.some(r=>r.vt>0))+'</label>'+
+        '<label class="pl-tile"><span class="pl-l">Giảm trừ chung</span>'+pctIn('gt',same('gt'),'',dis)+'</label></section>'+
+        '<section class="pl-card pl-items"><div class="pl-items-h"><b>Hạng mục<i>'+(n?n+'/':'')+s.pa.rows.length+'</i></b>'+(dis?'':'<button type="button" data-pl-all>'+(n===s.pa.rows.length?'Bỏ chọn':'Chọn tất cả')+'</button>')+'</div>'+
+        '<ul class="pl-rows"><li class="pl-rows-h"><span></span><em>Khấu hao</em><em>Giảm trừ</em></li>'+s.pa.rows.map(r=>'<li'+(!dis&&st.pick.has(r.hang_muc)?' class="is-picked"':'')+'>'+(dis?name(r):'<button type="button" class="pl-pick" role="checkbox" aria-checked="'+st.pick.has(r.hang_muc)+'" data-pl-pick="'+esc(r.hang_muc)+'"><i>'+I.check+'</i>'+name(r)+'</button>')+(r.vt>0?pctIn('kh',d.rows[r.hang_muc].kh,r.hang_muc,dis):'<em></em>')+pctIn('gt',d.rows[r.hang_muc].gt,r.hang_muc,dis)+'</li>').join('')+'</ul></section>'+
+        '<section class="pl-card pl-why" data-pl-nnbox'+(hasGt?'':' hidden')+'><h5>Nguyên nhân giảm trừ</h5><div class="pl-nn">'+REASONS.map(([m,l])=>'<button type="button" role="checkbox" aria-checked="'+nn.has(m)+'" data-pl-nn="'+m+'"'+dis+'><i>'+I.check+'</i><span>'+esc(l)+'</span></button>').join('')+'</div></section>';
     }
-    /* b333: tích nhiều hạng mục rồi áp một mức giảm trừ cho tất cả */
-    function bulkBar(){
-      const rs=st.s.pa.rows,n=rs.filter(r=>st.pick.has(r.hang_muc)).length,v=pct(st.bulk),ok=n>0&&st.bulk!==''&&Number.isFinite(v);
-      return '<div class="pl-bulk"><div class="pl-bulk-h"><button type="button" data-pl-all>'+(n===rs.length?'Bỏ chọn':'Chọn tất cả')+'</button><span>'+(n?'Đã chọn '+n+'/'+rs.length:'Tích hạng mục áp chế tài')+'</span></div>'+
-        '<div class="pl-bulk-v">'+[0,10,20,30].map(x=>'<button type="button" aria-pressed="'+(st.bulk===String(x))+'" data-pl-q="'+x+'">'+x+'%</button>').join('')+'<span class="pl-pct"><input type="text" inputmode="decimal" autocomplete="off" data-pl-bulk placeholder="khác" value="'+([0,10,20,30].map(String).includes(st.bulk)?'':esc(st.bulk))+'" aria-label="Mức khác"><i>%</i></span></div>'+
-        '<button type="button" class="pl-btn is-main pl-bulk-go" data-pl-apply'+(ok?'':' disabled')+'>'+(ok?'Áp giảm trừ '+pctText(v)+'% cho '+n+' hạng mục':'Chọn hạng mục và mức giảm trừ')+'</button></div>';
-    }
+    const picking=lock=>st.tab==='pa'&&st.each&&!lock&&!planLocked(st.s)?st.s.pa.rows.filter(r=>st.pick.has(r.hang_muc)).length:0;
+    const bulkOk=()=>st.bulk!==''&&Number.isFinite(pct(st.bulk));
+    const bulkText=()=>bulkOk()?'Áp giảm trừ '+pctText(pct(st.bulk))+'%':'Chọn mức giảm trừ';
+    const SVG=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+    const IC={load:SVG('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>'),undo:SVG('<path d="M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6"/>'),x:SVG('<path d="M6 6l12 12M18 6 6 18"/>')};
+    /* Một kiểu thanh đáy: nút tròn phụ + nút chính bo tròn có dòng phụ */
+    const dock=(side,label,main,sub,dis)=>'<div class="pl-dock"><button type="button" class="pl-round" aria-label="'+label+'" '+side[1]+'>'+side[0]+'</button><button type="button" class="pl-main" '+main[1]+(dis?' disabled':'')+'><b>'+main[0]+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</button></div>';
     function tabBtv(lock){
       const s=st.s,d=st.d.btv,dis=lock||st.busy?' disabled':'';
       return '<section class="pl-card">'+s.crit.map(([k,t,o])=>'<div class="pl-crit"><span>'+esc(t)+'</span><div role="radiogroup" aria-label="'+esc(t)+'">'+o.map(([m,l],i)=>'<button type="button" role="radio" class="'+(i?'is-no':'is-yes')+'" aria-checked="'+(d.v[k]===m)+'" data-pl-cr="'+esc(k)+'" data-v="'+esc(m)+'"'+dis+'>'+esc(l)+'</button>').join('')+'</div></div>').join('')+'</section>'+
@@ -190,16 +191,20 @@
         '<section class="pl-card"><h5>Điều kiện</h5><ul class="pl-gate">'+g.map(x=>'<li class="'+(x.ok?'is-ok':'is-no')+'"><i>'+(x.ok?I.check:I.x)+'</i>'+esc(x.t)+'</li>').join('')+'</ul></section>'+hist;
     }
     function foot(lock){
-      const s=st.s,d=st.d;
-      if(st.busy)return '<button type="button" class="pl-btn is-main" disabled>'+({load:'Đang đọc TPAX…',save:'Đang lưu lên TPAX…',submit:'Đang trình duyệt…'}[st.busy])+'</button>';
-      if(s&&s.pa&&!st.old&&stale())return '<button type="button" class="pl-btn is-main is-wide" data-pl-upd>Cập nhật giá mới lên TPAX</button><button type="button" class="pl-link" data-pl-load>Đọc lại TPAX</button>';
-      if(!s||lock)return '<button type="button" class="pl-btn" data-x>Đóng</button><button type="button" class="pl-btn is-main" data-pl-load>Đọc lại TPAX</button>';
+      const s=st.s,d=st.d,reload=[IC.load,'data-pl-load'];
+      if(st.busy)return '<div class="pl-dock"><button type="button" class="pl-main" disabled><b>'+({load:'Đang đọc TPAX…',save:'Đang lưu lên TPAX…',submit:'Đang trình duyệt…'}[st.busy])+'</b></button></div>';
+      if(s&&s.pa&&!st.old&&stale())return dock(reload,'Đọc lại TPAX',['Cập nhật giá mới lên TPAX','data-pl-upd'],differ().length+' mục lệch');
+      if(!s||lock)return dock([IC.x,'data-x'],'Đóng',['Đọc lại TPAX','data-pl-load'],'');
       if(st.tab==='gui'){
-        if(st.ask)return '<p class="pl-ask"><b>Trình duyệt '+esc(ACT[d.hd].toLowerCase())+'?</b><span>'+esc(plate(so)||so)+' · bồi thường '+fmt(s.pa.tong)+' đ. '+(differ().length?'Còn '+differ().length+' hạng mục khác tab Làm PASC. ':'')+'Trình bằng tài khoản '+esc(s.nsd||'đang đăng nhập ở máy trung gian')+', TPAX sẽ gửi email cho người duyệt.</span></p><button type="button" class="pl-btn" data-pl-no>Hủy</button><button type="button" class="pl-btn is-main" data-pl-yes>Trình duyệt</button>';
-        return '<button type="button" class="pl-btn" data-pl-load>Đọc lại TPAX</button><button type="button" class="pl-btn is-main" data-pl-ask'+(gates(s,d).some(x=>!x.ok)?' disabled':'')+'>Trình duyệt</button>';
+        if(st.ask)return '<p class="pl-ask"><b>Trình duyệt '+esc(ACT[d.hd].toLowerCase())+'?</b><span>'+esc(plate(so)||so)+' · bồi thường '+fmt(s.pa.tong)+' đ. '+(differ().length?'Còn '+differ().length+' hạng mục khác tab Làm PASC. ':'')+'Trình bằng tài khoản '+esc(s.nsd||'đang đăng nhập ở máy trung gian')+', TPAX sẽ gửi email cho người duyệt.</span></p>'+dock([IC.x,'data-pl-no'],'Hủy',['Xác nhận trình duyệt','data-pl-yes'],'');
+        return dock(reload,'Đọc lại TPAX',['Trình duyệt','data-pl-ask'],fmt(s.pa.tong)+' đ',gates(s,d).some(x=>!x.ok));
       }
+      const n=picking(lock);
+      if(n)return '<div class="pl-seg" role="group" aria-label="Mức giảm trừ">'+[0,10,20,30].map(x=>'<button type="button" aria-pressed="'+(st.bulk===String(x))+'" data-pl-q="'+x+'">'+x+'%</button>').join('')+'<span class="pl-pct"><input type="text" inputmode="decimal" autocomplete="off" data-pl-bulk placeholder="khác" value="'+([0,10,20,30].map(String).includes(st.bulk)?'':esc(st.bulk))+'" aria-label="Mức khác"><i>%</i></span></div>'+
+        dock([IC.x,'data-pl-clear'],'Bỏ chọn',[bulkText(),'data-pl-apply'],n+' hạng mục',!bulkOk());
       const pa=st.tab==='pa',can=pa?planDirty(s.pa,d.plan)&&!planLocked(s):btvDirty(s,d.btv)||!s.btv.xong;
-      return can?'<button type="button" class="pl-btn" data-pl-undo>Hoàn tác</button><button type="button" class="pl-btn is-main" data-pl-save>'+(pa?'Lưu phương án':'Lưu đánh giá')+'</button>':'<button type="button" class="pl-btn" data-pl-load>Đọc lại TPAX</button><button type="button" class="pl-btn is-main" data-pl-tab="'+(pa?'btv':'gui')+'">Tiếp tục</button>';
+      return can?dock([IC.undo,'data-pl-undo'],'Hoàn tác',[pa?'Lưu phương án':'Lưu đánh giá','data-pl-save'],pa?'Bồi thường tạm tính '+fmt(calc(s.pa,d.plan).bt)+' đ':'')
+        :dock(reload,'Đọc lại TPAX',['Tiếp tục','data-pl-tab="'+(pa?'btv':'gui')+'"'],pa?'Đánh giá':'Trình duyệt');
     }
     function paint(){
       if(closed)return;const body=q('.pl-body'),top=body.scrollTop,s=st.s,lock=s?locked(s):'';
@@ -208,7 +213,7 @@
       if(st.busy==='save'||st.busy==='submit')h=note('wait',st.busy==='save'?'Đang lưu lên TPAX…':'Đang trình duyệt…','Đừng sửa hồ sơ này trên TPAX cho đến khi xong');
       else if(st.msg)h+=note(st.mk,st.mk==='ok'?'Đã ghi lên TPAX':'Chưa hoàn tất',st.msg);
       if(s){
-        if(s.pa)h='<section class="pl-head"><div><b>'+esc(plate(so)||'')+'</b><small>'+esc(so)+'</small></div><p>'+esc(s.pa.ten)+'</p><strong>'+fmt(s.pa.boi_thuong)+' đ<small>Bồi thường trên TPAX</small></strong></section>'+h;
+        if(s.pa)h='<section class="pl-head"><div><b>'+esc(plate(so)||'')+'</b><small>'+esc(so)+'</small></div><p>'+esc(s.pa.ten)+'</p><div data-pl-sum>'+sums()+'</div></section>'+h;
         if(lock&&!stale()&&!(st.mk==='ok'&&st.msg))h+=note(s.cho?'ok':'warn',s.cho?'Đã trình duyệt':'Chỉ xem',lock);
         if(s.pa){
           const ok={pa:!planDirty(s.pa,st.d.plan),btv:s.btv.xong&&!btvDirty(s,st.d.btv),gui:!!s.cho};
@@ -224,7 +229,7 @@
     const live=()=>{const x=q('[data-pl-sum]');if(x)x.innerHTML=sums();const n=q('[data-pl-nnbox]');if(n)n.hidden=!st.s.pa.rows.some(r=>st.d.plan.rows[r.hang_muc].gt>0);q('.pl-foot').innerHTML=foot(locked(st.s));};
     bg.addEventListener('input',e=>{
       const t=e.target,d=st.d;if(!d)return;
-      if(t.matches('[data-pl-bulk]')){st.bulk=t.value.trim();const go=q('[data-pl-apply]'),n=st.s.pa.rows.filter(r=>st.pick.has(r.hang_muc)).length,v=pct(st.bulk),ok=n>0&&st.bulk!==''&&Number.isFinite(v);go.disabled=!ok;go.textContent=ok?'Áp giảm trừ '+pctText(v)+'% cho '+n+' hạng mục':'Chọn hạng mục và mức giảm trừ';return;}
+      if(t.matches('[data-pl-bulk]')){st.bulk=t.value.trim();const go=q('[data-pl-apply]');if(go){go.disabled=!bulkOk();go.querySelector('b').textContent=bulkText();}bg.querySelectorAll('[data-pl-q]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.plQ===st.bulk)));return;}
       if(t.matches('[data-pl-mt]')){const n=t.value.replace(/\D/g,'').slice(0,12),right=(t.value.slice(t.selectionStart??t.value.length).match(/\d/g)||[]).length;d.plan.mt=n?Number(n):0;const f=n?fmt(n):'';if(t.value!==f){t.value=f;let p=f.length,k=right;while(p>0&&k>0)if(/\d/.test(f[--p]))k--;try{t.setSelectionRange(p,p);}catch(_){}}return live();}
       if(t.matches('[data-pl-pct]')){const k=t.dataset.plPct,v=pct(t.value);t.setAttribute('aria-invalid',String(!Number.isFinite(v)));
         for(const r of st.s.pa.rows)if(t.dataset.ma?r.hang_muc===t.dataset.ma:k==='gt'||r.vt>0){const x=d.plan.rows[r.hang_muc];x[k]=v;if(k==='gt'&&v===0)x.nn='';if(k==='gt'&&v>0&&!x.nn)x.nn=[...bg.querySelectorAll('[data-pl-nn][aria-checked=true]')].map(b=>b.dataset.plNn).join(',');}
@@ -251,6 +256,7 @@
       if('plUndo' in ds){if(st.tab==='pa')d.plan=draftPlan(st.s.pa);else d.btv=draftBtv(st.s);return paint();}
       if(ds.plPick){st.pick.has(ds.plPick)?st.pick.delete(ds.plPick):st.pick.add(ds.plPick);return paint();}
       if('plAll' in ds){const rs=st.s.pa.rows,all=rs.every(r=>st.pick.has(r.hang_muc));st.pick=new Set(all?[]:rs.map(r=>r.hang_muc));return paint();}
+      if('plClear' in ds){st.pick.clear();return paint();}
       if(ds.plQ!=null){st.bulk=ds.plQ;return paint();}
       if('plApply' in ds){const v=pct(st.bulk),nn=[...bg.querySelectorAll('[data-pl-nn][aria-checked=true]')].map(x=>x.dataset.plNn).join(',');let n=0;
         for(const r of st.s.pa.rows)if(st.pick.has(r.hang_muc)){const x=d.plan.rows[r.hang_muc];x.gt=v;if(v===0)x.nn='';else if(!x.nn)x.nn=nn;n++;}

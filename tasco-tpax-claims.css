@@ -3985,19 +3985,65 @@ html.dark .tp-pl .pl-diff header span{background:rgba(255,255,255,.12);color:#ff
 /* b332: đang mở bàn phím: tờ phương án cao hết phần còn lại, ẩn chân bảng để thấy ô đang gõ */
 .tp-pl.is-keyboard .dr-sheet{height:100%;max-height:100%;border-radius:0}
 .tp-pl.is-keyboard .dr-sheet::before{display:none}
-.tp-pl.is-keyboard .pl-foot{display:none}
+.tp-pl.is-keyboard .pl-foot:not(:has(.pl-seg)){display:none}
 
 /* b333: chọn nhanh hạng mục áp chế tài */
-.tp-pl .pl-bulk{display:grid;gap:9px;margin:4px 0 6px;padding:10px;border-radius:13px;background:var(--ws-soft,#eef4f6)}
-.tp-pl .pl-bulk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--ws-muted,#527080)}
-.tp-pl .pl-bulk-h button{min-height:30px;padding:0 12px;border:1px solid var(--ws-line,#cfdfe5);border-radius:99px;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);font-size:12px;font-weight:800}
-.tp-pl .pl-bulk-v{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 82px;gap:5px}
-.tp-pl .pl-bulk-v>button{height:34px;border:1px solid var(--ws-line,#cfdfe5);border-radius:10px;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);font-size:12.5px;font-weight:800}
-.tp-pl .pl-bulk-v>button[aria-pressed=true]{border-color:transparent;background:#173a5a;color:#fff}
-.tp-pl .pl-bulk-v .pl-pct{width:auto;height:34px}
-.tp-pl .pl-bulk .pl-bulk-go{width:100%;min-height:42px}.tp-pl .pl-bulk .pl-bulk-go:disabled{opacity:.45}
+.tp-pl .pl-bulk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px;border-top:1px solid var(--ws-line,#e6eef1);font-size:11.5px;font-weight:700;color:var(--ws-muted,#527080)}
+.tp-pl .pl-bulk-h button{min-height:34px;padding:0 0 0 10px;border:0;background:none;color:#2f6f78;font-size:12.5px;font-weight:800}
+html.dark .tp-pl .pl-bulk-h button{color:#8fe3cf}
 .tp-pl .pl-rows .pl-pick{display:flex;align-items:center;gap:8px;min-width:0;padding:0;border:0;background:none;text-align:left}
-.tp-pl .pl-rows .pl-pick>i{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--ws-line,#b9ccd4);border-radius:7px;background:var(--ws-surface,#fff);color:transparent}
+.tp-pl .pl-rows .pl-pick>i{flex:none;display:grid;place-items:center;width:21px;height:21px;border:1.5px solid var(--ws-line,#b9ccd4);border-radius:50%;background:var(--ws-surface,#fff);color:transparent}
 .tp-pl .pl-rows .pl-pick>i svg{width:13px;height:13px}
 .tp-pl .pl-rows .pl-pick[aria-checked=true]>i{border-color:#1f8a6d;background:#1f8a6d;color:#fff}
 .tp-pl .pl-rows .pl-pick>span{display:grid;min-width:0}
+
+/* b334: thanh đáy đồng bộ với thanh "Hoàn tất" / "Xem trước TPAX" */
+.tp-pl .pl-foot,.tp-pl .pl-foot.pl-foot{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px max(10px,env(safe-area-inset-bottom,0px));border-top:0;background:var(--ws-surface,#fff)}
+.tp-pl .pl-dock{display:flex;gap:8px;padding:5px;border:1px solid var(--ws-line,#d6e2e8);border-radius:28px;background:var(--ws-surface,#fff);box-shadow:0 8px 20px -10px rgba(13,40,66,.45)}
+.tp-pl .pl-dock .pl-round{flex:none;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--ws-line,#d5e3ea);border-radius:50%;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);box-shadow:0 6px 14px -8px rgba(13,40,66,.55)}
+.tp-pl .pl-dock .pl-round svg{width:18px;height:18px}
+.tp-pl .pl-dock .pl-main{flex:1;display:grid;place-content:center;justify-items:center;min-width:0;height:44px;padding:0 12px;border:0;border-radius:22px;background:#173a5a;color:#fff;box-shadow:0 8px 16px -9px rgba(13,40,66,.7)}
+.tp-pl .pl-dock .pl-main b{font-size:13.5px;font-weight:800;line-height:1.25}.tp-pl .pl-dock .pl-main small{font-size:10.5px;font-weight:650;line-height:1.2;opacity:.74}
+.tp-pl .pl-dock .pl-main:disabled{opacity:.45;box-shadow:none}
+.tp-pl .pl-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 84px;gap:3px;padding:3px;border-radius:22px;background:var(--ws-soft,#eef4f6)}
+.tp-pl .pl-seg>button{height:36px;border:0;border-radius:19px;background:transparent;color:var(--ws-text,#173350);font-size:12.5px;font-weight:800}
+.tp-pl .pl-seg>button[aria-pressed=true]{background:var(--ws-surface,#fff);box-shadow:0 2px 8px -3px rgba(18,57,74,.4)}
+.tp-pl .pl-seg .pl-pct{width:auto;height:36px;border-radius:19px}
+html.dark .tp-pl .pl-dock .pl-main{background:#2b6a73}
+
+/* b334: thân tờ phương án gọn: số tiền trên thẻ đầu, 4 thông số dạng ô, danh sách hạng mục một khối */
+.tp-pl .pl-head{padding:12px 14px;border-radius:18px;box-shadow:0 10px 22px -16px rgba(13,40,66,.9)}
+.tp-pl .pl-head p{opacity:.7}.tp-pl .pl-head strong{margin-top:6px;font-size:23px;letter-spacing:-.3px}
+.tp-pl .pl-nums{display:flex;margin:8px 0 0;padding:7px 0 0;border-top:1px solid rgba(255,255,255,.14)}
+.tp-pl .pl-nums>div{flex:1;min-width:0;padding:0 8px;border-left:1px solid rgba(255,255,255,.14)}.tp-pl .pl-nums>div:first-child{padding-left:0;border-left:0}
+.tp-pl .pl-nums dt{font-size:10px;line-height:1.3;color:rgba(255,255,255,.62)}.tp-pl .pl-nums dd{margin:1px 0 0;font-size:12.5px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.tp-pl .pl-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;overflow:clip;min-height:max-content;border:1px solid var(--ws-line,#dbe7ec);border-radius:16px;background:var(--ws-line,#e6eef1)}
+.tp-pl .pl-tile{display:grid;gap:3px;margin:0;padding:8px 12px;background:var(--ws-surface,#fff)}
+.tp-pl .pl-tile .pl-l{font-size:10.5px;font-weight:700;color:var(--ws-muted,#6b8593)}
+.tp-pl .pl-tile .pl-money,.tp-pl .pl-tile .pl-pct{width:auto;height:30px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;justify-content:flex-start;gap:3px}
+.tp-pl .pl-tile input{width:auto;min-width:0;field-sizing:content;max-width:100%;padding:0;text-align:left;font-size:16px;font-weight:800}
+.tp-pl .pl-tile:focus-within{background:var(--ws-soft,#eef6f6)}
+.tp-pl .pl-tile .pl-step{height:30px;gap:2px}.tp-pl .pl-tile .pl-step button{width:30px;height:30px;border:0;border-radius:50%}.tp-pl .pl-tile .pl-step b{font-size:16px}
+.tp-pl .pl-items{gap:0;padding:2px 12px 4px}
+.tp-pl .pl-items-h{display:flex;justify-content:space-between;align-items:center;min-height:40px}
+.tp-pl .pl-items-h b{font-size:13px;font-weight:800;color:var(--ws-text,#173350)}.tp-pl .pl-items-h i{margin-left:6px;padding:2px 7px;border-radius:99px;background:var(--ws-soft,#eef4f6);color:var(--ws-muted,#527080);font-size:10.5px;font-style:normal}
+.tp-pl .pl-items-h button{min-height:34px;padding:0 0 0 10px;border:0;background:none;color:#2f6f78;font-size:12px;font-weight:800}
+.tp-pl .pl-items .pl-rows{margin:0;padding:0}
+.tp-pl .pl-items .pl-rows li{grid-template-columns:minmax(0,1fr) 52px 52px;column-gap:6px;min-height:46px;padding:5px 0;border-top:1px solid var(--ws-line,#eef2f4)}
+.tp-pl .pl-items .pl-rows li.pl-rows-h{min-height:0;padding:0 0 3px;border-top:0}
+.tp-pl .pl-items .pl-rows-h em{font-size:9.5px;text-align:center}
+.tp-pl .pl-items .pl-rows li b{font-size:12.5px;line-height:1.3}.tp-pl .pl-items .pl-rows li small{font-size:11px;line-height:1.3;color:var(--ws-muted,#6b8593)}.tp-pl .pl-items .pl-rows small.is-zero{color:#b4641a;font-weight:700}
+.tp-pl .pl-items .pl-rows .pl-pct{width:52px;height:30px;padding:0 6px;border-color:transparent;border-radius:10px;background:var(--ws-soft,#f1f6f8);gap:1px}
+.tp-pl .pl-items .pl-rows .pl-pct input{text-align:right;font-size:13px}.tp-pl .pl-items .pl-rows .pl-pct i{font-size:10.5px}
+.tp-pl .pl-items .pl-rows .pl-pct:focus-within{border-color:#2f8f87;background:var(--ws-surface,#fff)}
+.tp-pl .pl-items .pl-rows .pl-pick>i{width:19px;height:19px}
+.tp-pl .pl-why .pl-nn button{min-height:36px;padding-block:5px;font-size:11.5px}
+html.dark .tp-pl .pl-items-h button{color:#8fe3cf}
+.tp-pl .pl-head>[data-pl-sum]{display:block}
+.tp-pl .pl-grid,.tp-pl .pl-items,.tp-pl .pl-why{flex:none}
+.tp-pl .pl-head strong{white-space:nowrap}
+.tp-pl .pl-body{grid-auto-rows:max-content}
+.tp-pl .pl-tile{align-content:start}
+.tp-pl .pl-tile .pl-money,.tp-pl .pl-tile .pl-pct{justify-content:flex-start}
+html body .tp-pl .pl-tile input[data-pl-mt],html body .tp-pl .pl-tile input[data-pl-pct]{flex:0 0 auto!important;max-width:none!important;margin:0!important;padding:0!important;text-align:left!important;transform:none!important;font-size:17px!important;font-weight:800}
+html body .tp-pl .pl-tile input[data-pl-mt]{width:5.2em!important}html body .tp-pl .pl-tile input[data-pl-pct]{width:2.2em!important}
