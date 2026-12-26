@@ -265,7 +265,7 @@ test('Duyệt giấy tờ trước Duyệt giá, ảnh và thao tác từng th�
   Object.assign(f.ctx,{REQ:req,REQ_ALL:req,reqOf:x=>req.find(r=>r.k===x.key),docOf:x=>req.find(r=>r.k===x.key),xOf:()=>null,isDocPh:x=>x.loai==='TL'||x.loai==='CPL',dgDocDirty:()=>writes++});
   let h=f.ctx.dgHtml({});assert.ok(h.indexOf('data-dg-view="giay"')<h.indexOf('data-dg-view="gia"'));
   assert.match(h,/data-dg-view="giay" aria-selected="true"/);
-  assert.match(h,/aria-valuenow="0"/);assert.match(h,/0\/3<\/b> đã soát/);
+  assert.match(h,/aria-valuenow="0"/);assert.match(h,/<b>0<i>\/3<\/i><\/b>/);
   const card=h.match(/<article class="tp-dgd-r is-wait"[\s\S]*?<\/article>/)[0];
   assert.match(card,/2 ảnh trên TPAX/);assert.equal((card.match(/data-ph-open=/g)||[]).length,2);
   assert.match(card,/data-dgd-m="gplx\|ok" aria-pressed="false"/);
