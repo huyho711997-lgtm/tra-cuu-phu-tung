@@ -284,15 +284,19 @@
     const extra=(g.rows||[]).filter(r=>has(r)&&!mine.has(r.hang_muc)).map(r=>r.ten),empty=(g.rows||[]).filter(r=>!has(r)&&!mine.has(r.hang_muc)).map(r=>r.ten);
     if(extra.length)issues.push('TPAX đang có giá cho hạng mục không có trong bản nháp: '+extra.join(', ')+'.');
     if(empty.length)notes.push('Hạng mục giám định chưa có báo giá: '+empty.join(', ')+'.');
-    const over=[],add=[];let equal=0;
+    const over=[],add=[],unsent=[];let equal=0;
+    const sum=r=>['PT','NC','SON'].reduce((n,k)=>n+(r&&r[k]&&r[k].dx||0),0);
     for(const w of out.rows){
       const r=by.get(w.hang_muc);
+      if(sum(w)!==sum(r))unsent.push(w.ten+' (app '+fmt(sum(w))+' · TPAX '+fmt(sum(r))+')');
       if(!r){if(w.phu)add.push(w.ten);else issues.push(w.ten+': không có trong bảng báo giá TPAX của gara này.');continue;}
       if(same(r,w))equal++;else if(has(r))over.push(w.ten);
       for(const k of ['PT','NC','SON'])if(w[k]&&r[k]&&r[k].tran>0&&w[k].dx>r[k].tran)notes.push(w.ten+' · '+T[k]+': đề xuất vượt giá trần '+fmt(r[k].tran)+' đ.');
     }
     if(add.length)notes.push('Sẽ thêm hạng mục phụ vào TPAX: '+add.join(', ')+'.');
-    if(over.length)notes.push('TPAX đang có giá khác, sẽ ghi đè: '+over.join(', ')+'.');
+    /* b290: báo giá đã kết thúc thì không ghi đè được: chỉ rõ số nào trên app chưa lên TPAX */
+    if(g.closed){out.stale=unsent.length;if(unsent.length)notes.push('Chưa lên TPAX: '+unsent.join(', ')+'.');}
+    else if(over.length)notes.push('TPAX đang có giá khác, sẽ ghi đè: '+over.join(', ')+'.');
     out.equal=out.rows.length>0&&equal===out.rows.length;out.ok=!issues.length&&out.proposal>0;
     return out;
   }

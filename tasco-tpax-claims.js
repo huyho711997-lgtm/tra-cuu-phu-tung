@@ -4428,7 +4428,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     let foot;
     if(v.ask&&can)foot='<p class="pv-ask"><b>'+(v.ask==='finish'?'Lưu và tạo phương án?':'Lưu báo giá lên TPAX?')+'</b><span>'+esc(push.gara.ten)+' · đề xuất '+R.fmt(push.proposal)+' đ, sau giảm '+R.fmt(net)+' đ.'+(v.ask==='finish'?' Báo giá sẽ được kết thúc và khóa sửa trên TPAX.':'')+'</span></p><button type="button" class="dt-btn" data-pv-no>Hủy</button><button type="button" class="dt-btn is-main" data-pv-yes>Xác nhận</button>';
     else if(v.busy)foot='<button type="button" class="dt-btn is-main is-wide" disabled>'+(v.busy==='load'?'Đang đọc TPAX…':'Đang ghi lên TPAX…')+'</button>';
-    else if(push.done)foot='<button type="button" class="dt-btn" data-pv-load>Đọc lại TPAX</button><button type="button" class="dt-btn is-main" data-pv-plan>Phương án &amp; trình duyệt</button>';
+    else if(push.done)foot='<button type="button" class="dt-btn'+(push.stale?' is-main':'')+'" data-pv-load>Đọc lại TPAX</button><button type="button" class="dt-btn'+(push.stale?'':' is-main')+'" data-pv-plan>Phương án &amp; trình duyệt</button>';
     else if(!v.snap)foot='<button type="button" class="dt-btn" data-x>Đóng</button><button type="button" class="dt-btn'+(v.snap?'':' is-main')+'" data-pv-load>Đọc lại TPAX</button>';
     else if(!can)foot='<button type="button" class="dt-btn" data-pv-load>Đọc lại TPAX</button><button type="button" class="dt-btn is-main" data-x>Quay lại sửa</button>';
     else foot='<button type="button" class="dt-btn" data-pv-ask="save"'+(push.equal?' disabled':'')+'>Chỉ lưu báo giá</button><button type="button" class="dt-btn is-main" data-pv-ask="finish">Lưu và tạo phương án</button>';
@@ -4451,10 +4451,16 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     swipeClose(bg,()=>bg.remove());
     v.ask='';pvPaint(so);if(!v.busy)pvLoad(so);
   }
+  /* b290: đề xuất theo hạng mục của bản nháp "Làm PASC", để màn phương án đối chiếu với TPAX */
+  function plDraft(so){
+    const s=rvGet(so).s,rec=recBySo[so];if(!s||!rec)return null;
+    const p=RV().pascPlan(s,rec);
+    return {complete:!p.total.missing,rows:p.rows.map(r=>({hang_muc:r.hang_muc,ten:r.ten,dx:Object.values(r.cost).reduce((n,c)=>n+c.proposal,0)}))};
+  }
   /* b205: chỉnh phương án, đánh giá bồi thường viên, trình duyệt (tasco-tpax-plan.js) */
   function plOpen(){
     const so=openSo,P=root.TascoTpaxPlan;if(!so)return;if(!P)return tpToast('Hãy tải lại app để dùng phần trình duyệt.');
-    P.open({esc,I:{...I,file:TI.hop_dong},client,job:dgJob,toast:tpToast,viewport:rpPickerViewport,swipe:swipeClose,pdf:gcnOpen,confirm:askDel,plate:x=>recBySo[x]?.bien_xe||rows.find(r=>r.so_hs===x)?.bien_xe||'',after:k=>{if(k==='pasc_submit'){dgGet(so).loaded=false;if(openSo===so)loadExtra(so,true,true);}}},so);
+    P.open({esc,I:{...I,file:TI.hop_dong},client,job:dgJob,toast:tpToast,viewport:rpPickerViewport,swipe:swipeClose,pdf:gcnOpen,confirm:askDel,plate:x=>recBySo[x]?.bien_xe||rows.find(r=>r.so_hs===x)?.bien_xe||'',ready:()=>rvLoad(so),draft:()=>plDraft(so),after:k=>{if(k==='pasc_submit'){dgGet(so).loaded=false;if(openSo===so)loadExtra(so,true,true);}}},so);
   }
   function rvHandle(e){
     if(!e.target.closest('[data-dv]')&&!e.target.closest('[data-rv-dock]')&&!e.target.closest('[data-rv-zalo]'))return false;

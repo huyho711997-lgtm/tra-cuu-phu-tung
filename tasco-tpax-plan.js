@@ -25,6 +25,20 @@
     return e;
   }
   const btvMissing=(s,d)=>s.crit.filter(([k,,o])=>!o.some(([m])=>m===d.v[k])).map(x=>x[1]).concat(d.danh_gia.trim()?[]:['Nhận xét']);
+  /* b290: bản nháp "Làm PASC" trên app so với đề xuất trong phương án TPAX, theo hạng mục. Màn này chỉ đọc số TPAX,
+     nên số sửa trên app sau khi đã đẩy báo giá phải được chỉ ra. draft: {rows:[{hang_muc,ten,dx}], complete}. */
+  function drift(pa,draft){
+    if(!pa||!draft||!draft.rows.length)return [];
+    const mine=new Map(),out=[];
+    for(const r of draft.rows)mine.set(r.hang_muc,{ten:r.ten,dx:(mine.get(r.hang_muc)?.dx||0)+r.dx});
+    for(const r of pa.rows){
+      const m=mine.get(r.hang_muc);mine.delete(r.hang_muc);
+      if(!m&&!draft.complete)continue; // còn dòng nháp chưa ghép hạng mục: không kết luận là app thiếu
+      const app=m?m.dx:0;if(app!==r.dx)out.push({ten:r.ten,app,tpax:r.dx});
+    }
+    for(const m of mine.values())if(m.dx)out.push({ten:m.ten,app:m.dx,tpax:0});
+    return out;
+  }
   /* Không sửa được: trả lý do. */
   function locked(s){
     if(!s.pa)return 'Hồ sơ chưa có phương án trên TPAX. Hãy đẩy báo giá và chọn "Lưu và tạo phương án" trước.';
@@ -96,6 +110,8 @@
       return send('pasc_plan_save','save',{btv:{danh_gia:d.btv.danh_gia.trim(),v:Object.fromEntries(s.crit.map(([k])=>[k,d.btv.v[k]]))}},{btv:true});
     };
     const note=(k,t,x)=>'<div class="pl-note is-'+k+'" role="status">'+(k==='ok'?I.check:k==='wait'?'<i class="tp-docup-spin"></i>':'')+'<span><b>'+esc(t)+'</b>'+(x?'<small>'+esc(x)+'</small>':'')+'</span></div>';
+    const differ=()=>st.s&&st.s.pa&&st.s.so_xe===1&&st.s.so_nv===1?drift(st.s.pa,host.draft?.()):[];
+    const driftCard=list=>list.length?'<section class="pl-card pl-drift" role="alert"><h5>'+list.length+' hạng mục khác với tab Làm PASC</h5><ul>'+list.map(x=>'<li><b>'+esc(x.ten)+'</b><span>App <strong>'+fmt(x.app)+'</strong></span><span>TPAX <strong>'+fmt(x.tpax)+'</strong></span></li>').join('')+'</ul><p>Màn này lấy số trên TPAX, số sửa trên app chưa được đẩy lên. Muốn đưa lên: Hủy kết thúc báo giá trên TPAX (nếu đã kết thúc), rồi vào Xem trước TPAX để lưu lại. Bỏ qua nếu số trên TPAX đã được chỉnh có chủ ý.</p></section>':'';
     const same=f=>{const v=new Set(st.s.pa.rows.filter(f==='kh'?r=>r.vt>0:()=>true).map(r=>st.d.plan.rows[r.hang_muc][f]));return v.size===1?[...v][0]:v.size?null:0;};
     const sums=()=>{const c=calc(st.s.pa,st.d.plan),row=(l,v,cls='')=>'<div class="'+cls+'"><dt>'+l+'</dt><dd>'+v+'</dd></div>';return row('Đề xuất',fmt(c.dx))+(c.gg?row('Giảm giá','−'+fmt(c.gg)):'')+(c.kh?row('Khấu hao','−'+fmt(c.kh)):'')+(c.gt?row('Giảm trừ','−'+fmt(c.gt)):'')+row('Miễn thường · '+(st.d.plan.vu||0)+' vụ','−'+fmt(c.mt))+row(planDirty(st.s.pa,st.d.plan)?'Bồi thường (tạm tính)':'Bồi thường',fmt(c.bt)+' đ','is-sum');};
     const pctIn=(k,v,ma,dis)=>'<span class="pl-pct"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-pl-pct="'+k+'"'+(ma?' data-ma="'+esc(ma)+'"':'')+' value="'+(v==null?'':esc(Number.isFinite(v)?pctText(v):''))+'"'+(v==null?' placeholder="—" title="Các hạng mục đang khác nhau"':'')+(dis?' disabled':'')+' aria-label="'+(k==='kh'?'Khấu hao':'Giảm trừ')+' phần trăm"><i>%</i></span>';
@@ -133,7 +149,7 @@
       if(st.busy)return '<button type="button" class="pl-btn is-main" disabled>'+({load:'Đang đọc TPAX…',save:'Đang lưu lên TPAX…',submit:'Đang trình duyệt…'}[st.busy])+'</button>';
       if(!s||lock)return '<button type="button" class="pl-btn" data-x>Đóng</button><button type="button" class="pl-btn is-main" data-pl-load>Đọc lại TPAX</button>';
       if(st.tab==='gui'){
-        if(st.ask)return '<p class="pl-ask"><b>Trình duyệt '+esc(ACT[d.hd].toLowerCase())+'?</b><span>'+esc(plate(so)||so)+' · bồi thường '+fmt(s.pa.tong)+' đ. Trình bằng tài khoản '+esc(s.nsd||'đang đăng nhập ở máy trung gian')+', TPAX sẽ gửi email cho người duyệt.</span></p><button type="button" class="pl-btn" data-pl-no>Hủy</button><button type="button" class="pl-btn is-main" data-pl-yes>Trình duyệt</button>';
+        if(st.ask)return '<p class="pl-ask"><b>Trình duyệt '+esc(ACT[d.hd].toLowerCase())+'?</b><span>'+esc(plate(so)||so)+' · bồi thường '+fmt(s.pa.tong)+' đ. '+(differ().length?'Còn '+differ().length+' hạng mục khác tab Làm PASC. ':'')+'Trình bằng tài khoản '+esc(s.nsd||'đang đăng nhập ở máy trung gian')+', TPAX sẽ gửi email cho người duyệt.</span></p><button type="button" class="pl-btn" data-pl-no>Hủy</button><button type="button" class="pl-btn is-main" data-pl-yes>Trình duyệt</button>';
         return '<button type="button" class="pl-btn" data-pl-load>Đọc lại TPAX</button><button type="button" class="pl-btn is-main" data-pl-ask'+(gates(s,d).some(x=>!x.ok)?' disabled':'')+'>Trình duyệt</button>';
       }
       const pa=st.tab==='pa',can=pa?planDirty(s.pa,d.plan)&&!planLocked(s):btvDirty(s,d.btv)||!s.btv.xong;
@@ -150,6 +166,7 @@
         if(lock&&!(st.mk==='ok'&&st.msg))h+=note(s.cho?'ok':'warn',s.cho?'Đã trình duyệt':'Chỉ xem',lock);
         if(s.pa){
           const ok={pa:!planDirty(s.pa,st.d.plan),btv:s.btv.xong&&!btvDirty(s,st.d.btv),gui:!!s.cho};
+          if(st.tab!=='btv')h+=driftCard(differ());
           h+='<div class="pl-tabs" role="tablist">'+[['pa','Phương án'],['btv','Đánh giá'],['gui','Trình duyệt']].map(([k,l],i)=>'<button type="button" role="tab" aria-selected="'+(st.tab===k)+'" class="'+(ok[k]?'is-done':'')+'" data-pl-tab="'+k+'"><i>'+(ok[k]?I.check:i+1)+'</i>'+l+'</button>').join('')+'</div>'+(st.tab==='pa'?tabPlan(lock):st.tab==='btv'?tabBtv(lock):tabSend(lock));
         }
       }
@@ -187,7 +204,8 @@
     });
     swipe(bg,()=>{leave();return false;},()=>!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''));
     paint();load();
+    Promise.resolve(host.ready?.()).then(()=>{if(st.s&&!st.busy)paint();});
   }
-  const api={calc,pct,planDirty,btvDirty,draftPlan,draftBtv,planErrors,btvMissing,locked,planLocked,defaultAct,actBlock,gates,oldExt,REASONS,ACT,open};
+  const api={drift,calc,pct,planDirty,btvDirty,draftPlan,draftBtv,planErrors,btvMissing,locked,planLocked,defaultAct,actBlock,gates,oldExt,REASONS,ACT,open};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxPlan=api;
 })(typeof self!=='undefined'?self:globalThis);

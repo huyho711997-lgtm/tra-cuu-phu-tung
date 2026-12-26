@@ -251,6 +251,9 @@ test('b201 đẩy phương án lên TPAX: gói lệnh đúng, chặn khi chưa �
   assert.match(go({garas:[{...g,rows:[g.rows[0],row('H9','Đèn pha',{PT:{gara:5,dx:5,rate:0}})]}]}).issues.join(),/không có trong bản nháp: Đèn pha/);
   assert.match(go({garas:[{...g,rows:[row(k.hang_muc,'Cản trước',{PT:{gara:1,dx:1,rate:0}})]}]}).notes.join(),/sẽ ghi đè: Cản trước/);
   assert.match(go({garas:[{...g,rows:[]}]}).issues.join(),/không có trong bảng báo giá TPAX/);
+  const cl=go({garas:[{...g,closed:true,pasc:1,rows:[row(k.hang_muc,'Cản trước',{PT:{gara:2000000,dx:2000000,rate:10}}),row('H9','Đèn pha')]}]});
+  assert.equal(cl.stale,2);assert.match(cl.notes.join(' '),/Chưa lên TPAX: Cản trước \(app 2\.900\.000 · TPAX 2\.000\.000\), Công thay thế phụ tùng \(app 400\.000 · TPAX 0\)/);assert.doesNotMatch(cl.notes.join(' '),/sẽ ghi đè/);
+  assert.match(src,/push\.stale\?' is-main':''/);
   assert.match(src,/data-pv-yes\]'\)\)return pvSave\(so,v\.ask==='finish'\)/,'phải xác nhận rồi mới ghi');
   const mig=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261224130000_tpax_jobs_kind_pasc.sql'),'utf8');for(const x of ['pasc_load','pasc_save','contract_pdf','dg_save'])assert.ok(mig.includes("'"+x+"'"));
 });

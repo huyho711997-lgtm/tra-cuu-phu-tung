@@ -31,6 +31,17 @@ test('ô phần trăm và tiêu chí bắt buộc, không tự tích sẵn',()=>
   assert.deepEqual(['','7,5','100','101','a','1.234'].map(P.pct),[0,7.5,100,NaN,NaN,NaN]);
   const s=snap({btv:{xong:false,danh_gia:'',v:{}}});assert.deepEqual(P.draftBtv(s),{v:{},danh_gia:''});assert.deepEqual(P.btvMissing(s,P.draftBtv(s)),['Tình trạng hồ sơ','Nhận xét']);
 });
+test('b290: chỉ ra hạng mục trên app khác phương án TPAX (ca 48A30764)',()=>{
+  const p=pa(),rows=p.rows.map(r=>({hang_muc:r.hang_muc,ten:r.ten,dx:r.dx}));
+  assert.deepEqual(P.drift(p,{rows,complete:true}),[]);
+  const app={1595:761445,1371:500000,'0502':550000};for(const r of rows){const v=app[r.ten];if(v)r.dx=v;}
+  assert.deepEqual(P.drift(p,{rows,complete:true}),[{ten:'1595',app:761445,tpax:0},{ten:'0502',app:550000,tpax:500000},{ten:'1371',app:500000,tpax:50000}]);
+  assert.deepEqual(P.drift(p,null),[]);assert.deepEqual(P.drift(p,{rows:[],complete:true}),[]);   // không làm nháp trên app thì không báo
+  const one=[{hang_muc:'TPAX/HMTT/XCG/0497',ten:'0497',dx:900000}];
+  assert.deepEqual(P.drift(p,{rows:one,complete:false}),[]);                                     // nháp còn dòng chưa ghép
+  assert.equal(P.drift(p,{rows:one,complete:true}).length,7);                                     // hạng mục 0 đ cả hai bên không tính
+  assert.deepEqual(P.drift({rows:[]},{rows:one,complete:true}),[{ten:'0497',app:900000,tpax:0}]);
+});
 test('được nạp trong app, offline và PDF tờ trình đúng loại',()=>{
   assert.ok(read('mobile.html').includes('tasco-tpax-plan.js?v='));assert.ok(read('sw.js').includes('./tasco-tpax-plan.js?v='));
   assert.ok(G.matches('pasc','Tờ trình phương án'));assert.ok(G.matches('pascbt','Tờ trình bồi thường'));assert.ok(!G.matches('pasc','Tờ trình bồi thường'));
