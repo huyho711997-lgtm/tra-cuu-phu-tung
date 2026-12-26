@@ -3889,3 +3889,7 @@ html.dark .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-done{background:#173a5a}
 .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn[data-dg-return]{border-color:#efd3cf;background:#fbeeec;color:#aa4038}
 .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn[data-dg-zalo]{background:var(--ws-soft,#eef4f6)}
 html.dark .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn[data-dg-return]{border-color:#6b3a38;background:#3a2224;color:#ffb1aa}
+/* b327: thẻ "Đã TT phí muộn" dài hơn, nhường chỗ để chữ "Hợp đồng" không bị cắt */
+.tp-detail .tp-in-view:has(.tp-phi-tag.is-warn:not([hidden])){grid-template-columns:minmax(0,1.14fr) minmax(0,.86fr)}
+.tp-detail .tp-in-view button:has(>.tp-phi-tag.is-warn:not([hidden]))>i{display:none}
+@media(max-width:380px){.tp-detail .tp-in-view:has(.tp-phi-tag.is-warn:not([hidden])) button{gap:4px;padding-inline:4px;font-size:11px}.tp-detail .tp-in-view .tp-phi-tag.is-warn{padding:0 4px;font-size:8.5px}.tp-detail .tp-in-view .tp-phi-tag.is-warn>svg{display:none}}

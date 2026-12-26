@@ -217,8 +217,8 @@
       return {k:'bad',t:'Chưa TT phí',s:(ps.lb?ps.lb+': ':'')+why+(ps.must?'. Phải thu '+fmt(money(ps.must))+' đ, đã thu '+fmt(money(ps.got))+' đ':'')};
     }
     if(ps.st==='paid'){
-      if(ps.lateP)return {k:'warn',t:'Đã TT phí',late:true,s:'Thu phí ngày '+ps.lateP+', sau ngày tổn thất '+clean(xrT)};
-      if(ps.lateDue)return {k:'warn',t:'Đã TT phí',late:true,s:'Thu phí ngày '+ps.lateDue.thu+', quá thời hạn thanh toán '+ps.lateDue.due};
+      if(ps.lateP)return {k:'warn',t:'Đã TT phí muộn',late:true,s:'Thu phí ngày '+ps.lateP+', sau ngày tổn thất '+clean(xrT)};
+      if(ps.lateDue)return {k:'warn',t:'Đã TT phí muộn',late:true,s:'Thu phí ngày '+ps.lateDue.thu+', quá thời hạn thanh toán '+ps.lateDue.due};
       return {k:'ok',t:'Đã TT phí',s:'Đã thanh toán phí bảo hiểm'+(ps.thu.length?' ngày '+ps.thu[ps.thu.length-1]:'')};
     }
     return null;

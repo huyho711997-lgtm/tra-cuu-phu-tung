@@ -18,7 +18,7 @@ test('phiTag: Đã TT phí xanh, thu muộn thành lưu ý, chưa TT đỏ, khô
   let t=H.phiTag(rec('Thời hạn TT 06/03/2026 · Phải thu 6,000,000 · Đã thu 6,000,000 ngày 26/02/2026 · Đã TT phí'),NOW);
   assert.equal(t.k,'ok');assert.equal(t.t,'Đã TT phí');assert.match(t.s,/26\/02\/2026/);
   t=H.phiTag(rec('Thời hạn TT 16/03/2026 · Phải thu 7,235,000 · Đã thu 7,235,000 ngày 15/04/2026 · Đã TT phí'),NOW);
-  assert.equal(t.k,'warn');assert.equal(t.t,'Đã TT phí');assert.match(t.s,/quá thời hạn thanh toán 16\/03\/2026/);
+  assert.equal(t.k,'warn');assert.equal(t.t,'Đã TT phí muộn');assert.match(t.s,/quá thời hạn thanh toán 16\/03\/2026/);
   t=H.phiTag(rec('Thời hạn TT 06/03/2026 · Đã thu 1 ngày 21/12/2026 · Đã TT phí'),NOW);
   assert.equal(t.k,'warn');assert.match(t.s,/sau ngày tổn thất/);
   t=H.phiTag(rec('Thời hạn TT 30/12/2026 · Phải thu 1,000,000 · Đã thu 0 · Chưa TT phí'),NOW);
@@ -76,6 +76,6 @@ test('phiên bản: mobile.html và sw.js cùng bản mới',()=>{
   /* b269: bản sau được tăng tiếp, chỉ yêu cầu không thấp hơn b268 */
   const jsV=+(/tasco-tpax-claims\.js\?v=(\d+)/.exec(html)||[])[1];assert.ok(jsV>=268,'claims.js v>=268');
   assert.ok(+(/tasco-tpax-claims\.css\?v=(\d+)/.exec(html)||[])[1]>=268,'claims.css v>=268');
-  assert.ok(html.includes('tasco-tpax-hsbt.js?v=304-seri-bien-so')&&sw.includes('tasco-tpax-hsbt.js?v=304-seri-bien-so'));
+  assert.ok(html.includes('tasco-tpax-hsbt.js?v=327-phi-muon')&&sw.includes('tasco-tpax-hsbt.js?v=327-phi-muon'));
   assert.ok(+(/CACHE_VERSION = 'v(\d+)'/.exec(sw)||[])[1]>=322);
 });
