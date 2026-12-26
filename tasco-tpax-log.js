@@ -53,12 +53,15 @@
     return days;
   }
   const IC={xoa:'<path d="M6 7h12M9 7V5h6v2m-8 0 1 12h8l1-12"/>',duyet:'<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>',giay:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>',nhan:'<path d="M4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5h-5l-1.5 2.500h-3L9 13z"/><path d="M12 3v7m-3-3 3 3 3-3"/>',gd:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/>',khac:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>'};
+  IC.no='<path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/>';IC.note='<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
   const ic=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
   function eventsHtml(list,o={}){
     const g=group(events(list,o));
     if(!g.length)return '<div class="tp-lg-empty">'+ic(IC.khac)+'<b>'+((list||[]).length?'Không có thay đổi nào khớp':'Chưa có thay đổi nào')+'</b></div>';
     return g.map(d=>'<section class="tp-lg-day"><h5>'+esc(dayLabel(d.day,o.now))+'<small>'+d.items.reduce((n,x)=>n+x.c,0)+'</small></h5><ol>'+d.items.map(e=>{const [k,l]=kindOf(e);
-      return '<li><i class="tp-lg-i is-'+k+'" title="'+l+'">'+ic(IC[k])+'</i><div><p>'+esc(e.x)+(e.c>1?' <em>× '+e.c+'</em>':'')+'</p><small><b>'+esc(e.n||'Hệ thống')+'</b><time>'+esc(e.w.hm||(e.w.day?'':e.w.raw))+'</time></small></div></li>';}).join('')+'</ol></section>').join('');
+      /* Dòng từ chối: tô đỏ, tách lý do thành ô riêng */
+      const no=/từ chối/i.test(String(e.x||'').normalize('NFC')),cut=no?/^([^:]*từ chối[^:]*):\s*([\s\S]+)$/i.exec(String(e.x).normalize('NFC')):null,note=!no&&k==='khac'&&/^\s*lưu|đề xuất/i.test(String(e.x||'').normalize('NFC'));
+      return '<li><i class="tp-lg-i is-'+(no?'tu-choi':k)+'" title="'+l+'">'+ic(no?IC.no:note?IC.note:IC[k])+'</i><div><p>'+esc(cut?cut[1]:e.x)+(e.c>1?' <em>× '+e.c+'</em>':'')+'</p>'+(cut?'<p class="tp-lg-why">'+esc(cut[2])+'</p>':'')+'<small><b>'+esc(e.n||'Hệ thống')+'</b><time>'+esc(e.w.hm||(e.w.day?'':e.w.raw))+'</time></small></div></li>';}).join('')+'</ol></section>').join('');
   }
   function chipsHtml(list,kind){
     const c=counts(list);return [['','Tất cả',(list||[]).length],...['nhan','gd','giay','duyet','xoa','khac'].map(k=>[k,KIND.find(x=>x[0]===k)[1],c[k]])].filter(x=>!x[0]||x[2]).map(([k,l,n])=>'<button type="button" data-lg-k="'+k+'" aria-pressed="'+(k===kind)+'">'+l+'<small>'+(n||0)+'</small></button>').join('');

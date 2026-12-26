@@ -2298,8 +2298,9 @@
     const so=openSo,L=root.TascoTpaxLog;if(!so||!L||lgUi)return;
     const st=lgGet(so),r=rows.find(x=>x.so_hs===so)||{};let kind='',q='',timer=0,left=20,closed=false;
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-lg-sheet';
-    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Lịch sử và chat hồ sơ"><div class="dr-sheet-h"><h4>'+esc(r.bien_xe||so)+'<small data-lg-at></small></h4><button type="button" class="tp-lg-re" data-lg-re aria-label="Đọc lại từ TPAX">'+refreshIcons.reload+'</button><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'
-      +'<div class="tp-up-seg tp-lg-seg" role="tablist"><button type="button" role="tab" data-lg-t="ls">'+I.hist+'Lịch sử</button><button type="button" role="tab" data-lg-t="chat">'+I.chat+'Chat hồ sơ</button></div><p class="tp-lg-warn" data-lg-msg role="status" hidden></p>'
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Lịch sử và chat hồ sơ"><div class="tp-lg-top"><div class="dr-sheet-h"><i class="tp-lg-ic" data-lg-ic aria-hidden="true"></i><h4><span data-lg-title></span><small data-lg-at></small></h4><button type="button" class="tp-lg-re" data-lg-re aria-label="Đọc lại từ TPAX">'+refreshIcons.reload+'</button><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'
+      +'<div class="tp-lg-hero"><div><u>HỒ SƠ TPAX</u><b>'+esc(r.bien_xe||so)+'</b><span>'+esc(so)+'</span></div>'+(r.trang_thai?'<em style="--h:'+hue(r.trang_thai)+'">'+esc(r.trang_thai)+'</em>':'')+'</div>'
+      +'<div class="tp-lg-seg" role="tablist"><button type="button" role="tab" data-lg-t="ls">'+I.hist+'Lịch sử<em data-lg-n="ls" hidden></em></button><button type="button" role="tab" data-lg-t="chat">'+I.chat+'Chat hồ sơ<em data-lg-n="chat" hidden></em></button></div></div><p class="tp-lg-warn" data-lg-msg role="status" hidden></p>'
       +'<div class="tp-lg-f" data-lg-f><label><span aria-hidden="true">'+I.search+'</span><input type="search" data-lg-q placeholder="Tìm nội dung, người thao tác" aria-label="Tìm trong lịch sử" autocomplete="off"></label><div class="tp-lg-chips" data-lg-chips></div></div>'
       +'<div class="tp-lg-b" data-lg-b></div>'
       +'<div class="tp-lg-c" data-lg-c><div class="tp-lg-at" data-lg-at2 hidden></div><div class="tp-lg-add"><label aria-label="Gửi ảnh">'+I.imgs+'<input type="file" accept="image/*" multiple data-lg-pick="img" hidden></label><label aria-label="Gửi tệp PDF, Word, Excel">'+svg('<path d="m20 11-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L12.5 3a3.7 3.7 0 0 1 5.2 5.2L9.2 16.7a1.8 1.8 0 0 1-2.6-2.6L14 6.7"/>')+'<input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx" multiple data-lg-doc hidden></label></div><textarea rows="1" maxlength="2000" data-lg-in placeholder="Nhập tin nhắn" aria-label="Nội dung trao đổi"></textarea><button type="button" data-lg-go aria-label="Gửi vào chat hồ sơ" disabled>'+svg('<path d="M4 12 20 4l-5 16-3.5-6.5z"/><path d="m11.5 13.5 4-4"/>')+'</button><small data-lg-me></small></div></div>';
@@ -2314,6 +2315,8 @@
     const paint=bottom=>{
       if(closed)return;const v=st.v,chat=tab==='chat';head();
       bg.querySelectorAll('[data-lg-t]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.lgT===tab)));
+      if($('ic').dataset.t!==tab){$('ic').dataset.t=tab;$('ic').innerHTML=chat?I.chat:I.hist;$('title').textContent=chat?'Chat hồ sơ':'Lịch sử hồ sơ';}
+      bg.querySelectorAll('[data-lg-n]').forEach(e=>{const n=e.dataset.lgN==='ls'?(v?.ls||[]).length:L.mark(v);e.textContent=n;e.hidden=!n;});
       $('f').hidden=chat;$('c').hidden=!chat;
       const near=box.scrollHeight-box.scrollTop-box.clientHeight<80,top=box.scrollTop;
       const wait=!v&&(st.busy||!st.msg);
