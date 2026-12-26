@@ -3730,3 +3730,29 @@ html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#3
 .tp-bt .bt-flow span{display:grid;gap:1px}
 .tp-bt .bt-flow b{font-size:12.5px;font-weight:750;color:var(--ws-text,#173350)}
 .tp-bt .bt-flow small{font-size:11px;color:var(--ws-muted,#587484)}
+
+/* b312: hiệu ứng chờ kiểu kính: ô biểu tượng bo tròn có vệt sáng chạy viền, sóng lan, tia quét trên biểu tượng, thanh tiến trình mảnh. Chỉ đổi CSS. */
+@property --tpfx-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.tp-load-card{width:min(264px,100%);gap:6px;padding:32px 22px 26px;border-color:rgba(190,232,238,.14);border-radius:30px;background:radial-gradient(90% 55% at 50% 0%,rgba(94,214,202,.20),transparent 70%),linear-gradient(172deg,#17365a 0%,#0e2442 48%,#09182d 100%);box-shadow:0 40px 80px -28px rgba(3,14,30,.8),0 0 0 .5px rgba(255,255,255,.06),inset 0 1px 0 rgba(255,255,255,.12)}
+.tp-load-card::before{display:none}
+.tp-load-card:not(.tp-dg-runcard)::after{content:'';width:132px;height:3px;margin-top:14px;border-radius:99px;background:linear-gradient(90deg,transparent,#5ed6ca 40%,#e4fffb 50%,#5ed6ca 60%,transparent) 0 0/55% 100% no-repeat rgba(160,220,226,.13);animation:tpFxFlow 1.5s cubic-bezier(.45,0,.55,1) infinite}
+.tp-load-card b{margin-top:2px;font-size:15.5px;font-weight:750;letter-spacing:-.25px}
+.tp-load-card small{font-size:11.5px;font-weight:500;color:#8fb2c4}
+.tp-load-orbit{width:72px;height:72px;margin:0 0 16px;border-radius:23px}
+.tp-load-orbit::before{inset:0;border-radius:inherit;background:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.025) 55%,rgba(94,214,202,.10));box-shadow:inset 0 0 0 1px rgba(196,240,240,.14),inset 0 1px 0 rgba(255,255,255,.2),0 14px 30px -12px rgba(64,206,192,.55);animation:none}
+.tp-load-orbit::after{inset:0;border:1px solid rgba(127,232,218,.55);border-radius:inherit;opacity:0;animation:tpFxWave 2.1s cubic-bezier(.2,.6,.3,1) infinite}
+.tp-load-orbit i{inset:0;overflow:hidden;border-radius:inherit;animation:none}
+.tp-load-orbit i::before{inset:0;border-radius:inherit;padding:1.5px;box-sizing:border-box;background:conic-gradient(from var(--tpfx-a),transparent 0 24%,#5ed6ca 40%,#e8fffc 47%,transparent 50% 74%,#5ed6ca 90%,#e8fffc 97%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:tpFxAngle 2.1s linear infinite}
+.tp-load-orbit i::after{left:12px;right:12px;top:0;width:auto;height:1.5px;margin:0;border-radius:99px;background:linear-gradient(90deg,transparent,#c9fff6,transparent);box-shadow:0 0 12px 3px rgba(94,214,202,.45);animation:tpFxScan 2.1s cubic-bezier(.45,0,.55,1) infinite}
+.tp-load-orbit svg{position:relative;width:29px;height:29px;stroke-width:1.6;filter:drop-shadow(0 2px 8px rgba(135,225,213,.5))}
+.tp-rp-livecard .tp-load-orbit{width:44px;height:44px;margin:0;border-radius:14px}
+.tp-rp-livecard .tp-load-orbit::before{inset:0}
+.tp-rp-livecard .tp-load-orbit::after,.tp-rp-livecard .tp-load-orbit i::after{display:none}
+.tp-dg-runcard .tp-dg-runsteps{margin-top:14px}
+.tp-dg-runcard.is-ok .tp-load-orbit i,.tp-dg-runcard.is-err .tp-load-orbit i{display:none}
+.tp-dg-runcard.is-ok .tp-load-orbit::after,.tp-dg-runcard.is-err .tp-load-orbit::after{opacity:1}
+@keyframes tpFxAngle{to{--tpfx-a:360deg}}
+@keyframes tpFxWave{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(1.55);opacity:0}}
+@keyframes tpFxScan{0%{transform:translateY(12px);opacity:0}18%,82%{opacity:1}100%{transform:translateY(60px);opacity:0}}
+@keyframes tpFxFlow{0%{background-position:-120% 0}100%{background-position:220% 0}}
+@media(prefers-reduced-motion:reduce){.tp-load-card::after,.tp-load-orbit::after,.tp-load-orbit i::before,.tp-load-orbit i::after{animation:none!important}.tp-load-orbit::after,.tp-load-orbit i::after{display:none}}
