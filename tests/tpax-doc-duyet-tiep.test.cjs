@@ -10,13 +10,13 @@ const make=(o={})=>{
   let ov=mkOv();
   const doc={getElementById:()=>ov};
   const list=[{bt:1,k:'gplx'},{bt:2,k:'dk'},{bt:3,k:'dk'},{bt:4,k:'tb'}];
-  const fn=new Function('phDocInfo','reqOf','ph','openSo','dgGet','hsOn','hsRow','dgDocs','docRo','DG','dgDocDirty','dgPaint','dgDocReason','document','Event','dgReq','isDocPh','phOpen','setTimeout','tpToast',
+  const fn=new Function('phDocInfo','reqOf','ph','openSo','dgGet','hsOn','hsRow','dgDocs','docRo','DG','dgDocDirty','dgPaint','dgDocReason','document','Event','dgReq','isDocPh','phOpen','setTimeout','tpToast','pdfHas',
     part+';return {phDocReview,phDocAct,phDocPending};');
   const api=fn(()=>({title:'x',rows:[]}),x=>({k:x?.k}),{list},'S',()=>st,()=>false,null,
     ()=>({rows:REQ.map(q=>({k:q.k,mark:st.docs[q.k]?.m||''}))}),()=>false,
     ()=>({setDocMark:(m,k,v)=>{const c=m[k]||{};return {...m,[k]:{...c,m:c.m===v?'':v}};}}),()=>calls.push('save'),()=>{},
     (k,opt)=>{calls.push('reason:'+k);hold.after=opt?.after;},doc,class{},()=>REQ,()=>true,
-    (bt,c)=>{calls.push('open:'+c.join());ov=mkOv();},(f)=>timers.push(f),t=>calls.push('toast:'+t));
+    (bt,c)=>{calls.push('open:'+c.join());ov=mkOv();},(f)=>timers.push(f),t=>calls.push('toast:'+t),(so,k)=>false);
   const view={close:()=>calls.push('close'),notice:t=>notes.push(t)};
   const flush=()=>{while(timers.length)timers.shift()();};
   return {...api,st,calls,notes,flush,view,ov:()=>ov,get reasonAfter(){return hold.after;}};
