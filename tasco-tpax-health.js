@@ -4,13 +4,13 @@
 (function(root){'use strict';
   const STALE=10*60e3,RECENT=6*3600e3,EVERY=60e3;
   /* Lệnh chạy được chứng tỏ phiên TPAX còn sống (erp_photos chỉ dùng ERP nên không tính) */
-  const TPAX_KIND=/^(dg_|pasc_|case_back|contract_pdf|claim_log)/;
+  const TPAX_KIND=/^(dg_|pasc_|case_back|contract_pdf|claim_log|photos_list)/;
   const SESSION=/Phiên đăng nhập TPAX[^.]*hết|phiên đăng nhập[^.]*có thể đã hết hạn|phiên TPAX[^.]*đã hết|\(mã 42[78]\)/i;
   const ERP=/Không kết nối được ERP/i;
   const text=v=>typeof v==='string'?v:JSON.stringify(v||'');
   const hm=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
   /* jobs: mới nhất đứng đầu. Trả về danh sách vấn đề, rỗng là ổn. */
-  function check({devices=[],relay='',jobs=[]},now=Date.now()){
+  function check({devices=[],relay='',jobs=[],syncAt=''},now=Date.now()){
     const out=[],add=(k,t,x)=>out.push({k,t,x});
     const fresh=d=>now-new Date(d.last_seen)<STALE;
     const dev=relay?devices.find(d=>d.id===relay):devices.find(d=>fresh(d)&&d.tpax_open)||devices.find(fresh)||devices[0];
@@ -19,7 +19,8 @@
     const recent=jobs.filter(j=>now-new Date(j.created_at)<RECENT&&(j.status==='done'||j.status==='error'||j.status==='conflict'));
     const last=(kind,hit)=>recent.find(j=>kind.test(j.kind)&&(j.status==='done'||hit.test(text(j.result))));
     const s=last(TPAX_KIND,SESSION);
-    if(s&&s.status!=='done')add('session','Hết phiên đăng nhập TPAX','Lỗi lúc '+hm(s.created_at)+'. Đăng nhập lại claim.tpax.vn trên máy trung gian.');
+    /* Đồng bộ TPAX tự động chạy được sau lúc lỗi cũng chứng tỏ đã đăng nhập lại */
+    if(s&&s.status!=='done'&&!(syncAt&&new Date(syncAt)>new Date(s.created_at)))add('session','Hết phiên đăng nhập TPAX','Lỗi lúc '+hm(s.created_at)+'. Đăng nhập lại claim.tpax.vn trên máy trung gian.');
     const e=last(/^erp_photos$/,ERP);
     if(e&&e.status!=='done')add('erp','Máy trung gian không vào được ERP','Lỗi lúc '+hm(e.created_at)+'. Ảnh cấp đơn chưa lấy được.');
     return out;
@@ -31,11 +32,12 @@
   async function refresh(el,client,id){
     try{
       const since=new Date(Date.now()-RECENT).toISOString();
-      const [d,r,j]=await Promise.all([client.from('tpax_devices').select('id,name,tpax_open,last_seen').order('last_seen',{ascending:false}).limit(20),
+      const [d,r,j,y]=await Promise.all([client.from('tpax_devices').select('id,name,tpax_open,last_seen').order('last_seen',{ascending:false}).limit(20),
         client.from('tpax_relay').select('device_id').eq('k','relay').maybeSingle(),
-        client.from('tpax_jobs').select('kind,status,result,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(60)]);
+        client.from('tpax_jobs').select('kind,status,result,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(60),
+        client.from('tpax_sync_status').select('last_ok_at').eq('key','claims').maybeSingle()]);
       if(id!==run||d.error||r.error||j.error)return;   // không đọc được thì giữ nguyên, không báo nhầm
-      const list=check({devices:d.data||[],relay:r.data?.device_id||'',jobs:j.data||[]});
+      const list=check({devices:d.data||[],relay:r.data?.device_id||'',jobs:j.data||[],syncAt:y.data?.last_ok_at||''});
       el.innerHTML=html(list);el.hidden=!list.length;
     }catch(_){}
   }

@@ -20,3 +20,10 @@ test('hết phiên và ERP theo lệnh gần nhất, lệnh sau chạy được 
   assert.deepEqual(keys({jobs:[job('dg_load','error','Không xác định được phương án duyệt',2),s]}),['session'],'lỗi khác không che lỗi phiên');
   assert.deepEqual(keys({jobs:[job('dg_load','error','… (mã 428)',7*60)]}),[],'lỗi cũ quá 6 giờ thì bỏ');
 });
+
+test('đã đăng nhập lại: đồng bộ TPAX chạy được sau lúc lỗi thì tắt cảnh báo phiên', ()=>{
+  const s=job('contract_pdf','error','… (mã 428)',260);
+  assert.deepEqual(keys({jobs:[job('photos_list','done','{"scope":"zone"}',1),s]}),[]);
+  assert.deepEqual(keys({jobs:[s],syncAt:at(2)}),[]);
+  assert.deepEqual(keys({jobs:[s],syncAt:at(300)}),['session'],'đồng bộ trước lúc lỗi không tính');
+});
