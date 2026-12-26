@@ -2148,7 +2148,7 @@
   }
   function tpRefreshListHtml(){
     const btn=(mode,l,full)=>'<button type="button" class="tp-refresh-btn is-'+mode+'" data-tp-refresh="'+mode+'" data-tp-refresh-scope="zone" aria-label="'+full+'" title="'+full+'">'+refreshIcons[mode]+'<span data-tp-refresh-label>'+l+'</span></button>';
-    return '<div class="tp-refresh-bar"><div class="dr-live" data-tp-live role="status"><i aria-hidden="true"></i><b></b><span data-tp-refresh-progress></span></div><div class="tp-refresh-actions" role="group" aria-label="Cập nhật dữ liệu hồ sơ">'+btn('reload','Tải lại','Tải lại dữ liệu')+btn('sync','Đồng bộ','Đồng bộ ngay')+'</div></div>';
+    return '<div class="tp-hl" data-tp-health role="alert" hidden></div><div class="tp-refresh-bar"><div class="dr-live" data-tp-live role="status"><i aria-hidden="true"></i><b></b><span data-tp-refresh-progress></span></div><div class="tp-refresh-actions" role="group" aria-label="Cập nhật dữ liệu hồ sơ">'+btn('reload','Tải lại','Tải lại dữ liệu')+btn('sync','Đồng bộ','Đồng bộ ngay')+'</div></div>';
   }
   /* Menu công cụ thu gọn: giữ nguyên các data-action của header, không đổi nghiệp vụ. */
   /* ---------- b227: Lịch sử & chat hồ sơ ----------
@@ -5777,8 +5777,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     $('[data-tp-q]').addEventListener('input',e=>{q=e.target.value;shown=60;paint();});
     const clear=$('[data-tp-q-clear]');clear.addEventListener('pointerdown',e=>{if(document.activeElement===$('[data-tp-q]'))e.preventDefault();});clear.addEventListener('click',clearSearch);
   }
-  function open(){/* Chỉ admin: nút đã ẩn với tài khoản khác, đây là lớp chặn thứ hai (dữ liệu còn bị RLS chặn ở máy chủ). */const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){try{root.toast&&root.toast('Hồ sơ TPAX chỉ dành cho quản trị viên.');}catch(_){}return;}client=getClient?getClient():null;if(!client)return;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();}
-  function close(){closeDetail();Object.values(dgS).forEach(st=>{if(st.whYear){st.whYear=null;st.wh=new Map();st.whKey='';}});gcnCache?.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
+  function open(){/* Chỉ admin: nút đã ẩn với tài khoản khác, đây là lớp chặn thứ hai (dữ liệu còn bị RLS chặn ở máy chủ). */const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){try{root.toast&&root.toast('Hồ sơ TPAX chỉ dành cho quản trị viên.');}catch(_){}return;}client=getClient?getClient():null;if(!client)return;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();root.TascoTpaxHealth?.start(ov.querySelector('[data-tp-health]'),client);}
+  function close(){root.TascoTpaxHealth?.stop();closeDetail();Object.values(dgS).forEach(st=>{if(st.whYear){st.whYear=null;st.wh=new Map();st.whKey='';}});gcnCache?.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
   /* ---------- b108: Đẩy hồ sơ Giám định từ xa đã xong lên hồ sơ TPAX liên kết ----------
      Dùng lại đúng đường đẩy của tab Bổ sung: ảnh giấy tờ -> kho tạm tpax-cache -> lệnh doc_upload; thông tin -> lệnh accident_edit.
      Không gọi AI: hạng mục từ xa đã mang tên theo TPAX nên ghép theo tên; thông tin lấy từ phần giấy tờ đã đọc / nhập tay của hồ sơ từ xa.
