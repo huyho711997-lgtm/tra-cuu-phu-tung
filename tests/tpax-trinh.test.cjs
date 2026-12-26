@@ -14,3 +14,9 @@ test('được nạp và nối vào app',()=>{
   assert.ok(read('mobile.html').includes('tasco-tpax-trinh.js?v='));assert.ok(read('sw.js').includes('./tasco-tpax-trinh.js?v='));
   const c=read('tasco-tpax-claims.js');assert.ok(c.includes("closest('[data-bt-open]')"));assert.ok(c.includes('return bt+notices+'));
 });
+test('bản nháp số vụ / giảm trừ: phát hiện thay đổi và chặn thiếu nguyên nhân',()=>{
+  const c={so_vu:1,mt_vu:500000,rows:[{bt:'1',ten:'Cản',kh:0,gt:0,nn:''}]},d=T.draftOf(c);
+  assert.equal(T.dirtyOf(c,d),false);d.vu=2;assert.equal(T.dirtyOf(c,d),true);
+  d.rows['1'].gt=10;assert.match(T.errors(c,d),/nguyên nhân/);d.rows['1'].nn='TPAX/GTBT/02';assert.equal(T.errors(c,d),'');
+  assert.ok(Number.isNaN(T.pct('101')));assert.equal(T.pct('12,5'),12.5);
+});

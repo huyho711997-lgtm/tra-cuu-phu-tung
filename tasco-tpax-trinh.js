@@ -1,5 +1,5 @@
 /* b311: "Trình bồi thường / bảo lãnh" sau khi duyệt phương án sửa chữa, qua máy trung gian.
-   Đọc: bt_load -> tpax_catalog k='bt:'+so_hs. Trình: bt_submit (chỉ sau khi người dùng xác nhận). Không duyệt. */
+   Đọc: bt_load -> tpax_catalog k='bt:'+so_hs. Sửa số vụ / giảm trừ: bt_save. Trình: bt_submit (chỉ sau khi người dùng xác nhận). Không duyệt. */
 (function(root){
   'use strict';
   /* 07 Đã duyệt PASC: trình bồi thường · 09 Đã duyệt HSBT: trình bảo lãnh */
@@ -9,7 +9,14 @@
   const actions=s=>s.step==='bl'?[['BAO_LANH','Thư bảo lãnh thanh toán']]:[['BOI_THUONG_BAO_LANH','Bồi thường kèm bảo lãnh'],['BOI_THUONG','Chỉ bồi thường']];
   const actBlock=(s,h)=>h==='BOI_THUONG_BAO_LANH'&&!s.co_bl?(s.so_xe>1?'Hồ sơ từ 2 xe bảo lãnh riêng từng xe':'Hồ sơ này không có bảo lãnh'):'';
   const defaultAct=s=>s.step==='bl'?'BAO_LANH':s.co_bl?'BOI_THUONG_BAO_LANH':'BOI_THUONG';
-  const oldExt=m=>/chưa được hỗ trợ|bản cũ|chưa có lệnh|chưa nhận loại lệnh/i.test(m)?'Extension trên máy trung gian chưa có lệnh trình bồi thường. Hãy chờ extension tự nạp bản 1.35.141 rồi thử lại.':m;
+  const draftOf=c=>({vu:c.so_vu,mt:c.mt_vu,rows:Object.fromEntries(c.rows.map(r=>[r.bt,{kh:r.kh,gt:r.gt,nn:r.nn||''}]))});
+  const dirtyOf=(c,d)=>!!(c&&d)&&(d.vu!==c.so_vu||d.mt!==c.mt_vu||c.rows.some(r=>{const x=d.rows[r.bt];return x.kh!==r.kh||x.gt!==r.gt||x.nn!==(r.nn||'');}));
+  const pct=v=>{const t=String(v??'').trim().replace(',','.');if(t==='')return 0;return /^\d{1,3}(\.\d{1,2})?$/.test(t)&&Number(t)<=100?Number(t):NaN;};
+  function errors(c,d){
+    for(const r of c.rows){const x=d.rows[r.bt];if(!Number.isFinite(x.kh)||!Number.isFinite(x.gt))return r.ten+': % phải từ 0 đến 100.';if(x.gt>0&&!x.nn)return 'Chọn nguyên nhân giảm trừ.';}
+    return '';
+  }
+  const oldExt=m=>/chưa được hỗ trợ|bản cũ|chưa có lệnh|chưa nhận loại lệnh/i.test(m)?'Extension trên máy trung gian chưa có lệnh trình bồi thường. Hãy chờ extension tự nạp bản 1.35.143 rồi thử lại.':m;
   /* Thẻ mở màn trình, đặt đầu tab Duyệt */
   function card(step,{esc,icon}){
     if(!step)return '';
@@ -18,16 +25,18 @@
   }
 
   function open(host,so){
-    const {esc,I,client,job,toast,viewport,swipe,plate}=host;
+    const {esc,I,client,job,toast,viewport,swipe,plate,reasons=[]}=host;
     if(document.querySelector('.tp-pl'))return;
-    const st={s:null,hd:'',nd:'Kính trình',busy:'',msg:'',mk:'',ask:false,sent:false};
+    const st={s:null,d:null,each:false,hd:'',nd:'Kính trình',busy:'',msg:'',mk:'',ask:false,sent:false};
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-pl tp-bt';
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Trình hồ sơ"><div class="dr-sheet-h"><h4>Trình hồ sơ</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb pl-body"></div><footer class="pl-foot"></footer></div>';
     document.body.appendChild(bg);const release=viewport(bg),q=x=>bg.querySelector(x);let closed=false;
     const close=()=>{if(closed)return;closed=true;release();bg.remove();};
-    const leave=()=>{if(st.busy==='submit')return toast('Đang trình trên TPAX, hãy chờ xong.');close();};
+    const leave=()=>{if(st.busy==='submit'||st.busy==='save')return toast('Đang ghi lên TPAX, hãy chờ xong.');close();};
+    const calc=()=>st.s&&st.s.calc&&st.s.calc.rows&&st.s.calc.rows.length?st.s.calc:null;
+    const dirty=()=>!!calc()&&!calc().khoa&&dirtyOf(calc(),st.d);
     const readSnap=async()=>{const r=await client.from('tpax_catalog').select('v').eq('k','bt:'+so).maybeSingle();if(r.error)throw r.error;return r.data?.v||null;};
-    const adopt=s=>{st.s=s;s.ls=s.ls||[];s.cap=s.cap||[];if(!st.hd||!actions(s).some(([k])=>k===st.hd)||actBlock(s,st.hd))st.hd=defaultAct(s);};
+    const adopt=s=>{st.s=s;s.ls=s.ls||[];s.cap=s.cap||[];st.d=s.calc&&s.calc.rows&&s.calc.rows.length?draftOf(s.calc):null;if(!st.hd||!actions(s).some(([k])=>k===st.hd)||actBlock(s,st.hd))st.hd=defaultAct(s);};
     const load=async()=>{
       if(st.busy)return;st.busy='load';st.msg='';st.ask=false;paint();
       try{const w=await job('bt_load',{},60);if(!w.ok)throw Error(w.msg);const s=await readSnap();if(!s)throw Error('Không thấy dữ liệu máy trung gian vừa đọc.');adopt(s);st.sent=false;}
@@ -46,19 +55,47 @@
       }catch(e){st.msg=String(e.message||e);st.mk='err';}
       st.busy='';paint();q('.pl-body').scrollTop=0;
     };
+    const save=async()=>{
+      if(st.busy||!dirty())return;const c=calc(),d=st.d,err=errors(c,d);if(err)return toast(err);
+      st.busy='save';st.msg='';st.ask=false;paint();
+      try{
+        const at=st.s.at,w=await job('bt_save',{sig:st.s.sig,plan:{so_vu:d.vu,mt_vu:d.mt,rows:c.rows.map(r=>({bt:r.bt,hang_muc:r.hang_muc,...d.rows[r.bt]}))}},160);
+        if(/Chờ quá lâu/.test(w.msg||'')){st.sent=true;throw Error('Máy trung gian chưa trả kết quả. Hãy bấm Đọc lại TPAX để xem đã lưu hay chưa.');}
+        const s=await readSnap().catch(()=>null);if(s&&s.at!==at){const keep=st.d;adopt(s);if(!w.ok&&keep&&st.d&&c.rows.every(r=>st.d.rows[r.bt]))st.d=keep;}
+        if(!w.ok){st.sent=/đọc lại TPAX/.test(w.msg||'');throw Error(oldExt(w.msg));}
+        st.msg=w.msg;st.mk='ok';host.after?.();
+      }catch(e){st.msg=String(e.message||e);st.mk='err';}
+      st.busy='';paint();q('.pl-body').scrollTop=0;
+    };
     const note=(k,t,x)=>'<div class="pl-note is-'+k+'" role="status">'+(k==='ok'?I.check:k==='wait'?'<i class="tp-docup-spin"></i>':'')+'<span><b>'+esc(t)+'</b>'+(x?'<small>'+esc(x)+'</small>':'')+'</span></div>';
-    const ready=()=>st.s&&!st.s.chan&&!st.sent&&st.nd.trim()&&!actBlock(st.s,st.hd);
+    const ready=()=>st.s&&!st.s.chan&&!st.sent&&!dirty()&&st.nd.trim()&&!actBlock(st.s,st.hd);
+    const same=f=>{const v=new Set(calc().rows.filter(f==='kh'?r=>r.vt>0:()=>true).map(r=>st.d.rows[r.bt][f]));return v.size===1?[...v][0]:v.size?null:0;};
+    const pctIn=(k,v,bt,dis)=>'<span class="pl-pct"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-bt-pct="'+k+'"'+(bt?' data-ma="'+esc(bt)+'"':'')+' value="'+(v==null||!Number.isFinite(v)?'':esc(String(v).replace('.',',')))+'"'+(v==null?' placeholder="—"':'')+(dis?' disabled':'')+' aria-label="'+(k==='kh'?'Khấu hao':'Giảm trừ')+' phần trăm"><i>%</i></span>';
+    const why=()=>{const nn=new Set(calc().rows.flatMap(r=>st.d.rows[r.bt].nn.split(',').filter(Boolean)));return nn;};
+    function editor(){
+      const c=calc(),d=st.d;if(!c)return st.s.calc&&st.s.calc.khoa?note('warn','Số vụ và giảm trừ chỉ sửa được trên TPAX',st.s.calc.khoa):'';
+      const lock=c.khoa||st.sent,dis=lock||st.busy?' disabled':'',hasGt=c.rows.some(r=>d.rows[r.bt].gt>0),nn=why();
+      return (c.khoa?note('warn','Chỉ xem số vụ và giảm trừ',c.khoa):'')+
+        '<section class="pl-card"><div class="pl-f"><span class="pl-l">Số vụ</span><div class="pl-step"><button type="button" data-bt-vu="-1" aria-label="Bớt một vụ"'+(d.vu<=1?' disabled':dis)+'>−</button><b>'+d.vu+'</b><button type="button" data-bt-vu="1" aria-label="Thêm một vụ"'+(d.vu>=20?' disabled':dis)+'>+</button></div></div>'+
+        '<label class="pl-f"><span class="pl-l">Miễn thường / vụ</span><span class="pl-money"><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" data-bt-mt value="'+fmt(d.mt)+'"'+dis+'><i>đ</i></span></label>'+
+        '<label class="pl-f"><span class="pl-l">Khấu hao phụ tùng</span>'+pctIn('kh',same('kh'),'',dis||!c.rows.some(r=>r.vt>0))+'</label>'+
+        '<label class="pl-f"><span class="pl-l">Giảm trừ bồi thường</span>'+pctIn('gt',same('gt'),'',dis)+'</label>'+
+        '<button type="button" class="pl-more" data-bt-each aria-expanded="'+st.each+'">Chỉnh riêng từng hạng mục'+(I.chev||'')+'</button>'+
+        (st.each?'<ul class="pl-rows"><li class="pl-rows-h"><span>Hạng mục</span><em>Khấu hao</em><em>Giảm trừ</em></li>'+c.rows.map(r=>'<li><span><b>'+esc(r.ten)+'</b><small>'+(r.vu&&d.vu>1?'Vụ '+esc(r.vu)+' · ':'')+fmt(r.tien)+' đ</small></span>'+(r.vt>0?pctIn('kh',d.rows[r.bt].kh,r.bt,dis):'<em>—</em>')+pctIn('gt',d.rows[r.bt].gt,r.bt,dis)+'</li>').join('')+'</ul>':'')+'</section>'+
+        '<section class="pl-card" data-bt-nnbox'+(hasGt?'':' hidden')+'><h5>Nguyên nhân giảm trừ</h5><div class="pl-nn">'+reasons.map(([m,l])=>'<button type="button" role="checkbox" aria-checked="'+nn.has(m)+'" data-bt-nn="'+m+'"'+dis+'><i>'+I.check+'</i><span>'+esc(l)+'</span></button>').join('')+'</div></section>';
+    }
     function form(){
       const s=st.s,dis=st.busy?' disabled':'';
       const sum='<dl class="pl-sum">'+(s.mien_thuong?'<div><dt>Miễn thường khách hàng chịu</dt><dd>'+fmt(s.mien_thuong)+' đ</dd></div>':'')+'<div><dt>Đánh giá bồi thường viên</dt><dd>'+(s.btv?'Đã đánh giá':'Chưa có')+'</dd></div><div><dt>Người thụ hưởng</dt><dd>'+(s.so_thu_huong?s.so_thu_huong+' dòng':'Chưa nhập')+'</dd></div><div class="is-sum"><dt>Số tiền bồi thường</dt><dd>'+fmt(s.tien)+' đ</dd></div></dl>';
       const flow=s.cap.length?'<section class="pl-card"><h5>Luồng phê duyệt</h5><ol class="bt-flow">'+s.cap.map((c,i)=>'<li><i>'+(i+1)+'</i><span><b>'+esc(c.ten.split('/').pop().trim())+'</b><small>'+c.so_nguoi+' người có quyền'+(c.cuoi?' · duyệt cuối':'')+'</small></span></li>').join('')+'</ol></section>':'';
       const hist=s.ls.length?'<section class="pl-card"><h5>Các lần trình</h5><ul class="pl-hist">'+s.ls.map(x=>'<li><b>'+esc((x.loai?x.loai+' · ':'')+(x.tt==='D'?'Đã duyệt':x.tt==='C'?'Chờ duyệt':x.tt==='T'?'Từ chối':'Đã xử lý'))+'</b><small>'+esc(x.nguoi+' trình '+x.ngay+(x.ngay_duyet?' · '+x.duyet+' '+x.ngay_duyet:'')+(x.nd_duyet?' · '+x.nd_duyet:''))+'</small></li>').join('')+'</ul></section>':'';
-      if(s.chan||st.sent)return sum+flow+hist;
-      return sum+'<section class="pl-card"><h5>Loại trình</h5><div class="pl-acts" role="radiogroup">'+actions(s).map(([k,l])=>{const b=actBlock(s,k);return '<button type="button" role="radio" aria-checked="'+(st.hd===k)+'" data-bt-hd="'+k+'"'+(b?' disabled':dis)+'><i></i><span><b>'+l+'</b>'+(b?'<small>'+esc(b)+'</small>':'')+'</span></button>';}).join('')+'</div></section>'+
+      if(s.chan||st.sent)return editor()+sum+flow+hist;
+      return editor()+sum+'<section class="pl-card"><h5>Loại trình</h5><div class="pl-acts" role="radiogroup">'+actions(s).map(([k,l])=>{const b=actBlock(s,k);return '<button type="button" role="radio" aria-checked="'+(st.hd===k)+'" data-bt-hd="'+k+'"'+(b?' disabled':dis)+'><i></i><span><b>'+l+'</b>'+(b?'<small>'+esc(b)+'</small>':'')+'</span></button>';}).join('')+'</div></section>'+
         '<section class="pl-card"><label class="pl-ta"><span class="pl-l">Nội dung trình</span><input type="text" maxlength="500" data-bt-nd value="'+esc(st.nd)+'"'+dis+'></label></section>'+flow+hist;
     }
     function foot(){
-      if(st.busy)return '<button type="button" class="pl-btn is-main" disabled>'+(st.busy==='load'?'Đang đọc TPAX…':'Đang trình…')+'</button>';
+      if(st.busy)return '<button type="button" class="pl-btn is-main" disabled>'+({load:'Đang đọc TPAX…',save:'Đang lưu lên TPAX…',submit:'Đang trình…'}[st.busy])+'</button>';
+      if(dirty()&&!st.sent)return '<button type="button" class="pl-btn" data-bt-undo>Hoàn tác</button><button type="button" class="pl-btn is-main" data-bt-save>Lưu vào TPAX</button>';
       if(!st.s||st.s.chan||st.sent)return '<button type="button" class="pl-btn" data-x>Đóng</button><button type="button" class="pl-btn is-main" data-bt-load>Đọc lại TPAX</button>';
       if(st.ask)return '<p class="pl-ask"><b>Trình '+esc(NAME[st.hd])+'?</b><span>'+esc(plate(so)||so)+' · '+fmt(st.s.tien)+' đ. Trình bằng tài khoản đang đăng nhập ở máy trung gian, TPAX gửi email cho người duyệt.</span></p><button type="button" class="pl-btn" data-bt-no>Hủy</button><button type="button" class="pl-btn is-main" data-bt-yes>Xác nhận trình</button>';
       return '<button type="button" class="pl-btn" data-bt-load>Đọc lại TPAX</button><button type="button" class="pl-btn is-main" data-bt-ask'+(ready()?'':' disabled')+'>Trình duyệt</button>';
@@ -66,8 +103,8 @@
     function paint(){
       if(closed)return;const body=q('.pl-body'),top=body.scrollTop,s=st.s;let h='';
       if(st.busy==='load'&&!s)h=note('wait','Đang đọc TPAX…','Máy trung gian đang lấy số tiền và luồng duyệt');
-      if(st.busy==='submit')h=note('wait','Đang trình…','Đừng sửa hồ sơ này trên TPAX cho đến khi xong');
-      else if(st.msg)h+=note(st.mk,st.mk==='ok'?'Đã trình trên TPAX':'Chưa hoàn tất',st.msg);
+      if(st.busy==='submit'||st.busy==='save')h=note('wait',st.busy==='save'?'Đang lưu lên TPAX…':'Đang trình…','Đừng sửa hồ sơ này trên TPAX cho đến khi xong');
+      else if(st.msg)h+=note(st.mk,st.mk==='ok'?'Đã ghi lên TPAX':'Chưa hoàn tất',st.msg);
       if(s){
         h='<section class="pl-head"><div><b>'+esc(plate(so)||'')+'</b><small>'+esc(so)+'</small></div><p>'+esc(s.trang_thai)+'</p><strong>'+fmt(s.tien)+' đ<small>Số tiền trên TPAX</small></strong></section>'+h;
         if(s.chan&&!(st.mk==='ok'&&st.msg))h+=note(s.cho?'ok':'warn',s.cho?'Đã trình duyệt':'Chưa trình được',s.chan);
@@ -75,11 +112,28 @@
       }
       body.innerHTML=h;q('.pl-foot').innerHTML=foot();body.scrollTop=top;
     }
-    bg.addEventListener('input',e=>{if(e.target.matches('[data-bt-nd]')){st.nd=e.target.value;st.ask=false;q('.pl-foot').innerHTML=foot();}});
+    // Đồng bộ ô tổng và ô từng hạng mục tại chỗ (vẽ lại cả màn lúc rời ô sẽ nuốt cú chạm kế tiếp)
+    const sync=keep=>{for(const i of bg.querySelectorAll('[data-bt-pct]')){if(i===keep)continue;const k=i.dataset.btPct,v=i.dataset.ma?st.d.rows[i.dataset.ma][k]:same(k);i.value=v==null||!Number.isFinite(v)?'':String(v).replace('.',',');i.placeholder=v==null?'—':'';i.setAttribute('aria-invalid','false');}};
+    const live=()=>{const n=q('[data-bt-nnbox]');if(n)n.hidden=!calc().rows.some(r=>st.d.rows[r.bt].gt>0);st.ask=false;q('.pl-foot').innerHTML=foot();};
+    const picked=()=>[...bg.querySelectorAll('[data-bt-nn][aria-checked=true]')].map(b=>b.dataset.btNn).join(',');
+    bg.addEventListener('input',e=>{
+      const t=e.target;
+      if(t.matches('[data-bt-nd]')){st.nd=t.value;st.ask=false;q('.pl-foot').innerHTML=foot();return;}
+      if(!st.d||!calc())return;
+      if(t.matches('[data-bt-mt]')){const n=t.value.replace(/\D/g,'').slice(0,12);st.d.mt=n?Number(n):0;t.value=n?fmt(n):'';return live();}
+      if(t.matches('[data-bt-pct]')){const k=t.dataset.btPct,v=pct(t.value);t.setAttribute('aria-invalid',String(!Number.isFinite(v)));
+        for(const r of calc().rows)if(t.dataset.ma?r.bt===t.dataset.ma:k==='gt'||r.vt>0){const x=st.d.rows[r.bt];x[k]=v;if(k==='gt'&&v===0)x.nn='';if(k==='gt'&&v>0&&!x.nn)x.nn=picked();}
+        sync(t);return live();}
+    });
     bg.addEventListener('click',e=>{
       const t=e.target,b=t.closest('button');if(t===bg||t.closest('[data-x]'))return leave();if(!b||b.disabled)return;
       const d=b.dataset;
       if('btLoad' in d)return load();
+      if(d.btVu){st.d.vu=Math.min(20,Math.max(1,st.d.vu+Number(d.btVu)));st.ask=false;return paint();}
+      if('btEach' in d){st.each=!st.each;return paint();}
+      if(d.btNn){b.setAttribute('aria-checked',String(b.getAttribute('aria-checked')!=='true'));const v=picked();for(const r of calc().rows){const x=st.d.rows[r.bt];if(x.gt>0)x.nn=v;}return live();}
+      if('btUndo' in d){st.d=draftOf(calc());return paint();}
+      if('btSave' in d)return save();
       if(d.btHd){st.hd=d.btHd;st.ask=false;return paint();}
       if('btAsk' in d){if(!ready())return;st.ask=true;return paint();}
       if('btNo' in d){st.ask=false;return paint();}
@@ -88,6 +142,6 @@
     swipe(bg,()=>{leave();return false;},()=>!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''));
     paint();load();
   }
-  const api={stepOf,actions,actBlock,defaultAct,oldExt,card,open};
+  const api={stepOf,actions,actBlock,defaultAct,draftOf,dirtyOf,pct,errors,oldExt,card,open};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxTrinh=api;
 })(typeof self!=='undefined'?self:globalThis);

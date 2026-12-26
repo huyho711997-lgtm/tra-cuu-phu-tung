@@ -3754,3 +3754,6 @@ html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#3
 @keyframes tpFxWave{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(1.55);opacity:0}}
 @keyframes tpFxScan{0%{transform:translateY(12px);opacity:0}18%,82%{opacity:1}100%{transform:translateY(60px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.tp-load-orbit::after,.tp-load-orbit i::before,.tp-load-orbit i::after{animation:none!important}.tp-load-orbit::after,.tp-load-orbit i::after{display:none}}
+
+/* b314: khối số vụ / giảm trừ trong màn trình dùng lại kiểu của .tp-pl */
+.tp-bt .pl-note{margin:0}

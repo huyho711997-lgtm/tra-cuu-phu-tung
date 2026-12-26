@@ -4664,7 +4664,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   const btCard=so=>{const T=root.TascoTpaxTrinh;return T?T.card(T.stepOf(stCode(recBySo[so])),{esc,icon:DGI.ok}):'';};
   function btOpen(){
     const so=openSo,T=root.TascoTpaxTrinh;if(!so)return;if(!T)return tpToast('Hãy tải lại app để dùng phần trình duyệt.');
-    T.open({esc,I,client,job:dgJob,toast:tpToast,viewport:rpPickerViewport,swipe:swipeClose,plate:x=>recBySo[x]?.bien_xe||rows.find(r=>r.so_hs===x)?.bien_xe||'',after:()=>{dgGet(so).loaded=false;if(openSo===so)loadExtra(so,true,true);}},so);
+    T.open({esc,I,reasons:root.TascoTpaxPlan?.REASONS,client,job:dgJob,toast:tpToast,viewport:rpPickerViewport,swipe:swipeClose,plate:x=>recBySo[x]?.bien_xe||rows.find(r=>r.so_hs===x)?.bien_xe||'',after:()=>{dgGet(so).loaded=false;if(openSo===so)loadExtra(so,true,true);}},so);
   }
   function rvHandle(e){
     if(!e.target.closest('[data-dv]')&&!e.target.closest('[data-rv-dock]')&&!e.target.closest('[data-rv-zalo]'))return false;
