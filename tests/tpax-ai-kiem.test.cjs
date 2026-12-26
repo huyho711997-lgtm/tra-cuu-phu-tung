@@ -21,3 +21,10 @@ test('AI kiểm tra: khung có nút, kết quả tổng hợp; không sửa giá
   chkS.set('S|dk',{busy:false,reads:[{'Biển số':'47A78866'}],fail:0,more:0});
   const out=chkApply('S','dk',d);assert.equal(out.check.sum,'1 ô khớp');assert.equal(out.rows[0].v,'47A-788.66');assert.equal(d.rows[0].n,'');
 });
+test('mọi nút trên khung đối chiếu đều có biểu tượng (không còn ô vuông đặc)',()=>{
+  const css=fs.readFileSync(require.resolve('../tasco-tpax-claims.css'),'utf8');
+  assert.match(css,/button::before\{content:var\(--has-ic,none\)/);
+  for(const k of ['ret','ok','unlock','next'])assert.ok(css.includes('button[data-act="'+k+'"]{--has-ic'),k);
+  for(const k of ['doc-bad','doc-ok','doc-next'])assert.ok(css.includes('button[data-act^="'+k+'"]{--has-ic'),k);
+  assert.ok(css.includes("button.is-ai{--has-ic"));
+});
