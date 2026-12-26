@@ -416,7 +416,7 @@ test('b271: khóa sửa giá khi không ghi phương án, lệnh lưu giá chỉ
 });
 test('b273: tờ trình phương án kèm bồi thường, bảo lãnh vẫn sửa và ghi PASC',()=>{
   const f=fixture();f.st.c.hanh_dong='PHUONG_AN_BOI_THUONG_BAO_LANH';
-  const h=f.ctx.dgHtml({});assert.doesNotMatch(h,/Không ghi phương án lên TPAX/);assert.doesNotMatch(h,/data-dg-reset disabled/);assert.match(h,/Hoàn tất \(/);
+  const h=f.ctx.dgHtml({});assert.doesNotMatch(h,/Không ghi phương án lên TPAX/);assert.doesNotMatch(h,/data-dg-reset disabled/);assert.match(h,/<b>Hoàn tất<\/b><small>\d+\/\d+ đã duyệt/);
 });
 
 test('b285: Phối hợp/kiểm tra ngoài LV2 thì chỉ xem giá, nói rõ lý do và vẫn có nút duyệt hồ sơ',()=>{
