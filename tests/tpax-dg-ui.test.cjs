@@ -5,13 +5,13 @@ const vm=require('node:vm');
 const D=require('../tasco-tpax-dg.js');
 const source=fs.readFileSync(require.resolve('../tasco-tpax-claims.js'),'utf8');
 const take=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
-function fixture({pa='S',locked=false,approved=false,kho='',manual=false,photos=[]}={}){
+function fixture({pa='S',locked=false,approved=false,kho='',manual=false,photos=[],role='Duyệt chính'}={}){
   const v={so_hs:'TPAX/TEST',hang_muc:[{stt:1,hang_muc:'HM1',ten_hang_muc:'Ốp cửa sau phải',thay_the_sc:pa,muc_do_ten:'Xước',
     tien_vtu_dx:pa==='T'?12345678:0,tien_vtu_duyet:pa==='T'?12000000:0,tien_nhan_cong_dx:0,tien_nhan_cong_duyet:0,tien_khac_dx:500000,tien_khac_duyet:450000}],
     bang_gia:{vcx:{pt_giam_gia_khac:10}},tinh_toan:{ls_duyet:{}}};
   const lines=D.toRows(v),l=lines[0];
   l.ok=locked;D.setColRate(l,'son',10);if(manual)D.setDiscount(l,45000);if(pa==='T')D.setKh(l,20);
-  const st={loaded:true,v,c:{...D.caseOf(v),approved,hanh_dong:'PHUONG_AN',vai_tro:'Duyệt chính'},lines,kho,f:'all',onlyCh:false,conf:[],vuEdit:[],wh:new Map()};
+  const st={loaded:true,v,c:{...D.caseOf(v),approved,hanh_dong:'PHUONG_AN',vai_tro:role},lines,kho,f:'all',onlyCh:false,conf:[],vuEdit:[],wh:new Map()};
   const listeners={};const bg={innerHTML:'',addEventListener:(k,fn)=>listeners[k]=fn,remove(){}};
   let dirty=0;const opened=[],viewOptions=[];
   const ctx={rows:[{so_hs:v.so_hs,trang_thai:'Chờ duyệt PASC'}],plain:x=>D.fold(x),stPaint(){},openSo:v.so_hs,recBySo:{[v.so_hs]:{data:{ma_trang_thai:'TPAX/TTHS/06'}}},root:{TascoTpaxReview:{info:()=>({hang:'Ford',hieu:'Ranger',nam:2024})}},dgGet:()=>st,DG:()=>D,dgLine:(_so,id)=>lines.find(x=>x.id===id),
@@ -409,4 +409,14 @@ test('b271: khóa sửa giá khi không ghi phương án, lệnh lưu giá chỉ
 test('b273: tờ trình phương án kèm bồi thường, bảo lãnh vẫn sửa và ghi PASC',()=>{
   const f=fixture();f.st.c.hanh_dong='PHUONG_AN_BOI_THUONG_BAO_LANH';
   const h=f.ctx.dgHtml({});assert.doesNotMatch(h,/Không ghi phương án lên TPAX/);assert.doesNotMatch(h,/data-dg-reset disabled/);assert.match(h,/Hoàn tất \(/);
+});
+
+test('b285: Phối hợp/kiểm tra thì chỉ xem giá, nói rõ lý do và vẫn có nút duyệt hồ sơ',()=>{
+  const {bg,l,click}=fixture({role:'Phối hợp/kiểm tra'});
+  assert.match(bg.innerHTML,/Phối hợp\/kiểm tra trên tờ trình này/);
+  assert.match(bg.innerHTML,/Chỉ xem giá/);assert.match(bg.innerHTML,/data-dg-approveall/);
+  assert.doesNotMatch(bg.innerHTML,/data-dg-ok|data-dg-ret/);
+  const before=D.sum(l.a);click('data-dg-q',{dgQ:'15'});assert.equal(D.sum(l.a),before);assert.equal(D.discount(l),45000);
+  assert.doesNotMatch(fixture().bg.innerHTML,/data-dg-approveall|tp-dg-whyro/);
+  assert.doesNotMatch(fixture({approved:true,role:'Phối hợp/kiểm tra'}).bg.innerHTML,/data-dg-approveall|tp-dg-whyro/);
 });

@@ -5232,6 +5232,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function dgOpen(id){
     const so=openSo,st=dgGet(so),D=DG();let l=dgLine(so,id);if(!l||document.querySelector('.tp-dg-ds'))return;
     const ro=dgPriceRo(so);
+    /* b285: khóa vì vai trò / loại tờ trình (hồ sơ vẫn đang chờ duyệt) thì nói rõ lý do và vẫn cho duyệt hồ sơ ngay tại đây */
+    const approveOnly=ro&&!dgRo(so),roWhy=approveOnly?dgWrite(so).why:'';
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-ds';bg._id=id;
     const order=()=>{const D2=DG();return st.lines.filter(x=>(st.f==='all'||D2.num(x.p[st.f])||D2.num(x.a[st.f]))&&(!st.onlyCh||D2.changed(x)));};
     const go=nid=>{const n=dgLine(so,nid);if(!n)return bg.remove();l=n;bg._id=nid;paint();dgWarehouse(so,l);};
@@ -5252,9 +5254,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const photos=ph.so===so?ph.list.filter(x=>x.loai==='TT'&&x.ma_file&&x.ma_file===l.hm):[];
       const galleryScroll=bg._mediaId===l.id?bg.querySelector?.('.tp-dg-ph')?.scrollLeft||0:0;
       const methods=[['S','Sửa chữa',DGI.repair],['T','Thay thế',DGI.replace]].map(([key,label,icon])=>'<button type="button" class="tp-dg-method is-'+(key==='S'?'sua':'thay')+'" data-dg-pa="'+key+'" aria-pressed="'+(l.pa===key)+'"'+(lk?' disabled':'')+'>'+icon+'<span>'+label+'</span>'+(l.pa===key?DGI.ok:'')+'</button>').join('');
+      const whyNote=approveOnly?'<div class="tp-dg-note is-info tp-dg-whyro"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>Không sửa được giá trên tờ trình này</b><small>'+esc(roWhy)+' Bạn vẫn duyệt hoặc trả hồ sơ được.</small></div></div>':'';
       const media='<section class="tp-dg-media" aria-label="Ảnh tổn thất và phương án"><div class="tp-dg-mediahead"><b>Ảnh tổn thất</b><span class="tp-dg-media-count">'+photos.length+' ảnh</span></div>'+
         (photos.length?'<div class="tp-ck-ph tp-dg-ph" aria-label="Ảnh hạng mục, vuốt ngang để xem thêm">'+photos.map((x,j)=>phBtn(x,j,'s')).join('')+'</div>':'<div class="tp-dg-ph-empty">'+I.imgs+'<span>'+(D.num(l.p.vt)||D.num(l.p.son)?'Chưa thấy ảnh của hạng mục này trên app.':'Dòng nhân công, không cần ảnh.')+'</span></div>')+
-        '<div class="tp-dg-methodset"><div class="tp-dg-methodlabel"><b>Phương án</b>'+(lk?'<span>'+DGI.lock+'Đã khóa</span>':l.paEdit?'<span>Đã đổi từ '+(l.pa0==='T'?'Thay thế':l.pa0==='S'?'Sửa chữa':'chưa có phương án')+'</span>':'')+'</div><div class="tp-dg-methodopts" role="group" aria-label="Phương án sửa chữa hoặc thay thế">'+methods+'</div></div></section>';
+        '<div class="tp-dg-methodset"><div class="tp-dg-methodlabel"><b>Phương án</b>'+(lk?'<span>'+DGI.lock+(approveOnly?'Chỉ xem giá':'Đã khóa')+'</span>':l.paEdit?'<span>Đã đổi từ '+(l.pa0==='T'?'Thay thế':l.pa0==='S'?'Sửa chữa':'chưa có phương án')+'</span>':'')+'</div><div class="tp-dg-methodopts" role="group" aria-label="Phương án sửa chữa hoặc thay thế">'+methods+'</div></div></section>';
       const colName={vt:'Vật tư',nc:'Nhân công',son:'Sơn'};
       const nb=(key,label,input,disabled,unit='')=>'<div class="tp-dg-nbox'+(unit?' tp-dg-percent':'')+'" data-dg-nbox="'+key+'">'+input+(unit?'<span aria-hidden="true">'+unit+'</span>':'')+(disabled?'':'<button type="button" class="tp-dg-clear" data-dg-clear aria-label="Xóa '+esc(label)+'" title="Xóa '+esc(label)+'">'+I.x+'</button>')+'</div>';
       const col=c=>{
@@ -5264,7 +5267,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
           (delta?'<small class="tp-dg-delta'+(delta<0?' is-cut':'')+'">'+(delta>0?'+':'')+D.fmt(delta)+'</small>':'')+'</div>'+
           nb('tl-'+c,'phần trăm giảm '+name,'<input type="text" inputmode="decimal" aria-label="Phần trăm giảm '+name+'" data-dg-tl="'+c+'" value="'+(l.dkOff?D.tlOf(r[c]):D.tlOf(l.dk[c]))+'"'+(lk||l.dkOff?' disabled':'')+'>',lk||l.dkOff,'%')+'</div>';
       };
-      const html='<div class="dr-sheet tp-dg-sheet"><div class="dr-sheet-h"><h4>'+esc(l.name||'Hạng mục')+'<small>'+(i+1)+'/'+o.length+(l.sub?' · '+esc(l.sub):'')+(l.noiSua?' · '+(l.noiSua==='C'?'Chính hãng':'Không chính hãng'):'')+'</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb">'+
+      const html='<div class="dr-sheet tp-dg-sheet"><div class="dr-sheet-h"><h4>'+esc(l.name||'Hạng mục')+'<small>'+(i+1)+'/'+o.length+(l.sub?' · '+esc(l.sub):'')+(l.noiSua?' · '+(l.noiSua==='C'?'Chính hãng':'Không chính hãng'):'')+'</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb">'+whyNote+
         media+
         '<section class="tp-dg-cols" aria-label="Chi phí duyệt"><div class="tp-dg-gridhead"><span>Khoản mục</span><span>Duyệt (đ)</span><span>Giảm (%)</span></div>'+D.COLS.map(col).join('')+'</section>'+(D.num(l.a.x)?'<p class="tp-rv-w">'+DGI.warn+'Có '+D.fmt(l.a.x)+' đ chưa rõ cột, hãy chuyển vào V.tư / N.công / Sơn trước khi Hoàn tất.</p>':'')+
         '<section class="tp-dg-adjust" aria-label="Điều chỉnh giảm giá và khấu hao"><div class="tp-dg-q"><span>Giảm nhanh</span><div class="tp-dg-q-tabs">'+D.QUICK.map(p=>'<button type="button" data-dg-q="'+p+'" aria-pressed="'+(qo===p)+'"'+(lk?' disabled':'')+'>'+p+'%</button>').join('')+'</div></div>'+
@@ -5274,7 +5277,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         (D.num(l.p.vt)?dgWhRef(so,l,lk):'')+
         '<dl class="tp-rv-tot"><div><dt>Tổng duyệt dòng</dt><dd>'+D.fmt(D.sum(l.a))+'</dd></div><div><dt>Giảm giá</dt><dd>− '+D.fmt(dsc)+'</dd></div><div class="is-sum"><dt>Còn lại</dt><dd>'+D.fmt(D.remain(l))+' đ</dd></div><div><dt>Đề xuất</dt><dd>'+D.fmt(D.sum(l.p))+(D.sum(l.q)?' · báo giá '+D.fmt(D.sum(l.q)):'')+'</dd></div></dl>'+
         (w.length?'<p class="tp-rv-w">'+DGI.warn+esc(w.join(' · '))+'</p>':'')+(l.returned?'<p class="tp-rv-w">'+DGI.ret+'Đã trả lại'+(l.returnNote?': '+esc(l.returnNote):'')+'</p>':'')+
-        (ro?'':'<div class="tp-dg-act"><button type="button" class="dt-btn" data-dg-lreset'+(lk?' disabled':'')+'>Reset</button><button type="button" class="dt-btn" data-dg-ret>'+(l.returned?'Bỏ trả lại':'Trả lại')+'</button>'+(l.ok?'<button type="button" class="dt-btn" data-dg-unlock>'+DGI.lock+'Mở khoá</button>':'<button type="button" class="dt-btn is-main" data-dg-ok>'+DGI.ok+'Duyệt</button>')+'<button type="button" class="dt-btn" data-dg-next>Tiếp theo</button></div>')+'</div></div>';
+        (approveOnly?'<div class="tp-dg-act is-two"><button type="button" class="dt-btn" data-dg-next>Tiếp theo</button><button type="button" class="dt-btn is-main" data-dg-approveall>'+DGI.shield+'Duyệt hồ sơ</button></div>':ro?'':'<div class="tp-dg-act"><button type="button" class="dt-btn" data-dg-lreset'+(lk?' disabled':'')+'>Reset</button><button type="button" class="dt-btn" data-dg-ret>'+(l.returned?'Bỏ trả lại':'Trả lại')+'</button>'+(l.ok?'<button type="button" class="dt-btn" data-dg-unlock>'+DGI.lock+'Mở khoá</button>':'<button type="button" class="dt-btn is-main" data-dg-ok>'+DGI.ok+'Duyệt</button>')+'<button type="button" class="dt-btn" data-dg-next>Tiếp theo</button></div>')+'</div></div>';
       const oldBox=keep?.closest?.('[data-dg-nbox]'),body=bg.querySelector?.('.tp-vb'),y=body?.scrollTop||0;
       if(oldBox&&bg.contains(oldBox)&&bg._mediaId===l.id){
         const tpl=document.createElement('template');tpl.innerHTML=html;
@@ -5372,6 +5375,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       if(e.target===bg||e.target.closest('[data-x]')){bg.remove();return dgPaint();}
       const po=e.target.closest('[data-ph-open]');if(po){const c=phCtx(po);if(!ro||true){const ps=linePhotos();if(ps.length&&c.some(b=>ps.some(p=>String(p.bt)===String(b))))return openLine(po.dataset.phOpen);}return phOpen(po.dataset.phOpen,c);}
       if(e.target.closest('[data-dg-next]'))return next();
+      if(e.target.closest('[data-dg-approveall]')){bg.remove();dgPaint();return dgDone();}
       if(e.target.closest('[data-dg-wh-results]'))return dgWhResults(so,l,bg);
       const yr=e.target.closest('[data-dg-year]');if(yr)return yr.dataset.dgYear==='manual'?dgYearManual(so):dgYearRead(so,true);
       if(ro)return;

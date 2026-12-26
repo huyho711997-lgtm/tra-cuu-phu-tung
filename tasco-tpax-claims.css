@@ -3499,3 +3499,8 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button>small.is-nlk{ba
 @keyframes viewerAiBreath{50%{opacity:.45}}
 @keyframes viewerScan{to{top:100%}}
 @media(prefers-reduced-motion:reduce){.viewer-doc .viewer-doc-act button.is-ai.is-busy::after,.viewer-doc .viewer-doc-act button.is-ai.is-busy::before,.viewer-scan i,.viewer-scan b{animation:none}.viewer-scan i{top:33%}}
+/* b285: hạng mục chỉ xem giá (không phải người duyệt chính): nói lý do, vẫn duyệt được hồ sơ */
+.tp-dg-note.tp-dg-whyro{margin:0 0 10px;text-align:left;padding:9px 11px;border:1px solid var(--ws-line,#c9dde3);border-radius:14px;background:#f2f8f9}
+.tp-dg-act.is-two{grid-template-columns:1fr 1.6fr}
+.tp-dg-act.is-two .dt-btn{min-height:46px;font-size:13.5px;gap:7px}
+.tp-dg-act.is-two .dt-btn svg{width:17px;height:17px}
