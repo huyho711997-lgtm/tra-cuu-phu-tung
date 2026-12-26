@@ -6603,6 +6603,12 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     bg.addEventListener('touchmove',move,{passive:false});
     return ()=>{bg.removeEventListener('touchstart',start);bg.removeEventListener('touchmove',move);};
   }
+  /* b332: ô số đang là 0 thì bấm vào là trống để gõ ngay; bỏ trống rồi rời ô thì trả lại 0. Không phát sự kiện input nên số liệu không đổi. */
+  root.document?.addEventListener?.('focusin',e=>{
+    const t=e.target;if(!t?.matches?.('input[inputmode="numeric"],input[inputmode="decimal"],input[type="number"]')||t.value!=='0'||t.readOnly||!t.closest('[class*="tp-"]'))return;
+    const hint=t.getAttribute('placeholder');t.value='';t.setAttribute('placeholder','0');
+    t.addEventListener('blur',()=>{if(t.value==='')t.value='0';if(hint==null)t.removeAttribute('placeholder');else t.setAttribute('placeholder',hint);},{once:true});
+  });
   function rpPickerViewport(bg){
     const unlock=tpScrollLock(),unguard=tpTouchGuard(bg);
     bg.classList.add('tp-lock-bg');

@@ -3981,3 +3981,8 @@ html.dark .tp-dg-dock:has(>.tp-dg-more)>.tp-dg-dock-tools .dt-btn[data-rv-plan],
 .tp-pl .pl-upd-btns{display:grid;grid-template-columns:.8fr 1.2fr;gap:10px;margin-top:14px}.tp-pl .pl-upd-btns.is-one{grid-template-columns:1fr}
 html.dark .tp-pl .pl-diff{border-color:rgba(199,122,24,.45)}html.dark .tp-pl .pl-diff header,html.dark .tp-pl .pl-upd-card .pl-upd-msg{background:rgba(199,122,24,.18);color:#ffdba6}
 html.dark .tp-pl .pl-diff header span{background:rgba(255,255,255,.12);color:#ffdba6}html.dark .tp-pl .pl-tot strong{color:#8fe3cf}
+
+/* b332: đang mở bàn phím: tờ phương án cao hết phần còn lại, ẩn chân bảng để thấy ô đang gõ */
+.tp-pl.is-keyboard .dr-sheet{height:100%;max-height:100%;border-radius:0}
+.tp-pl.is-keyboard .dr-sheet::before{display:none}
+.tp-pl.is-keyboard .pl-foot{display:none}

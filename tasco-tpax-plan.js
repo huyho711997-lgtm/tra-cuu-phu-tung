@@ -224,6 +224,9 @@
       if(t.matches('[data-pl-dg]')){d.btv.danh_gia=t.value;return live();}
       if(t.matches('[data-pl-nd]')){d.nd=t.value;st.ask=false;q('.pl-foot').innerHTML=foot('');}
     });
+    /* b332: bàn phím mở thì đưa ô đang gõ vào giữa phần còn nhìn thấy. Bàn phím iOS trồi lên chậm nên cuộn lại vài nhịp. */
+    const reveal=t=>{if(closed||document.activeElement!==t)return;const b=q('.pl-body'),r=t.getBoundingClientRect(),v=b.getBoundingClientRect();if(!b.contains(t))return;b.scrollTop+=r.top-v.top-Math.max(8,(v.height-r.height)/2);};
+    bg.addEventListener('focusin',e=>{const t=e.target;if(!t.matches?.('input:not([type=checkbox]),textarea'))return;for(const ms of [80,320,600])setTimeout(()=>reveal(t),ms);});
     bg.addEventListener('focusout',e=>{if(e.target.matches('[data-pl-pct]')&&!e.target.dataset.ma&&st.each)paint();});
     bg.addEventListener('click',e=>{
       const t=e.target,b=t.closest('button');if(t===bg||t.closest('[data-x]'))return leave();if(!b||b.disabled)return;
