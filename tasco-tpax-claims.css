@@ -3512,6 +3512,16 @@ html:is(.dark,[data-theme="dark"]) .tp-rp-gpick .tp-rp-pl button>small.is-nlk{ba
 .viewer-doc .viewer-doc-act button[data-act="ret"]{--tone:#ffb4a8;--line:rgba(255,135,115,.34);--fill:linear-gradient(180deg,rgba(255,120,100,.16),rgba(255,120,100,.05))}
 /* b287: khung nhìn iOS hụt sau khi gõ số thì phần dưới trình xem vẫn cùng màu, không lộ nền sáng */
 #cloudLightbox.cloud-photo-viewer{box-shadow:0 24vh 0 0 #0b1830}
-/* b287: hàng 4 nút không đủ chỗ xếp ngang trên máy hẹp: biểu tượng trên, chữ dưới, vẫn thấp gọn */
+/* b288: hàng 4 nút cũng xếp ngang, thấp bằng hàng 3 nút; chỉ máy quá hẹp mới xếp biểu tượng trên chữ */
+.viewer-doc .viewer-doc-act:has(>button:nth-child(4)){gap:5px;padding-left:8px;padding-right:8px}
+.viewer-doc .viewer-doc-act:has(>button:nth-child(4)) button{gap:4px;padding:0 3px;font-size:11px}
+.viewer-doc .viewer-doc-act:has(>button:nth-child(4)) button::before{width:13px;height:13px}
+@media(max-width:385px){
+.viewer-doc .viewer-doc-act:has(>button:nth-child(4)){gap:4px;padding-left:6px;padding-right:6px}
+.viewer-doc .viewer-doc-act:has(>button:nth-child(4)) button{gap:3px;padding:0 1px;font-size:10.5px}
+.viewer-doc .viewer-doc-act:has(>button:nth-child(4)) button::before{width:12px;height:12px}
+}
+@media(max-width:370px){
 .viewer-doc .viewer-doc-act:has(>button:nth-child(4)){grid-auto-columns:minmax(0,1fr)}
-.viewer-doc .viewer-doc-act:has(>button:nth-child(4)) button{flex-direction:column;gap:3px;min-height:44px;padding:4px 2px;font-size:11px}
+.viewer-doc .viewer-doc-act:has(>button:nth-child(4)) button{flex-direction:column;gap:3px;min-height:44px}
+}
