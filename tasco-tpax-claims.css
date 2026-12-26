@@ -3663,3 +3663,55 @@ html.dark .tp-dg-fs{--fx-bad:#ffb1aa;--fx-bad-bg:#4b2e31;--fx-warn:#efca80;--fx-
 .tp-dg-fs .tp-dg-ffooter button:active:not(:disabled){transform:scale(.98)}
 html.dark .tp-dg-fs .tp-dg-falert li{background:none;color:var(--fx-ink)}
 html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#336290,#244a73)}
+
+/* b310: hiệu ứng chờ dùng chung (đồng bộ hồ sơ, lưu & duyệt, đẩy ảnh). Vòng sao chổi quanh lõi kính, quầng sáng nhịp thở, các bước trong khung kính. Chỉ đổi CSS, không đổi markup. */
+.tp-load-card{position:relative;isolation:isolate;overflow:hidden;width:min(248px,100%);gap:7px;padding:26px 20px 22px;border:1px solid rgba(163,218,226,.22);border-radius:26px;background:radial-gradient(120% 70% at 50% -8%,rgba(92,196,197,.34),transparent 62%),linear-gradient(160deg,#1d4269 0%,#122a4a 55%,#0c1c34 100%);box-shadow:0 30px 70px -22px rgba(5,18,38,.75),inset 0 1px 0 rgba(255,255,255,.12)}
+.tp-load-card::before{content:'';position:absolute;top:0;left:0;width:45%;height:2px;background:linear-gradient(90deg,transparent,#9ff0e4,transparent);animation:tpFxEdge 2.1s cubic-bezier(.45,0,.55,1) infinite;pointer-events:none}
+.tp-load-card b{font-size:15px;line-height:1.35;letter-spacing:-.2px;color:#fff}
+.tp-load-card small{font-size:11.5px;line-height:1.45;color:#a9c8d8}
+.tp-load-orbit{width:76px;height:76px;margin:0 0 10px;background:none;color:#c9fbf3}
+.tp-load-orbit::before{content:'';position:absolute;inset:9px;z-index:-1;border-radius:50%;background:radial-gradient(circle at 35% 28%,rgba(190,245,240,.24),rgba(120,200,210,.07) 62%,rgba(120,200,210,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 26px rgba(94,214,202,.28);animation:tpFxBreathe 2.2s ease-in-out infinite}
+.tp-load-orbit::after{content:'';position:absolute;inset:0;border:1.5px solid rgba(160,220,226,.14);border-radius:50%;pointer-events:none}
+.tp-load-orbit i{border:0;animation:tpEdSpin 1.25s linear infinite}
+.tp-load-orbit i::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 22%,rgba(94,214,202,.12) 40%,#5ed6ca 82%,#d8fff9 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}
+.tp-load-orbit i::after{content:'';position:absolute;left:50%;top:-2px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:#eafffc;box-shadow:0 0 10px 3px rgba(122,235,221,.75)}
+.tp-load-orbit svg{width:27px;height:27px;filter:drop-shadow(0 0 6px rgba(135,225,213,.55))}
+.tp-rp-livecard .tp-load-orbit{width:44px;height:44px;margin:0;isolation:isolate}
+.tp-rp-livecard .tp-load-orbit::before{inset:6px}
+.tp-rp-livecard .tp-load-orbit svg{width:18px;height:18px}
+.tp-load-orbit{isolation:isolate}
+
+.tp-dg-runfx .tp-dg-runcard{width:min(300px,100%);gap:7px;padding:26px 18px 18px}
+.tp-dg-runcard .tp-dg-runsteps{gap:0;margin:11px 0 0;padding:4px 13px;border:1px solid rgba(160,214,224,.14);border-radius:16px;background:rgba(255,255,255,.055)}
+.tp-dg-runcard .tp-dg-runsteps li{position:relative;gap:11px;min-height:40px;padding:6px 0;font-size:12px}
+.tp-dg-runcard .tp-dg-runsteps li+li::before{content:'';position:absolute;left:8px;top:-9px;width:1.5px;height:18px;background:rgba(160,214,224,.22)}
+.tp-dg-runcard .tp-dg-runsteps li+li.is-ok::before{background:#46b89a}
+.tp-dg-runcard .tp-dg-runsteps li>i{width:18px;height:18px}
+.tp-dg-runcard .tp-dg-runsteps li.is-run>i{border:0;animation:none;background:rgba(135,225,213,.16);box-shadow:0 0 0 1.5px rgba(135,225,213,.5) inset}
+.tp-dg-runcard .tp-dg-runsteps li.is-run>i::after{content:'';position:absolute;inset:5px;border-radius:50%;background:#9ff0e4;animation:tpFxDot 1.2s ease-out infinite}
+.tp-dg-runcard .tp-dg-runsteps li.is-ok>i{background:linear-gradient(145deg,#59d0ab,#2f9a7e);animation:tpDgFxPop .34s cubic-bezier(.2,1.4,.4,1) both}
+.tp-dg-runcard .tp-dg-runsteps li.is-ok>i::after{left:6.5px;top:4px}
+.tp-dg-runcard .tp-dg-runtime{margin-top:4px;padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.07);font-size:11px;color:#b5d4e0}
+.tp-dg-runcard .tp-dg-runact{margin-top:5px}
+.tp-dg-runcard .tp-dg-runact button{width:100%;min-height:44px;border-radius:14px;border-color:rgba(180,230,236,.24);background:rgba(255,255,255,.08);font-size:13px;transition:transform .12s ease}
+.tp-dg-runcard .tp-dg-runact button:active{transform:scale(.98)}
+.tp-dg-runcard.is-ok .tp-dg-runact button,.tp-dg-runcard.is-err .tp-dg-runact button{background:#f4f9fa;border-color:#f4f9fa}
+
+/* xong / lỗi: vòng khép kín, một nhịp lan toả, biểu tượng được vẽ nét */
+.tp-dg-runcard.is-ok::before,.tp-dg-runcard.is-err::before{display:none}
+.tp-dg-runcard.is-ok{background:radial-gradient(120% 70% at 50% -8%,rgba(86,214,160,.4),transparent 62%),linear-gradient(160deg,#1d4269 0%,#122a4a 55%,#0c1c34 100%)}
+.tp-dg-runcard.is-err{background:radial-gradient(120% 70% at 50% -8%,rgba(226,108,98,.4),transparent 62%),linear-gradient(160deg,#1d4269 0%,#122a4a 55%,#0c1c34 100%)}
+.tp-dg-runcard.is-ok .tp-load-orbit,.tp-dg-runcard.is-err .tp-load-orbit{background:none}
+.tp-dg-runcard.is-ok .tp-load-orbit::before{animation:none;background:rgba(110,226,184,.18);box-shadow:0 0 30px rgba(94,222,170,.4)}
+.tp-dg-runcard.is-err .tp-load-orbit::before{animation:none;background:rgba(255,150,140,.17);box-shadow:0 0 30px rgba(240,120,108,.38)}
+.tp-dg-runcard.is-ok .tp-load-orbit::after{border:2.5px solid #7fe6bd;animation:tpFxBurst .8s ease-out .05s}
+.tp-dg-runcard.is-err .tp-load-orbit::after{border:2.5px solid #ff9f95;animation:tpFxBurst .8s ease-out .05s}
+.tp-dg-runcard.is-ok .tp-load-orbit svg,.tp-dg-runcard.is-err .tp-load-orbit svg{width:32px;height:32px}
+.tp-dg-runcard.is-ok .tp-load-orbit svg path,.tp-dg-runcard.is-err .tp-load-orbit svg path{stroke-dasharray:32;animation:tpFxDraw .55s ease-out .12s both}
+
+@keyframes tpFxEdge{from{transform:translateX(-100%)}to{transform:translateX(225%)}}
+@keyframes tpFxBreathe{0%,100%{transform:scale(.94);opacity:.78}50%{transform:scale(1.04);opacity:1}}
+@keyframes tpFxDot{0%{box-shadow:0 0 0 0 rgba(135,225,213,.7)}100%{box-shadow:0 0 0 8px rgba(135,225,213,0)}}
+@keyframes tpFxBurst{0%{box-shadow:0 0 0 0 rgba(160,240,215,.55)}100%{box-shadow:0 0 0 18px rgba(160,240,215,0)}}
+@keyframes tpFxDraw{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.tp-load-card::before,.tp-load-orbit::before,.tp-load-orbit::after,.tp-load-orbit i,.tp-load-orbit svg path,.tp-dg-runcard .tp-dg-runsteps li>i,.tp-dg-runcard .tp-dg-runsteps li>i::after{animation:none!important}}
