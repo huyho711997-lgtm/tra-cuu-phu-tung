@@ -3834,10 +3834,22 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       else bad.push(vals.join(' | '));
     }
     const keep=r.s==='warn'&&r.n?r.n+' · ':'';
-    if(bad.length)return {...r,s:'warn',n:keep+(chkKind(r.l)==='text'?'AI: cần xem lại, ảnh ghi ':'✗ AI: ảnh ghi ')+bad.join(', '),ai:'bad'};
-    if(extra.length)return {...r,s:'warn',n:keep+'AI đọc trên ảnh: '+extra.join(', ')+' (hồ sơ chưa có)',ai:'bad'};
+    if(bad.length)return {...r,s:'warn',n:keep+(chkKind(r.l)==='text'?'AI: cần xem lại, ảnh ghi ':'✗ AI: ảnh ghi ')+bad.join(', '),ai:'bad',seen:bad.join(', ')};
+    if(extra.length)return {...r,s:'warn',n:keep+'AI đọc trên ảnh: '+extra.join(', ')+' (hồ sơ chưa có)',ai:'bad',seen:extra.join(', ')};
     if(hit&&!miss.length)return {...r,n:keep+'✓ AI: khớp với ảnh',ai:'ok'};
     return {...r,n:keep+(hit?'✓ AI: khớp một phần, không thấy '+miss.join(', '):'AI: không thấy trên ảnh'),ai:'none'};
+  }
+  /* b299: AI đã soát thấy lệch thì soạn sẵn câu ghi chú cho "Chưa hợp lệ": gộp tất cả, từng ô, và câu đề nghị sửa */
+  function chkTexts(rows){
+    const bad=(rows||[]).filter(r=>r.ai==='bad'&&r.seen),one=r=>r.l+': hồ sơ ghi '+(r.v||'(trống)')+', giấy tờ ghi '+r.seen;
+    if(!bad.length)return [];
+    const all=bad.map(one).join('; '),out=bad.length>1?[all.length<=200?all:'Thông tin lệch giấy tờ: '+bad.map(r=>r.l).join(', ')]:[];
+    for(const r of bad)out.push(one(r),'Đề nghị sửa '+r.l+' thành '+r.seen+' theo giấy tờ');
+    return [...new Set(out.map(t=>t.slice(0,200)))].slice(0,7);
+  }
+  function chkNotes(so,k){
+    const st=chkS.get(so+'|'+k);if(!st||st.busy||!st.reads.length)return [];
+    return chkTexts(chkApply(so,k,phDocInfo(so,{docK:k}))?.rows);
   }
   const chkAble=()=>!!(root.tascoAiAllowed?.()&&root.TascoAsk?.readDocument);
   function chkApply(so,k,d){
@@ -5160,10 +5172,12 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function dgDocReason(k,opt){
     const so=openSo,st=dgGet(so),D=DG(),hs=typeof hsOn==='function'&&hsOn(so),lock=()=>hs?hsDocRo(so):!st.c||dgRo(so),r=hs?hsRow(so,k):dgDocs(so).rows.find(x=>x.k===k);
     if(!r||lock()||document.querySelector('.tp-dgd-reason-sheet'))return;
+    const ai=typeof chkNotes==='function'?chkNotes(so,k):[],tips=ai.concat(r.notes.filter(n=>!ai.includes(n)));
+    const chip=(n,i)=>'<button type="button" data-dgd-suggestion="'+i+'">'+esc(n)+'</button>';
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-dg-return-sheet tp-dgd-reason-sheet';
     bg.innerHTML='<form class="dr-sheet tp-dg-return-form tp-dgd-reason-form" role="dialog" aria-modal="true" aria-labelledby="tp-dgd-reason-title"><div class="dr-sheet-h"><div class="tp-dg-return-heading"><span class="tp-dg-return-icon">'+DGI.warn+'</span><div><h4 id="tp-dgd-reason-title">Giấy tờ chưa hợp lệ</h4><small>'+esc(r.l)+'</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
-      '<div class="tp-dg-return-body"><section class="tp-dg-return-reason"><div class="tp-dg-return-label"><label for="tp-dgd-reason-text">Lý do chưa hợp lệ <em>*</em></label><small class="tp-dgd-reason-count" data-dgd-reason-count>0/200</small></div><textarea class="tp-in" id="tp-dgd-reason-text" data-dgd-reason-text maxlength="200" rows="3" required aria-describedby="tp-dgd-reason-info" placeholder="Nhập lý do…">'+esc(r.note)+'</textarea>'+
-      (r.notes.length?'<div class="tp-dg-return-suggest"><span>Gợi ý lý do</span><div>'+r.notes.map((n,i)=>'<button type="button" data-dgd-suggestion="'+i+'">'+esc(n)+'</button>').join('')+'</div></div>':'')+
+      '<div class="tp-dg-return-body"><section class="tp-dg-return-reason"><div class="tp-dg-return-label"><label for="tp-dgd-reason-text">Lý do chưa hợp lệ <em>*</em></label><small class="tp-dgd-reason-count" data-dgd-reason-count>0/200</small></div>'+(ai.length?'<div class="tp-dg-return-suggest is-ai"><span>AI thấy lệch · chạm để chọn</span><div>'+ai.map(chip).join('')+'</div></div>':'')+'<textarea class="tp-in" id="tp-dgd-reason-text" data-dgd-reason-text maxlength="200" rows="3" required aria-describedby="tp-dgd-reason-info" placeholder="Nhập lý do…">'+esc(r.note)+'</textarea>'+
+      (tips.length>ai.length?'<div class="tp-dg-return-suggest"><span>Gợi ý lý do</span><div>'+tips.slice(ai.length).map((n,i)=>chip(n,i+ai.length)).join('')+'</div></div>':'')+
       '</section><p class="tp-dgd-reason-info" id="tp-dgd-reason-info">'+DGI.shield+'<span>Lưu trên app để đối chiếu khi hoàn tất hồ sơ.</span></p></div>'+
       '<div class="tp-dg-return-footer"><button type="button" data-x>Hủy</button><button type="submit" data-dgd-save disabled>'+DGI.ok+'Lưu</button></div></form>';
     const inp=bg.querySelector('[data-dgd-reason-text]'),save=bg.querySelector('[data-dgd-save]'),count=bg.querySelector('[data-dgd-reason-count]');
@@ -5175,7 +5189,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
       const b=e.target.closest('[data-dgd-suggestion]');if(!b)return;
-      const n=r.notes[Number(b.dataset.dgdSuggestion)];if(n&&!inp.value.split('\n').includes(n))inp.value=[inp.value.trim(),n].filter(Boolean).join('\n').slice(0,200);sync();
+      const n=tips[Number(b.dataset.dgdSuggestion)];if(n&&!inp.value.split('\n').includes(n))inp.value=[inp.value.trim(),n].filter(Boolean).join('\n').slice(0,200);sync();
     });
     bg.addEventListener('submit',e=>{
       e.preventDefault();if(closed)return;
