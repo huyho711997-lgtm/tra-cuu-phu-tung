@@ -4645,8 +4645,11 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function pvHtml(so){
     const st=rvGet(so),rec=recBySo[so],R=RV(),v=pvGet(so),p=R.pascPlan(st.s,rec),d=R.pascDraftTotals(st.s),i=R.info(rec),push=R.pascPush(p,v.snap,v.gara);
     const TY={PT:['Phụ tùng','pt'],NC:['Nhân công','nc'],SON:['Sơn','son']},net=p.complete?p.total.net:null,off=net!=null&&d.net!=null?net-d.net:0;
+    /* b335: đồng bộ với tờ Phương án: số chính to, dải số mảnh bên dưới */
+    const cell=(l,x)=>'<div><dt>'+l+'</dt><dd>'+x+'</dd></div>';
     const head='<section class="pv-head"><div class="pv-id">'+(i.bien?'<span class="pv-plate">'+esc(i.bien)+'</span>':'')+'<small>'+esc(so)+'</small></div><p class="pv-gara">'+esc(push.gara?.ten||i.gara||'Chưa xác định gara')+'</p>'+
-      '<dl class="pv-nums"><div><dt>Gara báo</dt><dd>'+R.fmt(d.gara)+'</dd></div><div><dt>Đề xuất</dt><dd>'+R.fmt(d.proposal)+'</dd></div><div class="is-net"><dt>Sau giảm</dt><dd>'+(net!=null?R.fmt(net):'Chưa tính')+'</dd></div></dl>'+
+      '<p class="pv-big"><strong>'+(net!=null?R.fmt(net)+' đ':'Chưa tính')+'</strong><span>Sau giảm</span></p>'+
+      '<dl class="pv-nums">'+cell('Gara báo',R.fmt(d.gara))+cell('Đề xuất',R.fmt(d.proposal))+(net!=null?cell('Giảm giá','−'+R.fmt(d.proposal-net)):'')+'</dl>'+
       (off?'<p class="pv-match is-warn">Lệch '+R.fmt(Math.abs(off))+' đ so với bản nháp do TPAX làm tròn theo hạng mục</p>':'')+'</section>';
     const state=v.busy==='load'?rvNote('wait',RVI.warn,'Đang đọc TPAX…','Máy trung gian đang lấy gara và báo giá hiện có')
       :v.busy==='save'?rvNote('wait',RVI.warn,'Đang ghi lên TPAX…','Đừng sửa hồ sơ này trên TPAX cho đến khi xong')
@@ -4655,16 +4658,21 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const pick=v.snap&&push.garas.length>1?'<section class="pv-pick" role="radiogroup" aria-label="Gara báo giá">'+push.garas.map(g=>{const k=g.gara+'|'+g.bt_gara+'|'+g.so_id_doi_tuong;return '<button type="button" role="radio" aria-checked="'+(push.gara===g)+'" data-pv-gara="'+esc(k)+'"><b>'+esc(g.ten)+'</b><small>'+(g.closed?'Đã kết thúc báo giá':'Đang mở báo giá')+'</small></button>';}).join('')+'</section>':'';
     const showIss=push.issues,all=showIss.concat(push.notes);
     const checks=all.length&&!v.busy&&!(v.mk==='ok'&&push.done)?'<section class="tp-dg-conflict pv-checks">'+rvNote(showIss.length?'wait':'info',showIss.length?RVI.warn:RVI.ok,showIss.length?showIss.length+' điểm cần xử lý':push.notes.length+' điểm cần đối chiếu',showIss.length?'Xử lý xong mới đẩy được lên TPAX':'Xem trước khi đẩy lên TPAX')+'<ul class="tp-dg-conf-items">'+all.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></section>':'';
-    const rows=p.rows.map(r=>{const n=Object.values(r.cost).reduce((a,c)=>a+c.proposal-c.discount,0);return '<section class="pv-row"><div class="pv-row-h"><b>'+esc(r.ten)+'</b><strong>'+R.fmt(n)+'</strong></div>'+Object.entries(r.cost).map(([k,c])=>{const ty=TY[k]||[R.LOAI[k]||k,'pt'];return '<div class="pv-cost"><span class="tp-dg-tag tp-pasc-ty is-'+ty[1]+'">'+ty[0]+'</span><span class="pv-cost-d">'+(c.gara!==c.proposal?'<s>'+R.fmt(c.gara)+'</s> ':'')+R.fmt(c.proposal)+(c.rate?' · giảm '+String(c.rate).replace('.',',')+'%':'')+'</span><span class="pv-cost-v">'+R.fmt(c.proposal-c.discount)+'</span></div>';}).join('')+'</section>';}).join('');
+    const rows=p.rows.map(r=>{const n=Object.values(r.cost).reduce((a,c)=>a+c.proposal-c.discount,0),es=Object.entries(r.cost),one=es.length===1;return '<li class="pv-row"><div class="pv-row-h"><b>'+esc(r.ten)+'</b><strong>'+R.fmt(n)+'</strong></div>'+es.map(([k,c])=>{const ty=TY[k]||[R.LOAI[k]||k,'pt'];return '<div class="pv-cost"><span class="pv-ty is-'+ty[1]+'">'+ty[0]+'</span><span class="pv-cost-d">'+(c.gara!==c.proposal?'<s>'+R.fmt(c.gara)+'</s> ':'')+R.fmt(c.proposal)+(c.rate?' · giảm '+String(c.rate).replace('.',',')+'%':'')+'</span>'+(one?'':'<span class="pv-cost-v">'+R.fmt(c.proposal-c.discount)+'</span>')+'</div>';}).join('')+'</li>';}).join('');
     const can=push.ok&&!!v.snap&&!v.busy;
+    /* Thanh đáy cùng kiểu với tờ Phương án: nút tròn phụ + nút chính có dòng phụ */
+    const sv=d0=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d0+'</svg>';
+    const IC={load:sv('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>'),x:sv('<path d="M6 6l12 12M18 6 6 18"/>'),save:sv('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),plan:sv('<path d="M9 4h6v3H9zM7 5H5v15h14V5h-2"/><path d="m9 14 2 2 4-4"/>')};
+    const dock=(ic,label,a1,main,a2,sub,off1,off2)=>'<div class="pl-dock"><button type="button" class="pl-round" aria-label="'+label+'" title="'+label+'" '+a1+(off1?' disabled':'')+'>'+ic+'</button><button type="button" class="pl-main" '+a2+(off2?' disabled':'')+'><b>'+main+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</button></div>';
     let foot;
-    if(v.ask&&can)foot='<p class="pv-ask"><b>'+(v.ask==='finish'?'Lưu và tạo phương án?':'Lưu báo giá lên TPAX?')+'</b><span>'+esc(push.gara.ten)+' · đề xuất '+R.fmt(push.proposal)+' đ, sau giảm '+R.fmt(net)+' đ.'+(v.ask==='finish'?' Báo giá sẽ được kết thúc và khóa sửa trên TPAX.':'')+'</span></p><button type="button" class="dt-btn" data-pv-no>Hủy</button><button type="button" class="dt-btn is-main" data-pv-yes>Xác nhận</button>';
-    else if(v.busy)foot='<button type="button" class="dt-btn is-main is-wide" disabled>'+(v.busy==='load'?'Đang đọc TPAX…':'Đang ghi lên TPAX…')+'</button>';
-    else if(push.done)foot='<button type="button" class="dt-btn'+(push.stale?' is-main':'')+'" data-pv-load>Đọc lại TPAX</button><button type="button" class="dt-btn'+(push.stale?'':' is-main')+'" data-pv-plan>Phương án &amp; trình duyệt</button>';
-    else if(!v.snap)foot='<button type="button" class="dt-btn" data-x>Đóng</button><button type="button" class="dt-btn'+(v.snap?'':' is-main')+'" data-pv-load>Đọc lại TPAX</button>';
-    else if(!can)foot='<button type="button" class="dt-btn" data-pv-load>Đọc lại TPAX</button><button type="button" class="dt-btn is-main" data-x>Quay lại sửa</button>';
-    else foot='<button type="button" class="dt-btn" data-pv-ask="save"'+(push.equal?' disabled':'')+'>Chỉ lưu báo giá</button><button type="button" class="dt-btn is-main" data-pv-ask="finish">Lưu và tạo phương án</button>';
-    return {body:head+state+pick+checks+'<h5 class="pv-sec">Theo hạng mục TPAX <em class="tp-ck-n">'+p.rows.length+'</em></h5>'+(rows||'<p class="pv-empty">Chưa có hạng mục nào lập được phương án.</p>'),foot};
+    if(v.ask&&can)foot='<p class="pv-ask"><b>'+(v.ask==='finish'?'Lưu và tạo phương án?':'Lưu báo giá lên TPAX?')+'</b><span>'+esc(push.gara.ten)+' · đề xuất '+R.fmt(push.proposal)+' đ, sau giảm '+R.fmt(net)+' đ.'+(v.ask==='finish'?' Báo giá sẽ được kết thúc và khóa sửa trên TPAX.':'')+'</span></p>'+dock(IC.x,'Hủy','data-pv-no','Xác nhận','data-pv-yes','');
+    else if(v.busy)foot=dock(IC.x,'Đóng','data-x',v.busy==='load'?'Đang đọc TPAX…':'Đang ghi lên TPAX…','','',false,true);
+    else if(push.done)foot=push.stale?dock(IC.plan,'Phương án &amp; trình duyệt','data-pv-plan','Đọc lại TPAX','data-pv-load','')
+      :dock(IC.load,'Đọc lại TPAX','data-pv-load','Phương án &amp; trình duyệt','data-pv-plan','Báo giá đã kết thúc trên TPAX');
+    else if(!v.snap)foot=dock(IC.x,'Đóng','data-x','Đọc lại TPAX','data-pv-load','');
+    else if(!can)foot=dock(IC.load,'Đọc lại TPAX','data-pv-load','Quay lại sửa','data-x','');
+    else foot=dock(IC.save,'Chỉ lưu báo giá','data-pv-ask="save"','Lưu và tạo phương án','data-pv-ask="finish"','Sau giảm '+R.fmt(net)+' đ',push.equal);
+    return {body:head+state+pick+checks+'<section class="pv-items"><h5 class="pv-sec">Hạng mục TPAX <em>'+p.rows.length+'</em></h5>'+(rows?'<ul>'+rows+'</ul>':'<p class="pv-empty">Chưa có hạng mục nào lập được phương án.</p>')+'</section>',foot};
   }
   function rvDone(){
     const so=openSo,st=rvGet(so),rec=recBySo[so];if(!rec||st.busy||document.querySelector('.tp-rv-ds'))return;

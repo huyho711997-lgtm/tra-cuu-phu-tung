@@ -4047,3 +4047,51 @@ html.dark .tp-pl .pl-items-h button{color:#8fe3cf}
 .tp-pl .pl-tile .pl-money,.tp-pl .pl-tile .pl-pct{justify-content:flex-start}
 html body .tp-pl .pl-tile input[data-pl-mt],html body .tp-pl .pl-tile input[data-pl-pct]{flex:0 0 auto!important;max-width:none!important;margin:0!important;padding:0!important;text-align:left!important;transform:none!important;font-size:17px!important;font-weight:800}
 html body .tp-pl .pl-tile input[data-pl-mt]{width:5.2em!important}html body .tp-pl .pl-tile input[data-pl-pct]{width:2.2em!important}
+
+/* b335: tờ "Đẩy phương án lên TPAX" cùng kiểu với tờ Phương án */
+.tp-pasc-pv .pv-head{gap:2px;padding:12px 14px;border-radius:18px;box-shadow:0 10px 22px -16px rgba(13,40,66,.9)}
+.tp-pasc-pv .pv-id{justify-content:space-between;flex-wrap:nowrap}.tp-pasc-pv .pv-id .pv-plate{padding:0;border:0;border-radius:0;font-size:14px;color:#fff}.tp-pasc-pv .pv-id small{margin-left:auto;font-size:11px}
+.tp-pasc-pv .pv-gara{font-size:11.5px;font-weight:600;line-height:1.4;color:rgba(255,255,255,.82)}
+.tp-pasc-pv .pv-big{display:flex;align-items:baseline;gap:7px;margin:6px 0 0}.tp-pasc-pv .pv-big strong{font-size:23px;font-weight:800;letter-spacing:-.3px;color:#8fe3cf;font-variant-numeric:tabular-nums;white-space:nowrap}.tp-pasc-pv .pv-big span{font-size:11px;font-weight:700;color:rgba(255,255,255,.76)}
+.tp-pasc-pv .pv-nums{display:flex;margin:8px 0 0;padding:7px 0 0;border-top:1px solid rgba(255,255,255,.14);border-radius:0;background:none}
+.tp-pasc-pv .pv-nums>div{flex:1;min-width:0;gap:1px;padding:0 8px}.tp-pasc-pv .pv-nums>div:first-child{padding-left:0}
+.tp-pasc-pv .pv-nums dt{font-size:10px;color:rgba(255,255,255,.62)}.tp-pasc-pv .pv-nums dd{font-size:12.5px}
+.tp-pasc-pv .pv-items{padding:2px 12px 4px;border:1px solid var(--ws-line,#dbe7ec);border-radius:16px;background:var(--ws-surface,#fff)}
+.tp-pasc-pv .pv-items .pv-sec{justify-content:flex-start;min-height:40px;margin:0;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ws-text,#173350)}
+.tp-pasc-pv .pv-items .pv-sec em{padding:2px 7px;border-radius:99px;background:var(--ws-soft,#eef4f6);color:var(--ws-muted,#527080);font-size:10.5px;font-style:normal}
+.tp-pasc-pv .pv-items ul{margin:0;padding:0;list-style:none}
+.tp-pasc-pv .pv-items .pv-row{gap:3px;padding:8px 0;border:0;border-top:1px solid var(--ws-line,#eef2f4);border-radius:0;background:none}
+.tp-pasc-pv .pv-items .pv-row-h b{font-size:12.5px;line-height:1.3}.tp-pasc-pv .pv-items .pv-row-h strong{font-size:13px}
+.tp-pasc-pv .pv-items .pv-cost{grid-template-columns:62px minmax(0,1fr) auto;gap:6px;padding:0;border:0;font-size:11px;line-height:1.55}
+.tp-pasc-pv .pv-ty{font-size:10.5px;font-weight:800;color:#3d6fa8}.tp-pasc-pv .pv-ty.is-nc{color:#6a4f9e}.tp-pasc-pv .pv-ty.is-son{color:#a03c67}
+.tp-pasc-pv .pv-items .pv-cost-v{font-weight:700;color:var(--ws-muted,#587484)}
+.tp-pasc-pv .pv-foot{display:flex;flex-direction:column;gap:8px;padding:8px 12px max(10px,env(safe-area-inset-bottom,0px));border-top:0}
+.tp-pasc-pv .pl-dock{display:flex;gap:8px;padding:5px;border:1px solid var(--ws-line,#d6e2e8);border-radius:28px;background:var(--ws-surface,#fff);box-shadow:0 8px 20px -10px rgba(13,40,66,.45)}
+.tp-pasc-pv .pl-dock .pl-round{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--ws-line,#d5e3ea);border-radius:50%;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);box-shadow:0 6px 14px -8px rgba(13,40,66,.55)}
+.tp-pasc-pv .pl-dock .pl-round svg{width:18px;height:18px}
+.tp-pasc-pv .pl-dock .pl-main{flex:1;display:grid;place-content:center;justify-items:center;min-width:0;height:44px;padding:0 12px;border:0;border-radius:22px;background:#173a5a;color:#fff;font:inherit;box-shadow:0 8px 16px -9px rgba(13,40,66,.7)}
+.tp-pasc-pv .pl-dock .pl-main b{font-size:13.5px;font-weight:800;line-height:1.25}.tp-pasc-pv .pl-dock .pl-main small{font-size:10.5px;font-weight:650;line-height:1.2;opacity:.74}
+.tp-pasc-pv .pl-dock button:disabled{opacity:.45;box-shadow:none}
+html.dark .tp-pasc-pv .pl-dock .pl-main{background:#2b6a73}html.dark .tp-pasc-pv .pv-items .pv-row{background:none}
+
+/* b335: tab Đánh giá và Trình duyệt gọn, cùng kiểu với tab Phương án */
+.tp-pl .pl-nums dt{white-space:nowrap}.tp-pl .pl-nums>div{flex:1 1 auto;padding:0 7px}
+.tp-pl .pl-crits,.tp-pl .pl-card{flex:none}
+.tp-pl .pl-card{border-radius:16px}
+.tp-pl .pl-crits{gap:0;padding:2px 12px 4px}
+.tp-pl .pl-crits .pl-crit{gap:5px;padding:7px 0 8px;border-top:1px solid var(--ws-line,#eef2f4)}
+.tp-pl .pl-crits .pl-crit>span{font-size:11.5px;font-weight:700;color:var(--ws-muted,#527080)}
+.tp-pl .pl-crits .pl-crit>div{gap:2px;padding:2px;border-radius:12px;background:var(--ws-soft,#eef5f6)}
+.tp-pl .pl-crits .pl-crit button{min-height:32px;border:0;border-radius:10px;background:none;color:var(--ws-muted,#527080);font-size:12px;font-weight:750}
+.tp-pl .pl-crits .pl-crit .is-yes[aria-checked=true]{background:var(--ws-surface,#fff);color:#136249;box-shadow:0 3px 8px -4px rgba(13,40,66,.4)}
+.tp-pl .pl-crits .pl-crit .is-no[aria-checked=true]{background:#fdf1df;color:#8a4f06;box-shadow:0 3px 8px -4px rgba(13,40,66,.3)}
+.tp-pl .pl-card h5{display:flex;align-items:center;min-height:30px;margin:4px 0 0;font-size:13px}
+.tp-pl .pl-acts button{min-height:38px}.tp-pl .pl-acts b{font-size:12.5px}
+.tp-pl .pl-acts button[aria-checked=true] b{font-weight:800}
+.tp-pl .pl-docs button{min-height:36px;border:0;border-radius:12px;background:var(--ws-soft,#eef5f6);font-size:11.5px}
+.tp-pl .pl-gate{gap:6px;padding:0 0 9px}.tp-pl .pl-gate li{font-size:12px}
+html.dark .tp-pl .pl-crits .pl-crit .is-yes[aria-checked=true]{background:rgba(31,138,109,.3);color:#a9e8d3}
+html.dark .tp-pl .pl-crits .pl-crit .is-no[aria-checked=true]{background:rgba(199,122,24,.26);color:#ffd79a}
+.tp-pl .pl-crits .pl-crit{grid-template-columns:minmax(0,1fr) 196px;align-items:center;gap:8px;min-height:46px;padding:5px 0}
+.tp-pl .pl-crits .pl-crit>span{line-height:1.3;color:var(--ws-text,#27455a)}
+.tp-pl .pl-crits .pl-crit button{min-height:32px;padding:0 4px;font-size:11px;line-height:1.2}

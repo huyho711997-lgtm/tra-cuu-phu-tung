@@ -176,7 +176,8 @@
     const dock=(side,label,main,sub,dis)=>'<div class="pl-dock"><button type="button" class="pl-round" aria-label="'+label+'" '+side[1]+'>'+side[0]+'</button><button type="button" class="pl-main" '+main[1]+(dis?' disabled':'')+'><b>'+main[0]+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</button></div>';
     function tabBtv(lock){
       const s=st.s,d=st.d.btv,dis=lock||st.busy?' disabled':'';
-      return '<section class="pl-card">'+s.crit.map(([k,t,o])=>'<div class="pl-crit"><span>'+esc(t)+'</span><div role="radiogroup" aria-label="'+esc(t)+'">'+o.map(([m,l],i)=>'<button type="button" role="radio" class="'+(i?'is-no':'is-yes')+'" aria-checked="'+(d.v[k]===m)+'" data-pl-cr="'+esc(k)+'" data-v="'+esc(m)+'"'+dis+'>'+esc(l)+'</button>').join('')+'</div></div>').join('')+'</section>'+
+      /* b335: tiêu đề có số mục đã chọn, mỗi tiêu chí là một thanh 2 nấc */
+      return '<section class="pl-card pl-crits"><div class="pl-items-h"><b>Tiêu chí đánh giá<i>'+s.crit.filter(([k])=>d.v[k]).length+'/'+s.crit.length+'</i></b></div>'+s.crit.map(([k,t,o])=>'<div class="pl-crit"><span>'+esc(t)+'</span><div role="radiogroup" aria-label="'+esc(t)+'">'+o.map(([m,l],i)=>'<button type="button" role="radio" class="'+(i?'is-no':'is-yes')+'" aria-checked="'+(d.v[k]===m)+'" data-pl-cr="'+esc(k)+'" data-v="'+esc(m)+'"'+dis+'>'+esc(l)+'</button>').join('')+'</div></div>').join('')+'</section>'+
         '<section class="pl-card"><label class="pl-ta"><span class="pl-l">Nhận xét của bồi thường viên</span><textarea rows="3" maxlength="1000" data-pl-dg placeholder="Ví dụ: 1 vụ, giải quyết theo quy định"'+dis+'>'+esc(d.danh_gia)+'</textarea></label></section>';
     }
     function tabSend(lock){
