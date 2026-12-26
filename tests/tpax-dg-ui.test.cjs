@@ -265,7 +265,7 @@ test('Duyệt giấy tờ trước Duyệt giá, ảnh và thao tác từng th�
   Object.assign(f.ctx,{REQ:req,REQ_ALL:req,reqOf:x=>req.find(r=>r.k===x.key),docOf:x=>req.find(r=>r.k===x.key),xOf:()=>null,isDocPh:x=>x.loai==='TL'||x.loai==='CPL',dgDocDirty:()=>writes++});
   let h=f.ctx.dgHtml({});assert.ok(h.indexOf('data-dg-view="giay"')<h.indexOf('data-dg-view="gia"'));
   assert.match(h,/data-dg-view="giay" aria-selected="true"/);
-  assert.match(h,/aria-valuenow="0"/);assert.match(h,/<b>0<i>\/3<\/i><\/b>/);
+  assert.match(h,/aria-valuenow="0"/);assert.match(h,/0\/3<\/b> đã soát/);
   const card=h.match(/<article class="tp-dgd-r is-wait"[\s\S]*?<\/article>/)[0];
   assert.match(card,/2 ảnh trên TPAX/);assert.equal((card.match(/data-ph-open=/g)||[]).length,2);
   assert.match(card,/data-dgd-m="gplx\|ok" aria-pressed="false"/);
@@ -275,7 +275,7 @@ test('Duyệt giấy tờ trước Duyệt giá, ảnh và thao tác từng th�
   vm.runInContext(take('  function dgHandle(e){','  /* ---------- khung trang'),f.ctx);
   const click=(attr,dataset)=>f.ctx.dgHandle({target:{closest:s=>s==='[data-dg]'?{}:s==='['+attr+']'?{dataset}:null}});
   click('data-dgd-m',{dgdM:'gplx|ok'});assert.equal(f.st.docs.gplx.m,'ok');assert.equal(writes,1);
-  h=f.ctx.dgHtml({});assert.match(h,/<b>1<i>\/3<\/i><\/b>/);assert.match(h,/data-dgd-m="gplx\|ok" aria-pressed="true"/);
+  h=f.ctx.dgHtml({});assert.match(h,/1\/3<\/b> đã soát/);assert.match(h,/data-dgd-m="gplx\|ok" aria-pressed="true"/);
   const events={},inputs={},input={value:'',addEventListener:(k,fn)=>inputs[k]=fn},save={disabled:false},count={textContent:''};
   const modal={innerHTML:'',querySelector:s=>s==='[data-dgd-reason-text]'?input:s==='[data-dgd-reason-count]'?count:save,addEventListener:(k,fn)=>events[k]=fn,remove(){modal.removed=true}};
   Object.assign(f.ctx,{document:{querySelector:()=>null,createElement:()=>modal,body:{appendChild(){}},addEventListener(){},removeEventListener(){}},rpPickerViewport:()=>()=>{}});

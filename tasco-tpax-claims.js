@@ -3941,8 +3941,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     paint();
   }
   /* Nút và bảng kết quả soát toàn bộ, đặt trong khối tổng kết giấy tờ */
-  function chkAllHtml(so){
-    if(!chkAble()||!REQ.some(q=>chkHas(so,q.k)))return '';
+  function chkAllHtml(so,head){
+    /* b302: nút AI nằm cùng hàng với đầu khối giấy tờ (head); không có AI thì chỉ còn đầu khối */
+    const bar=btn=>head?'<div class="tp-dgd-bar">'+head+btn+'</div>':btn;
+    if(!chkAble()||!REQ.some(q=>chkHas(so,q.k)))return head?bar(''):'';
     const A=allS.get(so),busy=!!A?.busy,pct=busy&&A.total?Math.round(A.done*100/A.total):0;
     const items=REQ.map(q=>{
       const st=chkS.get(so+'|'+q.k);if(!st)return '';
@@ -3954,7 +3956,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       }
       return '<button type="button" class="tp-ai-r is-'+cls+'" data-chk-open="'+q.k+'"><i aria-hidden="true">'+(cls==='wait'?'<i class="tp-docup-spin"></i>':cls==='ok'?'✓':cls==='bad'?'!':'?')+'</i><span><b>'+esc(q.l)+'</b><small>'+esc(text)+'</small></span>'+I.chev+'</button>';
     }).join('');
-    return '<div class="tp-ai-all"><button type="button" class="tp-ai-go'+(busy?' is-busy':'')+'" data-chk-all'+(busy?' disabled aria-busy="true"':'')+' style="--p:'+pct+'%">'+RVI.ai+'<span>'+(busy?'Đang soát '+A.done+'/'+A.total+' ảnh · '+A.lim+' luồng':A?'AI soát lại toàn bộ':'AI soát toàn bộ giấy tờ')+'</span></button>'+(A?.msg?'<p class="tp-hs-aerr">'+esc(A.msg)+'</p>':'')+(items?'<div class="tp-ai-list">'+items+'</div>':'')+'</div>';
+    const full=A?'AI soát lại toàn bộ':'AI soát toàn bộ giấy tờ';
+    return '<div class="tp-ai-all">'+bar('<button type="button" class="tp-ai-go'+(busy?' is-busy':'')+'" data-chk-all'+(busy?' disabled aria-busy="true"':'')+' style="--p:'+pct+'%" aria-label="'+(busy?'Đang soát '+A.done+'/'+A.total+' ảnh':full)+'">'+RVI.ai+'<span>'+(busy?A.done+'/'+A.total:A?'Soát lại':'AI soát')+'</span></button>')+(A?.msg?'<p class="tp-hs-aerr">'+esc(A.msg)+'</p>':'')+(items?'<div class="tp-ai-list">'+items+'</div>':'')+'</div>';
   }
   function phDocReview(so,it){
     let d=phDocInfo(so,it);if(!d||openSo!==so)return d;
@@ -5154,14 +5157,14 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   /* b301: đầu khối chứng từ: biểu tượng, tên khối và vòng tiến độ (thay hàng số đếm hợp lệ / chưa hợp lệ) */
   function dgdHead(title,aria,done,total,pct){
     const full=total>0&&done>=total;
-    return '<div class="tp-dgd-hero'+(full?' is-full':'')+'"><span class="tp-dgd-hero-ic" aria-hidden="true">'+DGI.shield+'</span><div><h4>'+title+'</h4><small>'+(full?'Đã soát đủ '+total+' mục':'Còn '+(total-done)+' mục chờ soát')+'</small></div>'+
-      '<span class="tp-dgd-ring" style="--p:'+pct+'" role="progressbar" aria-label="'+aria+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><b>'+done+'<i>/'+total+'</i></b></span></div>';
+    return '<div class="tp-dgd-hero'+(full?' is-full':'')+'"><span class="tp-dgd-ring" style="--p:'+pct+'" role="progressbar" aria-label="'+aria+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'">'+(full?DGI.ok:'<b>'+pct+'<i>%</i></b>')+'</span>'+
+      '<div><h4>'+title+'</h4><small><b>'+done+'/'+total+'</b> đã soát</small></div></div>';
   }
   function dgDocsHtml(so,ro){
     const st=dgGet(so),D=DG(),h=dgDocHave(so),ds=D.docState(dgReq(),h.have,st.docs);
     if((ph.so!==so||!ph.list.length)&&(ph.busy||!Object.values(h.system||{}).some(p=>p.present)))return '<section class="rb-sec rm-dv-sec tp-rv-sec"><h4><span>Duyệt giấy tờ</span></h4><p class="tp-hint">'+(ph.busy?'Đang tải giấy tờ từ TPAX…':'Chưa có ảnh giấy tờ của hồ sơ trên app.')+'</p>'+(ph.busy?'':'<button type="button" class="dt-btn is-main tp-dg-wide" data-ph-load>Tải giấy tờ từ TPAX</button>')+'</section>';
     const pct=ds.n?Math.round(ds.reviewed*100/ds.n):0;
-    const sum='<div class="tp-dgd-summary">'+dgdHead('Giấy tờ bắt buộc','Tiến độ soát giấy tờ',ds.reviewed,ds.n,pct)+(typeof chkAllHtml==='function'?chkAllHtml(so):'')+'</div>';
+    const sum='<div class="tp-dgd-summary">'+(typeof chkAllHtml==='function'?chkAllHtml(so,dgdHead('Giấy tờ bắt buộc','Tiến độ soát giấy tờ',ds.reviewed,ds.n,pct)):'<div class="tp-dgd-bar">'+dgdHead('Giấy tờ bắt buộc','Tiến độ soát giấy tờ',ds.reviewed,ds.n,pct)+'</div>')+'</div>';
     const row=r=>{
       const a=h.by[r.k]||[],p=h.system?.[r.k]||{},dis=ro?' disabled':'',cls=r.mark||(r.have?'wait':'no');
       const label=r.mark==='ok'?'Hợp lệ':r.mark==='bad'?'Chưa hợp lệ':r.have?'Chưa soát':'Chưa có';
@@ -5254,10 +5257,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const okN=cs.filter(c=>c.st==='ok').length,chk=c=>'<li class="is-'+c.st+'"><i aria-hidden="true">'+(c.st==='ok'?DGI.ok:c.st==='na'?TI.ho_so:DGI.warn)+'</i><span><b>'+esc(c.t)+'</b><small>'+esc(c.s)+'</small></span></li>';
     const cond='<section class="tp-dg-fcard tp-hs-card"><h5>Điều kiện bồi thường <em>'+okN+'/'+cs.length+' đạt</em></h5><ul class="tp-hs-ck">'+cs.filter(c=>c.st!=='ok'||st.hsAll).map(chk).join('')+'</ul>'+
       (okN?'<button type="button" class="tp-hs-more" data-hs-all aria-expanded="'+!!st.hsAll+'">'+(st.hsAll?'Thu gọn mục đã đạt':'Xem '+okN+' điều kiện đã đạt')+I.chev+'</button>':'')+'</section>';
-    const aiBtn=(typeof chkAllHtml==='function'?chkAllHtml(so):'')+(st.hsErr?'<p class="tp-hs-aerr">'+esc(st.hsErr)+'</p>':'');
+    const aiBtn=(st.hsErr?'<p class="tp-hs-aerr">'+esc(st.hsErr)+'</p>':'');
     const pct=tot?Math.round(nd2*100/tot):0;
     const flt=st.hsF==='todo'?r=>r.st!=='ok':()=>true,shown=ds.rows.filter(flt);
-    const sum='<div class="tp-dgd-summary">'+dgdHead('Toàn bộ chứng từ','Tiến độ soát chứng từ',nd2,tot,pct)+aiBtn+
+    const sum='<div class="tp-dgd-summary">'+(typeof chkAllHtml==='function'?chkAllHtml(so,dgdHead('Toàn bộ chứng từ','Tiến độ soát chứng từ',nd2,tot,tot?Math.round(nd2*100/tot):0)):'<div class="tp-dgd-bar">'+dgdHead('Toàn bộ chứng từ','Tiến độ soát chứng từ',nd2,tot,pct)+'</div>')+aiBtn+
       '<div class="tp-dg-fl tp-hs-fl" role="group" aria-label="Lọc chứng từ">'+[['all','Tất cả',ds.rows.length],['todo','Cần soát',ds.rows.filter(r=>r.st!=='ok').length]].map(([k,l,n])=>'<button type="button" data-hs-f="'+k+'" aria-pressed="'+((st.hsF||'all')===k)+'">'+l+' ('+n+')</button>').join('')+'</div></div>';
     const phWait=(ph.so!==so||!ph.list.length)?(ph.busy?'<p class="tp-hint">Đang tải ảnh chứng từ từ TPAX…</p>':'<button type="button" class="dt-btn tp-dg-wide" data-ph-load>Tải ảnh chứng từ từ TPAX</button>'):'';
     const row=r=>{
