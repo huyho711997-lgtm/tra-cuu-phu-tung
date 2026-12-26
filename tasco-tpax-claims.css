@@ -3731,11 +3731,10 @@ html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#3
 .tp-bt .bt-flow b{font-size:12.5px;font-weight:750;color:var(--ws-text,#173350)}
 .tp-bt .bt-flow small{font-size:11px;color:var(--ws-muted,#587484)}
 
-/* b312: hiệu ứng chờ kiểu kính: ô biểu tượng bo tròn có vệt sáng chạy viền, sóng lan, tia quét trên biểu tượng, thanh tiến trình mảnh. Chỉ đổi CSS. */
+/* b312: hiệu ứng chờ kiểu kính: ô biểu tượng bo tròn có vệt sáng chạy viền, sóng lan, tia quét trên biểu tượng. Chỉ đổi CSS. */
 @property --tpfx-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 .tp-load-card{width:min(264px,100%);gap:6px;padding:32px 22px 26px;border-color:rgba(190,232,238,.14);border-radius:30px;background:radial-gradient(90% 55% at 50% 0%,rgba(94,214,202,.20),transparent 70%),linear-gradient(172deg,#17365a 0%,#0e2442 48%,#09182d 100%);box-shadow:0 40px 80px -28px rgba(3,14,30,.8),0 0 0 .5px rgba(255,255,255,.06),inset 0 1px 0 rgba(255,255,255,.12)}
 .tp-load-card::before{display:none}
-.tp-load-card:not(.tp-dg-runcard)::after{content:'';width:132px;height:3px;margin-top:14px;border-radius:99px;background:linear-gradient(90deg,transparent,#5ed6ca 40%,#e4fffb 50%,#5ed6ca 60%,transparent) 0 0/55% 100% no-repeat rgba(160,220,226,.13);animation:tpFxFlow 1.5s cubic-bezier(.45,0,.55,1) infinite}
 .tp-load-card b{margin-top:2px;font-size:15.5px;font-weight:750;letter-spacing:-.25px}
 .tp-load-card small{font-size:11.5px;font-weight:500;color:#8fb2c4}
 .tp-load-orbit{width:72px;height:72px;margin:0 0 16px;border-radius:23px}
@@ -3754,5 +3753,4 @@ html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#3
 @keyframes tpFxAngle{to{--tpfx-a:360deg}}
 @keyframes tpFxWave{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(1.55);opacity:0}}
 @keyframes tpFxScan{0%{transform:translateY(12px);opacity:0}18%,82%{opacity:1}100%{transform:translateY(60px);opacity:0}}
-@keyframes tpFxFlow{0%{background-position:-120% 0}100%{background-position:220% 0}}
-@media(prefers-reduced-motion:reduce){.tp-load-card::after,.tp-load-orbit::after,.tp-load-orbit i::before,.tp-load-orbit i::after{animation:none!important}.tp-load-orbit::after,.tp-load-orbit i::after{display:none}}
+@media(prefers-reduced-motion:reduce){.tp-load-orbit::after,.tp-load-orbit i::before,.tp-load-orbit i::after{animation:none!important}.tp-load-orbit::after,.tp-load-orbit i::after{display:none}}
