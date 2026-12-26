@@ -7,6 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const MARK = 'btnXacNhanLyDoTuChoi';
+const MARK_CONFIRM = 'tu choi se xoa toan bo lan trinh';
 const MIN_VERSION = [1, 35, 139];
 
 // Chạy trong tpaxInTab (trang TPAX): dùng sẵn shown, text, fold, arg, reject của hàm đó.
@@ -48,11 +49,21 @@ const PATCHES = [
     "      const r = await inTab(reject ? 'return' : 'approve', { reasons, text, snap,"],
 ];
 
+// Hộp "Từ chối sẽ xóa toàn bộ lần trình… Bạn có chắc chắn không?" (nút xác nhận tên "Phê duyệt"): người duyệt đã xác nhận trên app.
+const CONFIRM_PATCHES = [
+  ["        if (confirmed || !pick) return;\n", () => "        if (confirmed || (!reject && !pick)) return;\n"
+    + "        const want = reject ? { css: '.swal2-confirm', label: 'Phê duyệt' } : pick;\n"],
+  ["          if (!fold(text(d)).includes('chac chan muon duyet')) continue;\n          const yes = d.querySelector(pick.css);\n", () =>
+    "          if (!fold(text(d)).includes(reject ? 'tu choi se xoa toan bo lan trinh' : 'chac chan muon duyet')) continue;\n          const yes = d.querySelector(want.css);\n"],
+  ["fold(text(yes)) === fold(pick.label)", () => "fold(text(yes)) === fold(want.label)"],
+];
+
 function patch(source) {
-  if (source.includes(MARK)) return null;
+  const todo = [...(source.includes(MARK) ? [] : PATCHES), ...(source.includes(MARK_CONFIRM) ? [] : CONFIRM_PATCHES)];
+  if (!todo.length) return null;
   const crlf = source.includes('\r\n');
   let out = source.replace(/\r\n/g, '\n');
-  for (const [anchor, make] of PATCHES) {
+  for (const [anchor, make] of todo) {
     const found = out.split(anchor).length - 1;
     if (found !== 1) throw new Error('review-jobs.js khác bản dự kiến (điểm neo "' + anchor.trim().slice(0, 50) + '" thấy ' + found + ' lần). Chưa sửa gì.');
     out = out.replace(anchor, () => make(anchor));

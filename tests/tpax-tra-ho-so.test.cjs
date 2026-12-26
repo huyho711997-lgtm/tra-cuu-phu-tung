@@ -53,6 +53,15 @@ test('không đụng gì khi đang Duyệt hoặc hộp chưa mở', () => {
 });
 
 const FIXTURE = `async function tpaxInTab() {
+      let confirmed = false;
+      const confirmDialog = () => {
+        if (confirmed || !pick) return;
+        for (const d of dialogs()) {
+          if (!fold(text(d)).includes('chac chan muon duyet')) continue;
+          const yes = d.querySelector(pick.css);
+          if (yes && fold(text(yes)) === fold(pick.label)) { confirmed = true; yes.click(); return; }
+        }
+      };
       phase = 'click';
       btn.click();
         for (;;) {
@@ -87,4 +96,23 @@ test('cài đặt: sao lưu, chỉ đổi version trong manifest', () => {
   assert.equal(nextVersion('1.35.139'), '1.35.140');
   assert.equal(nextVersion('1.36.0'), '1.36.1');
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('bấm xác nhận "Từ chối sẽ xóa toàn bộ lần trình" đúng một lần; bản đã vá lý do vẫn vá thêm được', () => {
+  const out = patch(FIXTURE);
+  const body = out.slice(out.indexOf('let confirmed'), out.lastIndexOf("      phase = 'click'", out.indexOf('btn.click()'))).split('      // TPAX hỏi')[0];
+  const run = (reject, message, label = 'Phê duyệt') => {
+    let clicks = 0;
+    const yes = { textContent: label, click: () => clicks++ };
+    const d = { textContent: message, querySelector: (css) => (css === '.swal2-confirm' ? yes : null) };
+    const ctx = vm.createContext({ reject, pick: null, fold, text, shown: () => true, open0: new Set(), dialogs: () => [Object.assign(d, { matches: () => true })] });
+    const confirmDialog = vm.runInContext(body + '\nconfirmDialog;', ctx);
+    confirmDialog(); confirmDialog();
+    return clicks;
+  };
+  const MSG = 'Thông báo Từ chối sẽ xóa toàn bộ lần trình (kể cả các level đã duyệt), hồ sơ trả về người trình. Bạn có chắc chắn không?';
+  assert.equal(run(true, MSG), 1);
+  assert.equal(run(true, 'Bạn có chắc chắn muốn xóa hồ sơ?'), 0);
+  assert.equal(run(true, MSG, 'Xóa'), 0);
+  assert.equal(run(false, MSG), 0);
 });
