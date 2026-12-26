@@ -3716,14 +3716,7 @@ html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#3
 @keyframes tpFxDraw{from{stroke-dashoffset:32}to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.tp-load-card::before,.tp-load-orbit::before,.tp-load-orbit::after,.tp-load-orbit i,.tp-load-orbit svg path,.tp-dg-runcard .tp-dg-runsteps li>i,.tp-dg-runcard .tp-dg-runsteps li>i::after{animation:none!important}}
 
-/* b311: thẻ và màn "Trình bồi thường / bảo lãnh" */
-.tp-bt-entry{display:flex;align-items:center;gap:11px;margin:0 0 9px;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#1d3b5e,#14304f);color:#fff;text-align:left}
-.tp-bt-entry>i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(143,227,207,.16);color:#8fe3cf}
-.tp-bt-entry>i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.tp-bt-entry>div{flex:1;min-width:0;display:grid;gap:1px}
-.tp-bt-entry b{font-size:13.5px;font-weight:800}
-.tp-bt-entry small{font-size:11.5px;color:rgba(255,255,255,.76)}
-.tp-bt-entry button{flex:none;min-height:34px;padding:0 16px;border:0;border-radius:10px;background:#8fe3cf;color:#0d2b3f;font-family:inherit;font-size:12.5px;font-weight:800}
+/* b311: màn "Trình bồi thường / bảo lãnh" */
 .tp-bt .bt-flow{list-style:none;display:grid;gap:9px;margin:0;padding:2px 0 9px}
 .tp-bt .bt-flow li{display:flex;align-items:center;gap:10px}
 .tp-bt .bt-flow i{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ws-soft,#edf4f6);color:var(--ws-text,#173350);font-size:11px;font-style:normal;font-weight:800}
@@ -3756,3 +3749,47 @@ html.dark .tp-dg-fs .tp-dg-ffooter .is-main{background:linear-gradient(140deg,#3
 
 /* b314: khối số vụ / giảm trừ trong màn trình dùng lại kiểu của .tp-pl */
 .tp-bt .pl-note{margin:0}
+
+/* b316: thẻ gộp "Phương án sửa chữa" khi đã qua bước lập: số tiền, tiến trình, nút trình */
+.tp-bp{display:grid;gap:12px;min-width:0;margin:0 0 10px;padding:14px 14px 12px;border:1px solid var(--ws-line,#d6e2e8);border-radius:20px;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);box-shadow:0 14px 30px -22px rgba(13,40,66,.45)}
+.tp-bp header{display:flex;align-items:center;gap:10px;min-width:0}
+.tp-bp header>i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#1f4166,#10294a);color:#8fe3cf}
+.tp-bp header>i svg,.tp-bp header em svg,.tp-bp .bp-steps svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tp-bp header>i svg{width:19px;height:19px}
+.tp-bp header>div{flex:1;min-width:0;display:grid;gap:2px}
+.tp-bp header b{font-size:14.5px;font-weight:800;letter-spacing:-.2px}
+.tp-bp header small{font-size:11.5px;color:var(--ws-muted,#587484)}
+.tp-bp header em{flex:none;display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:99px;background:var(--ws-soft,#edf3f6);color:var(--ws-muted,#587484);font-size:10.5px;font-style:normal;font-weight:750}
+.tp-bp header em svg{width:11px;height:11px}
+.tp-bp .bp-amt{display:grid;justify-items:center;gap:1px;padding-top:2px}
+.tp-bp .bp-amt small{font-size:10.5px;font-weight:750;letter-spacing:.9px;text-transform:uppercase;color:var(--ws-muted,#587484)}
+.tp-bp .bp-amt strong{font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.tp-bp .bp-amt i{margin-left:4px;font-size:15px;font-style:normal;font-weight:700;color:var(--ws-muted,#587484)}
+.tp-bp em{font-style:normal}
+.tp-bp .bp-amt strong em{font-size:16px;letter-spacing:0;color:var(--ws-muted,#587484)}
+.tp-bp .bp-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:9px 0;border-radius:13px;background:var(--ws-soft,#eef4f6)}
+.tp-bp .bp-nums div{display:grid;justify-items:center;gap:2px}
+.tp-bp .bp-nums div+div{border-left:1px solid var(--ws-line,#d6e2e8)}
+.tp-bp .bp-nums dt{font-size:10.5px;color:var(--ws-muted,#587484)}
+.tp-bp .bp-nums dd{margin:0;font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.tp-bp .bp-nums dd em{font-size:11.5px}
+.tp-bp .bp-nums .is-cut dd{color:#178a6c}
+.tp-bp .bp-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:0;padding:2px 0 0}
+.tp-bp .bp-steps li{position:relative;display:grid;justify-items:center;gap:5px;color:var(--ws-muted,#587484);font-size:10.5px;font-weight:650;white-space:nowrap}
+.tp-bp .bp-steps li+li::before{content:'';position:absolute;top:10px;left:calc(-50% + 15px);right:calc(50% + 15px);height:2px;border-radius:2px;background:var(--ws-line,#d6e2e8)}
+.tp-bp .bp-steps li.is-done::before,.tp-bp .bp-steps li.is-now::before{background:#2fae8e}
+.tp-bp .bp-steps i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ws-line,#d6e2e8);box-sizing:border-box;font-size:10.5px;font-style:normal;font-weight:800}
+.tp-bp .bp-steps svg{width:12px;height:12px;stroke-width:3}
+.tp-bp .bp-steps .is-done i{border-color:#2fae8e;background:#2fae8e;color:#fff}
+.tp-bp .bp-steps .is-now{color:var(--ws-text,#173350);font-weight:800}
+.tp-bp .bp-steps .is-now i{border-color:#1b3a5f;background:#1b3a5f;color:#fff;box-shadow:0 0 0 4px rgba(47,174,142,.22)}
+.tp-bp .bp-note{display:grid;gap:3px;padding:10px 12px;border-radius:13px;background:var(--ws-soft,#eef4f6);text-align:center}
+.tp-bp .bp-note b{font-size:13px;font-weight:800}
+.tp-bp .bp-note p{margin:0;font-size:11.5px;line-height:1.45;color:var(--ws-muted,#587484)}
+.tp-bp .bp-acts{display:grid;gap:7px}
+.tp-bp .bp-acts button{min-height:44px;padding:0 14px;border-radius:13px;font-family:inherit;font-size:13.5px;font-weight:800}
+.tp-bp .bp-main{border:0;background:linear-gradient(135deg,#234a74,#122b4c);color:#fff;box-shadow:0 10px 20px -12px rgba(13,40,66,.8)}
+.tp-bp .bp-sec{border:1px solid var(--ws-line,#d6e2e8);background:transparent;color:var(--ws-text,#173350)}
+.tp-bp .bp-foot{margin:-3px 0 0;text-align:center;font-size:10.5px;color:var(--ws-muted,#587484)}
+html.dark .tp-bp .bp-main,html.dark .tp-bp .bp-steps .is-now i{background:#8fe3cf;border-color:#8fe3cf;color:#0d2b3f}
+html.dark .tp-bp .bp-nums .is-cut dd{color:#6fdcbc}

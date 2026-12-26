@@ -6,7 +6,7 @@ const line={id:'l1',ten_bg:'Cản trước',loai:'PT',sl:1,tien:1000000,duyet:90
 function app(no,t,lines=[]){
   const rec={gara:'Gara mẫu',data:{ma_trang_thai:no?'TPAX/TTHS/'+no:'',trang_thai:t},detail:{ho_so:{}},ton_that:[]},calls=[];
   const st={s:lines.length?{lines,gg:0}:null,loaded:true,saved:'',busy:'',msg:'',ref:new Map()};
-  const ctx={RV:()=>R,rvGet:()=>st,openSo:'S',recBySo:{S:rec},rows:[{so_hs:'S',trang_thai:t}],clean:x=>String(x??'').trim(),esc:String,rvBgPhotos:()=>[{}],RVI:{},DGI:{lock:'🔒'},
+  const ctx={root:{TascoTpaxTrinh:require('../tasco-tpax-trinh.js')},RV:()=>R,rvGet:()=>st,openSo:'S',recBySo:{S:rec},rows:[{so_hs:'S',trang_thai:t}],clean:x=>String(x??'').trim(),esc:String,rvBgPhotos:()=>[{}],RVI:{},DGI:{lock:'🔒'},
     pvGet:()=>({busy:'',snap:{},gara:''}),pvPaint(){},rvPaint(){calls.push('paint');},dEl:()=>null,rvAi(){calls.push('ai');},rvEdit(){calls.push('edit');},rvDone(){calls.push('done');},plOpen(){calls.push('plan');},rvLoad(){},rvPush(){calls.push('push');},dgJob:async k=>{calls.push(k);return {ok:true};}};
   vm.createContext(ctx);vm.runInContext(take('  const stCode=','  const stBack=')+take('  function rvStage(','  async function rvLoad(')+take('  function rvRefHtml(','  function rvPaint(')+take('  function rvHandle(','  function rvInput('),ctx);
   const click=attr=>ctx.rvHandle({target:{closest:s=>s==='[data-dv]'?{}:s.split(',').includes('['+attr+']')?{dataset:{}}:null}});
@@ -33,4 +33,9 @@ test('Hồ sơ hủy: khóa, không dẫn sang phần duyệt',()=>{const h=app(
 test('Chờ giám định chi tiết: lập nháp được, nút đẩy và trình bị khóa; 05 thì mở',()=>{
   const d=app('04','Chờ giám định chi tiết',[line]).h();assert.match(d,/Mới lập nháp được/);assert.match(d,/data-rv-done disabled/);assert.match(d,/data-rv-plan disabled/);assert.match(d,/data-rv-push>/);
   const a=app('05','Đã giám định chi tiết',[line]),o=a.h();assert.doesNotMatch(o,/Mới lập nháp được|data-rv-done disabled|data-rv-plan disabled/);a.click('data-rv-done');assert.deepEqual(a.calls,['done']);
+});
+test('b316: Đã duyệt PASC / HSBT có nút trình ngay trong thẻ ở tab Làm PASC',()=>{
+  const h=app('07','Đã duyệt PASC',[line]).h();assert.match(h,/data-bt-open>Trình bồi thường/);assert.match(h,/Xem duyệt giá/);assert.match(h,/aria-current="step"/);
+  assert.match(app('09','Đã duyệt HSBT').h(),/data-bt-open>Trình bảo lãnh/);
+  assert.doesNotMatch(app('08','Chờ duyệt HSBT').h(),/data-bt-open/);
 });

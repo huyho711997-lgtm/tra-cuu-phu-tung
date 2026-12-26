@@ -18,10 +18,18 @@
   }
   const oldExt=m=>/chưa được hỗ trợ|bản cũ|chưa có lệnh|chưa nhận loại lệnh/i.test(m)?'Extension trên máy trung gian chưa có lệnh trình bồi thường. Hãy chờ extension tự nạp bản 1.35.143 rồi thử lại.':m;
   /* Thẻ mở màn trình, đặt đầu tab Duyệt */
-  function card(step,{esc,icon}){
-    if(!step)return '';
-    const bl=step==='bl';
-    return '<section class="tp-bt-entry"><i aria-hidden="true">'+icon+'</i><div><b>'+esc(bl?'Trình bảo lãnh':'Trình bồi thường')+'</b><small>'+esc(bl?'Hồ sơ bồi thường đã duyệt':'Phương án sửa chữa đã duyệt')+'</small></div><button type="button" data-bt-open>Mở</button></section>';
+  /* b316: thẻ gộp ở tab Làm PASC khi hồ sơ đã qua bước lập phương án: số tiền, tiến trình và nút trình.
+     o = {step, stage:{wait,go,title,sub}, sub, n, gara, proposal, net}; icons = {shield, lock, ok} */
+  function pascCard(o,{esc,icons}){
+    const sg=o.stage||{},at=o.step==='bt'?2:o.step==='bl'?3:-1,money=v=>v==null?'<em>Chưa tính</em>':fmt(v);
+    const cut=o.gara!=null&&o.net!=null&&o.gara>o.net?o.gara-o.net:0;
+    const amt=o.n?'<div class="bp-amt"><small>Sau giảm</small><strong>'+(o.net==null?'<em>Chưa tính</em>':fmt(o.net)+'<i>đ</i>')+'</strong></div><dl class="bp-nums"><div><dt>Gara báo</dt><dd>'+money(o.gara)+'</dd></div><div><dt>Đề xuất</dt><dd>'+money(o.proposal)+'</dd></div><div class="is-cut"><dt>Giảm được</dt><dd>'+(cut?fmt(cut):'0')+'</dd></div></dl>':'';
+    const flow=at<0?'<div class="bp-note"><b>'+esc(sg.title||'')+'</b><p>'+esc(sg.sub||'')+'</p></div>':
+      '<ol class="bp-steps" aria-label="Tiến trình hồ sơ">'+['Làm PASC','Duyệt PASC','Bồi thường','Bảo lãnh'].map((l,i)=>'<li class="'+(i<at?'is-done':i===at?'is-now':'')+'"'+(i===at?' aria-current="step"':'')+'><i>'+(i<at?icons.ok:i+1)+'</i><span>'+l+'</span></li>').join('')+'</ol>';
+    const main=at>=0?'<button type="button" class="bp-main" data-bt-open>Trình '+(o.step==='bt'?'bồi thường':'bảo lãnh')+'</button>':'';
+    const acts=main+(sg.wait?'<button type="button" class="bp-sec" data-st-open>Hủy trình để sửa</button>':'')+(sg.go?'<button type="button" class="'+(main||sg.wait?'bp-sec':'bp-main')+'" data-go-tab="duyet">'+(main?'Xem duyệt giá':'Tới Duyệt giá')+'</button>':'');
+    return '<section class="tp-bp"><header><i>'+icons.shield+'</i><div><b>Phương án sửa chữa</b><small>'+esc(o.sub||'')+'</small></div><em>'+icons.lock+'Chỉ xem</em></header>'+amt+flow+
+      (acts?'<div class="bp-acts">'+acts+'</div>':'')+(at>=0?'<p class="bp-foot">Muốn làm lại phương án thì xóa phê duyệt trên TPAX trước.</p>':'')+'</section>';
   }
 
   function open(host,so){
@@ -142,6 +150,6 @@
     swipe(bg,()=>{leave();return false;},()=>!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''));
     paint();load();
   }
-  const api={stepOf,actions,actBlock,defaultAct,draftOf,dirtyOf,pct,errors,oldExt,card,open};
+  const api={stepOf,actions,actBlock,defaultAct,draftOf,dirtyOf,pct,errors,oldExt,pascCard,open};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxTrinh=api;
 })(typeof self!=='undefined'?self:globalThis);
