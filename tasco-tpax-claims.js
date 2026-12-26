@@ -4364,7 +4364,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     /* Số tiền của dòng đang sửa hiện ngay trong trình xem ảnh để cân giá */
     const phInfo=()=>{
       const money=v=>v==null?'':fmt(v),rate=R.pascRate(base,l),net=Number.isFinite(rate)&&l.duyet!=null?R.pascAfter(base,l):null,row=(a,v,n)=>({l:a,v:v||'',s:v?'ok':'miss',n:n||''});
-      return {title:l.ten_bg.trim()||l.ten_hm||'Dòng báo giá',cols:3,tag:R.LOAI[l.loai]||'',tagCls:'',rows:[row('Gara báo',money(l.tien),Number.isFinite(l.sl)?'SL '+String(l.sl).replace('.',','):''),row('Đề xuất',money(l.duyet)),row('Sau giảm',money(net),Number.isFinite(rate)?'giảm '+String(rate).replace('.',',')+'%':'')],note:''};
+      return {title:l.ten_bg.trim()||l.ten_hm||'Dòng báo giá',cols:3,tag:R.LOAI[l.loai]||'',tagCls:'',rows:[row('Gara báo',money(l.tien),Number.isFinite(l.sl)?'SL '+String(l.sl).replace('.',','):''),row('Đề xuất',money(l.duyet)),row('Sau giảm',money(net),Number.isFinite(rate)?'giảm '+String(rate).replace('.',',')+'%':'')],mini:[{l:'Gara báo',v:money(l.tien)},{l:'Đề xuất',v:money(l.duyet)},{l:'Sau giảm',v:money(net),main:1}],note:''};
     };
     const recalc=()=>{R.pascRecalc(l);setField('duyet');refresh();};
     /* b199: chọn hạng mục là một màn riêng trong bảng (ẩn các ô khác và thanh Xóa/Lưu), không tự bật bàn phím */
@@ -5499,7 +5499,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       rows.push(R('Giảm giá',D.fmt(dsc),'ok',pct.toLocaleString('vi-VN',{maximumFractionDigits:1})+'%'));
       if(l.pa==='T')rows.push(R('Khấu hao',D.tlOf(l.kh)+'% · '+D.fmt(kh)));
       rows.push(R('Còn lại',D.fmt(D.remain(l)),'ok','ĐX '+D.fmt(D.sum(l.p))));
-      return {title:(l.name||'Hạng mục')+' · '+(i+1)+'/'+o.length,cols:3,badge,tag:l.returned?'Đã trả lại':l.ok?'Đã duyệt':'Chờ duyệt',tagCls:l.returned?'warn':l.ok?'ok':'',rows,note:w.length?'⚠ '+w.join(' · '):'',
+      /* b300: khung đang thu gọn (chia đôi với ảnh cấp đơn, phóng to ảnh) vẫn thấy giá */
+      const mini=D.COLS.map(c=>({l:cn[c]||D.COL_L[c],v:D.fmt(l.a[c])})).concat({l:'Còn lại',v:D.fmt(D.remain(l)),main:1});
+      return {title:(l.name||'Hạng mục')+' · '+(i+1)+'/'+o.length,cols:3,badge,tag:l.returned?'Đã trả lại':l.ok?'Đã duyệt':'Chờ duyệt',tagCls:l.returned?'warn':l.ok?'ok':'',rows,mini,note:w.length?'⚠ '+w.join(' · '):'',
         actions:ro?[]:[{k:'ret',label:l.returned?'Bỏ trả lại':'Trả lại',cls:'is-ghost'},l.ok?{k:'unlock',label:'Mở khoá',cls:'is-ghost'}:{k:'ok',label:'Duyệt',cls:'is-main'},{k:'next',label:'Tiếp theo',cls:'is-ghost'}]};
     };
     const openLine=bt0=>{flushTyped();const ps=linePhotos();if(!ps.length)return false;phOpen(String(bt0??ps[0].bt),ps.map(x=>String(x.bt)),{info:lineInfo,act:async(k,api)=>{

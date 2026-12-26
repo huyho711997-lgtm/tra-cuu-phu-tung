@@ -3580,3 +3580,12 @@ html.dark #tpaxPage .tp-hl-i{border-color:rgba(199,122,24,.45);background:rgba(1
 .tp-dgd-reason-sheet .tp-dg-return-suggest.is-ai>span{color:#c96f1c}
 .tp-dgd-reason-sheet .tp-dg-return-suggest.is-ai>div{display:grid;gap:5px}
 .tp-dgd-reason-sheet .tp-dg-return-suggest.is-ai button{width:100%;min-height:36px;padding:7px 11px;border-radius:11px;border-color:rgba(214,126,44,.55);background:rgba(214,126,44,.09);text-align:left;font-size:11.5px}
+
+/* b300: dòng giá gọn khi khung đối chiếu đang thu */
+.viewer-doc .viewer-doc-mini{display:none}
+.viewer-doc.is-collapsed .viewer-doc-mini{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;width:100%;margin:0;padding:0 10px 6px;border:0;background:transparent;color:inherit;font:inherit;text-align:center;cursor:pointer}
+.viewer-doc-mini>span{min-width:0;display:flex;flex-direction:column;gap:1px;padding:4px 3px 5px;border:1px solid rgba(255,255,255,.08);border-radius:9px;background:rgba(255,255,255,.05)}
+.viewer-doc-mini small{color:#8fa6bd;font-size:8.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer-doc-mini b{color:#f3f8fc;font-size:12px;font-weight:750;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+.viewer-doc-mini>span.is-main{border-color:rgba(130,235,200,.42);background:rgba(47,156,146,.2)}
+.viewer-doc-mini>span.is-main b{color:#aaf0cc}
