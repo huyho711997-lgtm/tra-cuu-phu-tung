@@ -4010,8 +4010,6 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     let d=phDocInfo(so,it);if(!d||openSo!==so)return d;
     const q=it.docK?{k:it.docK}:reqOf(ph.list.find(r=>String(r.bt)===String(it.bt))),st=dgGet(so);
     d=chkApply(so,q.k,d);
-    const A=typeof allS!=='undefined'?allS.get(so):null;
-    if(d.check)d={...d,all:{k:'doc-aiall|'+q.k,busy:!!A?.busy,label:A?.busy?'Đang soát toàn bộ '+A.done+'/'+A.total:'AI soát toàn bộ giấy tờ'}};
     if(!st.loaded)return {...d,actions:[{k:'doc-wait',label:'Đang tải đánh giá…',cls:'is-ghost',off:true}]};
     const next={k:'doc-next|'+q.k,label:'Tiếp theo',cls:'is-ghost is-next',off:!phDocNext(so,q.k)};
     const r=hsOn(so)?hsRow(so,q.k):dgDocs(so).rows.find(x=>x.k===q.k);if(!r)return {...d,actions:[next]};
@@ -4022,7 +4020,6 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function phDocAct(so,act,api){
     const [a,k]=String(act).split('|');if(!k||openSo!==so)return;
     if(a==='doc-ai'){chkRun(so,k);return;}
-    if(a==='doc-aiall'){chkAll(so);return;}
     if(a==='doc-next'){const g=phDocNext(so,k);if(!g)return;api.close();docOpenGroup(so,g);return;}
     if(docRo(so))return;
     const st=dgGet(so);
