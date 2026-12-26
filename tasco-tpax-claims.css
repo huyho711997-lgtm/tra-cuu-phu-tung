@@ -1497,6 +1497,7 @@ html.dark .tp-dg-fnotice.is-warn{background:#4a3924;color:#efca80}
 .tp-btd-share svg{width:16px;height:16px}
 .tp-btd-msg{display:flex;align-items:flex-start;gap:6px;margin:4px 0 6px;padding:7px 9px;border-radius:9px;background:#fff5df;color:#805710;font-size:11px;font-weight:600;line-height:1.4}
 .tp-btd-msg svg{width:14px;height:14px;flex:none;margin-top:1px}
+.tp-btd-note{margin:4px 0 6px;font-size:11px;font-weight:600;line-height:1.45;color:var(--ws-muted,#587484)}
 @media(prefers-reduced-motion:reduce){.tp-btd.is-busy .tp-btd-re svg,.tp-btd li.is-wait .tp-btd-pdf{animation:none!important}}
 html.dark .tp-btd-pdf{background:#4b2e31;color:#ffb1aa}
 html.dark .tp-btd-msg{background:#4a3924;color:#efca80}

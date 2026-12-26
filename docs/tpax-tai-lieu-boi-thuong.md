@@ -1,7 +1,6 @@
 # Tài liệu bồi thường trên app (b279)
 
-Khối **Tài liệu bồi thường** nằm đầu tab Duyệt giá (và màn duyệt hồ sơ bồi thường) khi hồ sơ đã duyệt
-(trạng thái "Đã duyệt …", "Đã bồi thường", "Chờ thanh toán", "Hoàn thành"; không hiện khi còn chờ duyệt).
+Bảng **Tài liệu bồi thường** mở bằng nút tài liệu trên đầu hồ sơ, **ở mọi trạng thái** (b289).
 Giống tab "Tài liệu bồi thường" trên TPAX, gồm 6 PDF:
 
 | Ô (`k`) | Tài liệu | Có khi |
@@ -14,7 +13,8 @@ Giống tab "Tài liệu bồi thường" trên TPAX, gồm 6 PDF:
 | `0110` | BM.TPAX.XCG.01.10 Tờ trình bồi thường | có tờ trình bồi thường |
 
 - Bấm một dòng: xem PDF gốc trong app (trình xem PDF riêng, như Xem GCN PDF). Nút bên phải: chia sẻ (bảng chia sẻ của máy) hoặc tải về khi máy không chia sẻ được tệp. Tên tệp có biển số xe.
-- Tự lấy một lần khi mở tab của hồ sơ đã duyệt, và ngay sau khi duyệt trên app (sau khi đọc lại trạng thái, `dgStatusAfter` → `btdKick`). Nút **Lấy lại** lấy bản mới.
+- Hồ sơ đã duyệt ("Đã duyệt …", "Đã bồi thường", "Chờ thanh toán", "Hoàn thành"): tự lấy sẵn một lần khi mở tab Duyệt, và ngay sau khi duyệt trên app (`dgStatusAfter` → `btdKick`). Trạng thái khác: chỉ lấy khi bấm mở bảng. Nút **Lấy lại** lấy bản mới.
+- Hồ sơ chưa tới bước duyệt, TPAX chưa lưu mẫu nào: `btdocs` trả "TPAX chưa có tài liệu bồi thường…"; app không coi là lỗi, lấy GCN theo hợp đồng (`gcn`) rồi lấy `tb`, `bb`; các ô còn lại ghi "Chưa có trên TPAX". Mở lại bảng sau 5 phút, hoặc sau khi hồ sơ được duyệt, app tự lấy lại.
 - Chỉ đọc TPAX. PDF chỉ giữ trong bộ nhớ phiên app (bộ nhớ đệm 5 phút của `TascoTpaxGcn.sessionCache`), không lưu Drive, không ghi kho ảnh.
 - Mã: `btdHtml`, `btdLoad`, `btdKick`, `btdOpen`, `btdShare` trong `tasco-tpax-claims.js`; `BT_DOCS`, `btSlot`, `btSlots` trong `tasco-tpax-gcn.js`. Test: `tests/tpax-btd.test.cjs`.
 

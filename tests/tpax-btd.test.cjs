@@ -41,10 +41,30 @@ test('extension chưa có btdocs: lấy tạm GCN và Tờ trình bồi thườn
   assert.match(h,/2\/8 tài liệu/);assert.match(h,/BM\.TPAX\.XCG\.01\.10 Tờ trình bồi thường<\/b><small>PDF gốc/);
   assert.doesNotMatch(h,/Cần cập nhật extension|docs\//);assert.match(h,/chưa lấy được các mẫu 01\.07, 01\.08, 01\.13, 01\.14/);
 });
-test('lỗi khác thì báo đúng câu của máy trung gian; hồ sơ còn chờ duyệt thì không hiện khối',async()=>{
+test('lỗi khác thì báo đúng câu của máy trung gian',async()=>{
   const a=setup({loads:{btdocs:{failed:true,message:'Máy trung gian chưa mở TPAX.'}}});
   await a.ctx.btdLoad(a.SO);const h=a.ctx.btdHtml(a.SO);assert.match(h,/Chưa lấy được/);assert.match(h,/Máy trung gian chưa mở TPAX\./);assert.doesNotMatch(h,/is-has/);
-  const b=setup({status:'Chờ duyệt PASC'});assert.equal(b.ctx.btdHtml(b.SO),'');await flush();assert.equal(b.calls.length,0);
+});
+for(const status of ['Chờ duyệt PASC','Đã giám định chi tiết','Đang giám định','Từ chối duyệt',''])
+test('b289: trạng thái "'+status+'" vẫn mở được; không tự lấy nền, mở bảng mới lấy',async()=>{
+  const none={failed:true,message:'TPAX chưa có tài liệu bồi thường của hồ sơ này.'};
+  const {ctx,SO,calls}=setup({status,loads:{btdocs:none,gcn:{docs:[doc('GCN điện tử 123.pdf')]},tb:{docs:[doc('Thông báo tai nạn')]},bb:{docs:[doc('Biên bản giám định')]}}});
+  assert.match(ctx.btdHtml(SO),/Tài liệu bồi thường/);ctx.btdKick(SO);await flush();assert.equal(calls.length,0);   // chỉ vẽ / chuyển tab thì không gọi máy trung gian
+  await ctx.btdOpened(SO);
+  assert.deepEqual(calls.map(c=>c[1]),['btdocs','gcn','tb','bb']);
+  const h=ctx.btdHtml(SO);
+  assert.match(h,/3\/8 tài liệu/);assert.match(h,/Chưa có trên TPAX/);assert.match(h,/Hồ sơ chưa duyệt xong/);assert.doesNotMatch(h,/Chưa lấy được|tp-btd-msg/);
+  ctx.btdOpen('gcn');assert.deepEqual(calls.at(-1),['open','Giấy chứng nhận bảo hiểm',SO+'|btd-gcn']);
+  const n=calls.length;await ctx.btdOpened(SO);assert.equal(calls.length,n);   // mở lại ngay: dùng bản vừa lấy
+});
+test('b289: bản lấy lúc chưa duyệt được lấy lại khi hồ sơ đã duyệt; bản lỗi mở lại thì thử lại',async()=>{
+  let docs=null;
+  const {ctx,SO,calls}=setup({status:'Chờ duyệt bồi thường',loads:{btdocs:()=>docs?{docs}:{failed:true,message:'Máy trung gian chưa mở TPAX.'}}});
+  await ctx.btdOpened(SO);assert.match(ctx.btdHtml(SO),/Chưa lấy được/);
+  docs=[doc(NAMES[1])];await ctx.btdOpened(SO);assert.match(ctx.btdHtml(SO),/1\/8 tài liệu/);
+  docs=NAMES.map(doc);ctx.rows[0].trang_thai='Đã duyệt bồi thường';await ctx.btdOpened(SO);
+  assert.match(ctx.btdHtml(SO),/6\/8 tài liệu/);assert.doesNotMatch(ctx.btdHtml(SO),/Hồ sơ chưa duyệt xong/);
+  assert.deepEqual(calls.filter(c=>c[1]==='btdocs').map(c=>c[2]),[false,true,true]);
 });
 test('nối vào luồng: duyệt xong đọc lại trạng thái thì lấy tài liệu; khối nằm đầu tab Duyệt giá và màn bồi thường',()=>{
   assert.match(src,/if\(fresh&&openSo===so&&typeof btdKick==='function'\)btdKick\(so,true\);/);

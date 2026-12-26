@@ -427,19 +427,26 @@
   /* ---------- b279: Tài liệu bồi thường (PDF TPAX sinh ra sau khi duyệt) ----------
      Chỉ đọc. Một lệnh contract_pdf loại btdocs (cùng kênh mã hóa của Xem GCN PDF) trả tối đa 6 PDF: GCN, 01.07, 01.08, 01.13, 01.14, 01.10.
      Extension chưa có loại btdocs thì lấy tạm hai loại đã có (GCN và Tờ trình bồi thường), các mẫu khác ghi rõ cần cập nhật extension.
-     Tự lấy một lần khi hồ sơ đã duyệt (hoặc ngay sau khi duyệt trên app); PDF chỉ giữ trong bộ nhớ phiên này. */
+     b289: mở được ở MỌI trạng thái. Tự lấy sẵn (nền) chỉ khi hồ sơ đã duyệt hoặc ngay sau khi duyệt trên app; hồ sơ khác chỉ lấy khi bấm mở bảng,
+     để máy trung gian không phải đọc tài liệu cho mọi hồ sơ lướt qua. PDF chỉ giữ trong bộ nhớ phiên này. */
   const btdS=new Map(),btdAuto=new Set();
   const BTD_OLD=/Loại PDF không hợp lệ|chưa hỗ trợ đúng loại|không đúng loại tài liệu/i;
+  const BTD_NONE=/chưa có tài liệu bồi thường/i,BTD_EARLY_TTL=5*60000;
   function btdDone(so){
     const t=clean(rows.find(x=>x.so_hs===so)?.trang_thai||recBySo[so]?.data?.trang_thai||'');
     return !!t&&!isWaitingApproval(t)&&/đã duyệt|đã bồi thường|đã thanh toán|hoàn thành|chờ thanh toán/i.test(t);
   }
   let btdUi=null;
   function btdRepaint(so){if(btdUi?.so===so)btdUi.paint();}
-  /* b281: nút trên đầu hồ sơ (cạnh Lịch sử), chỉ hiện khi hồ sơ đã duyệt; bấm mở bảng tài liệu */
-  function btdHead(so){const b=openSo===so&&dEl()?.querySelector('[data-btd-head]');if(b)b.hidden=!(root.TascoTpaxGcn?.btSlots&&btdDone(so));}
+  /* b281: nút trên đầu hồ sơ (cạnh Lịch sử); b289: hiện ở mọi trạng thái; bấm mở bảng tài liệu */
+  function btdHead(so){const b=openSo===so&&dEl()?.querySelector('[data-btd-head]');if(b)b.hidden=!root.TascoTpaxGcn?.btSlots;}
+  /* người dùng mở bảng: chưa lấy, lần trước lỗi, hoặc bản lấy lúc chưa duyệt đã cũ / hồ sơ vừa được duyệt thì lấy lại */
+  function btdOpened(so){
+    const st=btdS.get(so);
+    if(!st||st.state==='error'||(st.early&&(btdDone(so)||Date.now()-st.at>BTD_EARLY_TTL)))return btdLoad(so,!!st);
+  }
   function btdSheet(){
-    const so=openSo;if(!so||btdUi||!btdDone(so))return;
+    const so=openSo;if(!so||btdUi||!root.TascoTpaxGcn?.btSlots)return;
     const r=rows.find(x=>x.so_hs===so)||{},bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-btd-sheet';
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Tài liệu bồi thường"><div class="dr-sheet-h"><h4>'+esc(r.bien_xe||so)+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-btd-body" data-btd-body></div></div>';
     const paint=()=>{bg.querySelector('[data-btd-body]').innerHTML=btdHtml(so);};
@@ -452,7 +459,7 @@
       const h=e.target.closest('[data-btd-share]');if(h)return void btdShare(h.dataset.btdShare);
     });
     bg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();shut();}});
-    document.body.appendChild(bg);swipeClose(bg,shut);paint();
+    document.body.appendChild(bg);swipeClose(bg,shut);paint();btdOpened(so);
   }
   /* b282: thêm Thông báo tai nạn và Biên bản giám định, lấy bằng lệnh tb/bb sẵn có (extension hiện tại chạy được) */
   const BTD_EXTRA=[['tb','Thông báo tai nạn'],['bb','Biên bản giám định']];
@@ -460,6 +467,11 @@
     const G=root.TascoTpaxGcn,r=await gcnCache.load(client,owner,so,'btdocs',{refresh});
     if(r.closed)return null;
     if(r.docs)return {state:'done',docs:r.docs,partial:false,msg:''};
+    /* hồ sơ chưa tới bước duyệt: TPAX chưa lưu mẫu nào (không phải lỗi). Máy trung gian dừng trước bước kèm GCN nên lấy riêng theo hợp đồng. */
+    if(BTD_NONE.test(r.message||'')){
+      const g=await gcnCache.load(client,owner,so,'gcn',{refresh});if(g.closed)return null;
+      return {state:'done',docs:g.docs?.length?[{...g.docs[0],name:G.TYPES.gcn}]:[],partial:false,msg:g.docs?'':G.TYPES.gcn+': '+(g.message||'chưa lấy được')};
+    }
     if(!BTD_OLD.test(r.message||''))return {state:'error',docs:[],partial:false,msg:r.message||'Máy trung gian chưa lấy được tài liệu.'};
     /* extension chưa có btdocs: lấy lần lượt hai loại đang có */
     const docs=[],errs=[];
@@ -484,7 +496,7 @@
         const x=await gcnCache.load(client,owner,so,t,{refresh});if(x.closed)return btdS.delete(so);
         extra[t]=x.docs?{docs:x.docs}:{docs:[],msg:x.message||'Chưa lấy được'};
       }
-      set({...res,extra,at:Date.now()});
+      set({...res,extra,at:Date.now(),early:!btdDone(so)});
     }catch(e){set({state:'error',docs:[],partial:false,msg:String(e?.message||e||'Chưa lấy được tài liệu.'),extra});}
   }
   function btdSlots(st){
@@ -498,11 +510,12 @@
     btdAuto.add(so);setTimeout(()=>{if(openSo===so)btdLoad(so,force);},0);
   }
   function btdHtml(so){
-    const G=root.TascoTpaxGcn;if(!G?.btSlots||!btdDone(so))return '';
+    const G=root.TascoTpaxGcn;if(!G?.btSlots||!so)return '';
     const st=btdS.get(so);if(!st)btdKick(so);
     const busy=st?.state==='busy',slots=btdSlots(st),n=slots.filter(x=>x.doc).length;
     const hm=st?.at?new Date(st.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
-    const sub=busy?'Đang lấy PDF gốc từ TPAX…':st?.state==='done'?n+'/'+slots.length+' tài liệu'+(hm?' · lấy lúc '+hm:''):st?.state==='error'?'Chưa lấy được':'PDF TPAX sinh ra sau khi duyệt';
+    const sub=busy?'Đang lấy PDF gốc từ TPAX…':st?.state==='done'?n+'/'+slots.length+' tài liệu'+(hm?' · lấy lúc '+hm:''):st?.state==='error'?'Chưa lấy được':'PDF gốc từ TPAX';
+    const note=!btdDone(so)&&st?.state==='done'&&!st.partial&&slots.some(x=>!x.doc&&!x.extra)?'<p class="tp-btd-note">Hồ sơ chưa duyệt xong: mẫu BM.TPAX.XCG còn thiếu sẽ có khi TPAX sinh ra ở bước duyệt tương ứng.</p>':'';
     const share=svg('<path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
     const why=x=>busy?'Đang lấy…':x.extra&&st?.extra?.[x.extra]?.msg?st.extra[x.extra].msg:st?.state==='done'?'Chưa có trên TPAX':st?.state==='error'?'Chưa lấy được':'Chưa lấy';
     return '<section class="tp-btd'+(busy?' is-busy':'')+'" aria-label="Tài liệu bồi thường"><div class="tp-btd-h"><span class="tp-btd-ic" aria-hidden="true">'+TI.hop_dong+'</span><div><b>Tài liệu bồi thường</b><small>'+esc(sub)+'</small></div>'+
@@ -510,7 +523,7 @@
       /* extension chưa có lệnh đủ: không bày dòng mờ, chỉ ghi gọn mẫu còn thiếu */
       slots.filter(x=>x.doc||!st?.partial||x.extra).map(x=>'<li class="'+(x.doc?'is-has':busy?'is-wait':'is-none')+'"><button type="button" class="tp-btd-row" data-btd-open="'+x.k+'"'+(x.doc?'':' disabled')+'><i class="tp-btd-pdf" aria-hidden="true">PDF</i><span><b>'+esc(x.label)+'</b><small>'+esc(x.doc?'PDF gốc · '+Math.max(1,Math.ceil(x.doc.buffer.byteLength/1024))+' KB':why(x))+'</small></span>'+(x.doc?I.chev:'')+'</button>'+
         (x.doc?'<button type="button" class="tp-btd-share" data-btd-share="'+x.k+'" aria-label="Chia sẻ hoặc tải '+esc(x.label)+'">'+share+'</button>':'')+'</li>').join('')+'</ul>'+
-      (st?.partial?'<p class="tp-btd-msg">'+DGI.warn+'<span>App chưa lấy được các mẫu '+slots.filter(x=>!x.doc&&x.k!=='gcn'&&!x.extra).map(x=>x.k.slice(0,2)+'.'+x.k.slice(2)).join(', ')+'. Cần xem thì mở tab Tài liệu bồi thường trên TPAX.'+(st.msg?' '+esc(st.msg):'')+'</span></p>':st?.msg?'<p class="tp-btd-msg">'+DGI.warn+'<span>'+esc(st.msg)+'</span></p>':'')+'</section>';
+      note+(st?.partial?'<p class="tp-btd-msg">'+DGI.warn+'<span>App chưa lấy được các mẫu '+slots.filter(x=>!x.doc&&x.k!=='gcn'&&!x.extra).map(x=>x.k.slice(0,2)+'.'+x.k.slice(2)).join(', ')+'. Cần xem thì mở tab Tài liệu bồi thường trên TPAX.'+(st.msg?' '+esc(st.msg):'')+'</span></p>':st?.msg?'<p class="tp-btd-msg">'+DGI.warn+'<span>'+esc(st.msg)+'</span></p>':'')+'</section>';
   }
   function btdDoc(so,k){const G=root.TascoTpaxGcn;return G?.btSlots?btdSlots(btdS.get(so)).find(x=>x.k===k)?.doc||null:null;}
   function btdOpen(k){
