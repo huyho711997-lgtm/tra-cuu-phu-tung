@@ -4690,7 +4690,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   }
   const dgRo=so=>(typeof hsOn==='function'&&hsOn(so))||!!dgGet(so).c?.approved||!!dgGet(so).stale||dgStage(so).k!=='wait';
   /* b271/b273: chỉ người duyệt PASC mới ghi phương án lên TPAX (TascoTpaxDg.writeMode). Tờ trình phương án, kể cả kèm bồi thường / bảo lãnh, được ghi; tờ trình chỉ bồi thường, bảo lãnh
-     hoặc vai trò Phối hợp/kiểm tra: khóa sửa giá, Hoàn tất chỉ duyệt. Chưa chắc: vẫn cho sửa nhưng mặc định không ghi, người dùng tự bật khi Hoàn tất. */
+     hoặc Phối hợp/kiểm tra ngoài cấp LV2: khóa sửa giá, Hoàn tất chỉ duyệt. Chưa chắc: vẫn cho sửa nhưng mặc định không ghi, người dùng tự bật khi Hoàn tất. */
   const dgWrite=so=>{const st=dgGet(so),rec=recBySo[so];return DG().writeMode(rec,st.c,stCode(rec));};
   const dgPriceRo=so=>{if(dgRo(so))return true;const w=dgWrite(so);return !w.write&&w.sure;};
   /* Trước lệnh ghi (lưu giá, duyệt, trả hồ sơ): đọc lại trạng thái mới nhất, không còn chờ duyệt thì dừng */

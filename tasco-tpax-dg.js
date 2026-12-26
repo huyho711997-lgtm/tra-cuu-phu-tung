@@ -69,7 +69,7 @@
       ttoan:ttoanSum(t.ls_duyet_ttoan),ttoanBy:(Array.isArray(t.ls_duyet_ttoan)?t.ls_duyet_ttoan:[]).map(x=>({lh_nv:String(x.lh_nv||''),sdt:String(x.so_id_doi_tuong??''),mien_thuong:num(x.tong_tien_mien_thuong)})),
       khTotal:num(vcx.tien_khau_hao),
       chi_phi:{cau:num(v?.bang_gia?.chi_phi?.chi_phi_cau),keo:num(v?.bang_gia?.chi_phi?.chi_phi_keo),khac:num(v?.bang_gia?.chi_phi?.chi_phi_khac)},
-      vai_tro:clean(t.ls_duyet?.phe_duyet),tien_duyet_trinh:num(t.ls_duyet?.tien_duyet),ngay_trinh:clean(t.ls_duyet?.ngay_trinh)};
+      vai_tro:clean(t.ls_duyet?.phe_duyet),cap:num(t.ls_duyet?.stt),tien_duyet_trinh:num(t.ls_duyet?.tien_duyet),ngay_trinh:clean(t.ls_duyet?.ngay_trinh)};
   }
   /* Tổng các khoản TPAX đang lưu (LayChiTietTinhToan.ls_duyet_ttoan, cộng mọi nhóm quyền lợi / đối tượng) */
   const TT_KEYS=['tong_tien_dx','tong_tien_duyet','tong_tien_giam_gia','tong_tien_khau_hao','tong_tien_giam_tru','tong_tien_giam_tru_loi','tong_tien_bao_hiem','tong_tien_ktru_tien_bh','tong_tien_dtru_ntba','tong_tien_dtru_thanh_ly','tong_tien_mien_thuong','tong_tien_thue','tong_tien_bt','tong_tien_bt_gom_vat'];
@@ -364,12 +364,13 @@
     return {trinh:tr,role:c?.vai_tro||'',phoiHop:/phoi hop|kiem tra/.test(fold(c?.vai_tro)),options:keys.map(k=>({k,...LOAI_DUYET[k]})),def:keys[0],guarantee:(k)=>/(^|_)bl$/.test(k)};
   }
   /* ---------- b271: có được ghi phương án (dg_save) lên TPAX không ----------
-     Chỉ người duyệt PASC mới ghi giá / giảm giá / khấu hao / số vụ. Ghi khi đủ cả ba:
+     Ghi giá / giảm giá / khấu hao / số vụ khi đủ cả ba:
        1) tờ trình có duyệt phương án: PHUONG_AN, hoặc phương án kèm bồi thường / bảo lãnh (b273, người dùng xác nhận vẫn điều chỉnh PASC được)
           (hanh_dong do extension đọc thẳng từ TPAX; thiếu thì dòng "Trình phê duyệt giá khắc phục tổn thất ..." mới nhất trong nhật ký),
        2) hồ sơ ở 06 Chờ duyệt PASC (ma_trang_thai),
-       3) vai trò của mình trên tờ trình là "Duyệt chính" (ls_duyet.phe_duyet).
-     Tờ trình chỉ bồi thường / chỉ bảo lãnh / bồi thường kèm bảo lãnh, hoặc vai trò Phối hợp/kiểm tra: chỉ duyệt, không ghi (sure).
+       3) mình duyệt ở cấp LV2 (ls_duyet.stt = 2), hoặc vai trò trên tờ trình là "Duyệt chính" (ls_duyet.phe_duyet).
+          b286: người dùng xác nhận LV2 là cấp được sửa giá, kể cả khi TPAX ghi vai trò "Phối hợp/kiểm tra".
+     Tờ trình chỉ bồi thường / chỉ bảo lãnh / bồi thường kèm bảo lãnh, hoặc Phối hợp/kiểm tra ngoài cấp LV2: chỉ duyệt, không ghi (sure).
      Thiếu dữ liệu để kết luận: mặc định không ghi, người dùng tự bật ở màn Hoàn tất (sure=false). */
   function writeMode(rec,c,code){
     const real=HANH_DONG[c?.hanh_dong]||'',tr=trinhOf(rec),k=real||tr.k,src=real?'TPAX':tr.k?'nhật ký hồ sơ':'';
@@ -379,10 +380,11 @@
     if(!k)return out(false,false,'Chưa xác định được loại tờ trình đang duyệt.');
     if(!/^pasc/.test(k))return out(false,true,'Tờ trình '+kind.charAt(0).toLowerCase()+kind.slice(1)+': chỉ duyệt, không ghi phương án lên TPAX.');
     if(n&&n!=='06')return out(false,true,'Hồ sơ không ở bước Chờ duyệt PASC nên không ghi phương án.');
-    if(/phoi hop|kiem tra/.test(role))return out(false,true,'Bạn là Phối hợp/kiểm tra trên tờ trình này, không phải người duyệt PASC.');
-    if(!/duyet chinh/.test(role))return out(false,false,'Chưa đọc được vai trò của bạn trên tờ trình.');
+    const lv2=Number(c?.cap)===2;
+    if(!lv2&&/phoi hop|kiem tra/.test(role))return out(false,true,'Bạn là Phối hợp/kiểm tra trên tờ trình này, không phải người duyệt PASC.');
+    if(!lv2&&!/duyet chinh/.test(role))return out(false,false,'Chưa đọc được vai trò của bạn trên tờ trình.');
     if(!n)return out(false,false,'Chưa đọc được trạng thái hồ sơ.');
-    return out(true,true,'Đang duyệt '+(k==='pasc'?'PASC':kind.replace(/^Duyệt /,'').toLowerCase())+' với vai trò Duyệt chính.');
+    return out(true,true,'Đang duyệt '+(k==='pasc'?'PASC':kind.replace(/^Duyệt /,'').toLowerCase())+(lv2?' ở cấp LV2.':' với vai trò Duyệt chính.'));
   }
   /* Dòng như TPAX đang lưu (bỏ mọi sửa trên app): dùng khi không ghi phương án, để tổng tiền và số đối chiếu gửi lệnh duyệt khớp TPAX */
   function asStored(l){

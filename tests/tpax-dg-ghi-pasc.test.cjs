@@ -36,3 +36,12 @@ test('asStored bỏ mọi sửa trên app: tổng và tiền bồi thường kh�
   assert.equal(S[0].a.son,350000);assert.equal(S[0].pa,'S');assert.equal(S[0].ok,false);assert.equal(L[0].a.son,0);   // không đổi dòng gốc
   assert.equal(D.breakdown(S,c,null).bt,297500);
 });
+
+test('b286: cấp LV2 được sửa giá dù vai trò Phối hợp/kiểm tra; loại tờ trình và trạng thái vẫn chặn',()=>{
+  const L=(hd,cap,code)=>D.writeMode(rec(),{hanh_dong:hd,vai_tro:'Phối hợp/kiểm tra',cap},code);
+  assert.equal(L('PHUONG_AN',2,'TPAX/TTHS/06').write,true);
+  assert.equal(L('PHUONG_AN',3,'TPAX/TTHS/06').write,false);
+  assert.equal(L('BOI_THUONG',2,'TPAX/TTHS/06').write,false);
+  assert.equal(L('PHUONG_AN',2,'TPAX/TTHS/09').write,false);
+  assert.equal(D.caseOf({tinh_toan:{ls_duyet:{stt:2}}}).cap,2);
+});

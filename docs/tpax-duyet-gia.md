@@ -296,3 +296,7 @@ Tờ trình đã duyệt: tab bỏ bản nháp sửa giá, hiện giá TPAX, kh�
 
 Hồ sơ đã duyệt có khối **Tài liệu bồi thường** ở đầu tab Duyệt giá: 6 PDF như tab cùng tên trên TPAX (GCN, 01.07, 01.08, 01.13, 01.14, 01.10),
 xem trong app, chia sẻ hoặc tải về, tự lấy sau khi duyệt và có nút Lấy lại. Chi tiết và đặc tả lệnh extension `btdocs`: docs/tpax-tai-lieu-boi-thuong.md.
+
+## b286: cấp LV2 được sửa giá
+
+Người dùng xác nhận cấp LV2 (`ls_duyet.stt = 2`) được sửa giá trên tờ trình phương án, kể cả khi `phe_duyet` là "Phối hợp/kiểm tra". Quy tắc này thay cho điều kiện chỉ "Duyệt chính". Extension không được chặn theo `phe_duyet` khi `stt = 2`.

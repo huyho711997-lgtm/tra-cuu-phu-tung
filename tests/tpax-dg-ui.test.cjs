@@ -411,7 +411,7 @@ test('b273: tờ trình phương án kèm bồi thường, bảo lãnh vẫn s�
   const h=f.ctx.dgHtml({});assert.doesNotMatch(h,/Không ghi phương án lên TPAX/);assert.doesNotMatch(h,/data-dg-reset disabled/);assert.match(h,/Hoàn tất \(/);
 });
 
-test('b285: Phối hợp/kiểm tra thì chỉ xem giá, nói rõ lý do và vẫn có nút duyệt hồ sơ',()=>{
+test('b285: Phối hợp/kiểm tra ngoài LV2 thì chỉ xem giá, nói rõ lý do và vẫn có nút duyệt hồ sơ',()=>{
   const {bg,l,click}=fixture({role:'Phối hợp/kiểm tra'});
   assert.match(bg.innerHTML,/Phối hợp\/kiểm tra trên tờ trình này/);
   assert.match(bg.innerHTML,/Chỉ xem giá/);assert.match(bg.innerHTML,/data-dg-approveall/);
