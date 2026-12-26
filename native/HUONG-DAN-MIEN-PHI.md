@@ -40,6 +40,8 @@ App chỉ là "vỏ" iOS, mỗi lần mở nó tải trang web mới nhất từ
 
 ## Khoá ứng dụng bằng Face ID (từ bản IPA có plugin NativeBiometric)
 
+> Từ b305 (phần web, không cần cài lại IPA): Tài khoản → Khoá ứng dụng → chọn Face ID hoặc Mật mã 6 số. Quên mã: chạm "Quên mã" hai lần để đăng xuất rồi đăng nhập lại.
+
 - Vào **Tài khoản → Thiết lập cá nhân → Mở khoá bằng Face ID** để bật. Cần iPhone đã bật Face ID (hoặc ít nhất mật mã khoá máy).
 - Chọn **Khoá lại sau** 30 giây / 2 phút / 10 phút: rời app lâu hơn mức này thì khi quay lại phải mở khoá.
 - Face ID lỗi sẽ có mật mã máy làm phương án dự phòng. Nếu iPhone tắt hẳn Face ID và mật mã, app tự tắt khoá để không bị kẹt.

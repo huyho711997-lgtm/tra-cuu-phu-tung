@@ -55,6 +55,7 @@
   if(!c||!c.on)return;
   var grace=Number(c.grace)>0?Number(c.grace):120,seen=Number(sessionStorage.getItem('tasco_applock_seen')||0);
   if(seen&&Date.now()-seen<grace*1000)return;   /* tải lại trang trong thời gian ân hạn: không hỏi lại */
+  if(c.method==='pin'&&c.pin)document.documentElement.classList.add('tasco-lock-pin');   /* b305: mở khoá bằng mật mã, ẩn sẵn nút Face ID */
   document.documentElement.classList.add('tasco-locked','tasco-lock-boot');   /* lock-boot: sau Face ID vào thẳng app, không chạy màn chào */
 }catch(_){}})();
 </script>
@@ -89,6 +90,26 @@ html.tasco-locked #tascoLock,html.tasco-cover #tascoLock,html.tasco-lock-fade #t
 html.tasco-locked body,html.tasco-cover body{overflow:hidden!important}
 html.tasco-locked :is(#loginOverlay,#mainApp,#bottomNav,#tascoBootSplash),html.tasco-cover :is(#loginOverlay,#mainApp,#bottomNav,#tascoBootSplash){visibility:hidden!important}
 #tascoLock svg:not([viewBox="0 0 148 148"]){width:22px;height:22px}
+/* b305: mật mã 6 số */
+#tascoLock .al-pin{display:none;width:100%;margin-top:22px}
+html.tasco-lock-pin #tascoLock .al-btn{display:none}
+html.tasco-lock-pin #tascoLock .al-pin{display:block}
+html.tasco-lock-pin #tascoLock .al-msg{display:none}
+html.tasco-cover:not(.tasco-locked) #tascoLock .al-pin,#tascoLock.is-opening .al-pin{visibility:hidden;pointer-events:none}
+.al-pad{--pk:rgba(255,255,255,.075);--pb:rgba(160,205,215,.2);--pt:#fff;--pm:#f2c7c3;--pd:#9fe3d8;display:grid;justify-items:center;gap:14px;color:var(--pt)}
+.al-pad-dots{display:flex;gap:14px;height:14px;align-items:center}
+.al-pad-dots i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--pd);box-sizing:border-box;transition:background .12s,transform .12s}
+.al-pad-dots i.is-on{background:var(--pd);transform:scale(1.15)}
+.al-pad.is-bad .al-pad-dots{animation:alShake .36s}
+@keyframes alShake{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.al-pad-msg{min-height:17px;margin:0;font-size:12px;line-height:1.4;color:var(--pm);text-align:center}
+.al-pad-keys{display:grid;grid-template-columns:repeat(3,68px);gap:12px 22px;justify-content:center}
+.al-pad-keys button{display:grid;place-items:center;width:68px;height:68px;padding:0;border:1px solid var(--pb);border-radius:50%;background:var(--pk);color:var(--pt);font:inherit;font-size:25px;font-weight:600;font-variant-numeric:tabular-nums;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.al-pad-keys button:active{background:rgba(132,191,199,.38)}
+.al-pad-keys button:disabled{opacity:.35}
+.al-pad-keys button.is-flat{border-color:transparent;background:transparent;font-size:13px;font-weight:700}
+.al-pad-keys svg{width:24px;height:24px}
+@media(max-height:760px){#tascoLock .al-mark{width:104px;height:104px}#tascoLock .al-tile{width:68px;height:68px;border-radius:20px}#tascoLock h1{margin-top:14px;font-size:21px}#tascoLock .al-pin{margin-top:12px}.al-pad{gap:9px}.al-pad-keys{grid-template-columns:repeat(3,60px);gap:8px 20px}.al-pad-keys button{width:60px;height:60px;font-size:22px}}
 </style>
 <style id="tascoLockPremium">
 /* Màn khoá Face ID đồng bộ với màn chờ: cùng nền, biểu tượng, ánh sáng chạy quanh, chữ gradient, chân trang */
@@ -3593,7 +3614,7 @@ html.dark .tasco-workspace #lookupResultsSection .rq-heading .part-kind-tag[data
     <link rel="stylesheet" href="tailwind.css">
 <script src="assets/markup.js?v=20261117b"></script>
 </head>
-<body class="tasco-workspace bg-[#fcfcfc] text-zinc-700 min-h-screen transition-colors duration-300"><div id="tascoLock" role="dialog" aria-modal="true" aria-label="TASCO DLK đang khoá" aria-hidden="true"><div class="al-inner"><div class="al-mark" aria-hidden="true"><svg class="al-ring" viewBox="0 0 148 148" fill="none"><circle class="al-ring-track" cx="74" cy="74" r="70"/><circle class="al-ring-arc" cx="74" cy="74" r="70" pathLength="100" stroke-dasharray="26 74"/></svg><div class="al-tile"><img class="al-logo" src="icons/icon-192.png?v=2" alt="" width="96" height="96" decoding="sync"></div></div><h1>TASCO DLK</h1><p class="al-sub">Ứng dụng đang khoá để bảo vệ hồ sơ</p><button type="button" class="al-btn" data-al-unlock><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1.5M15 10v1.5M12 10v4h-1M9 16.2c1.7 1.2 4.3 1.2 6 0"/></svg><span data-al-btn-text>Mở khoá bằng Face ID</span></button><p class="al-msg" data-al-msg role="status" aria-live="polite"></p></div></div><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="tascoEmblemGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#d9f3f7"/><stop offset="1" stop-color="#9fdbe4"/></linearGradient></defs></svg>
+<body class="tasco-workspace bg-[#fcfcfc] text-zinc-700 min-h-screen transition-colors duration-300"><div id="tascoLock" role="dialog" aria-modal="true" aria-label="TASCO DLK đang khoá" aria-hidden="true"><div class="al-inner"><div class="al-mark" aria-hidden="true"><svg class="al-ring" viewBox="0 0 148 148" fill="none"><circle class="al-ring-track" cx="74" cy="74" r="70"/><circle class="al-ring-arc" cx="74" cy="74" r="70" pathLength="100" stroke-dasharray="26 74"/></svg><div class="al-tile"><img class="al-logo" src="icons/icon-192.png?v=2" alt="" width="96" height="96" decoding="sync"></div></div><h1>TASCO DLK</h1><p class="al-sub">Ứng dụng đang khoá để bảo vệ hồ sơ</p><button type="button" class="al-btn" data-al-unlock><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1.5M15 10v1.5M12 10v4h-1M9 16.2c1.7 1.2 4.3 1.2 6 0"/></svg><span data-al-btn-text>Mở khoá bằng Face ID</span></button><p class="al-msg" data-al-msg role="status" aria-live="polite"></p><div class="al-pin" data-al-pin></div></div></div><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="tascoEmblemGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#d9f3f7"/><stop offset="1" stop-color="#9fdbe4"/></linearGradient></defs></svg>
 <div id="tascoStatusBackdrop" aria-hidden="true"></div>
 <section id="tascoBootSplash" aria-labelledby="bootTitle" aria-busy="true">
   <div class="boot-aurora" aria-hidden="true"><i></i><i></i></div>
@@ -3829,6 +3850,11 @@ window.TascoBootSplash = (() => {
     <div class="ws-settings-list"><span class="ws-settings-label">Thiết lập cá nhân</span>
     <button type="button" class="ws-setting-row" data-theme-toggle onclick="toggleTheme()" aria-pressed="false"><svg class="ws-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span><strong>Giao diện sáng / tối</strong><small>Chọn giao diện phù hợp với bạn</small></span><span class="ws-theme-pill" aria-hidden="true"><i></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg></span></button>
     <button type="button" class="ws-setting-row al-row" data-applock-row hidden aria-pressed="false"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v1.5M15 10v1.5M12 10v4h-1M9 16.2c1.7 1.2 4.3 1.2 6 0"/></svg><span><strong data-applock-title>Mở khoá bằng Face ID</strong><small data-applock-sub>Khoá ứng dụng khi mở lại</small></span><span class="al-switch" aria-hidden="true"><i></i></span></button>
+    <button type="button" class="ws-setting-row al-grace" data-applock-method hidden aria-haspopup="dialog" aria-controls="alMethodDialog">
+      <svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14.5v2"/></svg>
+      <span><strong>Cách mở khoá</strong><small>Face ID hoặc mật mã 6 số</small></span>
+      <span class="al-grace-picker"><span data-al-method-value>Face ID</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></svg></span>
+    </button>
     <button type="button" class="ws-setting-row al-grace" data-applock-grace hidden aria-haspopup="dialog" aria-controls="alGraceDialog" aria-expanded="false">
       <svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2.5h6"/></svg>
       <span><strong id="alGraceTitle">Khoá lại sau</strong><small id="alGraceHelp">Sau khi rời ứng dụng</small></span>
@@ -23228,6 +23254,22 @@ html.tasco-cover:not(.tasco-locked) #tascoLock .al-btn,html.tasco-cover:not(.tas
     </div>
   </div>
 </dialog>
+<dialog id="alMethodDialog" class="al-grace-dialog" aria-labelledby="alMethodTitle">
+  <div class="al-grace-panel">
+    <header class="al-grace-head"><div><h2 id="alMethodTitle">Cách mở khoá</h2><p>Chọn cách xác thực khi mở lại ứng dụng.</p></div><button type="button" class="al-grace-close" data-al-x aria-label="Đóng"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m7 7 10 10M17 7 7 17"/></svg></button></header>
+    <div class="al-grace-options">
+      <button type="button" data-al-method="bio" aria-pressed="false"><span data-al-bio-name>Face ID</span><small>Nhìn vào máy để mở, iPhone tự dùng mật mã máy khi cần</small><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
+      <button type="button" data-al-method="pin" aria-pressed="false"><span>Mật mã 6 số</span><small data-al-pin-sub>Mã riêng cho ứng dụng TASCO</small><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></button>
+    </div>
+  </div>
+</dialog>
+<dialog id="alPinDialog" class="al-grace-dialog al-pin-dialog" aria-labelledby="alPinTitle">
+  <div class="al-grace-panel">
+    <header class="al-grace-head"><div><h2 id="alPinTitle">Đặt mật mã</h2><p data-al-pin-help></p></div><button type="button" class="al-grace-close" data-al-x aria-label="Đóng"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m7 7 10 10M17 7 7 17"/></svg></button></header>
+    <div data-al-pin-host></div>
+  </div>
+</dialog>
+<style>.al-pin-dialog .al-pad{--pk:var(--ws-soft);--pb:var(--ws-line);--pt:var(--ws-text);--pm:#b4443a;--pd:var(--app-teal,#387c89)}</style>
 <script id="tascoAppLock">
 /* Khoá ứng dụng bằng Face ID / Touch ID / mã khoá máy (plugin native NativeBiometric, chỉ có trong app iOS TASCO). */
 (function(){
@@ -23236,7 +23278,7 @@ var KEY='tasco_applock_v1',SEEN='tasco_applock_seen',DEF_GRACE=120;
 var root=document.documentElement;
 var native=/TascoApp/.test(navigator.userAgent);
 var cfg=load(),info=null,busy=false,hiddenAt=0,seenTimer=0;
-function load(){try{var c=JSON.parse(localStorage.getItem(KEY)||'null')||{};return {on:!!c.on,grace:[30,120,600].indexOf(Number(c.grace))>=0?Number(c.grace):DEF_GRACE};}catch(_){return {on:false,grace:DEF_GRACE};}}
+function load(){try{var c=JSON.parse(localStorage.getItem(KEY)||'null')||{},p=c.pin&&c.pin.salt&&c.pin.hash?c.pin:null;return {on:!!c.on,grace:[30,120,600].indexOf(Number(c.grace))>=0?Number(c.grace):DEF_GRACE,method:c.method==='pin'&&p?'pin':'bio',pin:c.method==='pin'?p:null};}catch(_){return {on:false,grace:DEF_GRACE,method:'bio',pin:null};}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg));}catch(_){}}
 function stamp(){try{sessionStorage.setItem(SEEN,String(Date.now()));}catch(_){}}
 function plugin(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.NativeBiometric||null;}
@@ -23256,13 +23298,141 @@ async function verify(reason){
   try{await p.verifyIdentity({reason:reason||'Mở khoá TASCO DLK',title:'TASCO DLK',useFallback:true,maxAttempts:3});return true;}catch(_){return false;}
 }
 function msg(t){var m=$('[data-al-msg]');if(m)m.textContent=t||'';}
+/* ---------- b305: mật mã 6 số (lưu dạng băm PBKDF2, không lưu mã) ---------- */
+var TRY='tasco_applock_try';
+function isPin(){return cfg.method==='pin'&&!!cfg.pin;}
+function methodName(){return isPin()?'mật mã':kind();}
+function canPin(){return !!(window.crypto&&crypto.subtle&&window.TextEncoder);}
+function b64(u){return btoa(String.fromCharCode.apply(null,u));}
+async function derive(code,salt){
+  var key=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
+  var bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(salt),function(c){return c.charCodeAt(0);}),iterations:150000},key,256);
+  return b64(new Uint8Array(bits));
+}
+async function makePin(code){var salt=b64(crypto.getRandomValues(new Uint8Array(16)));return {salt:salt,hash:await derive(code,salt)};}
+function weakPin(c){return /^(\d)\1{5}$/.test(c)||'0123456789'.indexOf(c)>=0||'9876543210'.indexOf(c)>=0;}
+function tries(){try{var t=JSON.parse(localStorage.getItem(TRY)||'null')||{};return {n:Number(t.n)||0,until:Number(t.until)||0};}catch(_){return {n:0,until:0};}}
+function setTries(t){try{if(t)localStorage.setItem(TRY,JSON.stringify(t));else localStorage.removeItem(TRY);}catch(_){}}
+var DEL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9l6 6M18 9l-6 6"/></svg>';
+/* Bàn phím số dùng chung cho màn khoá và hộp đặt mật mã; onDone(mã) trả về sau khi đủ 6 số */
+function makePad(host,opt){
+  var code='',off=false,busyPad=false;
+  var keys=[1,2,3,4,5,6,7,8,9].map(function(n){return '<button type="button" data-k="'+n+'">'+n+'</button>';}).join('');
+  host.innerHTML='<div class="al-pad"><div class="al-pad-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="al-pad-msg" role="status" aria-live="polite"></p><div class="al-pad-keys">'+keys+(opt.forgot?'<button type="button" class="is-flat" data-forgot>Quên mã</button>':'<span></span>')+'<button type="button" data-k="0">0</button><button type="button" class="is-flat" data-del aria-label="Xoá số">'+DEL+'</button></div></div>';
+  var pad=host.firstChild,dots=pad.querySelectorAll('.al-pad-dots i'),note=pad.querySelector('.al-pad-msg');
+  function paint(){dots.forEach(function(d,i){d.classList.toggle('is-on',i<code.length);});}
+  var api={
+    reset:function(){code='';paint();},
+    say:function(t){note.textContent=t||'';},
+    bad:function(t){api.reset();api.say(t);pad.classList.remove('is-bad');void pad.offsetWidth;pad.classList.add('is-bad');},
+    disable:function(v){off=!!v;pad.querySelectorAll('[data-k],[data-del]').forEach(function(b){b.disabled=off;});}
+  };
+  pad.addEventListener('click',async function(e){
+    var b=e.target.closest('button');if(!b)return;
+    if(b.hasAttribute('data-forgot'))return opt.forgot(api);
+    if(off||busyPad)return;
+    if(b.hasAttribute('data-del')){code=code.slice(0,-1);paint();return;}
+    if(code.length>=6)return;
+    code+=b.dataset.k;api.say('');paint();
+    if(code.length<6)return;
+    busyPad=true;var c=code;
+    try{await opt.onDone(c,api);}finally{busyPad=false;}
+  });
+  return api;
+}
+/* Kiểm mã có chặn đoán mò: sai 5 lần thì phải chờ, mỗi lần sai tiếp chờ lâu gấp đôi (tối đa 15 phút) */
+var waitTimer=0;
+function holdPad(api){
+  clearInterval(waitTimer);
+  function tick(){var left=Math.ceil((tries().until-Date.now())/1000);if(left>0){api.disable(true);api.say('Sai nhiều lần. Thử lại sau '+left+' giây.');return;}clearInterval(waitTimer);api.disable(false);api.say('');}
+  if(tries().until>Date.now()){tick();waitTimer=setInterval(tick,1000);return true;}
+  api.disable(false);return false;
+}
+async function checkPin(code,api){
+  if(holdPad(api)){api.reset();return false;}
+  if(cfg.pin&&await derive(code,cfg.pin.salt)===cfg.pin.hash){setTries(null);return true;}
+  var n=tries().n+1,until=n>=5?Date.now()+Math.min(900,30*Math.pow(2,n-5))*1000:0;setTries({n:n,until:until});
+  api.bad(n<5?'Mật mã chưa đúng. Còn '+(5-n)+' lần trước khi phải chờ.':'Mật mã chưa đúng.');holdPad(api);return false;
+}
+/* Quên mã: đăng xuất tài khoản rồi mới gỡ khoá, muốn vào lại phải có mật khẩu tài khoản */
+var forgotAt=0;
+async function forgot(api){
+  if(Date.now()-forgotAt>6000){forgotAt=Date.now();api.say('Chạm "Quên mã" lần nữa để đăng xuất và gỡ mật mã.');return;}
+  if(!window.confirmLogout){api.say('Ứng dụng đang tải, thử lại sau giây lát.');return;}
+  api.disable(true);api.say('Đang đăng xuất…');
+  try{await window.confirmLogout();cfg.on=false;cfg.method='bio';cfg.pin=null;save();setTries(null);root.classList.remove('tasco-lock-pin');unlock();refreshRow();toast('Đã đăng xuất và gỡ mật mã. Hãy đăng nhập lại.');}
+  catch(_){api.disable(false);api.say('Chưa đăng xuất được, kiểm tra mạng rồi thử lại.');}
+}
+var lockPad=null;
+function paintLock(){
+  var pin=cfg.on&&isPin();root.classList.toggle('tasco-lock-pin',pin);
+  var host=$('#tascoLock [data-al-pin]');if(!pin||!host)return;
+  if(!lockPad)lockPad=makePad(host,{forgot:forgot,onDone:async function(c,api){if(await checkPin(c,api)){api.reset();unlock();}}});
+  else lockPad.reset();
+  holdPad(lockPad);
+}
+/* Hộp nhập mật mã trong phần cài đặt: mode 'set' (nhập hai lần) trả mã băm, 'check' trả true */
+function pinDialog(mode){
+  var d=$('#alPinDialog'),first='';
+  return new Promise(function(done){
+    var result=null;
+    $('#alPinTitle').textContent=mode==='set'?'Đặt mật mã':'Nhập mật mã';
+    var help=$('[data-al-pin-help]',d);help.textContent=mode==='set'?'Nhập 6 số dùng để mở khoá TASCO.':'Xác nhận mật mã đang dùng.';
+    var pad=makePad($('[data-al-pin-host]',d),{onDone:async function(c,api){
+      if(mode==='check'){if(await checkPin(c,api)){result=true;d.close();}return;}
+      if(!first){if(weakPin(c))return api.bad('Mã dễ đoán quá, chọn mã khác.');first=c;api.reset();help.textContent='Nhập lại mã vừa đặt để xác nhận.';return;}
+      if(c!==first){first='';help.textContent='Nhập 6 số dùng để mở khoá TASCO.';return api.bad('Hai lần nhập chưa khớp.');}
+      result=await makePin(c);d.close();
+    }});
+    if(mode==='check')holdPad(pad);
+    d.onclose=function(){d.onclose=null;clearInterval(waitTimer);$('[data-al-pin-host]',d).innerHTML='';done(result);};
+    d.showModal();
+  });
+}
+/* Xác thực theo cách đang dùng trước khi đổi hoặc tắt khoá */
+async function authCurrent(reason){
+  if(isPin())return !!(await pinDialog('check'));
+  var i=await probe();return i.ok?verify(reason):true;
+}
+function methodDialog(){
+  var d=$('#alMethodDialog');
+  return new Promise(function(done){
+    var result='';
+    d.querySelectorAll('[data-al-method]').forEach(function(b){
+      b.setAttribute('aria-pressed',String(cfg.on&&b.dataset.alMethod===(isPin()?'pin':'bio')));
+      if(b.dataset.alMethod==='bio')b.disabled=!plugin();
+    });
+    $('[data-al-bio-name]',d).textContent=plugin()?kind():'Face ID (cần bản app mới)';
+    $('[data-al-pin-sub]',d).textContent=cfg.on&&isPin()?'Chạm để đổi mật mã':'Mã riêng cho ứng dụng TASCO';
+    d.onclick=function(e){var c=e.target.closest('[data-al-method]');if(c){result=c.dataset.alMethod;d.close();}else if(e.target===d||e.target.closest('[data-al-x]'))d.close();};
+    d.onclose=function(){d.onclose=null;done(result);};
+    d.showModal();
+  });
+}
+/* Chọn cách mở khoá rồi bật; trả true nếu đã đổi */
+async function useMethod(m){
+  if(m==='pin'){
+    if(!canPin()){toast('Máy này chưa hỗ trợ mật mã.');return false;}
+    var pin=await pinDialog('set');if(!pin)return false;
+    cfg.on=true;cfg.method='pin';cfg.pin=pin;
+  }else if(m==='bio'){
+    var i=await probe();
+    if(!i.ok){toast('iPhone chưa bật Face ID hoặc mật mã khoá máy. Vào Cài đặt iPhone để bật.');return false;}
+    if(!await verify('Xác nhận để dùng '+kind())){toast('Chưa xác thực được nên chưa đổi.');return false;}
+    cfg.on=true;cfg.method='bio';cfg.pin=null;
+  }else return false;
+  setTries(null);save();stamp();paintLock();toast('Đã bật khoá bằng '+methodName()+'.');return true;
+}
+/* Hộp thoại nằm ở lớp trên cùng của trình duyệt (đè cả màn khoá): phải đóng trước khi khoá hoặc che app */
+function closeLockDialogs(){['#alPinDialog','#alMethodDialog'].forEach(function(s){var d=$(s);if(d&&d.open)d.close();});closeGracePicker();}
+$('#alPinDialog').addEventListener('click',function(e){if(e.target===this||e.target.closest('[data-al-x]'))this.close();});
 function setBtn(){var t=$('[data-al-btn-text]');if(t)t.textContent='Mở khoá bằng '+kind();}
 function lock(){
   if(!native||!cfg.on)return;
-  closeGracePicker();
+  closeLockDialogs();
   root.classList.remove('tasco-cover');root.classList.add('tasco-locked');
   var l=$('#tascoLock');if(l)l.setAttribute('aria-hidden','false');
-  msg('');setBtn();
+  msg('');setBtn();paintLock();
   setTimeout(function(){tryUnlock(true);},350);
 }
 var revealing=false;
@@ -23287,7 +23457,7 @@ function unlock(){
   })();
 }
 async function tryUnlock(auto){
-  if(busy||revealing||!root.classList.contains('tasco-locked'))return;
+  if(busy||revealing||isPin()||!root.classList.contains('tasco-locked'))return;
   busy=true;var btn=$('[data-al-unlock]');if(btn)btn.disabled=true;
   try{
     var i=await probe();
@@ -23306,12 +23476,12 @@ document.addEventListener('click',function(e){if(e.target.closest('[data-al-unlo
 document.addEventListener('visibilitychange',function(){
   if(!native||!cfg.on)return;
   if(document.visibilityState==='hidden'){
-    closeGracePicker();
+    closeLockDialogs();
     hiddenAt=Date.now();stamp();
     if(!root.classList.contains('tasco-locked'))root.classList.add('tasco-cover');
   }else{
     var away=hiddenAt?Date.now()-hiddenAt:0;
-    if(root.classList.contains('tasco-locked'))return tryUnlock(true);
+    if(root.classList.contains('tasco-locked')){if(isPin()&&lockPad)holdPad(lockPad);return tryUnlock(true);}
     if(hiddenAt&&away>=cfg.grace*1000)lock();
     else{root.classList.remove('tasco-cover');stamp();}
   }
@@ -23338,14 +23508,15 @@ function refreshRow(){
   var row=$('[data-applock-row]'),gr=$('[data-applock-grace]');if(!row)return;
   if(!native){row.hidden=true;if(gr)gr.hidden=true;return;}
   row.hidden=false;
-  var title=$('[data-applock-title]',row),sub=$('[data-applock-sub]',row);
-  var missing=!plugin();
-  if(title)title.textContent='Mở khoá bằng '+kind();
-  row.setAttribute('aria-pressed',String(cfg.on&&!missing));
+  var title=$('[data-applock-title]',row),sub=$('[data-applock-sub]',row),mr=$('[data-applock-method]');
+  var missing=!plugin()&&!canPin(),on=cfg.on&&(isPin()||!!plugin());
+  if(title)title.textContent='Khoá ứng dụng';
+  row.setAttribute('aria-pressed',String(on));
   if(missing){row.dataset.disabled='1';if(sub)sub.textContent='Cần cài bản app mới (IPA) để dùng tính năng này';}
-  else{delete row.dataset.disabled;if(sub)sub.textContent=cfg.on?'Đang bật · khoá app khi mở lại':'Khoá ứng dụng khi mở lại';}
+  else{delete row.dataset.disabled;if(sub)sub.textContent=on?'Đang bật · mở bằng '+methodName():'Bảo vệ bằng Face ID hoặc mật mã';}
+  if(mr){mr.hidden=!on;$('[data-al-method-value]',mr).textContent=isPin()?'Mật mã':kind();}
   if(gr){
-    gr.hidden=!(cfg.on&&!missing);
+    gr.hidden=!on;
     var dialog=$('#alGraceDialog'),selected=null;
     if(gr.hidden)closeGracePicker();
     if(dialog)dialog.querySelectorAll('[data-al-grace]').forEach(function(button){
@@ -23368,7 +23539,7 @@ graceDialog.addEventListener('close',function(){
 });
 graceDialog.addEventListener('click',function(e){
   var choice=e.target.closest('[data-al-grace]');
-  if(choice&&native&&cfg.on&&plugin()&&graceDialog.open){
+  if(choice&&native&&cfg.on&&graceDialog.open){
     var grace=Number(choice.dataset.alGrace);
     if([30,120,600].indexOf(grace)>=0){cfg.grace=grace;save();refreshRow();}
     closeGracePicker();
@@ -23377,7 +23548,7 @@ graceDialog.addEventListener('click',function(e){
 document.addEventListener('click',async function(e){
   var picker=e.target.closest('[data-applock-grace]');
   if(picker){
-    if(!native||!cfg.on||busy||!plugin()||graceDialog.open||root.classList.contains('tasco-locked'))return;
+    if(!native||!cfg.on||busy||graceDialog.open||root.classList.contains('tasco-locked'))return;
     refreshRow();
     graceDialog.showModal();
     picker.setAttribute('aria-expanded','true');
@@ -23385,23 +23556,22 @@ document.addEventListener('click',async function(e){
     if(selected)selected.focus({preventScroll:true});
     return;
   }
-  var row=e.target.closest('[data-applock-row]');if(!row||busy)return;
-  if(!plugin()){toast('Cần cài bản app mới (IPA) để dùng Face ID.');return;}
+  var row=e.target.closest('[data-applock-row]'),change=e.target.closest('[data-applock-method]');
+  if((!row&&!change)||busy||!native||root.classList.contains('tasco-locked'))return;
+  if(!plugin()&&!canPin()){toast('Cần cài bản app mới (IPA) để khoá ứng dụng.');return;}
   busy=true;
   try{
-    var i=await probe();
-    if(!cfg.on){
-      if(!i.ok){toast('iPhone chưa bật Face ID hoặc mật mã khoá máy. Vào Cài đặt iPhone để bật.');return;}
-      var ok=await verify('Xác nhận để bật khoá bằng '+kind());
-      if(ok){cfg.on=true;save();stamp();toast('Đã bật khoá bằng '+kind()+'.');}else toast('Chưa xác thực được nên chưa bật khoá.');
-    }else{
-      var ok2=i.ok?await verify('Xác nhận để tắt khoá ứng dụng'):true;
-      if(ok2){cfg.on=false;save();toast('Đã tắt khoá ứng dụng.');}else toast('Chưa xác thực được nên chưa tắt khoá.');
-    }
+    if(!cfg.on){await useMethod(await methodDialog());}
+    else if(change){
+      if(!await authCurrent('Xác nhận để đổi cách mở khoá')){toast('Chưa xác thực được nên chưa đổi.');return;}
+      await useMethod(await methodDialog());
+    }else if(await authCurrent('Xác nhận để tắt khoá ứng dụng')){cfg.on=false;cfg.method='bio';cfg.pin=null;save();setTries(null);paintLock();toast('Đã tắt khoá ứng dụng.');}
   }finally{busy=false;refreshRow();}
 });
 document.addEventListener('DOMContentLoaded',function(){refreshRow();});
 /* Không gọi plugin sinh trắc học khi mở app nếu khoá đang tắt: iOS sẽ loé biểu tượng Face ID ở góc máy. Chỉ hỏi plugin khi thật sự cần (mở khoá / bật-tắt). */
+paintLock();
+if(root.classList.contains('tasco-locked')){var l0=$('#tascoLock');if(l0)l0.setAttribute('aria-hidden','false');}
 window.addEventListener('load',function(){refreshRow();setBtn();
   if(root.classList.contains('tasco-locked')){var l=$('#tascoLock');if(l)l.setAttribute('aria-hidden','false');setBtn();setTimeout(function(){tryUnlock(true);},300);}
   else if(native&&cfg.on)stamp();});
