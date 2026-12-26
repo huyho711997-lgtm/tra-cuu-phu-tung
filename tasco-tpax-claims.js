@@ -2053,7 +2053,7 @@
     const dock=el.querySelector('[data-dg-dock]');if(dock)dock.hidden=k!=='duyet'||!dock.firstElementChild;
     const rvd=el.querySelector('[data-rv-dock]');if(rvd)rvd.hidden=k!=='pasc'||!rvd.firstElementChild;
     el.querySelector('.rb-body')?.scrollTo({top:0});
-    if(k==='ho_so'||k==='duyet')gcnPrefetch(openSo);
+    if(typeof posSave==='function')posSave();if(k==='ho_so'||k==='duyet')gcnPrefetch(openSo);
     cdShow(el,k);
     if(k==='duyet'&&typeof dgPaint==='function')dgPaint();
     if(k==='pasc'&&typeof rvPaint==='function')rvPaint();   // trạng thái có thể vừa đổi: khóa / mở đúng bước
@@ -2384,8 +2384,9 @@
     el.addEventListener('input',e=>{if(typeof rvFormatInput==='function')rvFormatInput(e);if(typeof rvGgLive==='function')rvGgLive(e);});
     document.body.appendChild(el);document.documentElement.classList.add('rb-lock');
     inApply();tagsPaint(so);tpRefreshControls();paintFiles(so);loadExtra(so);phLoad(so);lgLoad(so);
+    if(typeof posSave==='function')posSave();
   }
-  function closeDetail(){if(typeof lgUi!=='undefined'){lgUi?.shut();lgS.clear();}if(typeof dgYearCancel==='function')dgYearCancel(openSo);if(typeof btdUi!=='undefined')btdUi?.shut();gcnSheetClose?.();gcnCache?.leave();gcnPreloads.clear();pqLeave();dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';}
+  function closeDetail(){if(typeof lgUi!=='undefined'){lgUi?.shut();lgS.clear();}if(typeof dgYearCancel==='function')dgYearCancel(openSo);if(typeof btdUi!=='undefined')btdUi?.shut();gcnSheetClose?.();gcnCache?.leave();gcnPreloads.clear();pqLeave();dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';if(typeof posSave==='function')posSave();}
   function pick(kind){
     const multi=kind!=='gdv',title=multi?'Trạng thái':'Giám định viên';
     const opts=kind==='gdv'?[...new Set(rows.map(r=>r.gdv).filter(Boolean))].sort().map(v=>[v,gname(v),rows.filter(r=>r.gdv===v).length]):[...new Set(rows.map(r=>r.trang_thai).filter(Boolean))].sort().map(v=>[v,v,rows.filter(r=>r.trang_thai===v).length]);
@@ -5776,7 +5777,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(e.target.closest('[data-dg-fetch]')){dgFetch();return true;}
     if(e.target.closest('[data-dg-pasc]')){setTab('pasc');return true;}
     {const b=e.target.closest('[data-sy-act]');if(b){syAct(b.dataset.syAct);return true;}}
-    {const v=e.target.closest('[data-dg-view]');if(v){dgGet(openSo).view=v.dataset.dgView;dgPaint();if(v.dataset.dgView==='giay')gcnPrefetch(openSo);return true;}}
+    {const v=e.target.closest('[data-dg-view]');if(v){dgGet(openSo).view=v.dataset.dgView;dgPaint();if(typeof posSave==='function')posSave();if(v.dataset.dgView==='giay')gcnPrefetch(openSo);return true;}}
     {const m=e.target.closest('[data-dgd-m]');if(m){const st=dgGet(openSo),[k,val]=m.dataset.dgdM.split('|');if(typeof docRo==='function'?docRo(openSo):dgRo(openSo))return true;if(val==='bad'){dgDocReason(k);return true;}if(val==='ok'){st.docs=DG().setDocMark(st.docs,k,val);dgDocDirty(openSo);dgPaint();}return true;}}
     {const b=e.target.closest('[data-dgd-edit]');if(b){dgDocReason(b.dataset.dgdEdit);return true;}}
     {const st=dgGet(openSo);if(e.target.closest('[data-hs-all]')){st.hsAll=!st.hsAll;dgPaint();return true;}const hf=e.target.closest('[data-hs-f]');if(hf){st.hsF=hf.dataset.hsF;dgPaint();return true;}if(e.target.closest('[data-chk-all]')){chkAll(openSo);return true;}{const o=e.target.closest('[data-chk-open]');if(o){const k=o.dataset.chkOpen;docOpenGroup(openSo,{k,a:docRows(openSo,k)});return true;}}if(e.target.closest('[data-hs-go]')){hsApprove();return true;}}
@@ -5877,8 +5878,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     $('[data-tp-q]').addEventListener('input',e=>{q=e.target.value;shown=60;paint();});
     const clear=$('[data-tp-q-clear]');clear.addEventListener('pointerdown',e=>{if(document.activeElement===$('[data-tp-q]'))e.preventDefault();});clear.addEventListener('click',clearSearch);
   }
-  function open(){/* Chỉ admin: nút đã ẩn với tài khoản khác, đây là lớp chặn thứ hai (dữ liệu còn bị RLS chặn ở máy chủ). */const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){try{root.toast&&root.toast('Hồ sơ TPAX chỉ dành cho quản trị viên.');}catch(_){}return;}client=getClient?getClient():null;if(!client)return;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();root.TascoTpaxHealth?.start(ov.querySelector('[data-tp-health]'),client);}
-  function close(){root.TascoTpaxHealth?.stop();closeDetail();Object.values(dgS).forEach(st=>{if(st.whYear){st.whYear=null;st.wh=new Map();st.whKey='';}});gcnCache?.clear();pdfPg.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
+  function open(){/* Chỉ admin: nút đã ẩn với tài khoản khác, đây là lớp chặn thứ hai (dữ liệu còn bị RLS chặn ở máy chủ). */const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){try{root.toast&&root.toast('Hồ sơ TPAX chỉ dành cho quản trị viên.');}catch(_){}return;}client=getClient?getClient():null;if(!client)return;resume=null;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();root.TascoTpaxHealth?.start(ov.querySelector('[data-tp-health]'),client);if(!openSo)posSave();}
+  function close(){root.TascoTpaxHealth?.stop();closeDetail();try{localStorage.removeItem(POS_KEY);}catch(_){}Object.values(dgS).forEach(st=>{if(st.whYear){st.whYear=null;st.wh=new Map();st.whKey='';}});gcnCache?.clear();pdfPg.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
   /* ---------- b108: Đẩy hồ sơ Giám định từ xa đã xong lên hồ sơ TPAX liên kết ----------
      Dùng lại đúng đường đẩy của tab Bổ sung: ảnh giấy tờ -> kho tạm tpax-cache -> lệnh doc_upload; thông tin -> lệnh accident_edit.
      Không gọi AI: hạng mục từ xa đã mang tên theo TPAX nên ghép theo tên; thông tin lấy từ phần giấy tờ đã đọc / nhập tay của hồ sơ từ xa.
@@ -6654,11 +6655,49 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
    * Thông báo đẩy mở mobile?tpax-sync=1 (hoặc gửi TASCO_OPEN_TPAX nếu app đang mở). Chờ app sẵn sàng
    * (đã mở khoá, đã đăng nhập, đã biết quyền) rồi mới mở; open() vẫn tự chặn tài khoản không phải admin. */
   let noticeWant=0,noticeSo='',noticeRef='',noticeSeq=0;
+  /* b298: nhớ chỗ đang đứng (màn Hồ sơ TPAX, hồ sơ, tab, bộ lọc, vị trí cuộn). iOS đóng app chạy nền rồi mở lại thì quay về đúng chỗ (tối đa 12 giờ).
+     Chỉ lưu trên máy này; người dùng tự bấm đóng màn Hồ sơ TPAX thì xóa. */
+  const POS_KEY='tasco_tpax_pos',POS_TTL=12*3600000;
+  const posMail=()=>{try{return String(JSON.parse(localStorage.getItem('tasco_last_view')||'null')?.email||'').toLowerCase();}catch(_){return '';}};
+  function posRead(){try{const p=JSON.parse(localStorage.getItem(POS_KEY)||'null');return p&&Date.now()-p.at<POS_TTL?p:null;}catch(_){return null;}}
+  let resume=posRead(),posHold=false;
+  function posSave(){
+    if(resume||posHold||!ov||ov.hidden)return;
+    const el=openSo?dEl():null;
+    try{localStorage.setItem(POS_KEY,JSON.stringify({at:Date.now(),email:posMail(),so:el?openSo:'',tab:dvTab,dg:el?dgS[openSo]?.view||'':'',y:el?.querySelector('.rb-body')?.scrollTop||0,list:ov.scrollTop||0,q,gdv,sts:[...sts],pending:!!pendingOnly}));}catch(_){}
+  }
+  /* cuộn lại khi nội dung đã đủ dài; người dùng chạm vào thì thôi */
+  function posScroll(get,y){
+    if(!y)return;let n=0,off=false;const stop=()=>{off=true;};
+    document.addEventListener('pointerdown',stop,{once:true,capture:true});
+    const tick=()=>{const box=get();if(off||!box)return;box.scrollTop=y;if(Math.abs(box.scrollTop-y)>2&&++n<40)return setTimeout(tick,250);document.removeEventListener('pointerdown',stop,{capture:true});};
+    tick();
+  }
+  function posGo(p){
+    q=String(p.q||'');gdv=String(p.gdv||'');sts=new Set(p.sts||[]);pendingOnly=!!p.pending;gdvInit=true;posHold=true;
+    const done=()=>{posHold=false;posSave();};
+    open();if(!ov||ov.hidden)return;
+    const t0=Date.now();
+    const tick=()=>{
+      if(ov.hidden||openSo)return done();
+      if(!rows.length){if(Date.now()-t0<30000)setTimeout(tick,300);else done();return;}
+      if(!p.so||!rows.some(r=>r.so_hs===p.so)){posScroll(()=>ov,p.list);return done();}
+      ov.scrollTop=p.list||0;
+      openDetail(p.so);if(p.dg)dgGet(p.so).view=p.dg;setTab(p.tab||'tai_nan');
+      posScroll(()=>openSo===p.so?dEl()?.querySelector('.rb-body'):null,p.y);
+      posHold=false;
+    };
+    tick();
+  }
   function noticeReady(){
     const d=document.documentElement,sh=root.TascoAppShell,F=root.TascoFeatures;
     return !document.hidden&&!d.matches('.tasco-locked,.tasco-cover,.tasco-boot-pending')&&!!sh?.page&&sh.page!=='login'&&!!getClient&&!!getClient()&&(!F?.known||F.known());
   }
   function noticePump(){
+    if(resume&&!noticeWant){
+      if(Date.now()-resume.at>=POS_TTL)resume=null;
+      else if(noticeReady()){const p=resume;resume=null;if((!ov||ov.hidden)&&p.email===posMail())posGo(p);return;}
+    }
     if(!noticeWant)return;
     if(Date.now()-noticeWant>5*60000){noticeWant=0;return;} // quá lâu chưa sẵn sàng (chưa đăng nhập...) thì thôi
     if(!noticeReady())return;
@@ -6696,8 +6735,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     }
     if(seq===noticeSeq&&!ov?.hidden)tpToast('Không tìm thấy hồ sơ từ thông báo. Kiểm tra danh sách TPAX.');
   }
-  function openPasc(ref){if(!/^[a-f0-9]{32}$/.test(ref||''))return;noticeSeq++;noticeRef=ref;noticeSo='';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
-  function noticeOpen(so){noticeSeq++;noticeRef='';noticeSo=typeof so==='string'&&anSoOk(so)?so:'';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
+  function openPasc(ref){if(!/^[a-f0-9]{32}$/.test(ref||''))return;noticeSeq++;resume=null;noticeRef=ref;noticeSo='';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
+  function noticeOpen(so){noticeSeq++;resume=null;noticeRef='';noticeSo=typeof so==='string'&&anSoOk(so)?so:'';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
   try{
     const u=new URL(location.href);
     if(u.searchParams.get('tpax-sync')==='1'){u.searchParams.delete('tpax-sync');history.replaceState(history.state,'',u);noticeOpen();}
@@ -6708,8 +6747,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     document.addEventListener('visibilitychange',anBack);
     new MutationObserver(noticePump).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     document.addEventListener('visibilitychange',noticePump);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)posSave();});
+    root.addEventListener('pagehide',posSave);
     ['tasco:cloud-access','tasco:features','tasco:notice-view'].forEach(ev=>root.addEventListener(ev,()=>setTimeout(noticePump,0)));
-    const iv=setInterval(()=>{if(noticeWant)noticePump();else if(Date.now()-boot>6*60000)clearInterval(iv);},1500),boot=Date.now();
+    const iv=setInterval(()=>{if(noticeWant)noticePump();else if(resume)noticePump();else if(Date.now()-boot>6*60000)clearInterval(iv);},1500),boot=Date.now();
   }catch(_){}
   root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;noticePump();bgBoot();pqBoot();},open,close,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
 })(window);

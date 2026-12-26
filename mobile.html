@@ -4571,8 +4571,9 @@ window.TascoAppShell=(()=>{
     }else navigate('home');
     return true;
   }
-  /* Màn hình mở lại sau khi app bị iOS tải lại (tối đa 2 giờ). */
-  function lastView(email){try{const v=JSON.parse(localStorage.getItem('tasco_last_view')||'null');return v&&pages[v.view]&&v.view!=='admin'&&String(v.email).toLowerCase()===String(email||'').toLowerCase()&&Date.now()-v.at<2*3600*1000?v.view:'';}catch(_){return '';}}
+  /* Màn hình mở lại sau khi app bị iOS tải lại (tối đa 12 giờ, tính từ lúc rời app chứ không phải lúc mở trang). */
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden||!user||current==='login')return;try{const v=JSON.parse(localStorage.getItem('tasco_last_view')||'null');if(v&&v.view===current){v.at=Date.now();localStorage.setItem('tasco_last_view',JSON.stringify(v));}}catch(_){}});
+  function lastView(email){try{const v=JSON.parse(localStorage.getItem('tasco_last_view')||'null');return v&&pages[v.view]&&v.view!=='admin'&&String(v.email).toLowerCase()===String(email||'').toLowerCase()&&Date.now()-v.at<12*3600*1000?v.view:'';}catch(_){return '';}}
   function syncCloudAccess(){
     const allowed=canCloud();
     if(allowed&&pendingView==='cloud'&&current==='home'){pendingView='';navigate('cloud',{replace:true});return;}
@@ -32966,7 +32967,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-erp.js?v=262-khoang-ho"></script>
 <script src="tasco-tpax-cmp.js?v=253-nut-thanh-cu"></script>
 <script src="tasco-tpax-health.js?v=2"></script>
-<script src="tasco-tpax-claims.js?v=297-soat-toan-bo"></script>
+<script src="tasco-tpax-claims.js?v=298-nho-vi-tri"></script>
 </body>
 </html>
 
