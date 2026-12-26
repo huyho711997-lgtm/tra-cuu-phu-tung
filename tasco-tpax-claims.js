@@ -700,7 +700,7 @@
     const so=openSo,rec=lastRec,h=rec?.detail?.ho_so||{},from=stCode(rec),b=BACK[from];if(!so||!b||backBusy)return;
     let text=o?.d||b.d;
     if(b.step==='ket_thuc'){const n=(Array.isArray(rec?.ton_that)?rec.ton_that:[]).filter(x=>!x.muc_do_ten).length;if(n)text='Còn '+n+' hạng mục chưa đánh giá mức độ. '+text;}
-    if(!await askDel({title:o?.q||b.q,text,ok:b.b,icon:ST_IC[b.ic],go:b.go})||openSo!==so||backBusy)return;
+    if(!o?.sure&&!await askDel({title:o?.q||b.q,text,ok:b.b,icon:ST_IC[b.ic],go:b.go})||openSo!==so||backBusy)return;
     backBusy=so;edMsg('','');stPaint(so);let w;
     try{w=await dgJob('case_back',{step:b.step,from},120);if(!w.ok&&/chưa có lệnh Duyệt giá này|Bước lùi trạng thái không hợp lệ/.test(w.msg))w.msg='Extension trên máy trung gian là bản cũ. Cần bản '+(b.step==='ket_thuc'?'1.35.121':'1.35.120')+'. Chưa đổi gì.';}
     catch(e){w={ok:false,msg:String(e?.message||e)};}
@@ -713,6 +713,16 @@
     if(edSec<0)edPaint();
     if(typeof ttNewBtnPaint==='function')ttNewBtnPaint();
     return !!w.ok;
+  }
+  /* b293: TPAX tự mở lại báo giá gara khi mở lại giám định. Làm liền hai bước (mở lại rồi kết thúc lại) để hồ sơ về đúng
+     "Đã giám định chi tiết" với báo giá chưa kết thúc. Bước hai lỗi thì caseBack đã báo, người dùng bấm nhãn trạng thái. */
+  async function reopenQuote(){
+    const so=openSo;if(!so||stCode(lastRec)!=='TPAX/TTHS/05')return false;
+    if(!await caseBack({q:'Mở lại báo giá để cập nhật giá?',d:'Giám định được mở lại rồi kết thúc lại ngay, báo giá gara chuyển về chưa kết thúc. Sau đó vào Xem trước TPAX để lưu giá mới và kết thúc báo giá. Số vụ, giảm trừ và đánh giá của phương án cũ cần kiểm tra lại.'}))return false;
+    if(openSo!==so)return false;
+    if(await caseBack({sure:true}))tpToast('Đã mở lại báo giá. Vào Xem trước TPAX để lưu giá mới.');
+    if(openSo===so)rvLoad(so,true);
+    return true;
   }
   function edBar(){
     const m=edState.so===openSo&&edState.txt?'<p class="tp-ed-msg is-'+esc(edState.k)+'" data-ed-msg role="status" aria-live="polite">'+esc(edState.txt)+'</p>':'<p class="tp-ed-msg" data-ed-msg role="status" aria-live="polite" hidden></p>';
@@ -4460,7 +4470,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   /* b205: chỉnh phương án, đánh giá bồi thường viên, trình duyệt (tasco-tpax-plan.js) */
   function plOpen(){
     const so=openSo,P=root.TascoTpaxPlan;if(!so)return;if(!P)return tpToast('Hãy tải lại app để dùng phần trình duyệt.');
-    P.open({esc,I:{...I,file:TI.hop_dong},client,job:dgJob,toast:tpToast,viewport:rpPickerViewport,swipe:swipeClose,pdf:gcnOpen,confirm:askDel,plate:x=>recBySo[x]?.bien_xe||rows.find(r=>r.so_hs===x)?.bien_xe||'',ready:()=>rvLoad(so),draft:()=>plDraft(so),after:k=>{if(k==='pasc_submit'){dgGet(so).loaded=false;if(openSo===so)loadExtra(so,true,true);}}},so);
+    P.open({esc,I:{...I,file:TI.hop_dong},client,job:dgJob,toast:tpToast,viewport:rpPickerViewport,swipe:swipeClose,pdf:gcnOpen,confirm:askDel,plate:x=>recBySo[x]?.bien_xe||rows.find(r=>r.so_hs===x)?.bien_xe||'',ready:()=>rvLoad(so),draft:()=>plDraft(so),canReopen:()=>openSo===so&&stCode(lastRec)==='TPAX/TTHS/05',reopen:reopenQuote,after:k=>{if(k==='pasc_submit'){dgGet(so).loaded=false;if(openSo===so)loadExtra(so,true,true);}}},so);
   }
   function rvHandle(e){
     if(!e.target.closest('[data-dv]')&&!e.target.closest('[data-rv-dock]')&&!e.target.closest('[data-rv-zalo]'))return false;

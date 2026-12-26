@@ -2922,6 +2922,7 @@ html.dark .tp-pl .pl-note{background:rgba(199,122,24,.2);color:#ffdba6}
 .tp-pl .pl-drift li span:last-child{text-align:right}
 .tp-pl .pl-drift li strong{font-size:13px;font-variant-numeric:tabular-nums}
 .tp-pl .pl-drift p{margin:4px 0 0;font-size:11.5px;line-height:1.45}
+.tp-pl .pl-drift .pl-reopen{width:100%;margin:10px 0 2px}
 html.dark .tp-pl .pl-drift{border-color:rgba(199,122,24,.45);background:rgba(199,122,24,.16);color:#ffdba6}
 html.dark .tp-pl .pl-note.is-ok{background:rgba(31,138,109,.24);color:#a9e8d3}
 html.dark .tp-pl .pl-note.is-err{background:rgba(207,75,63,.24);color:#ffc0b8}

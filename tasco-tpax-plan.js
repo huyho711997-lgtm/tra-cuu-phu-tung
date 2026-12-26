@@ -111,7 +111,8 @@
     };
     const note=(k,t,x)=>'<div class="pl-note is-'+k+'" role="status">'+(k==='ok'?I.check:k==='wait'?'<i class="tp-docup-spin"></i>':'')+'<span><b>'+esc(t)+'</b>'+(x?'<small>'+esc(x)+'</small>':'')+'</span></div>';
     const differ=()=>st.s&&st.s.pa&&st.s.so_xe===1&&st.s.so_nv===1?drift(st.s.pa,host.draft?.()):[];
-    const driftCard=list=>list.length?'<section class="pl-card pl-drift" role="alert"><h5>'+list.length+' hạng mục khác với tab Làm PASC</h5><ul>'+list.map(x=>'<li><b>'+esc(x.ten)+'</b><span>App <strong>'+fmt(x.app)+'</strong></span><span>TPAX <strong>'+fmt(x.tpax)+'</strong></span></li>').join('')+'</ul><p>Màn này lấy số trên TPAX, số sửa trên app chưa được đẩy lên. Muốn đưa lên: Hủy kết thúc báo giá trên TPAX (nếu đã kết thúc), rồi vào Xem trước TPAX để lưu lại. Bỏ qua nếu số trên TPAX đã được chỉnh có chủ ý.</p></section>':'';
+    const canReopen=()=>!!(st.s&&!st.s.cho&&host.canReopen?.());
+    const driftCard=list=>list.length?'<section class="pl-card pl-drift" role="alert"><h5>'+list.length+' hạng mục khác với tab Làm PASC</h5><ul>'+list.map(x=>'<li><b>'+esc(x.ten)+'</b><span>App <strong>'+fmt(x.app)+'</strong></span><span>TPAX <strong>'+fmt(x.tpax)+'</strong></span></li>').join('')+'</ul>'+(canReopen()?'<p>Phương án trên TPAX còn giữ giá cũ. Mở lại báo giá, sau đó lưu giá mới ở Xem trước TPAX.</p><button type="button" class="pl-btn is-main pl-reopen" data-pl-reopen'+(st.busy?' disabled':'')+'>Mở lại báo giá để cập nhật giá</button>':'<p>Màn này lấy số trên TPAX, số sửa trên app chưa được đẩy lên. Muốn đưa lên: Hủy kết thúc báo giá trên TPAX (nếu đã kết thúc), rồi vào Xem trước TPAX để lưu lại. Bỏ qua nếu số trên TPAX đã được chỉnh có chủ ý.</p>')+'</section>':'';
     const same=f=>{const v=new Set(st.s.pa.rows.filter(f==='kh'?r=>r.vt>0:()=>true).map(r=>st.d.plan.rows[r.hang_muc][f]));return v.size===1?[...v][0]:v.size?null:0;};
     const sums=()=>{const c=calc(st.s.pa,st.d.plan),row=(l,v,cls='')=>'<div class="'+cls+'"><dt>'+l+'</dt><dd>'+v+'</dd></div>';return row('Đề xuất',fmt(c.dx))+(c.gg?row('Giảm giá','−'+fmt(c.gg)):'')+(c.kh?row('Khấu hao','−'+fmt(c.kh)):'')+(c.gt?row('Giảm trừ','−'+fmt(c.gt)):'')+row('Miễn thường · '+(st.d.plan.vu||0)+' vụ','−'+fmt(c.mt))+row(planDirty(st.s.pa,st.d.plan)?'Bồi thường (tạm tính)':'Bồi thường',fmt(c.bt)+' đ','is-sum');};
     const pctIn=(k,v,ma,dis)=>'<span class="pl-pct"><input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" data-pl-pct="'+k+'"'+(ma?' data-ma="'+esc(ma)+'"':'')+' value="'+(v==null?'':esc(Number.isFinite(v)?pctText(v):''))+'"'+(v==null?' placeholder="—" title="Các hạng mục đang khác nhau"':'')+(dis?' disabled':'')+' aria-label="'+(k==='kh'?'Khấu hao':'Giảm trừ')+' phần trăm"><i>%</i></span>';
@@ -189,6 +190,8 @@
       const d=st.d,ds=b.dataset;
       if(ds.plTab){st.tab=ds.plTab;st.ask=false;if(st.mk==='ok')st.msg='';paint();q('.pl-body').scrollTop=0;return;}
       if('plLoad' in ds)return load();
+      /* b293: mở lại báo giá gara để ghi giá mới (TPAX không cho ghi đè báo giá đã kết thúc) */
+      if('plReopen' in ds){if(st.busy)return;st.busy='load';paint();return Promise.resolve(host.reopen()).then(done=>{st.busy='';if(done)return close();paint();},e=>{st.busy='';st.msg=String(e?.message||e);st.mk='err';paint();});}
       if('plSave' in ds)return save();
       if('plUndo' in ds){if(st.tab==='pa')d.plan=draftPlan(st.s.pa);else d.btv=draftBtv(st.s);return paint();}
       if(ds.plVu){d.plan.vu=Math.min(20,Math.max(1,d.plan.vu+Number(ds.plVu)));return paint();}
