@@ -160,8 +160,10 @@
       if(!good.length){out[k]={st:'na',rows:[{st:'na',t:'AI chưa đọc được ảnh này'}]};continue;}
       if(!good.some(r=>r.type===TYPE[k]))rows.push({st:'bad',t:'Ảnh có thể không đúng loại giấy tờ'});
       for(const [f,l,sys,isDay] of SAME[k]){
-        const vals=good.map(r=>clean(r.fields[f])).filter(Boolean);if(!vals.length||!clean(sys))continue;
-        const eq=x=>isDay?day(x)===day(sys):f==='gplxHang'?norm(sys).includes(norm(x))||norm(x).includes(norm(sys)):f==='gcnTnSo'?norm(sys).endsWith(norm(x))||norm(x).endsWith(norm(sys)):norm(x)===norm(sys);
+        /* b304: số đăng kiểm là số seri tem, giá trị có "/" là số phiếu; chữ T/V/X cuối biển số chỉ là màu biển */
+        const vals=good.map(r=>clean(r.fields[f])).filter(x=>x&&!(f==='dkSo'&&x.includes('/')));if(!vals.length||!clean(sys))continue;
+        const bs=x=>norm(x).replace(/[^a-z0-9]/gi,'').replace(/^(\d{2}[a-z]{1,2}\d{4,6})[tvx]$/i,'$1');
+        const eq=x=>f==='bienSo'?bs(x)===bs(sys):isDay?day(x)===day(sys):f==='gplxHang'?norm(sys).includes(norm(x))||norm(x).includes(norm(sys)):f==='gcnTnSo'?norm(sys).endsWith(norm(x))||norm(x).endsWith(norm(sys)):norm(x)===norm(sys);
         rows.push(vals.some(eq)?{st:'ok',t:l+' khớp'}:{st:'bad',t:l+' khác: ảnh '+vals[0]+', TPAX '+(isDay?dayOf(sys):clean(sys))});
       }
       out[k]={st:rows.some(r=>r.st==='bad')?'bad':rows.length?'ok':'na',rows:rows.length?rows:[{st:'na',t:'Ảnh không có mục nào để so'}]};

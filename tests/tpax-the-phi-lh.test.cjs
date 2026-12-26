@@ -76,6 +76,6 @@ test('phiên bản: mobile.html và sw.js cùng bản mới',()=>{
   /* b269: bản sau được tăng tiếp, chỉ yêu cầu không thấp hơn b268 */
   const jsV=+(/tasco-tpax-claims\.js\?v=(\d+)/.exec(html)||[])[1];assert.ok(jsV>=268,'claims.js v>=268');
   assert.ok(+(/tasco-tpax-claims\.css\?v=(\d+)/.exec(html)||[])[1]>=268,'claims.css v>=268');
-  assert.ok(html.includes('tasco-tpax-hsbt.js?v=4-the-phi')&&sw.includes('tasco-tpax-hsbt.js?v=4-the-phi'));
+  assert.ok(html.includes('tasco-tpax-hsbt.js?v=304-seri-bien-so')&&sw.includes('tasco-tpax-hsbt.js?v=304-seri-bien-so'));
   assert.ok(+(/CACHE_VERSION = 'v(\d+)'/.exec(sw)||[])[1]>=322);
 });

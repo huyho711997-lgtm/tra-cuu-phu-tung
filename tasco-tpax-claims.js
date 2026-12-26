@@ -3812,8 +3812,16 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   const chkAlnum=v=>chkFold(v).replace(/ /g,'');
   const chkDate=v=>{const t=String(v||''),m=/(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/.exec(t);if(m)return m[1].padStart(2,'0')+'/'+m[2].padStart(2,'0')+'/'+m[3];const i=/(\d{4})-(\d{2})-(\d{2})/.exec(t);return i?i[3]+'/'+i[2]+'/'+i[1]:'';};
   const chkKind=l=>/^ngày|hiệu lực|giá trị đến|^đến ngày/i.test(l)?'date':/^ước|số tiền/i.test(l)?'money':/^(biển số|số |seri|hạng)/i.test(l)?'code':/địa điểm|nguyên nhân|gara|loại/i.test(l)?'text':'name';
+  /* b304: chữ cuối biển số (T trắng, V vàng, X xanh) chỉ là màu biển, không tính là lệch */
+  const chkPlate=v=>chkAlnum(v).replace(/^(\d{2}[a-z]{1,2}\d{4,6})[tvx]$/,'$1');
+  /* b304: "Số đăng kiểm" trên TPAX là số seri tem (VB-2646014), không phải số phiếu / số chứng nhận (26KĐG/023764/4701D).
+     Hỏi AI bằng tên mục nói rõ; giá trị có dấu "/" là số phiếu nên bỏ (coi như không thấy, không báo lệch). */
+  const CHK_SERI='Số seri tem kiểm định (dòng "Số seri tem KĐ", dạng VB-2646014; KHÔNG lấy số phiếu hay số chứng nhận kiểm định)';
+  const chkAsk=l=>l==='Số đăng kiểm'||l==='Số seri tem'?CHK_SERI:l;
+  const chkFields=(f,labels)=>{const out={};for(const l of labels){const v=String(f?.[chkAsk(l)]??'').trim();if(v&&!(chkAsk(l)===CHK_SERI&&v.includes('/')))out[l]=v;}return out;};
   function chkSame(label,a,b){
     const k=chkKind(label);
+    if(/^biển số/i.test(label))return chkPlate(a)===chkPlate(b);
     if(k==='date')return !!chkDate(a)&&chkDate(a)===chkDate(b);
     if(k==='money')return String(a).replace(/\D/g,'')===String(b).replace(/\D/g,'');
     if(k==='code')return chkAlnum(String(a).replace(/h[ạa]ng/ig,''))===chkAlnum(String(b).replace(/h[ạa]ng/ig,''));
@@ -3912,7 +3920,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         const all2=pages.concat(ph.list.filter(x=>isDocPh(x)&&reqOf(x)?.k===k)),pick=all2.slice(0,CHK_MAX);
         st.total=pick.length;st.more=all2.length-pick.length;if(A)A.total+=pick.length;if(!pick.length)st.busy=false;
         const end=()=>{if(++st.done>=st.total)st.busy=false;};
-        for(const x of pick)queue.push({x,opt:{check:{title:d.title,labels}},ok:r=>{if(r?.fields&&Object.keys(r.fields).length)st.reads.push(r.fields);},fail:m=>{st.fail++;st.msg=m;},done:end});
+        for(const x of pick)queue.push({x,opt:{check:{title:d.title,labels:typeof chkAsk==='function'?labels.map(chkAsk):labels}},ok:r=>{const f=typeof chkFields==='function'?chkFields(r?.fields,labels):r?.fields||{};if(Object.keys(f).length)st.reads.push(f);},fail:m=>{st.fail++;st.msg=m;},done:end});
         paint();pump();
       };
       waits.push(st);
