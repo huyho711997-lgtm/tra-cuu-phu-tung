@@ -3998,6 +3998,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(!window.TascoPhotoViewer)return phOpenLegacy(bt);
     const so=openSo;
     const fromPdf=String(bt).startsWith('pdf-');
+    /* b303: tab Tổn thất và Giấy tờ chỉ xem ảnh: không khung đối chiếu, không nút Cấp đơn / Báo giá. Duyệt giá giữ đủ. */
+    const plain=!extra&&(dvTab==='dg'||dvTab==='ho_so');
     const src=(ctx&&ctx.length?ctx.map(b=>ph.list.find(x=>String(x.bt)===String(b))).filter(Boolean):fromPdf?[]:ph.list);
     let items=src.map(x=>phItem(ttRenamePhoto(x)));
     /* b296: đang xem đúng một loại giấy tờ thì ghép luôn các trang PDF của loại đó */
@@ -4005,15 +4007,15 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const keys=new Set(ctx&&ctx.length?src.map(x=>reqOf(x)?.k||''):[]),k=fromPdf?String(bt).split('-')[1]:keys.size===1?[...keys][0]:'';
       if(PDF_K.includes(k))items=fromPdf?pdfItems(so,k).concat(items):items.concat(pdfItems(so,k));
     }if(!items.some(i=>i.id==='tpax-'+bt))return;
-    window.TascoPhotoViewer.open({items,id:'tpax-'+bt,theme:'mobile',email:'',total:items.length,docInfo:it=>extra?.info?extra.info(it):phDocReview(so,it),onDocAction:extra?.act||((k,api)=>phDocAct(so,k,api)),direction:it=>phDirGet(so,it),onDirection:(it,v)=>{if(!it.pdf)phDirSet(so,it,v);}});
+    window.TascoPhotoViewer.open({items,id:'tpax-'+bt,theme:'mobile',email:'',total:items.length,docInfo:plain?null:it=>extra?.info?extra.info(it):phDocReview(so,it),onDocAction:extra?.act||((k,api)=>phDocAct(so,k,api)),direction:it=>phDirGet(so,it),onDirection:(it,v)=>{if(!it.pdf)phDirSet(so,it,v);}});
     const ov=document.getElementById('cloudLightbox');if(!ov)return;
     if(!recBySo[so])client.from('tpax_claims').select('data,detail').eq('so_hs',so).maybeSingle().then(x=>{if(!x.error&&x.data){recBySo[so]=x.data;if(ov.isConnected)ov.dispatchEvent(new Event('tp-docrefresh'));}},()=>{});
     // Xem bằng ảnh 720px (đủ đọc giấy tờ). Ảnh còn mờ: xin làm nét ảnh đang xem + ảnh kế bên. Ảnh gốc chỉ tải khi bấm nút "Xem ảnh gốc".
     const pill=document.createElement('button');pill.type='button';pill.className='tp-vp';pill.setAttribute('aria-live','polite');
     pill.innerHTML='<span class="tp-vp-r" aria-hidden="true"></span><span class="tp-vp-t"></span><i class="tp-vp-b" aria-hidden="true"></i>';
     phViewerClean(ov,pill);const pt=pill.querySelector('.tp-vp-t');
-    if(!extra?.info)phDocWatch(so,ov);
-    const cmp=root.TascoTpaxCmp?.attach(ov,{so,client,checkRelay:tpRefreshRelay,wait:phWait,quote:()=>phQuote(so)});
+    if(!extra?.info&&!plain)phDocWatch(so,ov);
+    const cmp=root.TascoTpaxCmp?.attach(ov,{plain,so,client,checkRelay:tpRefreshRelay,wait:phWait,quote:()=>phQuote(so)});
     const cur=()=>items.find(i=>i.id===ov.dataset.photoId)||items.find(i=>i.id==='tpax-'+bt);
     const busyFull=new Set(),wantMed=new Set(),medBusy=new Set();let errMsg='';
     items.forEach(i=>{i.first=i.preview;});

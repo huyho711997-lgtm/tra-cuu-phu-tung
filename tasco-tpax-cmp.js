@@ -37,6 +37,8 @@
         if(ok&&fxId===(ov.dataset.photoId||'')){fx.classList.add('is-done');fx.querySelector('b').textContent='Đã làm rõ';endT=root.setTimeout(()=>{fx.hidden=true;},900);}else fx.hidden=true;},90);
     }
 
+    /* b303: nơi chỉ xem ảnh (tab Tổn thất, Giấy tờ): giữ hiệu ứng làm rõ, không thêm nút đối chiếu */
+    if(o.plain)return {busy};
     /* ---- nút trên thanh công cụ + chia đôi ---- */
     const icon={don:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 3 8.3 7 10 4-1.7 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
       gia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>'};
