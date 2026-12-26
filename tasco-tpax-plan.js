@@ -72,7 +72,7 @@
   function open(host,so){
     const {esc,I,client,job,toast,viewport,swipe,pdf,confirm,plate}=host;
     if(document.querySelector('.tp-pl'))return;
-    const st={s:null,d:null,busy:'',msg:'',mk:'',tab:'pa',ask:false,each:false,who:false,upd:null,old:false};
+    const st={s:null,d:null,busy:'',msg:'',mk:'',tab:'pa',ask:false,each:false,who:false,upd:null,old:false,pick:new Set(),bulk:''};
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-pl';
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Phương án và trình duyệt"><div class="dr-sheet-h"><h4>Phương án &amp; trình duyệt</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb pl-body"></div><footer class="pl-foot"></footer><div class="pl-upd" hidden></div></div>';
     document.body.appendChild(bg);const release=viewport(bg),q=x=>bg.querySelector(x);let closed=false;
@@ -162,9 +162,16 @@
         '<label class="pl-f"><span class="pl-l">Khấu hao phụ tùng</span>'+pctIn('kh',same('kh'),'',dis||!s.pa.rows.some(r=>r.vt>0))+'</label>'+
         '<label class="pl-f"><span class="pl-l">Giảm trừ bồi thường</span>'+pctIn('gt',same('gt'),'',dis)+'</label>'+
         '<button type="button" class="pl-more" data-pl-each aria-expanded="'+st.each+'">Chỉnh riêng từng hạng mục'+I.chev+'</button>'+
-        (st.each?'<ul class="pl-rows"><li class="pl-rows-h"><span>Hạng mục</span><em>Khấu hao</em><em>Giảm trừ</em></li>'+s.pa.rows.map(r=>'<li><span><b>'+esc(r.ten)+'</b><small>'+fmt(r.dx-r.gg)+' đ</small></span>'+(r.vt>0?pctIn('kh',d.rows[r.hang_muc].kh,r.hang_muc,dis):'<em>—</em>')+pctIn('gt',d.rows[r.hang_muc].gt,r.hang_muc,dis)+'</li>').join('')+'</ul>':'')+'</section>'+
+        (st.each?(dis?'':bulkBar())+'<ul class="pl-rows"><li class="pl-rows-h"><span>Hạng mục</span><em>Khấu hao</em><em>Giảm trừ</em></li>'+s.pa.rows.map(r=>'<li>'+(dis?'<span><b>'+esc(r.ten)+'</b><small>'+fmt(r.dx-r.gg)+' đ</small></span>':'<button type="button" class="pl-pick" role="checkbox" aria-checked="'+st.pick.has(r.hang_muc)+'" data-pl-pick="'+esc(r.hang_muc)+'"><i>'+I.check+'</i><span><b>'+esc(r.ten)+'</b><small>'+fmt(r.dx-r.gg)+' đ</small></span></button>')+(r.vt>0?pctIn('kh',d.rows[r.hang_muc].kh,r.hang_muc,dis):'<em>—</em>')+pctIn('gt',d.rows[r.hang_muc].gt,r.hang_muc,dis)+'</li>').join('')+'</ul>':'')+'</section>'+
         '<section class="pl-card" data-pl-nnbox'+(hasGt?'':' hidden')+'><h5>Nguyên nhân giảm trừ</h5><div class="pl-nn">'+REASONS.map(([m,l])=>'<button type="button" role="checkbox" aria-checked="'+nn.has(m)+'" data-pl-nn="'+m+'"'+dis+'><i>'+I.check+'</i><span>'+esc(l)+'</span></button>').join('')+'</div></section>'+
         '<dl class="pl-sum" data-pl-sum>'+sums()+'</dl>';
+    }
+    /* b333: tích nhiều hạng mục rồi áp một mức giảm trừ cho tất cả */
+    function bulkBar(){
+      const rs=st.s.pa.rows,n=rs.filter(r=>st.pick.has(r.hang_muc)).length,v=pct(st.bulk),ok=n>0&&st.bulk!==''&&Number.isFinite(v);
+      return '<div class="pl-bulk"><div class="pl-bulk-h"><button type="button" data-pl-all>'+(n===rs.length?'Bỏ chọn':'Chọn tất cả')+'</button><span>'+(n?'Đã chọn '+n+'/'+rs.length:'Tích hạng mục áp chế tài')+'</span></div>'+
+        '<div class="pl-bulk-v">'+[0,10,20,30].map(x=>'<button type="button" aria-pressed="'+(st.bulk===String(x))+'" data-pl-q="'+x+'">'+x+'%</button>').join('')+'<span class="pl-pct"><input type="text" inputmode="decimal" autocomplete="off" data-pl-bulk placeholder="khác" value="'+([0,10,20,30].map(String).includes(st.bulk)?'':esc(st.bulk))+'" aria-label="Mức khác"><i>%</i></span></div>'+
+        '<button type="button" class="pl-btn is-main pl-bulk-go" data-pl-apply'+(ok?'':' disabled')+'>'+(ok?'Áp giảm trừ '+pctText(v)+'% cho '+n+' hạng mục':'Chọn hạng mục và mức giảm trừ')+'</button></div>';
     }
     function tabBtv(lock){
       const s=st.s,d=st.d.btv,dis=lock||st.busy?' disabled':'';
@@ -217,6 +224,7 @@
     const live=()=>{const x=q('[data-pl-sum]');if(x)x.innerHTML=sums();const n=q('[data-pl-nnbox]');if(n)n.hidden=!st.s.pa.rows.some(r=>st.d.plan.rows[r.hang_muc].gt>0);q('.pl-foot').innerHTML=foot(locked(st.s));};
     bg.addEventListener('input',e=>{
       const t=e.target,d=st.d;if(!d)return;
+      if(t.matches('[data-pl-bulk]')){st.bulk=t.value.trim();const go=q('[data-pl-apply]'),n=st.s.pa.rows.filter(r=>st.pick.has(r.hang_muc)).length,v=pct(st.bulk),ok=n>0&&st.bulk!==''&&Number.isFinite(v);go.disabled=!ok;go.textContent=ok?'Áp giảm trừ '+pctText(v)+'% cho '+n+' hạng mục':'Chọn hạng mục và mức giảm trừ';return;}
       if(t.matches('[data-pl-mt]')){const n=t.value.replace(/\D/g,'').slice(0,12),right=(t.value.slice(t.selectionStart??t.value.length).match(/\d/g)||[]).length;d.plan.mt=n?Number(n):0;const f=n?fmt(n):'';if(t.value!==f){t.value=f;let p=f.length,k=right;while(p>0&&k>0)if(/\d/.test(f[--p]))k--;try{t.setSelectionRange(p,p);}catch(_){}}return live();}
       if(t.matches('[data-pl-pct]')){const k=t.dataset.plPct,v=pct(t.value);t.setAttribute('aria-invalid',String(!Number.isFinite(v)));
         for(const r of st.s.pa.rows)if(t.dataset.ma?r.hang_muc===t.dataset.ma:k==='gt'||r.vt>0){const x=d.plan.rows[r.hang_muc];x[k]=v;if(k==='gt'&&v===0)x.nn='';if(k==='gt'&&v>0&&!x.nn)x.nn=[...bg.querySelectorAll('[data-pl-nn][aria-checked=true]')].map(b=>b.dataset.plNn).join(',');}
@@ -241,6 +249,12 @@
       if('plOld' in ds){st.old=!st.old;return paint();}
       if('plSave' in ds)return save();
       if('plUndo' in ds){if(st.tab==='pa')d.plan=draftPlan(st.s.pa);else d.btv=draftBtv(st.s);return paint();}
+      if(ds.plPick){st.pick.has(ds.plPick)?st.pick.delete(ds.plPick):st.pick.add(ds.plPick);return paint();}
+      if('plAll' in ds){const rs=st.s.pa.rows,all=rs.every(r=>st.pick.has(r.hang_muc));st.pick=new Set(all?[]:rs.map(r=>r.hang_muc));return paint();}
+      if(ds.plQ!=null){st.bulk=ds.plQ;return paint();}
+      if('plApply' in ds){const v=pct(st.bulk),nn=[...bg.querySelectorAll('[data-pl-nn][aria-checked=true]')].map(x=>x.dataset.plNn).join(',');let n=0;
+        for(const r of st.s.pa.rows)if(st.pick.has(r.hang_muc)){const x=d.plan.rows[r.hang_muc];x.gt=v;if(v===0)x.nn='';else if(!x.nn)x.nn=nn;n++;}
+        st.pick.clear();toast('Đã áp giảm trừ '+pctText(v)+'% cho '+n+' hạng mục. Bấm Lưu phương án để ghi lên TPAX.');return paint();}
       if(ds.plVu){d.plan.vu=Math.min(20,Math.max(1,d.plan.vu+Number(ds.plVu)));return paint();}
       if('plEach' in ds){st.each=!st.each;return paint();}
       if('plWho' in ds){st.who=!st.who;return paint();}
