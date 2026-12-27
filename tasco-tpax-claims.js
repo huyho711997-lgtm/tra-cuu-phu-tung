@@ -163,7 +163,7 @@
     live.className='dr-live'+(status&&!status.last_error&&!stale?' is-on':'');
     live.querySelector('b').textContent=!status?'Chưa có dữ liệu đồng bộ':status.last_error?'Lỗi đồng bộ · '+ago(status.last_ok_at):stale?'Máy đồng bộ có thể đang tắt':'Cập nhật '+ago(status.last_ok_at);
     live.classList.toggle('is-err',Boolean(status?.last_error||stale));
-    $('[data-tp-lead]').textContent=status?(status.total??rows.length)+' hồ sơ của Zone, tự cập nhật từ hệ thống TPAX.':'Danh sách hồ sơ giám định tự cập nhật từ hệ thống TPAX.';
+    $('[data-tp-lead]').textContent=status?(status.total??rows.length)+' hồ sơ của Zone.':'Danh sách hồ sơ giám định.';
     const body=$('[data-tp-body]'),quick=$('[data-tp-waiting]');
     if(quick){const n=rows.filter(r=>isWaitingApproval(r.trang_thai)).length;quick.setAttribute('aria-pressed',String(waitingAll()));quick.setAttribute('aria-label','Hồ sơ chờ duyệt, toàn bộ giám định viên (trừ DNTT, '+n+' hồ sơ)');quick.querySelector('[data-tp-wait-count]').textContent=n;}
     if(loading&&!rows.length){body.innerHTML='<div class="dr-skel"><i></i><i></i><i></i></div>';return;}
