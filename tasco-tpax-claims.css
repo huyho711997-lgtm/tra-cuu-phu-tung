@@ -4141,6 +4141,8 @@ html.dark .tpl-dock .tpl-main{background:#2b6a73}
 #tpaxPage .tp-sbar>svg:not(.tp-ring){position:static;transform:none;width:17px;height:17px;flex:none;color:var(--ws-muted,#587484)}
 #tpaxPage .tp-sbar input{flex:1;min-width:0;height:100%;padding:0;border:0;outline:0;border-radius:0;background:transparent;font-size:16px}
 #tpaxPage .tp-sbar input:focus{outline:0;border:0}
+/* b349: bỏ vòng viền xanh mặc định của Tailwind forms bên trong ô tìm (viền đã vẽ ở .tp-sbar:focus-within). */
+#tpaxPage .tp-sbar input[type=search],#tpaxPage .tp-sbar input[type=search]:focus{-webkit-appearance:none;appearance:none;box-shadow:none;--tw-ring-shadow:0 0 #0000}
 #tpaxPage .tp-sbar input::placeholder{font-size:13px}
 #tpaxPage .tp-sbar:focus-within{border-color:var(--app-teal,#387c89)}
 #tpaxPage .tp-sbar [data-tp-q-clear]{position:static;transform:none;flex:none;width:30px;height:40px}
