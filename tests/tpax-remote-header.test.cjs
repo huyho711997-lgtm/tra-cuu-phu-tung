@@ -45,10 +45,10 @@ test('animation giữa màn hình chỉ hiện trong khi các lượt tải đan
   const surface=()=>{
     const title={textContent:''},sheet={inert:false},events={};
     const box={hidden:true,querySelector:()=>title,addEventListener:(k,fn,opt)=>{assert.equal(opt.passive,false);assert.equal(events[k],undefined);events[k]=fn;}};
-    return {title,sheet,box,events,querySelector:s=>s==='.rb-sheet'?sheet:box};
+    return {title,sheet,box,events,querySelector:s=>s==='.rb-sheet'?sheet:s==='[data-tp-load]'?box:null};
   };
   const el=surface(),{title,sheet,box,events}=el;let current=el;
-  const ctx={openSo:'A',dEl:()=>current};vm.createContext(ctx);vm.runInContext(take('  function tpLoadBegin(','  async function loadExtra('),ctx);
+  const ctx={openSo:'A',dEl:()=>current,clearTimeout,setTimeout};vm.createContext(ctx);vm.runInContext(take('  const TP_PILL_OK=','  async function loadExtra('),ctx);
   const a=ctx.tpLoadBegin('A','Đang tải hồ sơ'),b=ctx.tpLoadBegin('A','Đang tải ảnh');
   assert.equal(box.hidden,false);assert.equal(sheet.inert,true);assert.equal(title.textContent,'Đang tải hồ sơ');
   for(const type of ['wheel','touchmove']){let prevented=false;events[type]({preventDefault:()=>prevented=true});assert.equal(prevented,true);}
@@ -59,9 +59,9 @@ test('animation giữa màn hình chỉ hiện trong khi các lượt tải đan
   const next=ctx.tpLoadBegin('B','Lượt mới');late();assert.equal(current.box.hidden,false);assert.equal(current.sheet.inert,true);
   next();assert.equal(current.box.hidden,true);assert.equal(current.sheet.inert,false);
   assert.match(source,/class="tp-load-overlay" data-tp-load role="status" aria-live="polite" hidden/);
-  assert.match(take('  async function loadExtra(','  let dvTab='),/finally\{stop\(\);\}/);
-  assert.match(take('  async function phLoad(','  \/\* b130:'),/finally\{stop\(\);\}/);
-  assert.match(take('  async function phStart(','  \/\* Trình xem ảnh dùng chung'),/finally\{stop\(\);\}/);
+  assert.match(take('  async function loadExtra(','  let dvTab='),/finally\{stop\(failed\);\}/);
+  assert.match(take('  async function phLoad(','  \/\* b130:'),/finally\{stop\(failed\);\}/);
+  assert.match(take('  async function phStart(','  \/\* Trình xem ảnh dùng chung'),/finally\{stop\(ph\.so===so&&/);
 });
 test('chỉ đọc lịch sử sửa tai nạn, không lấy kết quả đồng bộ ảnh làm banner',async()=>{
   const rows=[{kind:'photos_list',status:'done',result:'Đã lấy 94 ảnh',created_at:new Date().toISOString()},{kind:'accident_edit',status:'done',result:'Đã sửa',created_at:new Date().toISOString()}],messages=[],watch=[],filters={};

@@ -4352,3 +4352,15 @@ html.dark .tp-mail-seg button.is-on{background:#23474b;color:#d6f5f0}
 html.dark .tp-mail-page .ai-kv textarea::placeholder{color:#ff9d8f}
 html.dark .tp-mail-page .ai-btn:not(.o),html.dark .tp-mail-page .ai-lv span.on{background:#23474b;color:#d6f5f0}
 html.dark .tp-mail-page .ai-sec{color:#7fd8bd}
+
+/* b355: nút "Ẩn" trên màn chờ và viên tải ngầm */
+.tp-load-hide{display:inline-flex;align-items:center;justify-self:center;gap:6px;height:32px;margin-top:7px;padding:0 18px 0 15px;border:1px solid rgba(170,215,228,.24);border-radius:99px;background:rgba(255,255,255,.09);color:#dff6f2;font:800 11.5px 'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;cursor:pointer;touch-action:manipulation}
+.tp-load-hide:active{transform:scale(.96);background:rgba(255,255,255,.16)}
+.tp-load-hide svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tp-detail .tp-load-pill{position:fixed;z-index:29;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);margin:0 auto;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;display:flex;align-items:center;gap:9px;height:38px;padding:0 16px 0 8px;border:1px solid rgba(151,206,216,.32);border-radius:99px;background:linear-gradient(145deg,#21496e,#10243d 80%);color:#f4f9fa;box-shadow:0 12px 26px -10px rgba(7,22,43,.6);font:800 12px 'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;pointer-events:none}
+.tp-load-pill i{display:grid;place-items:center;flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:50%}
+.tp-load-pill[data-state="run"] i{border:2.4px solid rgba(160,214,224,.22);border-top-color:#87e1d5;border-right-color:#87e1d5;animation:tpEdSpin .9s linear infinite}
+.tp-load-pill[data-state="ok"] i{background:rgba(110,226,184,.2);color:#9cf0cf}
+.tp-load-pill[data-state="bad"] i{background:rgba(255,150,140,.2);color:#ffb3aa}
+.tp-load-pill svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media(prefers-reduced-motion:reduce){.tp-load-pill[data-state="run"] i{animation:none}}
