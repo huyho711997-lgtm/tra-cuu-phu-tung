@@ -506,6 +506,12 @@
     const st=btdS.get(so);
     if(!st||st.state==='error'||(st.early&&(btdDone(so)||Date.now()-st.at>BTD_EARLY_TTL)))return btdLoad(so,!!st);
   }
+  /* b352: soạn thư theo mẫu (tasco-tpax-mail.js); mục chỉ hiện với tài khoản chủ hộp thư */
+  async function mailHead(so){const M=root.TascoTpaxMail;if(!M||!client||!(await M.isOwner(client))||openSo!==so)return;const b=dEl()?.querySelector('[data-mail-new]');if(b)b.hidden=false;}
+  function mailSheet(){
+    const so=openSo,M=root.TascoTpaxMail;if(!so||!M||!client)return;
+    M.open({client,so,row:rows.find(x=>x.so_hs===so)||{so_hs:so},checkRelay:tpRefreshRelay,swipe:swipeClose,toast:tpToast});
+  }
   function btdSheet(){
     const so=openSo;if(!so||btdUi||!root.TascoTpaxGcn?.btSlots)return;
     const r=rows.find(x=>x.so_hs===so)||{},bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-btd-sheet';
@@ -2178,7 +2184,7 @@
     const pct=Math.max(0,Math.min(100,Number(r.pt_hoan_thanh)||0));
     const set=(sel,v)=>{const a=el.querySelector(sel);if(a)a.textContent=v;};
     set('.rb-sh-t h3',r.bien_xe||r.so_hs);set('.rm-gname',r.gara||r.ten_kh||'—');
-    stPaint(so);if(typeof btdHead==='function')btdHead(so);
+    stPaint(so);if(typeof btdHead==='function')btdHead(so);if(typeof mailHead==='function')void mailHead(so);
     const bar=el.querySelector('.rm-hbar .rm-bar i');if(bar)bar.style.width=pct+'%';
     set('.rm-dv-hs b','Xử lý '+pct+'%');set('.rm-dv-hs span',gname(r.gdv)+' · '+dmy(r.ngay_mo));
     el.querySelector('.rb-sheet')?.setAttribute('aria-label','Hồ sơ '+(r.bien_xe||r.so_hs));
@@ -2416,6 +2422,7 @@
       item('data-tp-refresh="sync" data-tp-refresh-scope="case" aria-label="Đồng bộ ngay hồ sơ này từ TPAX"',refreshIcons.sync,'<span data-tp-refresh-label>Đồng bộ ngay</span>')+
       item('data-ph-load aria-label="Tải lại ảnh từ TPAX"',I.imgs,'Tải lại ảnh TPAX')+
       '<div class="tp-head-divider" aria-hidden="true"></div>'+
+      item('data-mail-new aria-haspopup="dialog" hidden','<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>','Soạn thư từ hồ sơ')+
       (root.TascoRemote?.create?item('data-rm-new aria-label="Tạo hồ sơ giám định từ xa" aria-haspopup="dialog"',RMI,'Tạo giám định từ xa'):'')+
       item('data-all-open aria-label="Xem tất cả ảnh trên Drive"',I.imgs,'Xem tất cả ảnh')+
       item('data-up-open aria-label="Đẩy ảnh lên Drive"',I.up,'Đẩy ảnh lên Drive')+
@@ -2471,6 +2478,7 @@
     const el=document.createElement('div');el.className='rb-ov rb-dov rm-ov tp-detail';
     el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bien_xe||r.so_hs)+'"><div class="rb-grab"></div><header class="rb-sh tp-dhdr"><button type="button" class="rb-ic" data-dclose aria-label="Quay lại danh sách hồ sơ">'+I.back+'</button><div class="rb-sh-t"><small>Hồ sơ TPAX</small><h3>'+esc(r.bien_xe||r.so_hs)+'</h3></div>'+tpHeadMenuHtml()+'</header><div class="rb-body"><div class="rb-hero rm-dv-hero tp-hero"><div class="rm-dv-ht"><div class="rb-hero-t"><small>Gara phụ trách</small><strong class="rm-gname">'+esc(r.gara||r.ten_kh||'—')+'</strong><div class="tp-hero-id">'+(r.so_hs?'<button type="button" class="tp-hero-so" data-so-copy="'+esc(r.so_hs)+'" aria-label="Sao chép số hồ sơ TPAX '+esc(r.so_hs)+'"><span>Số HS</span><b>'+esc(r.so_hs)+'</b><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>':'')+'<span class="tp-lh-tag" data-lh-tag hidden></span></div></div>'+stChipHtml(r)+'</div><div class="tp-hq-slot" data-bs-hero></div><div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+pct+'%"></i></span><div class="rm-dv-hs"><b>Xử lý '+pct+'%</b><span>'+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</span></div></div></div>'+'<div class="rm-dtabs tp-tabs-five" role="tablist" style="--n:5">'+tabs.map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(k===dvTab)+'"'+(k===dvTab?' class="is-on"':'')+'><i class="rm-ti">'+TI[k]+'</i><span>'+l+'</span><em data-cnt="'+k+'" hidden></em></button>').join('')+'</div><div data-dg-top hidden></div><div class="tp-cd-host" data-tp-cd hidden></div><div class="rm-dp" data-dp="tai_nan"><div class="tp-dg-view tp-in-view" role="tablist" aria-label="Phần thông tin" data-in-seg>'+inSeg()+'</div><div data-hd></div><div data-tn hidden><div class="dr-skel"><i></i></div></div></div><div class="rm-dp" data-dp="dg" hidden><div data-tp-xe></div><div data-tt><div class="dr-skel"><i></i></div></div></div><div class="rm-dp" data-dp="ho_so" hidden><div data-tp-ck></div></div><div class="rm-dp" data-dp="bo_sung" hidden><div data-bs></div></div><div class="rm-dp" data-dp="pasc" hidden><div data-dv><div class="dr-skel"><i></i><i></i></div></div></div><div class="rm-dp" data-dp="duyet" hidden><div data-dg><div class="dr-skel"><i></i><i></i></div></div></div></div><footer class="tp-dg-dock-slot" data-dg-dock hidden></footer><footer class="tp-dg-dock-slot tp-pasc-dock-slot" data-rv-dock hidden></footer></section><div class="tp-load-overlay" data-tp-load role="status" aria-live="polite" hidden><div class="tp-load-card"><span class="tp-load-orbit" aria-hidden="true"><i></i>'+TI.ho_so+'</span><b data-tp-load-title>Đang tải hồ sơ</b><small>Đang đồng bộ từ TPAX</small><span class="tp-load-track" aria-hidden="true"><i></i></span></div></div>';
     if(typeof btdHead==='function')queueMicrotask(()=>btdHead(r.so_hs));
+    if(typeof mailHead==='function')queueMicrotask(()=>void mailHead(r.so_hs));
     el.addEventListener('click',e=>{if(tpHeadClick(el,e))return;if(e.target===el)closeDetail();else handle(e);});
     el.addEventListener('keydown',e=>{const p=el.querySelector('[data-head-menu]');if(!p||p.hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tpHeadMenuSet(el,false,true);}else if(e.key==='Tab'){const buttons=[el.querySelector('[data-head-toggle]'),...p.querySelectorAll('button')],i=buttons.indexOf(document.activeElement);if(i>=0){e.preventDefault();buttons[(i+(e.shiftKey?-1:1)+buttons.length)%buttons.length].focus({preventScroll:true});}}});
     el.addEventListener('change',onChange);
@@ -5996,6 +6004,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(e.target.closest('[data-gcn-save]'))return gcnSave();
     {const pdf=e.target.closest('[data-gcn-pdf]');if(pdf)return gcnOpen(pdf.dataset.gcnPdf||'gcn');}
     if(e.target.closest('[data-btd-head]'))return btdSheet();
+    if(e.target.closest('[data-mail-new]'))return mailSheet();
     if(e.target.closest('[data-ph-load]'))return phStart();
     {const tp=e.target.closest('[data-ck-tp]');if(tp){tp.parentElement.querySelector('input[data-tpup]').click();return;}}
     {const pq=e.target.closest('[data-pq]');if(pq)return pqSheet(pq.dataset.pq);}

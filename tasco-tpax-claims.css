@@ -4282,3 +4282,36 @@ html.dark .tp-kl-more>svg:first-child,html.dark .tp-kl-ok svg{color:#9ad9b5}
 #tpaxPage .tp-sbar .is-sync svg{left:9px;width:16px;height:16px}
 #tpaxPage .tp-sbar .tp-a1{top:6px}#tpaxPage .tp-sbar .tp-a2{top:12px}
 #tpaxPage .tp-sbar .tp-ck{top:9px}
+
+/* b352: khung "Soạn thư từ hồ sơ" và mục mở trong Công cụ hồ sơ */
+.tp-detail .tp-head-item[data-mail-new][hidden]{display:none}
+.tp-mail-sheet .dr-sheet{display:flex;flex-direction:column;overflow:hidden;max-height:92vh}
+.tp-mail-sheet .dr-sheet-h{flex:none}
+.tp-mail{overflow:auto;overscroll-behavior:contain;padding:0 16px calc(16px + env(safe-area-inset-bottom,0px));font-family:'Plus Jakarta Sans',sans-serif;color:var(--ws-text,#183056)}
+.tp-mail-tpl{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:2px 0 12px}
+.tp-mail-tpl button{min-height:34px;padding:0 13px;border:1px solid var(--ws-line,#c9dfe3);border-radius:99px;background:var(--ws-soft,#edf3f6);color:inherit;font:700 12px/1 'Plus Jakarta Sans',sans-serif}
+.tp-mail-tpl button.is-on{background:#1b3858;border-color:#1b3858;color:#fff}
+.tp-mail label{display:block;margin:0 0 9px;padding:8px 12px 7px;border:1px solid var(--ws-line,#c9dfe3);border-radius:14px;background:var(--ws-surface,#fff)}
+.tp-mail label:focus-within{border-color:var(--app-teal,#2f6f78)}
+.tp-mail label span{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
+.tp-mail label :is(input,textarea){display:block;box-sizing:border-box;width:100%;margin:2px 0 0;padding:0;border:0!important;outline:0!important;border-radius:0;background:transparent!important;color:inherit;box-shadow:none!important;font:600 16px/1.45 'Plus Jakarta Sans',sans-serif}
+.tp-mail label textarea{resize:vertical;min-height:88px;font-weight:500}
+.tp-mail-note{margin:2px 2px 10px;font-size:11.5px;font-weight:600;opacity:.65}
+.tp-mail-msg{margin:0 0 10px;padding:9px 12px;border-radius:12px;background:var(--ws-soft,#edf3f6);font-size:12.5px;font-weight:700}
+.tp-mail-msg.is-ok{background:#e0f1ea;color:#17624f}.tp-mail-msg.is-bad{background:#fbe9e6;color:#9c3526}
+.tp-mail-msg[hidden]{display:none}
+.tp-mail-act{display:grid;grid-template-columns:1fr 1.6fr;gap:9px}
+.tp-mail-act button{min-height:46px;border-radius:14px;border:1px solid var(--ws-line,#c9dfe3);background:var(--ws-surface,#fff);color:inherit;font:800 13.5px/1 'Plus Jakarta Sans',sans-serif}
+.tp-mail-act button[data-send]{background:#1b3858;border-color:#1b3858;color:#fff}
+.tp-mail-act button:disabled{opacity:.55}
+.tp-mail-log h5{margin:16px 2px 6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
+.tp-mail-log ul{list-style:none;margin:0;padding:0}
+.tp-mail-log li{display:flex;align-items:flex-start;gap:9px;padding:9px 2px;border-top:1px solid var(--ws-line,#dbe8ec)}
+.tp-mail-log li>i{flex:none;width:8px;height:8px;margin-top:5px;border-radius:50%;background:#c58a2b}
+.tp-mail-log li.is-done>i{background:#207b70}.tp-mail-log li:is(.is-error,.is-conflict)>i{background:#c0493a}
+.tp-mail-log li span{flex:1;min-width:0}
+.tp-mail-log b,.tp-mail-log small{display:block;overflow-wrap:anywhere;font-size:12.5px}
+.tp-mail-log small{font-size:11px;font-weight:600;opacity:.65}.tp-mail-log small.why{opacity:1;color:#c0493a}
+.tp-mail-log em{flex:none;font-style:normal;font-size:10.5px;font-weight:800;opacity:.75}
+html.dark .tp-mail-tpl button.is-on,html.dark .tp-mail-act button[data-send]{background:#23474b;border-color:#365e60;color:#d6f5f0}
+html.dark .tp-mail-msg.is-ok{background:#1c3b33;color:#a9e6d3}html.dark .tp-mail-msg.is-bad{background:#43241f;color:#ffc4ba}
