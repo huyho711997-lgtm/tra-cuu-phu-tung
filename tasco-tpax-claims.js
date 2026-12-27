@@ -513,7 +513,7 @@
     M.open({client,so,row:rows.find(x=>x.so_hs===so)||{so_hs:so},checkRelay:tpRefreshRelay,swipe:swipeClose,toast:tpToast});
   }
   /* b353: trang Hộp thư và mục mở ở trang chủ */
-  function openMail(){client=getClient?getClient():null;if(client)root.TascoTpaxMail?.openPage({client,checkRelay:tpRefreshRelay,toast:tpToast});}
+  function openMail(){client=getClient?getClient():null;if(client)root.TascoTpaxMail?.openPage({client,checkRelay:tpRefreshRelay,toast:tpToast,prefill:remotePrefill});}
   function mailAccess(){void root.TascoTpaxMail?.paintEntry(getClient?getClient():null);}
   function btdSheet(){
     const so=openSo;if(!so||btdUi||!root.TascoTpaxGcn?.btSlots)return;

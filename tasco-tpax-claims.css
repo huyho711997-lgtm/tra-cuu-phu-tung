@@ -4326,3 +4326,29 @@ html.dark .tp-mail-msg.is-ok{background:#1c3b33;color:#a9e6d3}html.dark .tp-mail
 .tp-mail-empty{margin:18px 0;text-align:center;font-size:12.5px;font-weight:600;opacity:.6}
 html.dark .tp-mail-seg button.is-on{background:#23474b;color:#d6f5f0}
 .tp-mail-page .tp-mail-log h5{display:none}
+/* b354: tab Báo cáo trên phân cấp */
+.tp-mail-page .tp-mail-seg{grid-template-columns:1fr 1.25fr 1fr}
+.tp-mail-page .ai-h{display:flex;justify-content:space-between;gap:8px;margin:4px 2px 10px;font-size:11.5px;font-weight:800;opacity:.75}
+.tp-mail-page .ai-card{display:block;margin:0 0 10px;padding:12px;border:1px solid var(--ws-line,#d9e4ea);border-radius:16px;background:var(--ws-surface,#fff)}
+.tp-mail-page .ai-row{display:flex;justify-content:space-between;align-items:center;gap:8px}.tp-mail-page .ai-row b{font-size:14px;font-weight:800}
+.tp-mail-page .ai-tag{padding:4px 8px;border-radius:99px;background:#fdecea;color:#b3352b;font-size:10.5px;font-weight:800;white-space:nowrap}
+.tp-mail-page .ai-tag.a{background:#fff3da;color:#8a5a00}.tp-mail-page .ai-tag.g{background:#e3f4ee;color:#146b50}
+.tp-mail-page .ai-sub{margin:6px 0 0;font-size:12px;font-weight:600;line-height:1.45;opacity:.66;overflow-wrap:anywhere}
+.tp-mail-page .ai-btn{display:block;width:100%;min-height:44px;margin:10px 0 0;border:0;border-radius:13px;background:#1b3858;color:#fff;font:800 13px/1.2 'Plus Jakarta Sans',sans-serif}
+.tp-mail-page .ai-btn.o{background:var(--ws-soft,#edf3f6);color:var(--ws-text,#183056)}
+.tp-mail-page .ai-link{display:block;width:100%;min-height:32px;margin:4px 0 -4px;border:0;background:transparent;color:var(--ws-text,#183056);font:700 11.5px/1 'Plus Jakarta Sans',sans-serif;opacity:.65}
+.tp-mail-page .ai-back{text-align:left;margin:-4px 0 8px;font-size:12.5px;opacity:.85}
+.tp-mail-page .ai-lv{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0 2px}
+.tp-mail-page .ai-lv span{padding:7px 2px;border-radius:9px;background:var(--ws-soft,#edf3f6);text-align:center;font-size:10px;font-weight:800;opacity:.55}
+.tp-mail-page .ai-lv span.on{background:#1b3858;color:#fff;opacity:1}
+.tp-mail-page .ai-sec{margin:14px 0 6px;color:#146b50;font-size:11px;font-weight:800;letter-spacing:.04em}
+.tp-mail-page .ai-kv{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 8px;align-items:start}
+.tp-mail-page .ai-kv i{padding-top:5px;font-style:normal;font-size:12px;font-weight:700;opacity:.55}
+.tp-mail-page .ai-kv textarea{display:block;box-sizing:border-box;width:100%;min-height:28px;margin:0;padding:2px 4px;border:0!important;border-radius:8px;outline:0!important;background:transparent!important;box-shadow:none!important;color:inherit;resize:none;overflow:hidden;font:600 13px/1.45 'Plus Jakarta Sans',sans-serif}
+.tp-mail-page .ai-kv textarea:focus{background:var(--ws-soft,#edf3f6)!important}
+.tp-mail-page .ai-kv textarea::placeholder{color:#b3352b;font-weight:800;font-size:12.5px}
+.tp-mail-page .tp-mail label textarea,.tp-mail-page label textarea[data-k]{font-size:13px;min-height:64px}
+.tp-mail-page .tp-mail label textarea[readonly],.tp-mail-page label textarea[readonly]{min-height:0;resize:none;overflow:hidden;font-size:13px}
+html.dark .tp-mail-page .ai-kv textarea::placeholder{color:#ff9d8f}
+html.dark .tp-mail-page .ai-btn:not(.o),html.dark .tp-mail-page .ai-lv span.on{background:#23474b;color:#d6f5f0}
+html.dark .tp-mail-page .ai-sec{color:#7fd8bd}
