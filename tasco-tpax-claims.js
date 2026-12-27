@@ -5390,7 +5390,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   const HS_ST={bad:['is-bad','Cần xử lý'],wait:['is-wait','Đang soát'],warn:['is-wait','Có lưu ý'],ok:['is-ok','Đủ điều kiện']};
   function hsHtml(so,notices){
     const s=hsState(so),{H,st,ds,cs,vd,v,rec}=s,D=DG(),h=rec.detail?.ho_so||{},stage=dgStage(so),dis=st.busy?' disabled':'',f=n=>D.fmt(n);
-    const tr=D.approvalChoices(rec,v?st.c:null).trinh,bt=s.exp?s.exp.tien_bt:H.money(h.so_tien),th=(rec.detail?.thu_huong||[]).map(x=>clean(x.ten)).filter(Boolean);
+    const bt=s.exp?s.exp.tien_bt:H.money(h.so_tien),th=(rec.detail?.thu_huong||[]).map(x=>clean(x.ten)).filter(Boolean);
     const nPrice=st.lines.length,tab=st.view==='gia'&&nPrice?'gia':'giay',nd=ds.rows.filter(r=>r.mark).length,tot=ds.rows.filter(r=>r.st!=='soft').length,nd2=ds.rows.filter(r=>r.mark&&r.st!=='soft').length;
     const seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(tab==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Chứng từ</span><em class="'+HS_ST[vd.st][0]+'">'+nd2+'/'+tot+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(tab==='gia')+'"'+(nPrice?'':' disabled')+'><i aria-hidden="true">'+TI.duyet+'</i><span>Phương án</span><em class="is-n">'+(nPrice||'–')+'</em></button></div>';
     /* TPAX duyệt nhiều cấp: người phối hợp / kiểm tra duyệt xong thì hồ sơ vẫn chờ cấp phê duyệt */
@@ -5401,13 +5401,15 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const top=head+(rest?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+rest+'</section>':'');
     const li=a=>'<ul>'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
     const money=(l,x,c='')=>'<div'+(c?' class="'+c+'"':'')+'><dt>'+l+'</dt><dd>'+x+'</dd></div>';
-    const concl='<section class="tp-dg-fcard tp-hs-card tp-hs-concl '+HS_ST[vd.st][0]+'"><div class="tp-hs-vd"><i aria-hidden="true">'+(vd.st==='ok'?DGI.shield:vd.st==='wait'?TI.ho_so:DGI.warn)+'</i><div><b>'+esc(vd.t)+'</b><small>'+esc(tr.text||'Hồ sơ bồi thường')+'</small></div></div>'+
-      '<div class="tp-dg-fmoney"><dl>'+(th.length?money('Thụ hưởng',esc(th.join(', '))):'')+money('Số tiền bồi thường',bt?f(bt)+' đ':'Chưa có','tp-dg-fpay')+'</dl></div>'+
-      (vd.fix.length?'<div class="tp-dg-fnotice is-bad">'+DGI.warn+'<div><b>Cần xử lý trước khi duyệt</b>'+li(vd.fix)+'</div></div>':'')+
-      (vd.see.length?'<div class="tp-dg-fnotice is-warn">'+DGI.warn+'<div><b>Lưu ý</b>'+li(vd.see)+'</div></div>':'')+'</section>';
-    const okN=cs.filter(c=>c.st==='ok').length,chk=c=>'<li class="is-'+c.st+'"><i aria-hidden="true">'+(c.st==='ok'?DGI.ok:c.st==='na'?TI.ho_so:DGI.warn)+'</i><span><b>'+esc(c.t)+'</b><small>'+esc(c.s)+'</small></span></li>';
-    const cond='<section class="tp-dg-fcard tp-hs-card"><h5>Điều kiện bồi thường <em>'+okN+'/'+cs.length+' đạt</em></h5><ul class="tp-hs-ck">'+cs.filter(c=>c.st!=='ok'||st.hsAll).map(chk).join('')+'</ul>'+
-      (okN?'<button type="button" class="tp-hs-more" data-hs-all aria-expanded="'+!!st.hsAll+'">'+(st.hsAll?'Thu gọn mục đã đạt':'Xem '+okN+' điều kiện đã đạt')+I.chev+'</button>':'')+'</section>';
+    /* b350: một thẻ gọn — số tiền, mỗi vấn đề một dòng, điều kiện đã đạt thu lại một dòng. */
+    const okCs=cs.filter(c=>c.st==='ok'),okN=okCs.length,byT=new Map(cs.map(c=>[c.t,c]));
+    const issue=(c,t)=>{const hit=byT.get(t),i=hit?-1:t.indexOf(': ');return '<li class="is-'+c+'"><i aria-hidden="true"></i><span><b>'+esc(i>0?t.slice(0,i):t)+'</b>'+(hit?.s?'<small>'+esc(hit.s)+'</small>':i>0?'<small>'+esc(t.slice(i+2))+'</small>':'')+'</span></li>';};
+    const issues=[...vd.fix.map(t=>issue('bad',t)),...vd.see.map(t=>issue('warn',t)),...cs.filter(c=>c.st==='na').map(c=>issue('na',c.t))].join('');
+    const tag=vd.fix.length?vd.fix.length+' cần xử lý':vd.wait.length?vd.wait.length+' chưa soát':vd.see.length?vd.see.length+' lưu ý':'Đủ điều kiện';
+    const passed=okN?'<button type="button" class="tp-kl-more" data-hs-all aria-expanded="'+!!st.hsAll+'">'+DGI.ok+'<span>'+okN+'/'+cs.length+' điều kiện đạt</span><b>'+(st.hsAll?'Thu gọn':'Xem')+'</b>'+I.chev+'</button>'+
+      (st.hsAll?'<ul class="tp-kl-ok">'+okCs.map(c=>'<li>'+DGI.ok+'<span>'+esc(c.t)+(c.s?'<small>'+esc(c.s)+'</small>':'')+'</span></li>').join('')+'</ul>':''):'';
+    const concl='<section class="tp-kl '+HS_ST[vd.st][0]+'" aria-label="'+esc(vd.t)+'"><header><div><small>Số tiền bồi thường</small><strong>'+(bt?f(bt)+' <u>đ</u>':'Chưa có')+'</strong>'+(th.length?'<small>Thụ hưởng: '+esc(th.join(', '))+'</small>':'')+'</div><em>'+esc(tag)+'</em></header>'+
+      (issues?'<ul class="tp-kl-is">'+issues+'</ul>':'')+passed+'</section>';
     const aiBtn=(st.hsErr?'<p class="tp-hs-aerr">'+esc(st.hsErr)+'</p>':'');
     const pct=tot?Math.round(nd2*100/tot):0;
     const flt=st.hsF==='todo'?r=>r.st!=='ok':()=>true,shown=ds.rows.filter(flt);
@@ -5434,7 +5436,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       '<div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-return'+(s.ready&&!st.busy?'':' disabled')+'>'+DGI.ret+'<span class="tp-dg-act-t"><b>Trả hồ sơ</b><small>Gửi lại người trình</small></span></button>'+zl+'</div>'+
       (s.need?'<button type="button" class="dt-btn is-main tp-dg-dock-done" data-dg-fetch'+dis+'>'+DGI.sync+(st.busy==='load'?'Đang đọc tờ trình…':'Đọc tờ trình từ TPAX')+'</button>':
       '<button type="button" class="dt-btn is-main tp-dg-dock-done" data-hs-go'+dis+'>'+DGI.shield+(st.busy==='approve'?'Đang duyệt trên TPAX…':st.busy==='return'?'Đang trả hồ sơ…':vd.clear?'Duyệt hồ sơ':'Xem lại và duyệt')+'</button>')+'<button type="button" class="dt-btn tp-dg-more" data-dg-more aria-expanded="false" aria-label="Thao tác khác"><u></u><u></u><u></u><u></u></button><i class="tp-dg-scrim" data-dg-scrim aria-hidden="true"></i>')+'</div>';
-    return {top,seg,tab,body:concl+cond+docs,act};
+    return {top,seg,tab,body:concl+docs,act};
   }
   /* AI đọc tối đa 2 ảnh của bằng lái, đăng kiểm, đăng ký, GCN rồi so với số liệu TPAX. Chỉ gợi ý, không tự đánh dấu */
   /* Bảng quyết định: nhắc lại mọi vấn đề, còn vấn đề thì phải xác nhận mới bấm duyệt được. Số tiền so khớp lấy nguyên từ tờ trình TPAX */
