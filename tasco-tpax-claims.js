@@ -4542,6 +4542,16 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     }catch(e){st.busy='';st.msg='⚠ '+(e?.message||e);st.mk='err';}
     if(openSo===so){rvPaint();rvRefAll(so);}
   }
+  /* b377: xoá báo giá đã đọc (chỉ bản nháp trên app) để đọc lại từ đầu; giữ mức giảm giá */
+  async function rvClear(so){
+    const st=rvGet(so),s=st.s,n=s?.lines?.length||0;if(!n||st.busy||rvLocked(so))return;
+    if(!await askDel({title:'Xoá báo giá đã đọc?',text:'Xoá cả '+n+' dòng và giá đã chỉnh trong bản nháp trên app. Ảnh báo giá và dữ liệu trên TPAX không bị xoá.',ok:'Xoá '+n+' dòng'}))return;
+    if(st.s!==s||st.busy)return;
+    clearTimeout(st.t);st.s={...s,lines:[],aimap:'',tpax:''};st.ref=new Map();st.pushed='';st.msg='';
+    if(await rvStore(so))tpToast('Đã xoá báo giá. Bạn có thể đọc lại.');
+    else st.s=s;   // chưa lưu được thì giữ nguyên bản cũ
+    if(openSo===so)rvPaint();
+  }
   async function rvTpax(){
     tpToast('Đọc bảng báo giá gốc TPAX đang chờ xác minh. Có thể đọc ảnh hoặc sửa bản nháp.');
   }
@@ -4637,7 +4647,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const tt=Array.isArray(rec.ton_that)?rec.ton_that:[],isP=l=>R.isPhuLine?R.isPhuLine(l,tt):false;
     const phuTodo=tt.filter(h=>R.isPhuItem&&R.isPhuItem(h)&&h.hang_muc&&!s.lines.some(l=>l.hang_muc===h.hang_muc&&String(l.so_id_doi_tuong??'')===String(h.so_id_doi_tuong??'')));
     const todoHtml=h=>'<li class="tp-dg-c tp-pasc-c is-todo"><button type="button" data-rv-addphu="'+esc(h.hang_muc+'|'+String(h.so_id_doi_tuong??'')+'|'+(h.lh_nv||''))+'"'+dis+'><i class="tp-dg-ci">+</i><span class="tp-dg-cm"><b>'+esc(String(h.ten||'').trim())+'</b><span class="tp-dg-meta"><span class="tp-dg-tag tp-pasc-hmptag">Hạng mục phụ</span><span class="tp-dg-severity">Có trên TPAX, chưa có dòng báo giá</span></span></span><span class="tp-dg-cv"><small class="tp-pasc-addprice">Thêm giá</small></span></button></li>';
-    const list='<section class="rb-sec rm-dv-sec tp-rv-sec tp-dg-list tp-pasc-list"><div class="tp-dg-listhead"><h4><span>Dòng báo giá</span><em class="tp-ck-n">'+n+'</em></h4></div><ol class="tp-dg-ls">'+s.lines.map((l,ix)=>rvLineHtml(s,l,ix,st,R,isP(l))).join('')+phuTodo.map(todoHtml).join('')+'</ol>'+
+    const list='<section class="rb-sec rm-dv-sec tp-rv-sec tp-dg-list tp-pasc-list"><div class="tp-dg-listhead"><h4><span>Dòng báo giá</span><em class="tp-ck-n">'+n+'</em></h4><button type="button" class="tp-pasc-clear" data-rv-clear'+dis+'><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>Xoá báo giá</button></div><ol class="tp-dg-ls">'+s.lines.map((l,ix)=>rvLineHtml(s,l,ix,st,R,isP(l))).join('')+phuTodo.map(todoHtml).join('')+'</ol>'+
       '<button type="button" class="tp-pasc-add" data-rv-add'+dis+'>+ Thêm dòng báo giá</button>'+tot+'</section>';
     /* b243: cùng thành phần thanh nút với tab Duyệt giá: hàng công cụ ba nút đều nhau, nút chính trải hết chiều ngang */
     const act='<div class="tp-pasc-act tp-dg-dock" aria-label="Thao tác phương án"><div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-rv-push'+dis+'>'+RVI.save+'Lưu nháp</button><button type="button" class="dt-btn" data-rv-plan'+(early?' disabled':'')+' aria-label="Phương án và trình duyệt">'+RVI.plan+'Trình duyệt</button></div><button type="button" class="dt-btn is-main tp-dg-dock-done" data-rv-done'+(early?' disabled':dis)+'>'+RVI.eye+'<span class="tp-dg-done-t"><b>Xem trước TPAX</b><small>'+(s?.lines?.length||0)+' dòng báo giá</small></span></button><button type="button" class="dt-btn tp-dg-more" data-dg-more aria-expanded="false" aria-label="Thao tác khác"><u></u><u></u><u></u><u></u></button><i class="tp-dg-scrim" data-dg-scrim aria-hidden="true"></i></div>';
@@ -5037,6 +5047,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function rvHandle(e){
     if(!e.target.closest('[data-dv]')&&!e.target.closest('[data-rv-dock]')&&!e.target.closest('[data-rv-zalo]'))return false;
     if(e.target.closest('[data-rv-retry]')){rvLoad(openSo,true);return true;}
+    if(e.target.closest('[data-rv-clear]')){rvClear(openSo);return true;}
     if(e.target.closest('[data-bt-open]')){btOpen();return true;}
     if(rvLocked(openSo)&&e.target.closest('[data-rv-ai],[data-rv-pick],[data-rv-edit],[data-rv-add],[data-rv-phupick],[data-rv-addphu],[data-rv-bulk],[data-rv-fill],[data-rv-use],[data-rv-push],[data-rv-done],[data-rv-plan]')){rvPaint();return true;}
     if(e.target.closest('[data-rv-ai]')){rvAi();return true;}

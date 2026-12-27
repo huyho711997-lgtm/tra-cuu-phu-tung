@@ -4573,3 +4573,7 @@ html.dark .tp-q-row i,html.dark .tp-q-sk{background:#21405f}
 /* b375: tên phụ tùng viết liền (A_B_C) hoặc mã dài phải xuống dòng, không được đẩy tràn thẻ */
 .tp-dg-c button{grid-template-columns:28px minmax(0,1fr) auto}
 .tp-dg-cm,.tp-dg-cm b,.tp-dg-cm small,.tp-dg-severity{min-width:0;overflow-wrap:anywhere}
+/* b377: nút xoá báo giá đã đọc, cạnh tiêu đề danh sách */
+.tp-pasc-list .tp-pasc-clear{display:inline-flex;align-items:center;flex:none;gap:5px;margin-left:auto;min-height:32px;padding:0 11px;border:1px solid #f0d3d0;border-radius:10px;background:#fdf4f3;color:#b23b32;font:800 11.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;touch-action:manipulation}
+.tp-pasc-list .tp-pasc-clear:disabled{opacity:.5}
+html.dark .tp-pasc-list .tp-pasc-clear{background:#3a1f22;border-color:#6d3a38;color:#ffb4ab}
