@@ -4428,3 +4428,9 @@ html.dark #tpaxPage .dr-ic{stroke:#8fd8cd}
 #tpaxPage .dr-xerow{margin-top:3px}
 #tpaxPage .dr-l-kh{margin-top:5px}
 #tpaxPage .dr-l-gara{margin-top:1px}
+/* b366: thẻ danh sách dùng icon xám, chữ một màu, 4 hàng cách đều 21px */
+#tpaxPage .dr-card :is(.dr-ic,.dr-dp svg){stroke:var(--ws-muted,#7d91a1)}
+#tpaxPage .dr-card .dr-who :is(b.dr-plate,small.dr-xe,small.dr-kh,small.dr-gara){color:var(--ws-text,#14283f)}
+html.dark #tpaxPage .dr-card .dr-who small.dr-xe{color:var(--ws-text,#e8f0f6)}
+#tpaxPage .dr-card .dr-who>:is(.dr-head,.dr-xerow,.dr-l-kh,.dr-l-gara){height:21px;margin-top:0}
+#tpaxPage .dr-card .dr-who .dr-l>:is(b,small){line-height:21px}
