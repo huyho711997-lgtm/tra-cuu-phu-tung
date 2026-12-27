@@ -4406,3 +4406,11 @@ button.tp-hero-dp{margin:0;font-family:inherit;cursor:pointer;-webkit-tap-highli
 .tp-dps.is-keyboard .tp-dps-chips{margin-top:7px}
 .tp-dps.is-keyboard .tp-dps-go{margin-top:10px;min-height:44px}
 @media (prefers-reduced-motion:reduce){.tp-dps-sk{animation:none}}
+
+/* b360: trong hồ sơ TPAX nhãn chờ và thông báo nổi nằm sát cạnh dưới; chỉ nâng lên khi đang có thanh nút ở đáy */
+.tp-detail .tp-load-pill{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+html:has(.tp-detail) .al-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+html:has(.tp-detail .tp-load-pill) .al-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 54px)}
+.tp-detail:has(.tp-dg-dock-slot:not([hidden]):not(:empty),.tp-rv-act) .tp-load-pill{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+html:has(.tp-detail :is(.tp-dg-dock-slot:not([hidden]):not(:empty),.tp-rv-act)) .al-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+html:has(.tp-detail .tp-load-pill):has(.tp-detail :is(.tp-dg-dock-slot:not([hidden]):not(:empty),.tp-rv-act)) .al-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 138px)}
