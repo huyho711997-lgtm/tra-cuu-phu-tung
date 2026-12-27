@@ -138,7 +138,7 @@ test('app nạp file đồng bộ trước claims.js; tab Duyệt giá có thanh
   assert.ok(a>0&&b>a);
   const js=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
   assert.match(js,/notices\+\(typeof syBarHtml===.function.\?syBarHtml\(so\):..\)\+seg/);
-  assert.match(js,/typeof syMenuItem===.function.\?syMenuItem\(item\)/);
+  assert.match(js,/function tpCfgSet[\s\S]*?syMenuItem\(item\)[\s\S]*?data-an-settings/);
   assert.match(js,/setInterval\(\(\)=>syTick\(false\),SY_POLL\)/);
   assert.match(js,/if\(st\.v\)syPull\(so\);/);
   assert.ok(!/password[^;]{0,40}localStorage|localStorage[^;]{0,60}password/i.test(js),'không lưu mật khẩu');

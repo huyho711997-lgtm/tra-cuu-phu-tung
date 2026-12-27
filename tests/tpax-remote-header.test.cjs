@@ -18,20 +18,21 @@ function fixture(enabled){
   ctx.openDetail(row.so_hs);
   return {el,ctx,calls};
 }
-test('lịch sử, chat và nút ba chấm trong header, 8 công cụ nằm trong menu ẩn',()=>{
+test('lịch sử, chat và nút ba chấm trong header, 7 công cụ nằm trong menu ẩn',()=>{
   const {el}=fixture(true),header=el.innerHTML.match(/<header[\s\S]*?<\/header>/)[0],body=el.innerHTML.split('</header>')[1];
   assert.match(header,/data-head-toggle[\s\S]*aria-expanded="false"/);
   assert.match(header,/data-head-menu hidden/);
-  assert.equal((header.match(/class="tp-head-item"/g)||[]).length,8);
+  assert.equal((header.match(/class="tp-head-item"/g)||[]).length,7);
+  assert.doesNotMatch(header,/data-an-settings|data-sy-menu/);   /* b343: hai mục cài đặt đã ra nút bánh răng ngoài danh sách */
   assert.equal((header.match(/class="rb-ic/g)||[]).length,5);
   assert.match(header,/data-btd-head[\s\S]*data-lg-open="ls"[\s\S]*data-lg-open="chat"[\s\S]*data-head-toggle/);
   assert.match(header,/data-rm-new aria-label="Tạo hồ sơ giám định từ xa"/);
   assert.equal((el.innerHTML.match(/data-rm-new/g)||[]).length,1);
   assert.doesNotMatch(body,/data-rm-new|tp-rmnew/);
-  for(const attr of ['data-dclose','data-all-open','data-up-open','data-an-settings','data-ph-load'])assert.ok(header.includes(attr));
+  for(const attr of ['data-dclose','data-all-open','data-up-open','data-ph-load'])assert.ok(header.includes(attr));
   assert.match(body,/data-dp="duyet"/);
   assert.doesNotMatch(fixture(false).el.innerHTML,/data-rm-new/);
-  assert.equal((fixture(false).el.innerHTML.match(/class="tp-head-item"/g)||[]).length,7);
+  assert.equal((fixture(false).el.innerHTML.match(/class="tp-head-item"/g)||[]).length,6);
 });
 test('nút vẫn mở form điền sẵn, không tự lưu',async()=>{
   const {ctx,calls}=fixture(true);
@@ -79,7 +80,7 @@ test('sửa thành công chỉ báo tạm, lỗi giữ lại',()=>{
 test('Bổ sung ở header, năm tab chính và đường mở phần còn thiếu vẫn hoạt động',()=>{
   const {el,ctx}=fixture(true),header=el.innerHTML.match(/<header[\s\S]*?<\/header>/)[0],tabbar=el.innerHTML.match(/<div class="rm-dtabs tp-tabs-five"[\s\S]*?<\/div>/)[0];
   assert.match(header,/data-go-tab="bo_sung" data-bs-head/);assert.match(header,/data-cnt="bo_sung" hidden/);
-  assert.ok(header.indexOf('data-up-open')<header.indexOf('data-bs-head')&&header.indexOf('data-bs-head')<header.indexOf('data-an-settings'));
+  assert.ok(header.indexOf('data-up-open')<header.indexOf('data-bs-head'));
   assert.equal((tabbar.match(/data-tab="/g)||[]).length,5);assert.doesNotMatch(tabbar,/bo_sung/);
   assert.match(el.innerHTML,/data-dp="bo_sung"/);
   const bs={classList:{toggle:(k,v)=>bs.active=v},setAttribute:(k,v)=>bs[k]=v},pane={dataset:{dp:'bo_sung'},hidden:true};

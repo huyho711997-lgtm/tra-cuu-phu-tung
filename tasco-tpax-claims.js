@@ -2420,8 +2420,33 @@
       item('data-all-open aria-label="Xem tất cả ảnh trên Drive"',I.imgs,'Xem tất cả ảnh')+
       item('data-up-open aria-label="Đẩy ảnh lên Drive"',I.up,'Đẩy ảnh lên Drive')+
       item('data-go-tab="bo_sung" data-bs-head aria-label="Bổ sung thông tin hồ sơ" aria-pressed="false"',TI.bo_sung,'Bổ sung thông tin','<em data-cnt="bo_sung" hidden></em>')+
-      (typeof syMenuItem==='function'?syMenuItem(item):'')+
-      '<div class="tp-head-divider" aria-hidden="true"></div>'+item('data-an-settings aria-label="Cài đặt mô hình AI đọc ảnh"',I.gear,'Cài đặt AI đọc ảnh')+'</div></div>';
+      '</div></div>';
+  }
+  /* b343: nút Cài đặt ở đầu danh sách: đăng nhập đồng bộ máy tính + cài đặt AI đọc ảnh (trước nằm trong menu 3 chấm của hồ sơ) */
+  function tpCfgBtnHtml(){
+    return '<div class="tp-cfg" data-tp-cfg><button type="button" data-tp-cfg-btn aria-label="Cài đặt" aria-haspopup="true" aria-expanded="false">'+I.gear+'</button></div>';
+  }
+  function tpCfgSet(on){
+    const m=ov?.querySelector('[data-tp-cfg-menu]');if(!m)return;
+    if(on){
+      const item=(attr,icon,label)=>'<button type="button" class="tp-head-item" '+attr+'><i aria-hidden="true">'+icon+'</i><span>'+label+'</span></button>';
+      const sy=syMenuItem(item);
+      m.innerHTML='<small class="tp-head-caption">Cài đặt</small>'+sy+(sy?'<div class="tp-head-divider" aria-hidden="true"></div>':'')+item('data-an-settings aria-label="Cài đặt mô hình AI đọc ảnh"',I.gear,'Cài đặt AI đọc ảnh');
+      if(sy&&!syA.checked)syUser().then(()=>syMenuPaint());
+      /* menu nằm ngoài header để không bị khung tìm kiếm đè; canh theo nút bánh răng */
+      const b=ov.querySelector('[data-tp-cfg-btn]')?.getBoundingClientRect?.(),p=m.parentElement?.getBoundingClientRect?.();
+      if(b&&p)m.style.top=Math.round(b.bottom-p.top+8)+'px';
+    }
+    m.hidden=!on;ov.querySelector('[data-tp-cfg-btn]')?.setAttribute('aria-expanded',String(on));
+  }
+  function tpCfgClick(e){
+    const m=ov?.querySelector('[data-tp-cfg-menu]');if(!m)return false;
+    if(e.target.closest('[data-tp-cfg-btn]')){tpCfgSet(m.hidden);return true;}
+    if(m.hidden)return false;
+    const hit=e.target.closest('.tp-head-item');
+    if(hit&&m.contains(hit)){tpCfgSet(false);if(hit.matches('[data-an-settings]'))anSettings();else syAct(syA.u?'logout':'login');return true;}
+    if(m.contains(e.target))return true;
+    tpCfgSet(false);return true;
   }
   function tpHeadMenuSet(el,on,focus=false){
     const panel=el.querySelector('[data-head-menu]'),btn=el.querySelector('[data-head-toggle]');if(!panel||!btn)return;
@@ -4860,7 +4885,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   }
   function syMenuSub(){const y=openSo&&dgS[openSo]&&dgS[openSo].sy;return (syA.u?.email||'')+(y&&y.at?' · đồng bộ '+syHm(y.at):'');}
   function syMenuPaint(){
-    const el=dEl()?.querySelector('[data-sy-menu]');if(!el)return;
+    const el=(typeof ov!=='undefined'&&ov?.querySelector?.('[data-sy-menu]'))||dEl()?.querySelector('[data-sy-menu]');if(!el)return;
     const u=syA.u,l=el.querySelector('[data-sy-menu-label]'),sb=el.querySelector('[data-sy-menu-sub]');
     if(l)l.textContent=u?'Đồng bộ máy tính':'Đăng nhập đồng bộ máy tính';
     if(sb){sb.textContent=u?syMenuSub():'';sb.hidden=!u;}
@@ -5958,6 +5983,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function dgInput(e){const f=e.target;if(!f.closest||!f.closest('[data-dg]'))return false;if(f.matches('[data-dg-onlych]')){dgGet(openSo).onlyCh=f.checked;dgPaint();return true;}return false;}
   /* ---------- khung trang ---------- */
   function handle(e){
+    if(tpCfgClick(e))return;
     const refresh=e.target.closest('[data-tp-refresh]');if(refresh)return void tpRefreshAction(refresh.dataset.tpRefresh,refresh.dataset.tpRefreshScope);
     if(e.target.closest('[data-tp-x]'))return close();
     if(e.target.closest('[data-dclose]'))return closeDetail();
@@ -6030,7 +6056,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function onChange(e){if(rvInput(e)||dgInput(e))return;{const ad=e.target.closest('input[data-ttadd]');if(ad){const fs=[...ad.files];ad.value='';if(fs.length)ttAddPhotos(+ad.dataset.ttadd,fs);return;}}{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span><button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="tp-hl" data-tp-health role="alert" hidden></div><div class="dr-search tp-search-clear tp-sbar" role="search">'+I.search+'<input type="search" data-tp-q aria-label="Tìm hồ sơ TPAX" placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"><button type="button" data-tp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden>'+I.x+'</button>'+tpSyncBtnHtml()+'</div><div class="dr-filters tp-compact-filters" role="group" aria-label="Bộ lọc hồ sơ"><button type="button" class="dr-pick" data-pick="gdv" aria-label="Lọc giám định viên"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st" aria-label="Lọc trạng thái"><span></span>'+I.down+'</button><button type="button" class="tp-waiting-quick" data-tp-waiting aria-pressed="false" title="Chờ duyệt · Toàn bộ GĐV · Trừ DNTT" aria-label="Hồ sơ chờ duyệt, toàn bộ giám định viên, trừ DNTT"><span class="tp-waiting-icon" aria-hidden="true">'+svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</span><span class="tp-waiting-text"><b>Chờ duyệt</b></span><strong data-tp-wait-count>0</strong></button></div>'+tpRefreshListHtml()+'<div data-tp-body></div></div><p class="ws-journey-note"><span>Dữ liệu lấy từ hệ thống TPAX, tài liệu đính kèm lưu trên Google Drive. · giao diện b278</span></p></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span>'+tpCfgBtnHtml()+'<button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="tp-head-menu tp-cfg-menu" role="group" aria-label="Cài đặt" data-tp-cfg-menu hidden></div><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="tp-hl" data-tp-health role="alert" hidden></div><div class="dr-search tp-search-clear tp-sbar" role="search">'+I.search+'<input type="search" data-tp-q aria-label="Tìm hồ sơ TPAX" placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"><button type="button" data-tp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden>'+I.x+'</button>'+tpSyncBtnHtml()+'</div><div class="dr-filters tp-compact-filters" role="group" aria-label="Bộ lọc hồ sơ"><button type="button" class="dr-pick" data-pick="gdv" aria-label="Lọc giám định viên"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st" aria-label="Lọc trạng thái"><span></span>'+I.down+'</button><button type="button" class="tp-waiting-quick" data-tp-waiting aria-pressed="false" title="Chờ duyệt · Toàn bộ GĐV · Trừ DNTT" aria-label="Hồ sơ chờ duyệt, toàn bộ giám định viên, trừ DNTT"><span class="tp-waiting-icon" aria-hidden="true">'+svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</span><span class="tp-waiting-text"><b>Chờ duyệt</b></span><strong data-tp-wait-count>0</strong></button></div>'+tpRefreshListHtml()+'<div data-tp-body></div></div></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);

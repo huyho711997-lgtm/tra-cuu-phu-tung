@@ -4231,3 +4231,18 @@ html.dark #tpaxPage .dr-foot small.dr-loai{border-left-color:#33485c}
 .tp-ht[data-ht="K"] h4 em.rb-chip{background:#fff3e2!important;color:#a9560a!important;box-shadow:inset 0 0 0 1px #f6d8ab}
 html.dark .tp-ht h4 em.rb-chip.is-ok{background:#123d30!important;color:#8ee0bd!important;box-shadow:none}
 html.dark .tp-ht[data-ht="K"] h4 em.rb-chip{background:#43300f!important;color:#f3c57d!important;box-shadow:none}
+/* b343: nút Cài đặt ở đầu danh sách Hồ sơ TPAX */
+#tpaxPage .ws-journey-top>span{margin-left:45px}
+#tpaxPage .tp-cfg{display:flex;flex:none}
+#tpaxPage .tp-cfg>button{display:grid;place-items:center;width:35px;height:35px;padding:0;border:1px solid rgba(218,236,240,.18);border-radius:12px;background:rgba(255,255,255,.035);color:#daecf0;cursor:pointer}
+#tpaxPage .tp-cfg>button[aria-expanded="true"]{background:rgba(255,255,255,.16)}
+#tpaxPage .tp-cfg>button svg{width:18px;height:18px}
+#tpaxPage .tp-cfg-menu{position:absolute;width:min(272px,calc(100vw - 24px));box-sizing:border-box;max-height:calc(100dvh - 86px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;padding:6px;background:var(--ws-surface,#fff);color:var(--ws-text,#173350);border:1px solid var(--ws-line,#c9dfe3);border-radius:16px;box-shadow:0 16px 40px -12px rgba(14,40,65,.38),0 2px 8px rgba(14,40,65,.08);animation:tpHeadMenuIn .16s ease-out both;transform-origin:top right}
+#tpaxPage .tp-cfg-menu[hidden]{display:none!important}
+#tpaxPage .tp-cfg-menu .tp-head-caption{display:block;padding:8px 10px 6px;color:var(--ws-muted,#587484);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;text-align:left}
+#tpaxPage .tp-cfg-menu .tp-head-item{box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 8px;border:0;border-radius:10px;background:transparent;color:var(--ws-text,#173350);font:700 12.5px/1.4 'Plus Jakarta Sans',sans-serif;text-align:left;cursor:pointer}
+#tpaxPage .tp-cfg-menu .tp-head-item:is(:hover,:active){background:var(--ws-soft,#edf3f6)}
+#tpaxPage{position:relative}
+#tpaxPage>.tp-cfg-menu{right:20px;top:64px;z-index:90}
+/* b343: nhãn Hiện trường cỡ chữ ngang tiêu đề thẻ */
+#tpaxPage .tp-ht h4 em.rb-chip,.tp-ht h4 em.rb-chip{font-size:10.5px!important;line-height:1.4;min-height:0;padding:3px 9px}
