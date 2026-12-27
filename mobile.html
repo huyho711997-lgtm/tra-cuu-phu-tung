@@ -4263,7 +4263,7 @@ window.TascoBootSplash = (() => {
     </div>
 
         <!-- Thanh điều hướng dưới cùng (Bottom Nav) -->
-<nav id="bottomNav" class="ws-bottom-nav" aria-label="Điều hướng chính" style="display:none"><span class="ws-nav-indicator" aria-hidden="true"></span>
+<nav id="bottomNav" class="ws-bottom-nav" aria-label="Điều hướng chính" style="display:none"><span class="ws-nav-indicator" aria-hidden="true"></span><span class="ws-nav-glow" aria-hidden="true"><i class="ws-glow-halo"></i><i class="ws-glow-rim"></i><i class="ws-glow-wash"></i></span>
   <button type="button" id="navHomeBtn" class="ws-nav-button" data-shell-nav="home" onclick="tascoGo('home')"><span class="ws-nav-icon" aria-hidden="true"><svg class="ws-icon ws-ico-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.85 10.6a2 2 0 0 1 .7-1.52l6.15-5.3a2 2 0 0 1 2.6 0l6.15 5.3a2 2 0 0 1 .7 1.52V18a2.5 2.5 0 0 1-2.5 2.5H6.35A2.5 2.5 0 0 1 3.85 18z"/><path d="M9.4 16.6h5.2"/></svg><svg class="ws-icon ws-ico-fill" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="tn-home" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff" stroke="none"/><g stroke="#000" fill="none"><path stroke-width="1.9" d="M9.4 16.6h5.2"/></g></mask><g mask="url(#tn-home)"><path d="M3.85 10.6a2 2 0 0 1 .7-1.52l6.15-5.3a2 2 0 0 1 2.6 0l6.15 5.3a2 2 0 0 1 .7 1.52V18a2.5 2.5 0 0 1-2.5 2.5H6.35A2.5 2.5 0 0 1 3.85 18z"/></g></svg></span><span>Trang chủ</span></button>
   <button type="button" id="navLookupBtn" class="ws-nav-button" data-shell-nav="lookup" onclick="tascoGo('lookup')"><span class="ws-nav-icon" aria-hidden="true"><svg class="ws-icon ws-ico-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.9" cy="10.9" r="7.1"/><path d="m16.2 16.2 4.3 4.3"/></svg><svg class="ws-icon ws-ico-fill" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><mask id="tn-search" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff" stroke="none"/><g stroke="#000" fill="none"><path stroke-width="1.7" d="M7.3 10.4a3.7 3.7 0 0 1 3.1-3.100"/></g></mask><g mask="url(#tn-search)"><circle cx="10.9" cy="10.9" r="7.1"/><path stroke-width="2.6" d="m16.4 16.4 4 4"/></g></svg></span><span>Tra cứu</span></button>
   <button type="button" id="navMyCloudBtn" data-cloud-only hidden class="ws-nav-button" data-shell-nav="cloud" onclick="tascoGo('cloud')"><span class="ws-nav-icon" aria-hidden="true"><svg class="ws-icon ws-ico-line" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7.1 19a4.6 4.6 0 0 1-.55-9.17 6 6 0 0 1 11.5-.9A5.1 5.1 0 0 1 17.1 19z"/></svg><svg class="ws-icon ws-ico-fill" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><g><path d="M7.1 19a4.6 4.6 0 0 1-.55-9.17 6 6 0 0 1 11.5-.9A5.1 5.1 0 0 1 17.1 19z"/></g></svg></span><span>Cloud</span></button>
@@ -23754,6 +23754,12 @@ window.TascoNavigationMotion = (() => {
     indicator.style.setProperty('--nav-selection-width',geometry[2] + 'px');
     indicator.style.setProperty('--nav-selection-height',geometry[3] + 'px');
     nav.dataset.indicatorVisible = 'true';
+    // Ánh sáng hắt đi theo tâm viên kính (b347).
+    const glow = nav.querySelector('.ws-nav-glow');
+    if (glow) {
+      glow.style.transition = smooth ? '' : 'none';
+      glow.style.setProperty('--nav-glow-x',(geometry[0] + geometry[2] / 2) + 'px');
+    }
     if (now?.width) lensAnimation = slide(now.left - navRect.left - nav.clientLeft,now.width,geometry);
     positioned = true;
   }
@@ -25360,6 +25366,16 @@ html.dark body.tasco-workspace{--tasco-nav-glass:linear-gradient(180deg,rgba(24,
 html.dark .tasco-workspace #bottomNav [data-shell-nav=account].has-update::after,html.dark body.tasco-workspace #bottomNav [data-shell-nav=account].has-update::after{box-shadow:0 0 0 2px #101f32}
 /* Trang chủ: chừa vừa đủ cho thanh nổi, không để khoảng trống thừa dưới danh sách. */
 .tasco-workspace #mainApp[data-shell][data-page=home]{padding-bottom:calc(max(12px,env(safe-area-inset-bottom,0px) - 8px) + 74px)!important}
+/* b347: ánh sáng hắt nhẹ, đi theo mục đang chọn. */
+@property --nav-glow-x{syntax:'<length>';inherits:true;initial-value:35px}
+.tasco-workspace #bottomNav .ws-nav-glow{position:absolute;inset:0;z-index:0;pointer-events:none;transition:--nav-glow-x .52s cubic-bezier(.45,0,.2,1);animation:tascoNavBreathe 1.6s ease-in-out infinite alternate}
+.tasco-workspace #bottomNav[data-indicator-visible=false] .ws-nav-glow{visibility:hidden}
+.tasco-workspace #bottomNav .ws-nav-glow>i{position:absolute;display:block}
+.tasco-workspace #bottomNav .ws-glow-halo{left:calc(var(--nav-glow-x) - 85px);top:100%;width:170px;height:28px;background:radial-gradient(85px 32px at 50% -6px,rgba(72,188,205,.48),rgba(72,188,205,.17) 55%,transparent 100%);filter:blur(6px)}
+.tasco-workspace #bottomNav .ws-glow-rim{inset:0;border-radius:30px;padding:1.3px;background:radial-gradient(120px 58px at var(--nav-glow-x) 100%,rgba(48,166,188,.95),rgba(48,166,188,0) 100%),radial-gradient(95px 36px at var(--nav-glow-x) 0,rgba(118,205,218,.75),transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.tasco-workspace #bottomNav .ws-glow-wash{inset:0;border-radius:30px;background:radial-gradient(70px 46px at var(--nav-glow-x) 100%,rgba(72,188,205,.17),transparent 100%)}
+@keyframes tascoNavBreathe{from{opacity:.72}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.tasco-workspace #bottomNav .ws-nav-glow{animation:none!important;transition:none!important}}
 @keyframes tascoNavPop{50%{transform:scale(1.16)}}
 @media(prefers-reduced-motion:reduce){
   .tasco-workspace #bottomNav[data-nav-motion] .ws-nav-icon{animation:none!important}
