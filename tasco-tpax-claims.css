@@ -4152,20 +4152,14 @@ html.dark .tpl-dock .tpl-main{background:#2b6a73}
 #tpaxPage .tp-sbar .tp-a1{top:8px}#tpaxPage .tp-sbar .tp-a2{top:14px}
 #tpaxPage .tp-sbar .tp-ck{top:11px;opacity:0;stroke-dasharray:1;stroke-dashoffset:1}
 #tpaxPage .tp-sbar>svg.tp-ring{position:absolute;left:0;top:0;transform:none;width:100%;height:100%;overflow:visible;pointer-events:none}
-#tpaxPage .tp-ring rect{fill:none;stroke-width:2.5;stroke-linecap:round;opacity:0}
-#tpaxPage .tp-ring .r0{stroke:#3aa89a;stroke-dasharray:26 74}#tpaxPage .tp-ring .r1{stroke:#8fe3d3;stroke-dasharray:7 93}
+#tpaxPage .tp-ring rect{fill:none;stroke-width:2;opacity:0}
 #tpaxPage.tp-syncing .tp-a1{animation:tp-arrow-r .85s cubic-bezier(.65,0,.35,1) infinite}
 #tpaxPage.tp-syncing .tp-a2{animation:tp-arrow-l .85s cubic-bezier(.65,0,.35,1) infinite}
-#tpaxPage.tp-syncing .tp-ring .r0{opacity:1;animation:tp-ring0 1.6s linear infinite}
-#tpaxPage.tp-syncing .tp-ring .r1{opacity:1;animation:tp-ring1 1.6s linear infinite}
 #tpaxPage.tp-synced .tp-sbar .tp-refresh-btn.is-sync{background:#1f9d78;animation:tp-pop .5s ease}
 #tpaxPage.tp-synced .tp-a1,#tpaxPage.tp-synced .tp-a2{opacity:0}
 #tpaxPage.tp-synced .tp-ck{opacity:1;animation:tp-check .45s .12s ease-out both}
-#tpaxPage.tp-synced .tp-ring .r0{stroke-dasharray:100 100;animation:tp-ring-full 2.2s ease both}
 @keyframes tp-arrow-r{0%{transform:translateX(0)}49%{transform:translateX(32px)}50%{transform:translateX(-32px)}100%{transform:translateX(0)}}
 @keyframes tp-arrow-l{0%{transform:translateX(0)}49%{transform:translateX(-32px)}50%{transform:translateX(32px)}100%{transform:translateX(0)}}
-@keyframes tp-ring0{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
-@keyframes tp-ring1{from{stroke-dashoffset:-19}to{stroke-dashoffset:-119}}
 @keyframes tp-ring-full{0%{stroke-dashoffset:100;opacity:1}25%{stroke-dashoffset:0;opacity:1}65%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes tp-check{to{stroke-dashoffset:0}}
 @keyframes tp-pop{45%{transform:scale(1.12)}}
@@ -4205,16 +4199,11 @@ html.dark .tpl-dock .tpl-main{background:#2b6a73}
 #tpaxPage .dr-lv .is-cur{background:linear-gradient(90deg,#1b3858 50%,#c3d0da 50%)}
 #tpaxPage .dr-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:7px 0 8px;border-top:1px solid #eef2f5}
 #tpaxPage .dr-who .dr-foot small{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:650;color:var(--ws-muted,#7d91a1)}
-#tpaxPage.tp-syncing .dr-card::after,#tpaxPage.tp-synced .dr-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);transform:translateX(-110%);pointer-events:none;animation:tp-sweep 1.5s linear infinite}
-#tpaxPage.tp-synced .dr-card::after{animation-duration:.8s;animation-iteration-count:1;animation-fill-mode:both}
-#tpaxPage .dr-card:nth-child(2n)::after{animation-delay:.16s}
-@keyframes tp-sweep{to{transform:translateX(250%)}}
 html.dark #tpaxPage .tp-compact-filters .dr-pick,html.dark #tpaxPage .tp-compact-filters .tp-waiting-quick{background:#1d3045}
 html.dark #tpaxPage .tp-compact-filters .dr-pick.is-on,html.dark #tpaxPage .tp-compact-filters .tp-waiting-quick[aria-pressed=true]{background:#28517b;border-color:#28517b}
 html.dark #tpaxPage .dr-card,html.dark #tpaxPage .dr-foot{border-color:#2b3f57}
 html.dark #tpaxPage .dr-st{color:hsl(var(--h,200) 70% 82%)}
 html.dark #tpaxPage .dr-lv em{background:#2b3f57}html.dark #tpaxPage .dr-lv .is-ok{background:#9ec6ee}html.dark #tpaxPage .dr-lv .is-cur{background:linear-gradient(90deg,#9ec6ee 50%,#46617f 50%)}
-html.dark #tpaxPage.tp-syncing .dr-card::after,html.dark #tpaxPage.tp-synced .dr-card::after{opacity:.08}
 @media(prefers-reduced-motion:reduce){#tpaxPage.tp-syncing *,#tpaxPage.tp-synced *,#tpaxPage .dr-card::after{animation:none!important}#tpaxPage.tp-synced .tp-ck{stroke-dashoffset:0}}
 #tpaxPage .dr-who small.dr-xe{margin-top:3px;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--app-teal,#387c89)}
 html.dark #tpaxPage .dr-who small.dr-xe{color:#8fd8cd}
@@ -4429,6 +4418,26 @@ html.dark #tpaxPage .dr-ic{stroke:#8fd8cd}
 #tpaxPage .dr-l-kh{margin-top:5px}
 #tpaxPage .dr-l-gara{margin-top:1px}
 /* b366: thẻ danh sách dùng icon xám, chữ một màu, 4 hàng cách đều 21px */
+/* b367: hiệu ứng đồng bộ. Vệt sáng mờ dần quanh ô tìm; thẻ có quầng màu rất nhạt lướt PHÍA SAU chữ nên chữ không bị bạc */
+#tpaxPage .tp-ring .rt{stroke:#38a294;stroke-width:1.5}
+#tpaxPage.tp-syncing .tp-sbar>.tp-ring{filter:drop-shadow(0 0 3px rgba(46,186,165,.45))}
+#tpaxPage .tp-ring .rc{stroke:#24a392}
+#tpaxPage .tp-ring .rh{stroke:#35bfa9;stroke-width:2.6;stroke-linecap:round}
+#tpaxPage .tp-ring .rf{stroke:#2fae92;stroke-dasharray:100 100}
+#tpaxPage.tp-syncing .tp-ring .rt{opacity:.16}
+#tpaxPage.tp-syncing .tp-ring :is(.rc,.rh){animation:tp-comet 2.2s linear infinite}
+#tpaxPage.tp-syncing .tp-ring .rc{opacity:.12}
+#tpaxPage.tp-syncing .tp-ring .rh{opacity:1}
+#tpaxPage.tp-synced .tp-ring .rf{animation:tp-ring-full 2.2s ease both}
+@keyframes tp-comet{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+#tpaxPage .dr-card>.dr-main{position:relative;z-index:1}
+#tpaxPage.tp-syncing .dr-card::after,#tpaxPage.tp-synced .dr-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:75%;z-index:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(56,162,148,.025) 22%,rgba(56,162,148,.07) 40%,rgba(56,162,148,.1) 50%,rgba(56,162,148,.07) 60%,rgba(56,162,148,.025) 78%,transparent);transform:translateX(-100%);animation:tp-glide 2.2s cubic-bezier(.45,0,.25,1) infinite}
+#tpaxPage.tp-synced .dr-card::after{animation-duration:1.1s;animation-iteration-count:1;animation-fill-mode:both}
+#tpaxPage.tp-syncing .dr-card:nth-child(n+2)::after{animation-delay:.09s}
+#tpaxPage.tp-syncing .dr-card:nth-child(n+3)::after{animation-delay:.18s}
+#tpaxPage.tp-syncing .dr-card:nth-child(n+4)::after{animation-delay:.27s}
+@keyframes tp-glide{0%{transform:translateX(-100%)}72%,100%{transform:translateX(140%)}}
+@media(prefers-reduced-motion:reduce){#tpaxPage.tp-syncing .tp-ring :is(.rc,.rh){opacity:0}#tpaxPage.tp-syncing .tp-ring .rt{opacity:.5}}
 #tpaxPage .dr-card :is(.dr-ic,.dr-dp svg){stroke:var(--ws-muted,#7d91a1)}
 #tpaxPage .dr-card .dr-who :is(b.dr-plate,small.dr-xe,small.dr-kh,small.dr-gara){color:var(--ws-text,#14283f)}
 html.dark #tpaxPage .dr-card .dr-who small.dr-xe{color:var(--ws-text,#e8f0f6)}

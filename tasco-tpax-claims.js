@@ -2369,7 +2369,13 @@
   function tpSyncBtnHtml(){
     const a=(c,d)=>'<svg class="'+c+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path '+d+'/></svg>';
     return tpRefreshBtnHtml('sync','Đồng bộ','Đồng bộ ngay',a('tp-a1','d="M4 9h15l-4-4"')+a('tp-a2','d="M20 15H5l4 4"')+a('tp-ck','pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"'))
-      +'<svg class="tp-ring" aria-hidden="true"><rect class="r0" width="100%" height="100%" rx="15" pathLength="100"/><rect class="r1" width="100%" height="100%" rx="15" pathLength="100"/></svg>';
+      +tpRingHtml();
+  }
+  /* b367: vệt sáng quanh ô tìm. Nhiều lớp nét chồng nhau, chung một đầu, nên đuôi mờ dần đều thay vì hai đoạn cứng.
+     animation-delay = (độ dài - 100)% của chu kỳ 2.2s để các lớp trùng đầu */
+  function tpRingHtml(){
+    const rect=(cls,len)=>'<rect class="'+cls+'" width="100%" height="100%" rx="15" pathLength="100"'+(len?' style="stroke-dasharray:'+len+' '+(100-len)+';animation-delay:'+((len-100)*.022).toFixed(3)+'s"':'')+'/>';
+    return '<svg class="tp-ring" aria-hidden="true">'+rect('rt')+Array.from({length:16},(_,i)=>rect('rc',40-2.5*i)).join('')+rect('rh',.6)+rect('rf')+'</svg>';
   }
   function tpRefreshListHtml(){
     return '<div class="tp-refresh-bar"><div class="dr-live" data-tp-live role="status"><i aria-hidden="true"></i><b></b><span data-tp-refresh-progress></span></div><div class="dr-count" data-tp-count></div><em data-tp-sec aria-hidden="true"></em><div class="tp-refresh-actions" role="group" aria-label="Cập nhật dữ liệu hồ sơ">'+tpRefreshBtnHtml('reload','Tải lại','Tải lại dữ liệu')+'</div></div>';
