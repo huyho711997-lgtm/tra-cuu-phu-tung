@@ -17279,12 +17279,12 @@ window.searchData = async function(opts) {
     
 function mobileExistingCloudinary(owner){return window.TascoPersonalStorage.current(owner||{id:auth.currentUser?.uid,email:auth.currentUser?.email});}
 window.mobileCloudEmail=()=>currentUserProfile?.email||'';
-// Set true only after deploying supabase/functions/delete-personal-photos/index.ts.
-const TASCO_DELETE_CLOUD_ASSETS = false;
+// b373: xoá hẳn file trên Cloudinary qua supabase/functions/delete-personal-photos.
+const TASCO_DELETE_CLOUD_ASSETS = true;
 async function deletePersonalCloudPhotos(ids,owner){
   const result={deleted:[],failed:[]};
-  for(let start=0;start<ids.length;start+=10){
-    const batch=ids.slice(start,start+10);
+  for(let start=0;start<ids.length;start+=100){
+    const batch=ids.slice(start,start+100);
     try{
       const user=await supabase.auth.getUser();if(user.error||user.data?.user?.id!==owner)throw new Error('Tài khoản đã thay đổi.');
       const response=await supabase.functions.invoke('delete-personal-photos',{body:{ids:batch}});
