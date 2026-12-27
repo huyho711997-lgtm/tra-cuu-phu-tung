@@ -4184,25 +4184,25 @@ html.dark .tpl-dock .tpl-main{background:#2b6a73}
 #tpaxPage.tp-syncing .tp-refresh-bar .dr-live{flex:1;color:#2b7d72}
 #tpaxPage .tp-refresh-bar .tp-refresh-actions{padding:0;border:0;background:none}
 #tpaxPage .tp-refresh-bar .tp-refresh-btn{min-height:30px;padding:0 2px 0 8px;color:var(--ws-text,#1b3858);font-weight:800}
-#tpaxPage .dr-list{gap:10px}
-#tpaxPage .dr-card{position:relative;border:1px solid #e6edf1;border-radius:20px;background:var(--ws-surface,#fff);box-shadow:0 14px 28px -22px rgba(20,40,63,.5),0 1px 2px rgba(20,40,63,.04);overflow:hidden}
-#tpaxPage .dr-main{display:block;padding:14px 16px 0;min-height:0}
+#tpaxPage .dr-list{gap:8px}
+#tpaxPage .dr-card{position:relative;border:1px solid #e6edf1;border-radius:16px;background:var(--ws-surface,#fff);box-shadow:0 14px 28px -22px rgba(20,40,63,.5),0 1px 2px rgba(20,40,63,.04);overflow:hidden}
+#tpaxPage .dr-main{display:block;padding:11px 14px 0;min-height:0}
 #tpaxPage .dr-card .dr-who{display:grid;gap:0}
-#tpaxPage .dr-who b.dr-plate{font-size:19px;letter-spacing:.3px}
-#tpaxPage .dr-st{display:inline-flex;align-items:center;gap:8px;max-width:62%;padding:0;background:none;font-size:11px;font-weight:750;color:hsl(var(--h,200) 45% 32%)}
+#tpaxPage .dr-who b.dr-plate{font-size:16px;letter-spacing:.3px}
+#tpaxPage .dr-st{display:inline-flex;align-items:center;gap:8px;max-width:62%;padding:0;background:none;font-size:10px;font-weight:750;color:hsl(var(--h,200) 45% 32%)}
 #tpaxPage .dr-st::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:hsl(var(--h,200) 60% 50%);box-shadow:0 0 0 3px hsl(var(--h,200) 65% 92%)}
-#tpaxPage .dr-who small.dr-kh{margin-top:8px;font-size:12.5px;font-weight:750;color:var(--ws-text,#14283f)}
-#tpaxPage .dr-who small.dr-gara{margin-top:2px;font-size:12px;font-weight:500}
-#tpaxPage .dr-lvrow{display:flex;align-items:center;gap:8px;margin-top:10px}
-#tpaxPage .dr-lvrow small{font-size:10.5px;font-weight:800;color:var(--ws-text,#1b3858)}
+#tpaxPage .dr-who small.dr-kh{margin-top:5px;font-size:11.5px;font-weight:750;color:var(--ws-text,#14283f)}
+#tpaxPage .dr-who small.dr-gara{margin-top:1px;font-size:11px;font-weight:500}
+#tpaxPage .dr-lvrow{display:flex;align-items:center;gap:8px;margin-top:7px}
+#tpaxPage .dr-lvrow small{font-size:10px;font-weight:800;color:var(--ws-text,#1b3858)}
 #tpaxPage .dr-lv{margin:0;gap:4px}
 #tpaxPage .dr-lv em{width:22px;height:4px;padding:0;border-radius:4px;box-shadow:none;background:#e3eaef;font-size:0;overflow:hidden}
 #tpaxPage .dr-lv em svg{display:none}
 #tpaxPage .dr-lv>i{display:none}
 #tpaxPage .dr-lv .is-ok{background:#1b3858}
 #tpaxPage .dr-lv .is-cur{background:linear-gradient(90deg,#1b3858 50%,#c3d0da 50%)}
-#tpaxPage .dr-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding:10px 0 11px;border-top:1px solid #eef2f5}
-#tpaxPage .dr-who .dr-foot small{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:650;color:var(--ws-muted,#7d91a1)}
+#tpaxPage .dr-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:7px 0 8px;border-top:1px solid #eef2f5}
+#tpaxPage .dr-who .dr-foot small{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:650;color:var(--ws-muted,#7d91a1)}
 #tpaxPage.tp-syncing .dr-card::after,#tpaxPage.tp-synced .dr-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.9),transparent);transform:translateX(-110%);pointer-events:none;animation:tp-sweep 1.5s linear infinite}
 #tpaxPage.tp-synced .dr-card::after{animation-duration:.8s;animation-iteration-count:1;animation-fill-mode:both}
 #tpaxPage .dr-card:nth-child(2n)::after{animation-delay:.16s}
@@ -4214,3 +4214,5 @@ html.dark #tpaxPage .dr-st{color:hsl(var(--h,200) 70% 82%)}
 html.dark #tpaxPage .dr-lv em{background:#2b3f57}html.dark #tpaxPage .dr-lv .is-ok{background:#9ec6ee}html.dark #tpaxPage .dr-lv .is-cur{background:linear-gradient(90deg,#9ec6ee 50%,#46617f 50%)}
 html.dark #tpaxPage.tp-syncing .dr-card::after,html.dark #tpaxPage.tp-synced .dr-card::after{opacity:.08}
 @media(prefers-reduced-motion:reduce){#tpaxPage.tp-syncing *,#tpaxPage.tp-synced *,#tpaxPage .dr-card::after{animation:none!important}#tpaxPage.tp-synced .tp-ck{stroke-dashoffset:0}}
+#tpaxPage .dr-who small.dr-xe{margin-top:3px;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--app-teal,#387c89)}
+html.dark #tpaxPage .dr-who small.dr-xe{color:#8fd8cd}

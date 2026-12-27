@@ -68,12 +68,12 @@
       const all=[];
       for(let s=0;;s+=1000){
         const page=extra=>client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,lh_nv,so_hd,gcn,don_vi_xu_ly,duyet'+extra).eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
-        let r=await page(',ten_gdv:detail->ho_so->>ten_gdv');
+        let r=await page(',ten_gdv:detail->ho_so->>ten_gdv,hang:detail->ho_so->>hang_xe_ten,hieu:detail->ho_so->>hieu_xe_ten');
         if(r.error)r=await page('');   /* không lấy được họ tên GĐV thì vẫn tải danh sách, hiện tên đăng nhập */
         if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;
       }
       if(typeof gdvLearn==='function')gdvLearn(all);
-      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,typeof gname==='function'&&r.gdv?gname(r.gdv):'',r.trang_thai,lv?'chờ lv'+lv.cho:''].join(' '));});
+      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,typeof gname==='function'&&r.gdv?gname(r.gdv):'',r.trang_thai,lv?'chờ lv'+lv.cho:'',carName(r)].join(' '));});
       rows=all;
       const s=await client.from('tpax_sync_status').select('*').eq('key','claims').maybeSingle();
       status=s.data||null;
@@ -114,11 +114,18 @@
     const say=d.cap.map(x=>'LV'+x.c+(x.ok?' đã duyệt':x.c===d.cho?' đang chờ duyệt':' chưa tới lượt')).join(', ');
     return '<span class="dr-lv" role="img" aria-label="'+esc('Cấp duyệt: '+say)+'">'+d.cap.map(x=>'<em class="'+(x.ok?'is-ok':x.c===d.cho?'is-cur':'')+'">'+(x.ok?I.check:'')+(x.c===d.cho?'Chờ ':'')+'LV'+esc(x.c)+'</em>').join('<i></i>')+'</span>';
   }
+  /* b338: hãng + hiệu xe lấy từ hồ sơ TPAX; bỏ giá trị "Chưa có" và không lặp tên hãng */
+  function carName(r){
+    const ok=v=>{const t=String(v??'').trim();return /^(ch[ưu]a c[óo]|chua_co)$/i.test(t)?'':t;};
+    const hang=ok(r.hang),hieu=ok(r.hieu);
+    return hieu&&hang&&hieu.toUpperCase().startsWith(hang.toUpperCase())?hieu:(hang+' '+hieu).trim();
+  }
   /* b337: thẻ trắng tối giản; màu trạng thái chỉ ở chấm và chữ */
   function card(r){
     const h=hue(r.trang_thai),d=capDuyet(r);
     return '<div class="dr-card"><button type="button" class="dr-main" data-detail="'+esc(r.so_hs)+'" aria-haspopup="dialog"><div class="dr-who">'
       +'<span class="dr-head"><b class="dr-plate">'+esc(r.bien_xe||'—')+'</b><i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i></span>'
+      +(carName(r)?'<small class="dr-xe">'+esc(carName(r))+'</small>':'')
       +'<small class="dr-kh">'+esc(r.ten_kh||'—')+'</small><small class="dr-gara">'+esc(r.gara||'Chưa chọn gara')+'</small>'
       +(d?'<span class="dr-lvrow">'+capHtml(r)+'<small aria-hidden="true">Chờ duyệt LV'+esc(d.cho)+'</small></span>':'')
       +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small><small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';
