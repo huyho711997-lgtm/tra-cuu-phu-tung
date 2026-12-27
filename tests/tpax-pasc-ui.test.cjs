@@ -88,7 +88,7 @@ test('b189 Làm PASC: hạng mục phụ (loại PHU của TPAX) nằm chung m�
   const ol=h.slice(h.indexOf('<ol class="tp-dg-ls">'),h.indexOf('</ol>'));
   assert.ok(ol.indexOf('Cản trước')<ol.indexOf('Công thay thế phụ tùng')&&ol.indexOf('Công thay thế phụ tùng')<ol.indexOf('Keo kính'),'giữ thứ tự báo giá, mục chưa có giá ở cuối');
   assert.match(ol,/data-rv-addphu="TPAX\/HMTT\/XCG\/0584\|[^"]+"[\s\S]*Keo kính[\s\S]*Có trên TPAX, chưa có dòng báo giá/);
-  assert.match(src,/data-map-cat>[^\n]*?Hạng mục phụ trong danh mục TPAX…<\/button>/,'vẫn chọn được mục phụ trong danh mục từ bảng sửa dòng');
+  assert.match(src,/data-map-cat>[^\n]*?Hạng mục phụ từ danh mục TPAX<\/button>/,'vẫn chọn được mục phụ trong danh mục từ bảng sửa dòng');
 });
 
 test('b188 Làm PASC: hạng mục phụ chọn từ danh mục TPAX (chưa có trong tổn thất) vẫn lập phương án, gắn đối tượng chính, báo cần thêm khi ghi', ()=>{

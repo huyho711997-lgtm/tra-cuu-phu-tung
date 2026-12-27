@@ -56,6 +56,15 @@
     return best&&bs>=0.34?pick(best,true):null;
   }
 
+  /* b378: vùng xe của một hạng mục, để nhóm danh sách chọn */
+  function vungXe(name){
+    const k=fold(name);
+    if(/\b(cua|hong|suon|guong|tru|noc|mui|lop|mam|la zang|bac len xuong)\b/.test(k))return 'than';
+    if(/\b(sau|cop|hau|duoi xe)\b/.test(k))return 'duoi';
+    if(/\b(truoc|capo|ca po|tai xe|dong co|ket nuoc|ca lang|mat ga|den pha)\b/.test(k))return 'dau';
+    return 'khac';
+  }
+
   /* ---------- b376: AI đối chiếu dòng chưa ghép được (tên gara ghi khác tên TPAX) ---------- */
   const MAP_PROMPT='Bạn là giám định viên xe ô tô. Ghép mỗi DÒNG báo giá của gara với đúng một HẠNG MỤC tổn thất. '+
     'Tên gara có thể thêm chữ chỉ công việc hoặc hư hỏng (gò, móp, sơn, phục hồi), viết tắt T = trái, P = phải, hoặc gọi tên khác (nắp capo = capo). '+
@@ -396,5 +405,5 @@
   function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
   const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
   const KINDS=['price_get','price_save','claim_approve'];
-  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDraftTotals,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,pascPush,fold,num,fmt,loaiOf,partName,match,MAP_PROMPT,mapInput,mapApply,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
+  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDraftTotals,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,pascPush,fold,num,fmt,loaiOf,partName,match,vungXe,MAP_PROMPT,mapInput,mapApply,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });
