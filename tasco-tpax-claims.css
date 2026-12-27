@@ -4419,3 +4419,12 @@ html:has(.tp-detail .tp-load-pill):has(.tp-detail :is(.tp-dg-dock-slot:not([hidd
 #tpaxPage .dr-xerow .dr-xe{min-width:0}
 #tpaxPage .dr-dp{flex:none;display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:13px;font-weight:800;color:var(--ws-text,#173350);font-variant-numeric:tabular-nums;white-space:nowrap}
 #tpaxPage .dr-dp svg{width:14px;height:14px;fill:none;stroke:var(--app-teal,#398990);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* b364: icon đầu 4 dòng của thẻ danh sách; chữ dài vẫn cắt bằng dấu ba chấm */
+#tpaxPage .dr-card .dr-who{grid-template-columns:minmax(0,1fr)}
+#tpaxPage .dr-l{display:flex;align-items:center;gap:8px;min-width:0}
+#tpaxPage .dr-ic{flex:none;width:14px;height:14px;margin:0 1px;fill:none;stroke:var(--app-teal,#387c89);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html.dark #tpaxPage .dr-ic{stroke:#8fd8cd}
+#tpaxPage .dr-who .dr-l>:is(b,small){min-width:0;margin-top:0}
+#tpaxPage .dr-xerow{margin-top:3px}
+#tpaxPage .dr-l-kh{margin-top:5px}
+#tpaxPage .dr-l-gara{margin-top:1px}

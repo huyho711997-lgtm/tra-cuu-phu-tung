@@ -133,13 +133,21 @@
     const v=n.toLocaleString('vi-VN')+'đ';
     return '<b class="dr-dp" title="Số tiền dự phòng" aria-label="Dự phòng '+v+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7zm0 0 11-3v3M16 13h.01"/></svg>'+v+'</b>';
   }
+  /* b364: icon đầu 4 dòng của thẻ (biển số, xe, khách hàng, gara). Icon xe lấy từ bộ Lucide (giấy phép ISC) */
+  const CARD_IC={
+    bien:'<path d="M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM7 12h3M13 12h4"/>',
+    xe:'<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    kh:'<path d="M12 4.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM5 20c.7-3.6 3.5-5.5 7-5.5s6.3 1.9 7 5.5"/>',
+    gara:'<path d="M3 20V9.5L12 4l9 5.5V20M7 20v-7h10v7M7 16.5h10"/>'
+  };
+  const cardLine=(k,html)=>'<span class="dr-l dr-l-'+k+'"><svg class="dr-ic" viewBox="0 0 24 24" aria-hidden="true">'+CARD_IC[k]+'</svg>'+html+'</span>';
   /* b337: thẻ trắng tối giản; màu trạng thái chỉ ở chấm và chữ */
   function card(r){
     const h=hue(r.trang_thai),d=capDuyet(r);
     return '<div class="dr-card"><button type="button" class="dr-main" data-detail="'+esc(r.so_hs)+'" aria-haspopup="dialog"><div class="dr-who">'
-      +'<span class="dr-head"><b class="dr-plate">'+esc(r.bien_xe||'—')+'</b><i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i></span>'
-      +(carName(r)||dpCard(r)?'<span class="dr-xerow">'+(carName(r)?'<small class="dr-xe">'+esc(carName(r))+'</small>':'')+dpCard(r)+'</span>':'')
-      +'<small class="dr-kh">'+esc(r.ten_kh||'—')+'</small><small class="dr-gara">'+esc(r.gara||'Chưa chọn gara')+'</small>'
+      +'<span class="dr-head">'+cardLine('bien','<b class="dr-plate">'+esc(r.bien_xe||'—')+'</b>')+'<i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i></span>'
+      +(carName(r)||dpCard(r)?'<span class="dr-xerow">'+(carName(r)?cardLine('xe','<small class="dr-xe">'+esc(carName(r))+'</small>'):'')+dpCard(r)+'</span>':'')
+      +cardLine('kh','<small class="dr-kh">'+esc(r.ten_kh||'—')+'</small>')+cardLine('gara','<small class="dr-gara">'+esc(r.gara||'Chưa chọn gara')+'</small>')
       +(d?'<span class="dr-lvrow">'+capHtml(r)+'<small aria-hidden="true">Chờ duyệt LV'+esc(d.cho)+'</small></span>':'')
       +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small>'+(loaiHs(r)?'<small class="dr-loai'+(loaiHs(r)==='VCX'?'':' is-tnds')+'">'+loaiHs(r)+'</small>':'')+'<small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';
   }
