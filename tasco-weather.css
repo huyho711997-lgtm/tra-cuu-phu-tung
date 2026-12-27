@@ -1,4 +1,4 @@
-/* b369: thời tiết trên dòng lời chào + bảng dự báo theo giờ */
+/* b370: thời tiết trên dòng lời chào + bảng dự báo theo giờ */
 #homeSection .ws-greeting>div{min-width:0}
 #homeSection .ws-greeting p.wx-line{display:flex;align-items:center;gap:6px;white-space:nowrap}
 #homeSection .wx-line>[data-home-greeting]{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -12,7 +12,7 @@
 .wx-grip{display:block;width:38px;height:4px;margin:0 auto 10px;border-radius:4px;background:#d5e0e6}
 .wx-sheet header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .wx-sheet h3{margin:0;font-size:16px;font-weight:800}
-.wx-x{width:34px;height:34px;border:0;border-radius:50%;background:#eef4f6;color:inherit;font-size:20px;line-height:1;cursor:pointer}
+.wx-x{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:#eef4f6;color:inherit;font-size:20px;line-height:1;cursor:pointer}
 .wx-now{display:flex;align-items:center;gap:12px;margin-top:10px}
 .wx-now .wx-i{width:38px;height:38px}
 .wx-now b{font-size:34px;font-weight:750;letter-spacing:-1px}
@@ -25,6 +25,18 @@
 .wx-hours small{font-size:9.5px;white-space:nowrap}
 .wx-sheet p{margin:14px 0 0;font-size:10.5px;color:#7d91a1}
 .wx-sheet a{color:inherit;text-decoration:underline}
+.wx-title{min-width:0}
+.wx-sheet p.wx-sub{display:flex;align-items:center;gap:4px;margin:1px 0 0;font-size:11px;font-weight:600}
+.wx-sub svg,.wx-loc svg{flex:none;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wx-loc{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:14px;border:1px solid #d3e6e6;border-radius:14px;background:#eff8f7;color:#2b6873;font:800 13px 'Plus Jakarta Sans',system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wx-loc svg{width:16px;height:16px}
+.wx-loc.plain{border-color:#e6edf1;background:none;color:#6b8191;font-weight:750}
+.wx-loc:disabled{opacity:.65;cursor:default}
+.wx-sheet p.wx-note{margin:8px 0 0;text-align:center;color:#b4643c;font-size:11px;font-weight:650}
+.wx-sheet p.wx-empty{margin:18px 0;text-align:center;font-size:12.5px}
+html.dark .wx-loc{border-color:#2f5560;background:#1d3a48;color:#a6e3da}
+html.dark .wx-loc.plain{border-color:#2b3f57;background:none;color:#a9bccb}
+html.dark .wx-sheet p.wx-note{color:#e8a57f}
 html.dark .wx-i{stroke:#8fd8cd}
 html.dark .wx-sheet{background:#182b42;color:#edf5f7}
 html.dark .wx-grip{background:#3a5068}

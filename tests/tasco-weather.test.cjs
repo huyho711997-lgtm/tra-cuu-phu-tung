@@ -28,6 +28,18 @@ test('b369: biểu tượng trời theo mã MET',()=>{
 });
 test('b369: trang chủ nạp đủ tệp và có nút thời tiết',()=>{
   const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),m=read('mobile.html'),sw=read('sw.js');
-  for(const f of ['tasco-weather.js?v=369','tasco-weather.css?v=369']){assert.ok(m.includes(f),f);assert.ok(sw.includes('./'+f),f);}
+  for(const f of ['tasco-weather.js?v=370','tasco-weather.css?v=370']){assert.ok(m.includes(f),f);assert.ok(sw.includes('./'+f),f);}
   assert.match(m,/<span data-home-greeting>[^<]*<\/span><button type="button" class="wx" data-weather hidden>/);
+});
+test('b370: chỉ theo GPS khi đã cấp quyền và không chọn xem Buôn Ma Thuột',()=>{
+  assert.equal(W.pickMode(null,'granted'),'gps');assert.equal(W.pickMode('gps','granted'),'gps');
+  for(const p of ['prompt','denied','unknown'])assert.equal(W.pickMode('gps',p),'bmt');
+  assert.equal(W.pickMode('bmt','granted'),'bmt');
+});
+test('b370: tọa độ gửi MET làm tròn khoảng 1 km; tên địa điểm ưu tiên phường/xã',()=>{
+  assert.ok(W.wxUrl({lat:13.095512,lon:109.320987}).endsWith('?lat=13.10&lon=109.32'));
+  assert.equal(W.coordKey({lat:12.6667,lon:108.05}),'12.67,108.05');
+  assert.equal(W.placeName({fields:{ward:'Phường Tuy Hòa',province:'Đắk Lắk'}}),'Phường Tuy Hòa');
+  assert.equal(W.placeName({fields:{province:'Đắk Lắk'}}),'Đắk Lắk');
+  assert.equal(W.placeName(null),'Vị trí của bạn');
 });
