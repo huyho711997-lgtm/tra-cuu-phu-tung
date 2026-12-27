@@ -512,6 +512,9 @@
     const so=openSo,M=root.TascoTpaxMail;if(!so||!M||!client)return;
     M.open({client,so,row:rows.find(x=>x.so_hs===so)||{so_hs:so},checkRelay:tpRefreshRelay,swipe:swipeClose,toast:tpToast});
   }
+  /* b353: trang Hộp thư và mục mở ở trang chủ */
+  function openMail(){client=getClient?getClient():null;if(client)root.TascoTpaxMail?.openPage({client,checkRelay:tpRefreshRelay,toast:tpToast});}
+  function mailAccess(){void root.TascoTpaxMail?.paintEntry(getClient?getClient():null);}
   function btdSheet(){
     const so=openSo;if(!so||btdUi||!root.TascoTpaxGcn?.btSlots)return;
     const r=rows.find(x=>x.so_hs===so)||{},bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-btd-sheet';
@@ -6955,5 +6958,5 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     ['tasco:cloud-access','tasco:features','tasco:notice-view'].forEach(ev=>root.addEventListener(ev,()=>setTimeout(noticePump,0)));
     const iv=setInterval(()=>{if(noticeWant)noticePump();else if(resume)noticePump();else if(Date.now()-boot>6*60000)clearInterval(iv);},1500),boot=Date.now();
   }catch(_){}
-  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;noticePump();bgBoot();pqBoot();},open,close,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
+  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;mailAccess();noticePump();bgBoot();pqBoot();},open,close,openMail,mailAccess,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
 })(window);

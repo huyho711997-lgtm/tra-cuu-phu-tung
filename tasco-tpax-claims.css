@@ -4315,3 +4315,14 @@ html.dark .tp-kl-more>svg:first-child,html.dark .tp-kl-ok svg{color:#9ad9b5}
 .tp-mail-log em{flex:none;font-style:normal;font-size:10.5px;font-weight:800;opacity:.75}
 html.dark .tp-mail-tpl button.is-on,html.dark .tp-mail-act button[data-send]{background:#23474b;border-color:#365e60;color:#d6f5f0}
 html.dark .tp-mail-msg.is-ok{background:#1c3b33;color:#a9e6d3}html.dark .tp-mail-msg.is-bad{background:#43241f;color:#ffc4ba}
+
+/* b353: trang Hộp thư */
+.tp-mail-page .tp-mail-panel{overflow:visible;padding:12px}
+.tp-mail-page label[hidden],.tp-mail-page [data-pane][hidden]{display:none}
+.tp-mail-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 12px;padding:4px;border-radius:14px;background:var(--ws-soft,#edf3f6)}
+.tp-mail-seg button{min-height:38px;border:0;border-radius:11px;background:transparent;color:var(--ws-text,#183056);font:800 12.5px/1 'Plus Jakarta Sans',sans-serif}
+.tp-mail-seg button.is-on{background:#1b3858;color:#fff}
+.tp-mail-page .tp-mail-log li:first-child{border-top:0}
+.tp-mail-empty{margin:18px 0;text-align:center;font-size:12.5px;font-weight:600;opacity:.6}
+html.dark .tp-mail-seg button.is-on{background:#23474b;color:#d6f5f0}
+.tp-mail-page .tp-mail-log h5{display:none}
