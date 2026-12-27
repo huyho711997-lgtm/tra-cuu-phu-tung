@@ -1,5 +1,5 @@
 // Edge Function: xoá hẳn ảnh Cloud (file Cloudinary + dòng dữ liệu) của người đang đăng nhập.
-//   Secrets: CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET (dùng chung với tasco-cloudinary-usage)
+//   Secrets: PERSONAL_CLOUDINARY_* (nếu thư viện dùng tài khoản riêng) hoặc CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET (dùng chung với tasco-cloudinary-usage)
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { deletePhotos } from "./core.mjs";
 
@@ -27,9 +27,10 @@ Deno.serve(async (req) => {
   const allowed = await user.rpc("tasco_cloud_allowed");
   if (allowed.error || allowed.data !== true) return json({ error: "forbidden" }, 403);
 
-  const cloud = (Deno.env.get("CLOUDINARY_CLOUD_NAME") || "").trim();
-  const key = (Deno.env.get("CLOUDINARY_API_KEY") || "").trim();
-  const secret = (Deno.env.get("CLOUDINARY_API_SECRET") || "").trim();
+  // Ưu tiên bộ khoá riêng của thư viện ảnh (PERSONAL_CLOUDINARY_*), chưa đặt đủ thì dùng bộ chung CLOUDINARY_*
+  const account = (prefix: string) => ["CLOUD_NAME", "API_KEY", "API_SECRET"].map((k) => (Deno.env.get(prefix + k) || "").trim());
+  const own = account("PERSONAL_CLOUDINARY_");
+  const [cloud, key, secret] = own.every(Boolean) ? own : account("CLOUDINARY_");
   if (!cloud || !key || !secret) return json({ error: "not_configured" }, 503);
 
   const body = await req.json().catch(() => null) as { ids?: unknown } | null;

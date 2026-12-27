@@ -20,7 +20,7 @@ export async function deletePhotos(ids, cloud, deps) {
   for (const r of rows) {
     if (!r.public_id) ready.push(r.id);
     else if (String(r.cloud_name || "").toLowerCase() !== cloud.toLowerCase()) {
-      fail(r.id, "Ảnh nằm ở tài khoản Cloudinary khác (" + r.cloud_name + "), máy chủ không có quyền xoá.");
+      fail(r.id, "Máy chủ chưa có khoá của tài khoản Cloudinary " + r.cloud_name + " nên chưa xoá được.");
     } else mine.push(r);
   }
   const shared = new Set(mine.length ? await deps.shared(mine.map((r) => r.public_id), want) : []);
