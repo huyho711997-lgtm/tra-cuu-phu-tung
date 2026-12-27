@@ -47,7 +47,7 @@ test('two separate controls in both list and detail and app reload never enqueue
  vm.runInNewContext(block,ctx);
  ctx.tpRequestSourceSync=async(scope)=>{calls.push('source:'+scope);return {total:167}};
  await ctx.tpRefreshAction('reload','zone');assert.equal(calls[0],'load');assert.equal(calls.some(x=>String(x).startsWith('source:')),false);
- await ctx.tpRefreshAction('sync','zone');assert.ok(calls.includes('source:zone'));assert.match(ctx.tpRefreshListHtml(),/data-tp-refresh="reload"[\s\S]*data-tp-refresh="sync"/);
+ await ctx.tpRefreshAction('sync','zone');assert.ok(calls.includes('source:zone'));assert.match(ctx.tpRefreshListHtml(),/data-tp-refresh="reload"/);assert.match(ctx.tpSyncBtnHtml(),/data-tp-refresh="sync"/);
  assert.match(app,/data-tp-refresh="reload" data-tp-refresh-scope="case"/);
  assert.match(app,/data-tp-refresh="sync" data-tp-refresh-scope="case"/);
  assert.match(app,/loadExtra\(so,true\)/);assert.match(app,/scope==='case'\?openSo/);
@@ -58,7 +58,7 @@ test('compact toolbar keeps timestamp and two labeled actions in one row, with l
  const progress={textContent:''},classes=new Set(),live={classList:{toggle:(x,on)=>on?classes.add(x):classes.delete(x)},querySelector:()=>progress};
  const attrs={},buttons=['reload','sync'].map(mode=>({dataset:{tpRefresh:mode},classList:{toggle(){}},setAttribute:(k,v)=>attrs[mode+'-'+k]=v,querySelector:()=>({})}));
  const ctx={ov:{querySelector:()=>live,querySelectorAll:()=>buttons},dEl:()=>null};vm.runInNewContext(block,ctx);
- const html=ctx.tpRefreshListHtml();
+ const html=ctx.tpRefreshListHtml()+ctx.tpSyncBtnHtml();
  assert.match(html,/class="tp-refresh-bar"[\s\S]*data-tp-live role="status"[\s\S]*class="tp-refresh-actions"/);
  assert.match(html,/aria-label="Tải lại dữ liệu"[\s\S]*>Tải lại<\/span>/);
  assert.match(html,/aria-label="Đồng bộ ngay"[\s\S]*>Đồng bộ<\/span>/);
@@ -72,20 +72,19 @@ test('compact toolbar keeps timestamp and two labeled actions in one row, with l
  assert.match(css,/\.tp-refresh-actions\{display:flex;align-items:center/);
  assert.match(css,/max-width:360px/);
 });
-test('sync shows shared navy loader, locks the list and restores scroll on success or failure',async()=>{
+test('đồng bộ danh sách chạy tại chỗ, không khóa màn hình; xong mới hiện dấu ✓',async()=>{
  const block=app.slice(app.indexOf('  const REFRESH_ZONE='),app.indexOf('  /* Menu công cụ thu gọn'));
  for(const fail of [false,true]){
-  const classes=new Set(),listeners={},msgs=[];let shown=false,released=0,focus=0,finish;
-  const mask={setAttribute(){},addEventListener(k,f,o){listeners[k]={f,o}},focus(){},remove(){shown=false}};
-  const host={inert:false,scrollTop:284,hidden:false,classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)},querySelectorAll:()=>[]};
-  const ctx={ov:host,dEl:()=>null,openSo:'',TI:{ho_so:'<svg/>'},document:{activeElement:{isConnected:true,focus(){focus++}},createElement:()=>mask,body:{appendChild(){shown=true}}},tpScrollLock:()=>()=>released++,load:async()=>true,tpToast:x=>msgs.push(x),anMsg:e=>e.message};
+  const classes=new Set(),msgs=[];let finish;
+  const sec={textContent:''},page={classList:{add:x=>classes.add(x),remove:x=>classes.delete(x)},querySelector:()=>sec};
+  const host={inert:false,hidden:false,querySelector:s=>s==='#tpaxPage'?page:null,querySelectorAll:()=>[]};
+  const ctx={ov:host,dEl:()=>null,openSo:'',load:async()=>true,tpToast:x=>msgs.push(x),anMsg:e=>e.message,setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,clearInterval(){}};
   vm.runInNewContext(block,ctx);
   ctx.tpRequestSourceSync=()=>new Promise((res,rej)=>{finish=()=>fail?rej(Error('Không đồng bộ được')):res({total:15})});
-  const pending=ctx.tpRefreshAction('sync','zone');assert.ok(shown&&host.inert&&classes.has('tp-refresh-locked'));
-  assert.match(mask.innerHTML,/class="tp-load-card"[\s\S]*class="tp-load-orbit"[\s\S]*Đang đồng bộ hồ sơ/);
-  let blocked=0;for(const key of ['wheel','touchmove']){assert.equal(listeners[key].o.passive,false);listeners[key].f({preventDefault:()=>blocked++});}assert.equal(blocked,2);
-  host.scrollTop=0;await ctx.tpRefreshAction('sync','zone');finish();await pending;
-  assert.equal(shown,false);assert.equal(host.inert,false);assert.equal(host.scrollTop,284);assert.equal(released,1);assert.equal(focus,1);assert.equal(classes.has('tp-refresh-locked'),false);
+  const pending=ctx.tpRefreshAction('sync','zone');
+  assert.ok(classes.has('tp-syncing'));assert.equal(host.inert,false);assert.equal(sec.textContent,'0 giây');
+  await ctx.tpRefreshAction('sync','zone');finish();await pending;
+  assert.equal(classes.has('tp-syncing'),false);assert.equal(classes.has('tp-synced'),!fail);assert.equal(sec.textContent,'');
   assert.match(msgs[0],fail?/Không đồng bộ được/:/Đã đồng bộ 15/);
  }
 });
