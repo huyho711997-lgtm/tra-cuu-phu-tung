@@ -1049,54 +1049,114 @@
     try{an.models=await window.TascoAsk.docModels();}catch(e){an.models={err:String(e?.message||'Chưa tải được danh sách mô hình.'),entries:[],selected:''};}
     anPaint();
   }
+  /* b368: lấy lại danh sách mô hình (nạp lại cấu hình AI đã lưu + hỏi lại CLIProxyAPI trên máy trung gian danh sách mô hình Antigravity).
+     Giữ danh sách cũ nếu lấy lại lỗi, chỉ báo lý do. */
+  async function anModelsRefresh(){
+    const fn=window.TascoAsk?.refreshDocModels;
+    if(!fn){await anModels();return {warn:''};}
+    try{const r=await fn();an.models={entries:r.entries||[],selected:r.selected||'',at:r.refreshed||Date.now(),agy:r.agy};anPaint();return {warn:r.warn||'',agy:r.agy};}
+    catch(e){return {warn:String(e?.message||'Chưa lấy lại được danh sách mô hình.'),fail:true};}
+  }
+  /* b368: khung "Cài đặt AI & máy trung gian" làm lại cùng nhịp các khung gần đây: thẻ mô hình gọn (bấm để mở danh sách, có nút Lấy lại),
+     máy trung gian là thẻ xanh đậm, các máy khác thu gọn trong một dòng; đổi tên máy ngay tại chỗ, không dùng hộp thoại của trình duyệt. */
+  const AI_IC={chip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9.5 2.5v3M14.5 2.5v3M9.5 18.5v3M14.5 18.5v3M2.5 9.5h3M2.5 14.5h3M18.5 9.5h3M18.5 14.5h3"/><path d="M10 10h4v4h-4z"/></svg>',
+    pc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8.5 20h7M12 16.5V20"/></svg>'};
+  const aiAgo=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':Math.round(m/1440)+' ngày trước';};
+  const aiProv=e=>String(e.provider||'Khác').replace(/\s*\(Tailscale\)/i,'');
+  function anSettingsHtml(st){
+    const m=an.models,rl=st.rl;
+    /* --- mô hình --- */
+    let cur='<b class="tp-ai-sk"></b>',list='',foot='';
+    if(m&&!m.loading&&!m.err){
+      const sel=m.selected||'',pick=m.entries.find(e=>e.id===sel);
+      cur=sel&&pick?'<b>'+esc(pick.model)+'</b><small>'+esc(pick.provider||'')+'</small>':sel?'<b>Mô hình đã chọn không còn</b><small>Đang dùng Tự động</small>':'<b>Tự động</b><small>Theo mô hình đang chọn trong AI nghiệp vụ</small>';
+      const row=(id,t,sub)=>{const on=id===sel;return '<button type="button" class="tp-ai-mi" data-mp="'+esc(id)+'" aria-pressed="'+on+'"><span><b>'+esc(t)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><i aria-hidden="true">'+I.check+'</i></button>';};
+      const groups=new Map();m.entries.forEach(e=>{const k=aiProv(e);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e);});
+      list='<div class="tp-ai-ml"'+(st.mdOpen?'':' hidden')+'>'+row('','Tự động','Theo mô hình đang chọn trong AI nghiệp vụ')
+        +[...groups].map(([g,arr])=>'<h6>'+esc(g)+'<em>'+arr.length+'</em></h6>'+arr.map(e=>row(e.id,e.model,'')).join('')).join('')+'</div>';
+      foot=m.entries.length+' mô hình đọc được ảnh'+(m.at?' · lấy lại '+aiAgo(m.at):'');
+    }else if(m&&m.err){cur='<b>Chưa tải được</b><small>'+esc(m.err)+'</small>';}
+    const rf=st.rf.busy;
+    const msg=st.rf.msg?'<p class="tp-ai-msg'+(st.rf.bad?' is-bad':'')+'">'+esc(st.rf.msg)+'</p>':'';
+    const mdSec='<section class="tp-ai-sec"><header class="tp-ai-sh"><span><b>Mô hình đọc ảnh</b><small>Dùng chung với OCR ở Thông báo tai nạn</small></span>'
+      +'<button type="button" class="tp-ai-rf'+(rf?' is-busy':'')+'" data-md-rf'+(rf?' disabled':'')+' aria-label="Lấy lại danh sách mô hình AI">'+I.reo+'<span>'+(rf?'Đang lấy…':'Lấy lại')+'</span></button></header>'
+      +'<div class="tp-ai-card"><button type="button" class="tp-ai-cur" data-md-tg aria-expanded="'+!!st.mdOpen+'"'+(m&&!m.loading&&!m.err?'':' disabled')+'><span class="tp-ai-ic">'+AI_IC.chip+'</span><span class="tp-ai-ct">'+cur+'</span><em>'+(st.mdOpen?'Thu gọn':'Đổi')+'</em><i class="tp-ai-cv" aria-hidden="true">'+I.down+'</i></button>'
+      +list+(foot?'<p class="tp-ai-ft">'+esc(foot)+'</p>':'')+'</div>'+msg+(st.err?'<p class="tp-ai-msg is-bad">'+esc(st.err)+'</p>':'')+'</section>';
+    /* --- máy trung gian --- */
+    const fresh=x=>Date.now()-new Date(x.last_seen)<10*60000;
+    const nameEd=x=>'<form class="tp-rl-ed" data-rl-form="'+esc(x.id)+'"><input type="text" maxlength="60" enterkeyhint="done" value="'+esc(x.name||'')+'" placeholder="Ví dụ: Máy bàn văn phòng" aria-label="Tên máy"><button type="submit" aria-label="Lưu tên">'+I.check+'</button><button type="button" data-rl-cancel aria-label="Huỷ">'+I.x+'</button></form>';
+    let rlBody='';
+    if(rl.loading)rlBody='<div class="tp-rl-hero is-sk"><i></i><i></i></div>';
+    else if(rl.err)rlBody='<p class="tp-ai-msg is-bad">'+esc(rl.err)+'</p>';
+    else if(!rl.devs.length)rlBody='<div class="tp-rl-hero is-none"><small>Máy trung gian</small><b>Chưa máy nào báo lên</b><p>Cập nhật extension bản 1.35.81 trở lên, mở tab claim.tpax.vn rồi quay lại đây.</p></div>';
+    else{
+      const rel=rl.devs.find(x=>x.id===rl.relay),others=rl.devs.filter(x=>x!==rel);
+      if(rel){const on=fresh(rel);
+        rlBody='<div class="tp-rl-hero"><div class="tp-rl-top"><small>Đang nhận lệnh</small><span class="tp-rl-st'+(on?' is-on':'')+'"><i></i>'+(on?'Hoạt động':'Không hoạt động · '+esc(aiAgo(rel.last_seen)))+'</span></div>'
+          +(st.ed===rel.id?nameEd(rel):'<div class="tp-rl-nm"><span class="tp-rl-pc">'+AI_IC.pc+'</span><b>'+esc(rel.name||rel.id)+'</b><button type="button" class="tp-rl-pen" data-rl-name="'+esc(rel.id)+'" aria-label="Đổi tên máy">'+I.edit+'</button></div>')
+          +'<div class="tp-rl-chips">'+[rel.info,rel.version?'Extension '+rel.version:'',rel.tpax_open?'TPAX đang mở':'Chưa mở TPAX'].filter(Boolean).map((c,i,a)=>'<span'+(i===a.length-1&&!rel.tpax_open?' class="is-warn"':'')+'>'+esc(c)+'</span>').join('')+'</div>'
+          +(!on?'<p class="tp-rl-w">Lệnh ghi lên TPAX sẽ chờ đến khi máy này mở lại.</p>':'')+'</div>';
+      }else rlBody='<div class="tp-rl-hero is-none"><small>Máy trung gian</small><b>'+(rl.relay?'Máy đã chọn chưa báo lên':'Chưa chỉ định')+'</b><p>'+(rl.relay?'Máy đã chọn chưa báo lên lần nào. Chọn lại một máy bên dưới.':'Máy nào mở TPAX cũng nhận lệnh. Chọn một máy bên dưới để chỉ máy đó nhận.')+'</p></div>';
+      if(others.length){
+        const open=st.rlOpen||!rel;
+        rlBody+='<div class="tp-ai-card tp-rl-card">'+(rel?'<button type="button" class="tp-rl-more" data-rl-tg aria-expanded="'+open+'"><span>Máy khác</span><em>'+others.length+'</em><i class="tp-ai-cv" aria-hidden="true">'+I.down+'</i></button>':'')
+          +'<div class="tp-rl-ls"'+(open?'':' hidden')+'>'+others.map(x=>{const on=fresh(x);
+            return '<div class="tp-rl-d">'+(st.ed===x.id?nameEd(x):'<i class="tp-rl-dot'+(on?' is-on':'')+'" aria-hidden="true"></i><div class="tp-rl-m"><b>'+esc(x.name||x.id)+'</b><small>'+esc([on?'Đang hoạt động':aiAgo(x.last_seen),x.version?'ext '+x.version:'',x.tpax_open?'TPAX mở':''].filter(Boolean).join(' · '))+'</small></div>'
+              +'<button type="button" class="tp-rl-pen" data-rl-name="'+esc(x.id)+'" aria-label="Đổi tên '+esc(x.name||x.id)+'">'+I.edit+'</button><button type="button" class="tp-rl-pick" data-rl-set="'+esc(x.id)+'">Chọn</button>')+'</div>';}).join('')
+          +(rl.relay?'<button type="button" class="tp-rl-clear" data-rl-set="">Bỏ chỉ định · máy nào mở TPAX cũng nhận lệnh</button>':'')+'</div></div>';
+      }
+    }
+    const rlSec='<section class="tp-ai-sec"><header class="tp-ai-sh"><span><b>Máy trung gian</b><small>Chỉ máy này nhận lệnh ghi lên TPAX (sửa tai nạn, đẩy giấy tờ, sửa hạng mục)</small></span></header>'+rlBody+'</section>';
+    return '<div class="dr-sheet"><div class="dr-sheet-h"><h4>Cài đặt AI &amp; máy trung gian<small>Áp dụng trên thiết bị này</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-ai-sb">'+mdSec+rlSec+'</div></div>';
+  }
   async function anSettings(){
     if(document.querySelector('.tp-an-sheet'))return;
-    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-an-sheet';document.body.appendChild(bg);
-    let err='',rl={loading:true,devs:[],relay:'',err:''};
-    const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':Math.round(m/1440)+' ngày trước';};
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-an-sheet tp-ai-sheet';document.body.appendChild(bg);
+    const st={err:'',mdOpen:false,rlOpen:false,ed:'',rf:{busy:false,msg:'',bad:false},rl:{loading:true,devs:[],relay:'',err:''}};
     const rlLoad=async()=>{
       try{
         const [d,r]=await Promise.all([client.from('tpax_devices').select('id,name,info,version,tpax_open,last_seen').order('last_seen',{ascending:false}).limit(20),client.from('tpax_relay').select('device_id').eq('k','relay').maybeSingle()]);
-        if(d.error)throw d.error;rl={loading:false,devs:d.data||[],relay:r.data?.device_id||'',err:''};
-      }catch(e){rl={loading:false,devs:[],relay:'',err:String(e?.message||e)};}
-    };
-    const rlHtml=()=>{
-      let h='<h5 class="tp-rl-h">Máy trung gian</h5><p class="tp-an-mn">Máy này nhận và chạy mọi lệnh ghi lên TPAX (sửa tai nạn, đẩy giấy tờ, sửa hạng mục). Khi đã chọn, extension trên các máy khác không nhận lệnh nữa.</p>';
-      if(rl.loading)return h+'<p class="tp-an-mn">Đang tải danh sách máy…</p>';
-      if(rl.err)return h+'<p class="tp-an-w">⚠ '+esc(rl.err)+'</p>';
-      if(!rl.devs.length)return h+'<p class="tp-an-mn">Chưa máy nào báo lên. Hãy cập nhật extension bản 1.35.81 trở lên, mở tab claim.tpax.vn rồi quay lại đây.</p>';
-      const rel=rl.devs.find(x=>x.id===rl.relay);
-      if(rl.relay&&rel&&Date.now()-new Date(rel.last_seen)>10*60000)h+='<p class="tp-an-w">⚠ Máy trung gian đang không hoạt động (thấy lần cuối '+esc(ago(rel.last_seen))+'). Lệnh sẽ chờ đến khi máy này mở lại.</p>';
-      if(rl.relay&&!rel)h+='<p class="tp-an-w">⚠ Máy trung gian đã chọn chưa báo lên lần nào.</p>';
-      h+='<div class="tp-rl-ls">'+rl.devs.map(x=>{const on=x.id===rl.relay,fresh=Date.now()-new Date(x.last_seen)<10*60000;
-        return '<div class="tp-rl-d'+(on?' is-on':'')+'"><div class="tp-rl-m"><b>'+esc(x.name||x.id)+(on?' <em>Máy trung gian</em>':'')+'</b><small>'+esc([x.info,x.version?'extension '+x.version:'',fresh?'đang hoạt động':'thấy '+ago(x.last_seen),x.tpax_open?'TPAX đang mở':'chưa mở TPAX'].filter(Boolean).join(' · '))+'</small></div><div class="tp-rl-a"><button type="button" data-rl-name="'+esc(x.id)+'">Đổi tên</button>'+(on?'':'<button type="button" class="is-main" data-rl-set="'+esc(x.id)+'">Chọn</button>')+'</div></div>';}).join('')+'</div>'+(rl.relay?'<p class="tp-an-mn"><button type="button" class="tp-rl-link" data-rl-set="">Bỏ chỉ định (máy nào mở TPAX cũng nhận lệnh)</button></p>':'');
-      return h;
+        if(d.error)throw d.error;st.rl={loading:false,devs:d.data||[],relay:r.data?.device_id||'',err:''};
+      }catch(e){st.rl={loading:false,devs:[],relay:'',err:String(e?.message||e)};}
     };
     const paint=()=>{
-      const m=an.models;let body;
-      if(!m||m.loading)body='<p class="tp-an-mn">Đang tải danh sách mô hình…</p>';
-      else if(m.err)body='<p class="tp-an-mn">'+esc(m.err)+'</p>';
-      else{const row=(id,t,sub)=>{const on=id===(m.selected||'');return '<button type="button" class="tp-an-mi" data-mp="'+esc(id)+'" aria-pressed="'+on+'"><span><b>'+esc(t)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+(on?'<i>✓</i>':'')+'</button>';};
-        body='<div class="tp-an-ml">'+row('','Tự động','Dùng mô hình đang chọn trong AI nghiệp vụ')+m.entries.map(e=>row(e.id,(e.provider?e.provider+' · ':'')+e.model,'')).join('')+'</div>';}
-      bg.innerHTML='<div class="dr-sheet"><div class="dr-sheet-h"><h4>Cài đặt AI &amp; máy trung gian</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-an-sb">'+body+(err?'<p class="tp-an-w">⚠ '+esc(err)+'</p>':'')+'<p class="tp-an-mn">Chỉ liệt kê mô hình đọc được ảnh. Lựa chọn dùng chung với mục OCR giấy tờ ở Thông báo tai nạn và lưu trên thiết bị này.</p><div class="tp-rl">'+rlHtml()+'</div></div></div>';
+      const sb=bg.querySelector('.tp-ai-sb'),y=sb?sb.scrollTop:0;
+      bg.innerHTML=anSettingsHtml(st);
+      const nb=bg.querySelector('.tp-ai-sb');if(nb)nb.scrollTop=y;
+      const inp=bg.querySelector('.tp-rl-ed input');if(inp&&document.activeElement!==inp){inp.focus();inp.select();}
     };
+    const saveName=async(id,raw)=>{
+      const nm=String(raw||'').trim().slice(0,60),d=st.rl.devs.find(x=>x.id===id);
+      st.ed='';if(!nm||nm===(d?.name||'')){paint();return;}
+      try{const r=await client.from('tpax_devices').update({name:nm}).eq('id',id);if(r.error)throw r.error;if(d)d.name=nm;st.err='';}catch(x){st.err=String(x?.message||x);}
+      paint();
+    };
+    bg.addEventListener('submit',e=>{const f=e.target.closest('[data-rl-form]');if(!f)return;e.preventDefault();saveName(f.dataset.rlForm,f.querySelector('input')?.value);});
+    bg.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.ed){e.preventDefault();st.ed='';paint();}});
     bg.addEventListener('click',async e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return bg.remove();
+      if(e.target.closest('[data-rl-cancel]')){st.ed='';return paint();}
+      if(e.target.closest('[data-md-tg]')){st.mdOpen=!st.mdOpen;return paint();}
+      if(e.target.closest('[data-rl-tg]')){st.rlOpen=!st.rlOpen;return paint();}
+      if(e.target.closest('[data-md-rf]')){
+        if(st.rf.busy)return;st.rf={busy:true,msg:'',bad:false};paint();
+        const r=await anModelsRefresh();if(!bg.isConnected)return;
+        st.rf={busy:false,bad:!!(r.warn),msg:r.fail?r.warn:r.warn?'Đã nạp lại danh sách, riêng Antigravity chưa lấy được: '+r.warn:(r.agy?'Đã lấy lại '+r.agy+' mô hình Antigravity từ máy trung gian.':'Đã nạp lại danh sách mô hình.')};
+        st.mdOpen=true;return paint();
+      }
       const rs=e.target.closest('[data-rl-set]');
       if(rs){const id=rs.dataset.rlSet;rs.disabled=true;
-        try{const r=await client.from('tpax_relay').upsert({k:'relay',device_id:id||null,updated_at:new Date().toISOString()},{onConflict:'k'});if(r.error)throw r.error;rl.relay=id;err='';}
-        catch(x){err=/row-level|42501|permission/i.test(x?.message||'')?'Chỉ tài khoản quản trị mới được chọn máy trung gian.':String(x?.message||x);}
+        try{const r=await client.from('tpax_relay').upsert({k:'relay',device_id:id||null,updated_at:new Date().toISOString()},{onConflict:'k'});if(r.error)throw r.error;st.rl.relay=id;st.err='';st.rlOpen=false;}
+        catch(x){st.err=/row-level|42501|permission/i.test(x?.message||'')?'Chỉ tài khoản quản trị mới được chọn máy trung gian.':String(x?.message||x);}
         return paint();}
       const rn=e.target.closest('[data-rl-name]');
-      if(rn){const d=rl.devs.find(x=>x.id===rn.dataset.rlName);const nm=window.prompt('Tên máy (ví dụ: Máy bàn văn phòng)',d?.name||'');
-        if(nm&&nm.trim()){try{const r=await client.from('tpax_devices').update({name:nm.trim().slice(0,60)}).eq('id',rn.dataset.rlName);if(r.error)throw r.error;if(d)d.name=nm.trim().slice(0,60);err='';}catch(x){err=String(x?.message||x);}paint();}
-        return;}
+      if(rn){st.ed=rn.dataset.rlName;return paint();}
       const b=e.target.closest('[data-mp]');if(!b)return;
-      try{err='';await window.TascoAsk.setDocModel(b.dataset.mp);if(an.models)an.models.selected=b.dataset.mp;}catch(x){err=String(x?.message||x);}
+      try{st.err='';await window.TascoAsk.setDocModel(b.dataset.mp);if(an.models)an.models.selected=b.dataset.mp;st.mdOpen=false;}catch(x){st.err=String(x?.message||x);}
       paint();
     });
     swipeClose(bg,()=>{bg.remove();});
-    paint();rlLoad().then(()=>{if(bg.isConnected)paint();});if(!an.models){await anModels();paint();}
+    paint();rlLoad().then(()=>{if(bg.isConnected)paint();});if(!an.models){await anModels();if(bg.isConnected)paint();}
   }
   /* Thông tin AI đọc được mà TPAX đã có: không có ô chọn, chỉ báo khớp hay khác TPAX */
   function anKnownHtml(keys){
