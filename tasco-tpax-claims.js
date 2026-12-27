@@ -73,7 +73,7 @@
         if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;
       }
       if(typeof gdvLearn==='function')gdvLearn(all);
-      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,typeof gname==='function'&&r.gdv?gname(r.gdv):'',r.trang_thai,lv?'chờ lv'+lv.cho:'',carName(r)].join(' '));});
+      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,typeof gname==='function'&&r.gdv?gname(r.gdv):'',r.trang_thai,lv?'chờ lv'+lv.cho:'',carName(r),loaiHs(r)].join(' '));});
       rows=all;
       const s=await client.from('tpax_sync_status').select('*').eq('key','claims').maybeSingle();
       status=s.data||null;
@@ -120,6 +120,13 @@
     const hang=ok(r.hang),hieu=ok(r.hieu);
     return hieu&&hang&&hieu.toUpperCase().startsWith(hang.toUpperCase())?hieu:(hang+' '+hieu).trim();
   }
+  /* b339: loại hồ sơ (VCX / TNDS · Tài sản / TNDS · Người) hiện ở chân thẻ, cạnh tên GĐV */
+  function loaiHs(r){
+    const v=String(r.lh_nv||'').trim().toUpperCase();
+    if(v.startsWith('VCX'))return 'VCX';
+    if(!v.startsWith('TNDS'))return '';
+    return /_TS$/.test(v)?'TNDS · Tài sản':/_N$/.test(v)?'TNDS · Người':'TNDS';
+  }
   /* b337: thẻ trắng tối giản; màu trạng thái chỉ ở chấm và chữ */
   function card(r){
     const h=hue(r.trang_thai),d=capDuyet(r);
@@ -128,7 +135,7 @@
       +(carName(r)?'<small class="dr-xe">'+esc(carName(r))+'</small>':'')
       +'<small class="dr-kh">'+esc(r.ten_kh||'—')+'</small><small class="dr-gara">'+esc(r.gara||'Chưa chọn gara')+'</small>'
       +(d?'<span class="dr-lvrow">'+capHtml(r)+'<small aria-hidden="true">Chờ duyệt LV'+esc(d.cho)+'</small></span>':'')
-      +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small><small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';
+      +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small>'+(loaiHs(r)?'<small class="dr-loai'+(loaiHs(r)==='VCX'?'':' is-tnds')+'">'+loaiHs(r)+'</small>':'')+'<small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';
   }
   function infoHtml(r){
     const row=(l,v)=>'<div><dt>'+l+'</dt><dd>'+esc(v||'—')+'</dd></div>';

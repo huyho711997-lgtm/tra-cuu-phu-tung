@@ -4216,3 +4216,6 @@ html.dark #tpaxPage.tp-syncing .dr-card::after,html.dark #tpaxPage.tp-synced .dr
 @media(prefers-reduced-motion:reduce){#tpaxPage.tp-syncing *,#tpaxPage.tp-synced *,#tpaxPage .dr-card::after{animation:none!important}#tpaxPage.tp-synced .tp-ck{stroke-dashoffset:0}}
 #tpaxPage .dr-who small.dr-xe{margin-top:3px;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--app-teal,#387c89)}
 html.dark #tpaxPage .dr-who small.dr-xe{color:#8fd8cd}
+#tpaxPage .dr-foot small.dr-loai{margin:0 auto 0 0;padding-left:8px;border-left:1px solid #d5e0e6;line-height:1.2;white-space:nowrap}
+#tpaxPage .dr-foot small.dr-loai.is-tnds{color:var(--ws-text,#14283f);font-weight:850}
+html.dark #tpaxPage .dr-foot small.dr-loai{border-left-color:#33485c}
