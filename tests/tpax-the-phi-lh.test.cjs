@@ -44,7 +44,7 @@ test('giao diện: chỗ đặt thẻ, ẩn khi không có dữ liệu, thoát k
   /* b272: thẻ VCX/TNDS nằm trong thẻ đầu xanh đậm, ngay sau viên Số HS; thanh đầu chỉ còn biển số */
   assert.match(src,/<small>Hồ sơ TPAX<\/small><h3>'\+esc\(r\.bien_xe\|\|r\.so_hs\)\+'<\/h3><\/div>'\+tpHeadMenuHtml\(\)/);
   assert.doesNotMatch(src,/tp-plate-row/);
-  assert.match(src,/<\/strong><div class="tp-hero-id">'\+\(r\.so_hs\?'<button type="button" class="tp-hero-so"[^]*?<\/button>':''\)\+'<span class="tp-lh-tag" data-lh-tag hidden><\/span><\/div><\/div>'\+stChipHtml\(r\)/);
+  assert.match(src,/<\/strong><div class="tp-hero-id">'\+\(r\.so_hs\?'<button type="button" class="tp-hero-so"[^]*?<\/button>':''\)\+'<span class="tp-hero-dp" data-hero-dp[^]*?<\/div><\/div>'\+stChipHtml\(r\)\+'<span class="tp-lh-tag" data-lh-tag hidden><\/span>/);
   assert.match(src,/\(k==='hd'\?'<b class="tp-phi-tag" data-phi-tag hidden><\/b>':''\)/);
   assert.match(src,/stPaint\(so\);tagsPaint\(so\);/);assert.match(src,/inApply\(\);tagsPaint\(so\);/);
   const vm=require('node:vm'),i=src.indexOf('  const TAGI='),code=src.slice(i,src.indexOf('  function inApply'));
@@ -66,7 +66,7 @@ test('giao diện: chỗ đặt thẻ, ẩn khi không có dữ liệu, thoát k
   assert.match(css,/\.tp-hero \.rm-dv-ht \.tp-hero-id\{grid-column:1\/-1;grid-row:3;display:flex;flex-wrap:wrap;/);
   assert.match(css,/\.tp-hero \.rm-dv-ht \.tp-hero-id>\.tp-hero-so\{flex:0 1 auto;min-width:0;min-height:26px;margin-top:0\}/);
   assert.match(css,/\.tp-hero \.rm-dv-ht \.tp-hero-so b\{overflow:visible;text-overflow:clip;white-space:normal/);
-  assert.match(css,/\.tp-hero \.tp-hero-id>\.tp-lh-tag\{[^}]*height:26px;[^}]*backdrop-filter:blur/);
+  assert.match(css,/\.tp-hero \.rm-dv-ht>\.tp-lh-tag\{[^}]*height:26px;[^}]*backdrop-filter:blur/);
   assert.match(css,/\.tp-lh-tag\[hidden\],\.tp-phi-tag\[hidden\]\{display:none!important\}/);assert.match(css,/@media\(max-width:360px\)\{[^}]*:has\(\.tp-phi-tag/);
 });
 test('phiên bản: mobile.html và sw.js cùng bản mới',()=>{
