@@ -4275,3 +4275,10 @@ html.dark .tp-ht[data-ht="K"] h4 em.rb-chip{background:#43300f!important;color:#
 .tp-kl-ok li{display:flex;align-items:flex-start;gap:8px;padding:5px 0;font-size:11.5px;font-weight:600;line-height:1.4}
 html.dark .tp-kl header em{background:#234137;color:#9ad9b5}html.dark .tp-kl.is-bad header em{background:#4b2e31;color:#ffb1aa}html.dark .tp-kl.is-wait header em{background:#4a3924;color:#efca80}
 html.dark .tp-kl-more>svg:first-child,html.dark .tp-kl-ok svg{color:#9ad9b5}
+/* b351: thu nhỏ nút xoá và nút đồng bộ trong ô tìm; vùng chạm nút xoá giữ cao 40px. */
+#tpaxPage .tp-sbar{padding-right:7px}
+#tpaxPage .tp-sbar [data-tp-q-clear] svg{width:22px;height:22px;padding:5px}
+#tpaxPage .tp-sbar .tp-refresh-btn.is-sync{width:34px;height:34px;min-height:34px;border-radius:11px}
+#tpaxPage .tp-sbar .is-sync svg{left:9px;width:16px;height:16px}
+#tpaxPage .tp-sbar .tp-a1{top:6px}#tpaxPage .tp-sbar .tp-a2{top:12px}
+#tpaxPage .tp-sbar .tp-ck{top:9px}
