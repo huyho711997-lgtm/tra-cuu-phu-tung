@@ -4226,3 +4226,8 @@ html.dark #tpaxPage .dr-foot small.dr-loai{border-left-color:#33485c}
 .tp-hero .rm-dv-ht .rb-hero-t>small{grid-column:1/-1!important;grid-row:2!important}
 .tp-hero .rm-dv-ht .rb-hero-t>strong{grid-column:1/-1!important;grid-row:3!important}
 .tp-hero .rm-dv-ht .tp-hero-id{grid-row:4!important}
+/* b342: thẻ Hiện trường đổi màu theo tình trạng: có = xanh, không = cam (Chưa rõ giữ màu xám) */
+#tpaxPage .tp-ht h4 em.rb-chip.is-ok,.tp-ht h4 em.rb-chip.is-ok{background:#e3f6ee!important;color:#0f7a55!important;box-shadow:inset 0 0 0 1px #b9e6d3}
+.tp-ht[data-ht="K"] h4 em.rb-chip{background:#fff3e2!important;color:#a9560a!important;box-shadow:inset 0 0 0 1px #f6d8ab}
+html.dark .tp-ht h4 em.rb-chip.is-ok{background:#123d30!important;color:#8ee0bd!important;box-shadow:none}
+html.dark .tp-ht[data-ht="K"] h4 em.rb-chip{background:#43300f!important;color:#f3c57d!important;box-shadow:none}

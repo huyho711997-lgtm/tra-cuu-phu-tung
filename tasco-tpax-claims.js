@@ -238,7 +238,7 @@
     const body=a.length?'<div class="tp-ht-g" data-ph-bts="'+esc(a.map(x=>x.bt).join(','))+'">'+a.map((x,i)=>phBtn(x,i,'s')).join('')+'</div>'
       :mine&&ph.busy&&!ph.list.length?'<div class="tp-ht-g">'+skStrip()+'</div>'
       :v==='K'?'':'<p class="tp-ht-n">'+(!mine||!ph.list.length?'Chưa tải ảnh từ TPAX.':'TPAX chưa có ảnh hiện trường.')+'</p>';
-    return '<section class="rb-sec rm-dv-sec tp-ht" data-tp-ht><h4><span>Hiện trường'+(a.length?' <b class="tp-ht-c">'+a.length+' ảnh</b>':'')+'</span><em class="rb-chip is-'+st[0]+'">'+st[1]+'</em></h4>'+(xe?'<dl class="rm-dv-info"><div><dt>Tình trạng xe</dt><dd>'+esc(xe)+'</dd></div></dl>':'')+body+'</section>';
+    return '<section class="rb-sec rm-dv-sec tp-ht" data-tp-ht data-ht="'+esc(v)+'"><h4><span>Hiện trường'+(a.length?' <b class="tp-ht-c">'+a.length+' ảnh</b>':'')+'</span><em class="rb-chip is-'+st[0]+'">'+st[1]+'</em></h4>'+(xe?'<dl class="rm-dv-info"><div><dt>Tình trạng xe</dt><dd>'+esc(xe)+'</dd></div></dl>':'')+body+'</section>';
   }
   /* Chỉ thay khối này khi ảnh đổi: form đang sửa ở các khối khác và vị trí vuốt ảnh được giữ nguyên */
   function htPaint(){
