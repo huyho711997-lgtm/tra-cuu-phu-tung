@@ -4220,3 +4220,9 @@ html.dark #tpaxPage .dr-who small.dr-xe{color:#8fd8cd}
 #tpaxPage .dr-foot small.dr-loai.is-tnds{color:var(--ws-text,#14283f);font-weight:850}
 html.dark #tpaxPage .dr-foot small.dr-loai{border-left-color:#33485c}
 #tpaxPage .dr-st::before{order:1;margin-right:3px}
+/* b341: trạng thái ở góc trên trái thẻ hồ sơ, tên gara dùng hết chiều ngang */
+.tp-hero .rm-dv-ht>.rb-chip{grid-column:1/-1!important;grid-row:1!important;justify-self:start;align-self:start;width:max-content;max-width:100%!important;min-height:0!important;height:30px;margin:0 0 12px;padding-top:0!important;padding-bottom:0!important;font-size:11.5px!important}
+.tp-hero .rm-dv-ht>.rb-chip *{max-width:none!important;overflow:visible!important;text-overflow:clip!important}
+.tp-hero .rm-dv-ht .rb-hero-t>small{grid-column:1/-1!important;grid-row:2!important}
+.tp-hero .rm-dv-ht .rb-hero-t>strong{grid-column:1/-1!important;grid-row:3!important}
+.tp-hero .rm-dv-ht .tp-hero-id{grid-row:4!important}
