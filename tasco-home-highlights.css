@@ -1,5 +1,10 @@
+@property --wh-end{syntax:'<color>';inherits:true;initial-value:#213e59}
+.tasco-workspace #homeSection .wh-track>.ws-feature.wh-leaving{position:absolute;inset:0;pointer-events:none}
+.wh-sheen{position:absolute;z-index:2;top:0;bottom:0;left:0;width:36%;opacity:0;pointer-events:none;transform:translateX(-130%);background:linear-gradient(90deg,transparent,rgba(196,233,235,.11),transparent)}
+@media(prefers-reduced-motion:reduce){.wh-frame,.wh-dot,.wh-dot::before{transition:none!important;animation:none!important}}
 .wh-carousel{--wh-min-height:clamp(198px,49.5vw,207px);min-width:0;align-self:start}
 .wh-frame{
+  position:relative;isolation:isolate;transition:--wh-end .8s ease;
   --wh-end:#213e59;
   --wh-accent:#c4e9eb;
   --wh-line:#bed9e43d;--wh-inactive:#9ab6c1;
@@ -45,14 +50,18 @@
 .wh-dots{display:flex;justify-content:center}
 .wh-dot{
   display:grid;place-items:center;flex:0 0 26px;width:26px;min-height:28px;padding:0;border:0;border-radius:8px;
-  background:transparent;color:var(--wh-accent);touch-action:manipulation
+  background:transparent;color:var(--wh-accent);touch-action:manipulation;
+  transition:flex-basis .45s cubic-bezier(.16,1,.3,1),width .45s cubic-bezier(.16,1,.3,1)
 }
+.wh-dot[aria-current=true]{flex-basis:40px;width:40px}
 .wh-dot::before{
   content:'';box-sizing:border-box;width:5px;height:5px;border-radius:50%;
-  background:var(--wh-inactive)
+  background:var(--wh-inactive);transition:width .45s cubic-bezier(.16,1,.3,1)
 }
-.wh-dot[aria-current=true]::before{width:7px;height:7px;background:currentColor}
-.wh-controls[data-autoplay=paused] .wh-dot[aria-current=true]::before{background:transparent;border:1px solid currentColor}
+/* Mục đang xem là thanh tiến trình: đầy dần đúng bằng thời gian tự chuyển thẻ. */
+.wh-dot[aria-current=true]::before{width:28px;height:5px;border-radius:5px;background:linear-gradient(currentColor,currentColor) left/0% 100% no-repeat,#9ab6c14d;animation:whProgress 7s linear forwards}
+.wh-controls[data-autoplay=paused] .wh-dot[aria-current=true]::before{animation:none;background:transparent;border:1px solid currentColor}
+@keyframes whProgress{from{background-size:0% 100%,auto}to{background-size:100% 100%,auto}}
 .wh-carousel :is(.ws-primary,.wh-dot):focus-visible{outline:2px solid var(--wh-accent)!important;outline-offset:-2px!important}
 @media(hover:hover){
   .wh-dot:not([aria-current]):hover::before{background:var(--wh-accent)}

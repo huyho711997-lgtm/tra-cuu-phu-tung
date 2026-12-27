@@ -27,7 +27,8 @@
   carousel.setAttribute('aria-label','Nổi bật trên Trang chủ');
   track.id='tascoHighlights';
   dots.setAttribute('role','group');dots.setAttribute('aria-label','Chọn thẻ nổi bật');
-  first.before(carousel);carousel.append(frame);frame.append(track,controls);controls.append(dots);
+  const sheen=part('i','wh-sheen');sheen.setAttribute('aria-hidden','true');
+  first.before(carousel);carousel.append(frame);frame.append(track,controls,sheen);controls.append(dots);
   track.append(first);
   const cards=[{key:'lookup',label:'Tra cứu phụ tùng',node:first},...slides.map(([key,label,title,caption,action,art])=>{
     const node=part('article','ws-feature wh-slide');
@@ -62,19 +63,42 @@
     for(const card of cards){
       const selected=card.key===active;
       const button=buttons.get(card.key);
-      card.node.hidden=!selected;
+      card.node.dataset.shown=String(selected);
+      card.node.hidden=!selected&&card.node!==leaving;
       if(selected)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');
       const label=selected?card.label+' · '+(paused?'Bật tự chuyển thẻ':'Tạm dừng tự chuyển thẻ'):card.label;
       if(button.getAttribute('aria-label')!==label){button.setAttribute('aria-label',label);button.title=label;}
     }
   }
-  function go(key,animate){
+  function go(key,animate,direction){
     const card=visible.find(x=>x.key===key);
     if(!card||active===key)return;
     const focused=track.contains(document.activeElement);
+    const from=cards.find(x=>x.key===active),step=direction||(visible.indexOf(card)>visible.findIndex(x=>x.key===active)?1:-1);
+    settle();
     active=key;paint();
     if(focused)buttons.get(key)?.focus({preventScroll:true});
-    if(animate&&!reduced.matches)card.node.animate?.([{opacity:.68},{opacity:1}],{duration:180,easing:'ease-out'});
+    if(animate&&!reduced.matches&&from&&typeof card.node.animate==='function')transition(from.node,card.node,step);
+  }
+  // Chuyển thẻ nhiều lớp: chữ thẻ cũ rút đi, chữ thẻ mới vào lần lượt, hình minh hoạ lướt vào sau cùng.
+  let running=[],leaving=null;
+  function settle(){
+    running.forEach(a=>a.cancel());running=[];
+    if(leaving){leaving.classList.remove('wh-leaving');leaving.hidden=leaving.dataset.shown!=='true';leaving=null;}
+  }
+  const parts=node=>[...node.querySelectorAll(':scope > .ws-eyebrow,:scope > h2,:scope > p,:scope > .ws-primary')];
+  const artOf=node=>node.querySelector(':scope > .wh-art,:scope > .ws-mechanical');
+  const rest='translate3d(0,-50%,0) rotate(0deg) scale(1)';
+  function transition(before,after,dir){
+    leaving=before;before.hidden=false;before.classList.add('wh-leaving');
+    const run=(node,frames,options)=>{if(node)running.push(node.animate(frames,{fill:'both',...options}));};
+    parts(before).forEach((node,i)=>run(node,[{opacity:1,transform:'translate3d(0,0,0)',filter:'blur(0px)'},{opacity:0,transform:`translate3d(${-34*dir}px,0,0)`,filter:'blur(5px)'}],{duration:260,delay:i*30,easing:'cubic-bezier(.5,0,.75,0)'}));
+    run(artOf(before),[{opacity:1,transform:rest},{opacity:0,transform:`translate3d(${-46*dir}px,-50%,0) rotate(${-10*dir}deg) scale(.78)`}],{duration:380,easing:'cubic-bezier(.5,0,.75,0)'});
+    parts(after).forEach((node,i)=>run(node,[{opacity:0,transform:`translate3d(${42*dir}px,0,0)`,filter:'blur(7px)'},{opacity:1,transform:'translate3d(0,0,0)',filter:'blur(0px)'}],{duration:640,delay:170+i*75,easing:'cubic-bezier(.16,1,.3,1)'}));
+    run(artOf(after),[{opacity:0,transform:`translate3d(${74*dir}px,-50%,0) rotate(${13*dir}deg) scale(.74)`},{opacity:1,transform:rest}],{duration:900,delay:140,easing:'cubic-bezier(.2,1.18,.3,1)'});
+    run(sheen,[{opacity:0,transform:`translateX(${dir>0?330:-130}%) skewX(-16deg)`},{opacity:1,offset:.45},{opacity:0,transform:`translateX(${dir>0?-130:330}%) skewX(-16deg)`}],{duration:950,delay:80,easing:'cubic-bezier(.4,0,.2,1)'});
+    const own=running;
+    Promise.all(own.map(a=>a.finished)).then(()=>{if(own===running)settle();}).catch(()=>{});
   }
   function sync(){
     const next=cards.filter(x=>allowed(x.key));
@@ -87,7 +111,7 @@
   }
   function move(direction){
     const i=visible.findIndex(x=>x.key===active),j=(i+direction+visible.length)%visible.length;
-    if(visible.length>1)go(visible[j].key,true);
+    if(visible.length>1)go(visible[j].key,true,direction);
   }
   track.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
