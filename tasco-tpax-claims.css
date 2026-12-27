@@ -4379,3 +4379,20 @@ html.dark .tp-mail-page .ai-sec{color:#7fd8bd}
 .tp-hero-dp{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.16);border-radius:99px;background:rgba(255,255,255,.08);color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tp-hero-dp svg{width:13px;height:13px;flex:none;fill:none;stroke:#8fe3d6;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tp-hero-dp em{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* b358: bảng Điều chỉnh dự phòng */
+button.tp-hero-dp{margin:0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button.tp-hero-dp:active{transform:scale(.97)}
+.tp-dps .dr-sheet{display:flex;flex-direction:column;max-height:88vh;overflow:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));background:#f6fafb;color:#173350;font-family:'Plus Jakarta Sans',sans-serif}
+.tp-dps .dr-sheet>*{flex:none}
+.tp-dps .dr-sheet-h h4 small{display:block;margin-top:3px;font-size:11.5px;font-weight:600;color:#587484}
+.tp-dps-b,.tp-dps-m{margin:0 18px}
+.tp-dps-now{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;font-weight:700;color:#587484}.tp-dps-now b{font-size:13.5px;font-weight:800;color:#173350;font-variant-numeric:tabular-nums}
+.tp-dps-l{display:block;margin-top:10px;padding:11px 16px;border:1.5px solid #c8dce3;border-radius:18px;background:#fff;transition:border-color .2s,box-shadow .2s}.tp-dps-l:focus-within{border-color:#398990;box-shadow:0 0 0 4px rgba(57,137,144,.12)}
+.tp-dps-l>span:first-child{display:flex;justify-content:space-between;gap:8px;font-size:9.5px;font-weight:800;color:#398990}.tp-dps-l em{font-style:normal;text-transform:uppercase;letter-spacing:.1em}.tp-dps-l small{font-size:9.5px;color:#7d929e;white-space:nowrap}
+.tp-dps-l>span:last-child{display:flex;align-items:baseline;gap:5px;margin-top:3px}.tp-dps-l i{font-style:normal;font-weight:800;color:#398990}
+.tp-dps .tp-dps-l input{flex:1;min-width:0;border:0;outline:0;padding:0;background:transparent;box-shadow:none;font:800 28px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.02em;color:#173350;font-variant-numeric:tabular-nums}
+.tp-dps-chips{display:flex;gap:7px;margin-top:10px}.tp-dps-chips button{padding:8px 13px;border:1px solid #c8dce3;border-radius:99px;background:#fff;color:#173350;font:800 11.5px 'Plus Jakarta Sans',sans-serif;white-space:nowrap}.tp-dps-chips button:active{background:#e3f2f1;border-color:#398990}
+.tp-dps-m{margin-top:10px;font-size:12px;font-weight:700;line-height:1.5;color:#587484}.tp-dps-m.is-err{color:#b23a2e}
+.tp-dps-sk{height:92px;margin-top:12px;border-radius:18px;background:linear-gradient(100deg,#e6eff2 30%,#f4f9fa 50%,#e6eff2 70%);background-size:220% 100%;animation:tpDpsSk 1.3s linear infinite}@keyframes tpDpsSk{to{background-position:-220% 0}}
+.tp-dps-go{margin:16px 18px 0;min-height:48px;border:0;border-radius:15px;background:linear-gradient(135deg,#21496e,#10243d);color:#fff;font:800 14px 'Plus Jakarta Sans',sans-serif}.tp-dps-go:disabled{opacity:.45}
+@media (prefers-reduced-motion:reduce){.tp-dps-sk{animation:none}}
