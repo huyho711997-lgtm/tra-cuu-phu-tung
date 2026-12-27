@@ -4570,3 +4570,6 @@ html.dark .tp-q-row i,html.dark .tp-q-sk{background:#21405f}
 /* b374: màn chi tiết hồ sơ chỉ cuộn dọc, không cho kéo ngang cả trang (iOS nảy ngang khi có phần tử tràn).
    Các dải ảnh cuộn ngang bên trong có khung cuộn riêng nên vẫn vuốt được. */
 .tp-detail .rb-body{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
+/* b375: tên phụ tùng viết liền (A_B_C) hoặc mã dài phải xuống dòng, không được đẩy tràn thẻ */
+.tp-dg-c button{grid-template-columns:28px minmax(0,1fr) auto}
+.tp-dg-cm,.tp-dg-cm b,.tp-dg-cm small,.tp-dg-severity{min-width:0;overflow-wrap:anywhere}
