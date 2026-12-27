@@ -3862,7 +3862,6 @@ window.TascoBootSplash = (() => {
       </div></div>
     </div>
   </div>
-  <p class="ws-bottom-note"><svg class="ws-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 4-3.8 7-8 9-4.2-2-8-5-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg><span data-cloud-only hidden><span data-cloud-connection>Đang kết nối thư viện…</span> · </span><span>TASCO INSURANCE</span></p>
 </section>
 <section id="accountSection" data-shell-page="account" class="ws-journey ws-account-page" hidden aria-labelledby="accountPageTitle">
   <header class="ws-journey-hero ws-account-hero">
@@ -25356,6 +25355,8 @@ html.dark body.tasco-workspace{--tasco-nav-glass:linear-gradient(180deg,rgba(24,
 }
 .tasco-workspace #bottomNav [data-shell-nav=account].has-update::after{top:8px;box-shadow:0 0 0 2px #fff}
 html.dark .tasco-workspace #bottomNav [data-shell-nav=account].has-update::after,html.dark body.tasco-workspace #bottomNav [data-shell-nav=account].has-update::after{box-shadow:0 0 0 2px #101f32}
+/* Trang chủ: chừa vừa đủ cho thanh nổi, không để khoảng trống thừa dưới danh sách. */
+.tasco-workspace #mainApp[data-shell][data-page=home]{padding-bottom:calc(max(12px,env(safe-area-inset-bottom,0px) - 8px) + 74px)!important}
 @keyframes tascoNavPop{50%{transform:scale(1.16)}}
 @media(prefers-reduced-motion:reduce){
   .tasco-workspace #bottomNav[data-nav-motion] .ws-nav-icon{animation:none!important}
