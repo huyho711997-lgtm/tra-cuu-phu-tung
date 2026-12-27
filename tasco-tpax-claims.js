@@ -2593,11 +2593,11 @@
     if(typeof posSave==='function')posSave();
   }
   function closeDetail(){if(typeof lgUi!=='undefined'){lgUi?.shut();lgS.clear();}if(typeof dgYearCancel==='function')dgYearCancel(openSo);if(typeof btdUi!=='undefined')btdUi?.shut();gcnSheetClose?.();gcnCache?.leave();gcnPreloads.clear();pqLeave();dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';if(typeof posSave==='function')posSave();}
-  /* b361: bộ lọc trạng thái xếp theo quy trình TPAX (mã TTHS 02→17); trạng thái lạ đứng trước "HSBT hủy" */
-  const ST_FLOW=['chờ giám định hiện trường','đã giám định hiện trường','chờ giám định chi tiết','đã giám định chi tiết','chờ duyệt pasc','đã duyệt pasc','chờ duyệt hsbt','đã duyệt hsbt','chờ duyệt bảo lãnh','đã duyệt bảo lãnh','chờ duyệt đntt','đã duyệt đntt','kế toán duyệt','đã thanh toán'];
-  const stRank=t=>{const k=String(t||'').normalize('NFC').trim().toLowerCase(),i=ST_FLOW.indexOf(k);return i>=0?i:/hủy|huỷ/.test(k)?ST_FLOW.length+1:ST_FLOW.length;};
-  const stSort=(a,b)=>stRank(a)-stRank(b)||String(a).localeCompare(String(b),'vi');
   function pick(kind){
+    /* b361: bộ lọc trạng thái xếp theo quy trình TPAX (mã TTHS 02→17); trạng thái lạ đứng trước "HSBT hủy" */
+    const ST_FLOW=['chờ giám định hiện trường','đã giám định hiện trường','chờ giám định chi tiết','đã giám định chi tiết','chờ duyệt pasc','đã duyệt pasc','chờ duyệt hsbt','đã duyệt hsbt','chờ duyệt bảo lãnh','đã duyệt bảo lãnh','chờ duyệt đntt','đã duyệt đntt','kế toán duyệt','đã thanh toán'];
+    const stRank=t=>{const k=String(t||'').normalize('NFC').trim().toLowerCase(),i=ST_FLOW.indexOf(k);return i>=0?i:/hủy|huỷ/.test(k)?ST_FLOW.length+1:ST_FLOW.length;};
+    const stSort=(a,b)=>stRank(a)-stRank(b)||String(a).localeCompare(String(b),'vi');
     const multi=kind!=='gdv',title=multi?'Trạng thái':'Giám định viên';
     const opts=kind==='gdv'?[...new Set(rows.map(r=>r.gdv).filter(Boolean))].sort().map(v=>[v,gname(v),rows.filter(r=>r.gdv===v).length]):[...new Set(rows.map(r=>r.trang_thai).filter(Boolean))].sort(stSort).map(v=>[v,v,rows.filter(r=>r.trang_thai===v).length]);
     const selected=()=>pendingOnly?pendingStatuses():sts;
