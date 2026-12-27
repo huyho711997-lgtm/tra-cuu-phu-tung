@@ -4563,6 +4563,7 @@ html.dark .tp-ai-ct .tp-ai-sk{background:linear-gradient(100deg,#1b3352 30%,#244
 .tp-q-row.is-low i u{background:linear-gradient(90deg,#d65a4a,#ec8270)}.tp-q-row.is-low em,.tp-q-row.is-low small{color:#b9463a}
 .tp-q-msg{margin:10px 0 0;padding-top:10px;border-top:1px solid #edf3f5;font-size:12px;font-weight:600;line-height:1.5;color:#b9463a}
 .tp-q-sk{height:7px;margin-top:14px;border-radius:9px;background:#e8f0f3}
+.tp-q-card+.tp-q-card{margin-top:10px}
 html.dark .tp-q-hd b,html.dark .tp-q-grp>strong,html.dark .tp-q-row em{color:#e8f0f6}
 html.dark .tp-q-grp,html.dark .tp-q-msg{border-top-color:#25425f}
 html.dark .tp-q-row i,html.dark .tp-q-sk{background:#21405f}

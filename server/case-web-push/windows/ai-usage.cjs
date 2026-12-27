@@ -3,9 +3,9 @@
  * App ghi một lượt model 'tasco-usage' vào caseWebPushWindows/<chủ>/tpaxAi (dùng đúng luật Firebase đã có);
  * máy trung gian chạy lệnh chính thức `agy -p /usage` rồi ghi phần trăm vào state.msg. Không gửi email, khoá hay token.
  * prompts không có ocr/cls nên bộ đọc ảnh bỏ qua lượt này. */
-const {execFile}=require('node:child_process');
-const {existsSync}=require('node:fs');
-const {join}=require('node:path');
+const {execFile,spawn}=require('node:child_process');
+const {existsSync,readdirSync,statSync}=require('node:fs');
+const {join,delimiter}=require('node:path');
 const {tmpdir}=require('node:os');
 const MODEL='tasco-usage',JOB=/^[0-9]{13}_[a-f0-9]{16}$/;
 const FRESH=10*60000,CACHE=60000,MIN=[1,1,11];
@@ -41,13 +41,64 @@ async function readUsage(run=exec){
   try{return parseUsage(await run(['-p','/usage','--output-format','json']));}
   catch(e){throw Object.assign(Error('FAIL'),{code:/login|sign.?in|auth/i.test(String(e.stderr||e.message))?'LOGIN':'FAIL'});}
 }
-function watcher({db,base,log=()=>{},run=exec,clock=Date.now,every=4000}){
+/* Codex (tài khoản ChatGPT) mà phần OCR của extension đang dùng. Tìm codex.exe giống bridge/ocr-run.js */
+function findCodex(env=process.env){
+  const exe=process.platform==='win32'?'codex.exe':'codex';let bundled=[];
+  try{
+    const bin=join(env.LOCALAPPDATA,'OpenAI','Codex','bin');
+    bundled=readdirSync(bin).map(d=>join(bin,d,exe)).filter(p=>existsSync(p)).sort((a,b)=>statSync(b).mtimeMs-statSync(a).mtimeMs);
+  }catch(_){}
+  return [env.CODEX_PATH,...bundled,...String(env.PATH||'').split(delimiter).filter(Boolean).map(d=>join(d,exe))].find(p=>p&&existsSync(p))||'';
+}
+/* Hỏi `codex app-server` bằng lệnh chỉ đọc account/rateLimits/read: không mở phiên, không tốn hạn mức */
+function codexRpc(exe=findCodex(),args=['app-server'],wait=30000){
+  if(!exe)return Promise.reject(Object.assign(Error('NOCODEX'),{code:'NOCODEX'}));
+  return new Promise((ok,no)=>{
+    const p=spawn(exe,args,{cwd:tmpdir(),windowsHide:true,stdio:['pipe','pipe','ignore']});
+    let buf='',done=false;
+    const end=(err,val)=>{if(done)return;done=true;clearTimeout(tm);p.kill();err?no(err):ok(val);};
+    const fail=code=>end(Object.assign(Error(code),{code}));
+    const tm=setTimeout(()=>fail('FAIL'),wait);
+    const send=m=>p.stdin.write(JSON.stringify(m)+'\n');
+    p.on('error',()=>fail('FAIL'));p.on('exit',()=>fail('FAIL'));p.stdin.on('error',()=>{});
+    p.stdout.on('data',d=>{
+      buf+=d;let i;
+      while((i=buf.indexOf('\n'))>=0){
+        const line=buf.slice(0,i);buf=buf.slice(i+1);let m;try{m=JSON.parse(line);}catch(_){continue;}
+        if(m.id===1){send({method:'initialized'});send({id:2,method:'account/rateLimits/read'});}
+        else if(m.id===2){
+          if(m.error)fail(/auth|login|log in|401/i.test(String(m.error.message))?'LOGIN':'FAIL');
+          else end(null,m.result);
+        }
+      }
+    });
+    send({id:1,method:'initialize',params:{clientInfo:{name:'tasco-web-push',title:'TASCO Web Push',version:'1'}}});
+  });
+}
+/* -> [[% còn lại,giờ làm mới (giây),độ dài cửa sổ (phút)],…] cửa sổ ngắn đứng trước */
+function parseCodex(result){
+  const r=result?.rateLimits;
+  const list=[r?.primary,r?.secondary].filter(w=>w&&typeof w.usedPercent==='number')
+    .map(w=>[Math.max(0,Math.min(100,Math.round(100-w.usedPercent))),Number(w.resetsAt)||0,Number(w.windowDurationMins)||0])
+    .sort((a,b)=>a[2]-b[2]);
+  if(!list.length)throw Object.assign(Error('FAIL'),{code:'FAIL'});
+  return list;
+}
+/* Hai nguồn độc lập: một bên lỗi vẫn trả số của bên kia */
+async function readAll(run=exec,rpc=codexRpc){
+  const [a,x]=await Promise.allSettled([readUsage(run),Promise.resolve().then(rpc).then(parseCodex)]);
+  if(a.status==='rejected'&&x.status==='rejected')throw a.reason;
+  const out=a.status==='fulfilled'?a.value:{v:1,ae:a.reason.code||'FAIL'};
+  if(x.status==='fulfilled')out.x=x.value;else out.xe=x.reason.code||'FAIL';
+  return out;
+}
+function watcher({db,base,log=()=>{},run=exec,rpc=codexRpc,clock=Date.now,every=4000}){
   const seen=new Set();let busy=false,timer=null,cache=null;
   async function handle(id){
     const path=base+'/tpaxAi/'+id,state=(st,msg)=>db.raw(path+'/state',{method:'PUT',body:{st,done:st==='run'?0:1,total:1,read:0,fail:st==='error'?1:0,msg,at:clock()}});
     await state('run','');
     try{
-      if(!cache||clock()-cache.at>CACHE)cache={at:clock(),data:await readUsage(run)};
+      if(!cache||clock()-cache.at>CACHE)cache={at:clock(),data:await readAll(run,rpc)};
       await state('done',JSON.stringify(cache.data));
     }catch(e){log('Chưa lấy được hạn mức Antigravity ('+(e.code||'FAIL')+').');await state('error',e.code||'FAIL');}
   }
@@ -67,4 +118,4 @@ function watcher({db,base,log=()=>{},run=exec,clock=Date.now,every=4000}){
   }
   return {tick,start(){if(!timer){tick();timer=setInterval(tick,every);}},stop(){clearInterval(timer);timer=null;}};
 }
-module.exports={MODEL,parseUsage,readUsage,versionOk,watcher};
+module.exports={MODEL,parseUsage,readUsage,versionOk,findCodex,codexRpc,parseCodex,readAll,watcher};

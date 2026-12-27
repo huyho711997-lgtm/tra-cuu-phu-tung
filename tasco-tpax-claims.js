@@ -1066,6 +1066,7 @@
   /* b371: mức AI còn lại. Số liệu do máy trung gian lấy bằng lệnh agy /usage (server/case-web-push/windows/ai-usage.cjs) */
   const AI_Q_ERR={NOAGY:'Máy trung gian chưa có lệnh agy.',OLD:'agy trên máy trung gian đã cũ, cần bản 1.1.11 trở lên.',LOGIN:'agy trên máy trung gian chưa đăng nhập.',FAIL:'Máy trung gian chưa lấy được hạn mức.',
     OFF:'Máy trung gian đang tắt nên chưa lấy được số mới.',OLDSENDER:'Bộ gửi trên máy trung gian chưa nhận yêu cầu (chưa cài phần hạn mức).',AUTH:'Chưa đăng nhập AI nghiệp vụ.'};
+  const AI_Q_X={NOCODEX:'Máy trung gian chưa có Codex.',LOGIN:'Codex trên máy trung gian chưa đăng nhập.',FAIL:'Chưa lấy được hạn mức Codex.'};
   function aiReset(sec,now=Date.now()){
     if(!sec)return '';
     const d=new Date(sec*1000),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -1079,12 +1080,18 @@
       return '<div class="tp-q-row'+k+'"><span>'+label+'</span><i><u style="width:'+p+'%"></u></i><em>'+p+'%</em>'+(when?'<small>'+(p<=10?'Sắp hết · làm mới ':'Làm mới ')+esc(when)+'</small>':'')+'</div>';
     };
     const grp=(name,list)=>Array.isArray(list)?'<div class="tp-q-grp"><strong>'+name+'</strong>'+row('5 giờ',list[0])+row('Tuần',list[1])+'</div>':'';
-    const d=q.data,body=d?grp('Gemini',d.g)+grp('Claude &amp; GPT',d.c):q.busy?'<div class="tp-q-sk"></div><div class="tp-q-sk"></div>':'';
-    const sub=q.busy?'Đang hỏi máy trung gian…':d?'Máy trung gian · '+aiAgo(q.at):'Máy trung gian';
-    return '<section class="tp-ai-sec"><header class="tp-ai-sh"><span><b>Mức còn lại</b><small>Hạn mức Antigravity đang dùng</small></span>'
+    const d=q.data,sk=q.busy?'<div class="tp-q-sk"></div><div class="tp-q-sk"></div>':'';
+    const msg=t=>t?'<p class="tp-q-msg">'+esc(t)+'</p>':'';
+    const card=(ic,name,sub,body)=>'<div class="tp-ai-card tp-q-card"><div class="tp-q-hd"><span class="tp-ai-ic">'+ic+'</span><span><b>'+name+'</b><small>'+esc(sub)+'</small></span></div>'+body+'</div>';
+    const when=q.busy?'Đang hỏi máy trung gian…':d?'Máy trung gian · '+aiAgo(q.at):'Máy trung gian';
+    const agy=d?grp('Gemini',d.g)+grp('Claude &amp; GPT-OSS',d.c):'';
+    const agyCard=card(AI_IC.chip,'Antigravity',when,(agy||(d?.ae?'':sk))+msg(q.err?AI_Q_ERR[q.err]||AI_Q_ERR.FAIL:d?.ae?AI_Q_ERR[d.ae]||AI_Q_ERR.FAIL:''));
+    const span=m=>m&&m<=360?'5 giờ':m>20000?'Tháng':'Tuần';
+    const cx=Array.isArray(d?.x)?'<div class="tp-q-grp">'+d.x.map(w=>row(span(w[2]),w)).join('')+'</div>':'';
+    const cxCard=cx||d?.xe?card(AI_IC.chip,'Codex · GPT','Tài khoản ChatGPT, dùng cho OCR trên extension',cx+msg(d?.xe?AI_Q_X[d.xe]||AI_Q_X.FAIL:'')):'';
+    return '<section class="tp-ai-sec"><header class="tp-ai-sh"><span><b>Mức còn lại</b><small>Hạn mức của từng AI đang dùng</small></span>'
       +'<button type="button" class="tp-ai-rf'+(q.busy?' is-busy':'')+'" data-q-rf'+(q.busy?' disabled':'')+' aria-label="Lấy lại hạn mức AI">'+I.reo+'<span>'+(q.busy?'Đang lấy…':'Lấy lại')+'</span></button></header>'
-      +'<div class="tp-ai-card tp-q-card"><div class="tp-q-hd"><span class="tp-ai-ic">'+AI_IC.chip+'</span><span><b>Antigravity</b><small>'+esc(sub)+'</small></span></div>'+body
-      +(q.err?'<p class="tp-q-msg">'+esc(AI_Q_ERR[q.err]||AI_Q_ERR.FAIL)+'</p>':'')+'</div></section>';
+      +agyCard+cxCard+'</section>';
   }
   const Q_KEY='tasco.ai.usage';
   /* Giao một lượt "tasco-usage" rồi chờ máy trung gian ghi kết quả; xong thì xoá lượt */
