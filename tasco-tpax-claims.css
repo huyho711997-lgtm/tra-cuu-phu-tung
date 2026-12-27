@@ -4395,4 +4395,14 @@ button.tp-hero-dp{margin:0;font-family:inherit;cursor:pointer;-webkit-tap-highli
 .tp-dps-m{margin-top:10px;font-size:12px;font-weight:700;line-height:1.5;color:#587484}.tp-dps-m.is-err{color:#b23a2e}
 .tp-dps-sk{height:92px;margin-top:12px;border-radius:18px;background:linear-gradient(100deg,#e6eff2 30%,#f4f9fa 50%,#e6eff2 70%);background-size:220% 100%;animation:tpDpsSk 1.3s linear infinite}@keyframes tpDpsSk{to{background-position:-220% 0}}
 .tp-dps-go{margin:16px 18px 0;min-height:48px;border:0;border-radius:15px;background:linear-gradient(135deg,#21496e,#10243d);color:#fff;font:800 14px 'Plus Jakarta Sans',sans-serif}.tp-dps-go:disabled{opacity:.45}
+/* b359: khung bám đúng vùng nhìn thấy (rpPickerViewport); bàn phím mở thì bảng gọn lại để thấy đủ ô nhập và nút lưu */
+.dr-sheet-bg.tp-dps{top:var(--rp-picker-top,0px);bottom:auto;height:var(--rp-picker-height,100%);overflow:hidden;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+.tp-dps .dr-sheet{max-height:100%;box-sizing:border-box}
+.tp-dps.is-keyboard{padding-top:0}
+.tp-dps.is-keyboard .dr-sheet{padding-bottom:10px}
+.tp-dps.is-keyboard .tp-dps-now,.tp-dps.is-keyboard .tp-dps-l{margin-top:7px}
+.tp-dps.is-keyboard .tp-dps-l{padding:8px 14px}
+.tp-dps.is-keyboard .tp-dps-l input{font-size:23px}
+.tp-dps.is-keyboard .tp-dps-chips{margin-top:7px}
+.tp-dps.is-keyboard .tp-dps-go{margin-top:10px;min-height:44px}
 @media (prefers-reduced-motion:reduce){.tp-dps-sk{animation:none}}

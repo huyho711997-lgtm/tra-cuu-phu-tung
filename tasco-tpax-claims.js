@@ -67,7 +67,7 @@
     try{
       const all=[];
       for(let s=0;;s+=1000){
-        const page=extra=>client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,lh_nv,so_hd,gcn,don_vi_xu_ly,duyet'+extra).eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
+        const page=extra=>client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,du_phong,lh_nv,so_hd,gcn,don_vi_xu_ly,duyet'+extra).eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
         let r=await page(',ten_gdv:detail->ho_so->>ten_gdv,hang:detail->ho_so->>hang_xe_ten,hieu:detail->ho_so->>hieu_xe_ten');
         if(r.error)r=await page('');   /* không lấy được họ tên GĐV thì vẫn tải danh sách, hiện tên đăng nhập */
         if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;
@@ -732,12 +732,12 @@
   const stCode=rec=>String(rec?.data?.ma_trang_thai||rec?.detail?.ho_so?.ma_trang_thai||'');
   const stBack=so=>{const rec=recBySo[so]||(openSo===so?lastRec:null);return BACK[stCode(rec)]||null;};
   /* Nhãn trạng thái trên thẻ đầu, cùng kiểu Giám định từ xa: bước giám định/trình thì bấm được để chuyển trạng thái */
-  /* b357: số tiền dự phòng (ước tổn thất TPAX) ở thẻ đầu hồ sơ */
+  /* b357: số tiền dự phòng ở thẻ đầu hồ sơ. du_phong = "Ước theo điểm" đọc từ TPAX; chưa đọc lần nào thì tạm lấy ước tổn thất của danh sách */
   function dpHtml(r){
-    const n=Number(r?.so_tien),v=n>0?n.toLocaleString('vi-VN')+'đ':'—';
+    const n=Number(r?.du_phong??r?.so_tien),v=n>0?n.toLocaleString('vi-VN')+'đ':'—';
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7zm0 0 11-3v3M16 13h.01"/></svg><em>Số tiền dự phòng</em><b>'+v+'</b>';
   }
-  /* b358: bấm số dự phòng để chỉnh. Lệnh dp_load đọc số đang có trên TPAX theo từng loại hình, dp_save lưu rồi đọc lại đối chiếu (du-phong-jobs.js, extension 1.35.152) */
+  /* b358: bấm số dự phòng để chỉnh. Lệnh dp_load đọc "Ước theo điểm" theo từng loại hình, dp_save lưu rồi đọc lại đối chiếu (du-phong-jobs.js, extension 1.35.153) */
   const dpBusy=new Set();
   const dpVnd=n=>Number(n||0).toLocaleString('vi-VN');
   const dpNum=v=>Number(String(v??'').replace(/\D/g,'').slice(0,11));
@@ -751,14 +751,13 @@
     if(dpBusy.has(so))return tpToast('Đang lưu dự phòng hồ sơ này, chờ một chút.');
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-pick tp-dps';
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Điều chỉnh dự phòng"><div class="dr-sheet-h"><h4>Điều chỉnh dự phòng<small>'+esc([r.bien_xe,String(so).replace(/^TPAX\//,'')].filter(Boolean).join(' · '))+'</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-dps-b" data-b></div><p class="tp-dps-m" data-m role="status" aria-live="polite" hidden></p><button type="button" class="tp-dps-go" data-go disabled>Lưu lên TPAX</button></div>';
-    const q=s=>bg.querySelector(s),vv=root.visualViewport;let lines=[],reading=false;
-    const fit=()=>{if(vv)bg.style.paddingBottom=Math.max(0,root.innerHeight-vv.height-vv.offsetTop)+'px';};
-    const close=()=>{vv?.removeEventListener('resize',fit);bg.remove();};
+    const q=s=>bg.querySelector(s);let lines=[],reading=false,release=()=>{};
+    const close=()=>{release();release=()=>{};bg.remove();};
     const say=(t,k='')=>{const m=q('[data-m]');m.hidden=!t;m.textContent=t||'';m.className='tp-dps-m'+(k?' is-'+k:'');};
     const total=()=>lines.reduce((a,x)=>a+x.to,0);
     const state=()=>{const go=q('[data-go]');go.textContent='Lưu lên TPAX';go.dataset.go='save';go.disabled=!lines.length||lines.some(x=>!(x.to>0))||lines.every(x=>x.to===x.from);const t=q('[data-total]');if(t)t.textContent=dpVnd(total())+'đ';};
     const paint=()=>{
-      q('[data-b]').innerHTML='<div class="tp-dps-now"><span>Đang trên TPAX</span><b>'+dpVnd(lines.reduce((a,x)=>a+x.from,0))+'đ</b></div>'+lines.map((x,i)=>'<label class="tp-dps-l"><span><em>'+esc(x.ten||x.lh_nv)+(x.thue?' · thuế '+x.thue+'%':'')+'</em>'+(lines.length>1?'<small>đang '+dpVnd(x.from)+'</small>':'')+'</span><span><input type="text" inputmode="numeric" autocomplete="off" data-i="'+i+'" value="'+dpVnd(x.to)+'" aria-label="Số dự phòng mới, '+esc(x.ten||x.lh_nv)+'"><i>đ</i></span></label>').join('')+
+      q('[data-b]').innerHTML='<div class="tp-dps-now"><span>Đang trên TPAX · ước theo điểm</span><b>'+dpVnd(lines.reduce((a,x)=>a+x.from,0))+'đ</b></div>'+lines.map((x,i)=>'<label class="tp-dps-l"><span><em>'+esc(x.ten||x.lh_nv)+(x.thue?' · thuế '+x.thue+'%':'')+'</em>'+(lines.length>1?'<small>đang '+dpVnd(x.from)+'</small>':'')+'</span><span><input type="text" inputmode="numeric" autocomplete="off" data-i="'+i+'" value="'+dpVnd(x.to)+'" aria-label="Số dự phòng mới, '+esc(x.ten||x.lh_nv)+'"><i>đ</i></span></label>').join('')+
         (lines.length>1?'<div class="tp-dps-now"><span>Tổng dự phòng mới</span><b data-total></b></div>':'<div class="tp-dps-chips"><button type="button" data-add="1000000">+1 triệu</button><button type="button" data-add="5000000">+5 triệu</button><button type="button" data-add="10000000">+10 triệu</button></div>');
       state();
     };
@@ -766,10 +765,12 @@
     const load=async(keep)=>{
       if(reading)return;reading=true;lines=[];q('[data-b]').innerHTML='<div class="tp-dps-sk"></div>';q('[data-go]').disabled=true;if(!keep)say('Đang đọc dự phòng trên TPAX…','wait');
       try{
-        await tpRefreshRelay(152);
+        await tpRefreshRelay(153);
         const w=await dpJob('dp_load',so,{});if(!w.ok)throw Error(w.msg);
-        lines=(JSON.parse(w.msg).r||[]).map(([lh_nv,tien,thue,ten])=>({lh_nv,from:Number(tien),to:Number(tien),thue:Number(thue),ten}));
-        if(!lines.length)throw Error('TPAX chưa có dòng dự phòng nào, hãy chọn loại hình trên TPAX.');
+        const d=JSON.parse(w.msg);if(d.v!==2)throw Error('Máy trung gian chưa nạp bản mới, hãy thử lại sau ít phút.');
+        lines=(d.r||[]).map(([lh_nv,tien,thue,ten])=>({lh_nv,from:Number(tien),to:Number(tien),thue:Number(thue),ten}));
+        if(!lines.length)throw Error('Hồ sơ chưa có loại hình để lập dự phòng, hãy kiểm tra trên TPAX.');
+        const row=rows.find(x=>x.so_hs===so);if(row&&Number.isFinite(d.t)){row.du_phong=d.t;tpRefreshHero(so);}
         paint();if(!keep)say('');
       }catch(e){q('[data-b]').innerHTML='';fail(e.message||String(e));}
       finally{reading=false;}
@@ -780,7 +781,7 @@
       try{
         const w=await dpJob('dp_save',so,{rows:sent});if(!w.ok)throw Error(w.msg);
         let t=null;try{t=JSON.parse(w.msg).total;}catch(_){}
-        const row=rows.find(x=>x.so_hs===so);if(row&&t!=null){row.so_tien=t;tpRefreshHero(so);}
+        const row=rows.find(x=>x.so_hs===so);if(row&&t!=null){row.du_phong=t;tpRefreshHero(so);}
         close();tpToast(t!=null?'Đã lưu dự phòng '+dpVnd(t)+'đ lên TPAX.':'Đã lưu dự phòng lên TPAX.');
       }catch(e){const m=e.message||String(e);if(bg.isConnected){lines=[];fail(m);}else tpToast('Dự phòng: '+m);}
       finally{dpBusy.delete(so);}
@@ -792,8 +793,8 @@
       const go=e.target.closest('[data-go]');if(go&&!go.disabled)return void(go.dataset.go==='load'?load():save());
     });
     bg.addEventListener('input',e=>{const f=e.target.closest('[data-i]');if(!f)return;const x=lines[Number(f.dataset.i)];if(!x)return;x.to=dpNum(f.value);f.value=x.to?dpVnd(x.to):'';state();});
-    bg.addEventListener('focusin',e=>{const f=e.target.closest('[data-i]');if(f)setTimeout(()=>{try{f.select();f.scrollIntoView({block:'nearest'});}catch(_){}},60);});
-    document.body.appendChild(bg);vv?.addEventListener('resize',fit);load();
+    bg.addEventListener('focusin',e=>{const f=e.target.closest('[data-i]');if(f)setTimeout(()=>{try{f.select();const box=q('.dr-sheet'),l=f.closest('.tp-dps-l'),a=l.getBoundingClientRect(),b=box.getBoundingClientRect();if(a.top<b.top)box.scrollTop-=b.top-a.top+8;else if(a.bottom>b.bottom)box.scrollTop+=a.bottom-b.bottom+8;}catch(_){}},260);});
+    document.body.appendChild(bg);release=rpPickerViewport(bg);load();
   }
   function stChipHtml(r){
     const t=r?.trang_thai||'—',k=/hủy/i.test(t)?'bad':/hoàn thành|đã duyệt|đã bồi thường|đã thanh toán/i.test(t)?'ok':'wait',on=backBusy===r?.so_hs,can=!!stBack(r?.so_hs);
