@@ -152,6 +152,7 @@ async function run(){
    }
  }});
  /* AI đọc hồ sơ TPAX chạy nền trên máy này: app giao lượt rồi có thể thoát; đọc xong gửi thông báo (bấm vào mở đúng hồ sơ). */
+ try{require('./ai-usage.cjs').watcher({db,base,log}).start();}catch(_){log('Chưa bật được phần hạn mức AI.');}
  tpaxAi.watcher({db,base,log,notifyPush:async(job,n)=>{
    /* b128: đẩy hồ sơ giám định từ xa lên TPAX xong (app đã giao lệnh rồi thoát) */
    const data=caseNotice.payload('tpax_push',job.plate,job.id,n);

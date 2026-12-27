@@ -1063,6 +1063,49 @@
     pc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M8.5 20h7M12 16.5V20"/></svg>'};
   const aiAgo=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<1?'vừa xong':m<60?m+' phút trước':m<1440?Math.round(m/60)+' giờ trước':Math.round(m/1440)+' ngày trước';};
   const aiProv=e=>String(e.provider||'Khác').replace(/\s*\(Tailscale\)/i,'');
+  /* b371: mức AI còn lại. Số liệu do máy trung gian lấy bằng lệnh agy /usage (server/case-web-push/windows/ai-usage.cjs) */
+  const AI_Q_ERR={NOAGY:'Máy trung gian chưa có lệnh agy.',OLD:'agy trên máy trung gian đã cũ, cần bản 1.1.11 trở lên.',LOGIN:'agy trên máy trung gian chưa đăng nhập.',FAIL:'Máy trung gian chưa lấy được hạn mức.',
+    OFF:'Máy trung gian đang tắt nên chưa lấy được số mới.',OLDSENDER:'Bộ gửi trên máy trung gian chưa nhận yêu cầu (chưa cài phần hạn mức).',AUTH:'Chưa đăng nhập AI nghiệp vụ.'};
+  function aiReset(sec,now=Date.now()){
+    if(!sec)return '';
+    const d=new Date(sec*1000),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    return d.toDateString()===new Date(now).toDateString()?'lúc '+hm:['Chủ nhật','thứ Hai','thứ Ba','thứ Tư','thứ Năm','thứ Sáu','thứ Bảy'][d.getDay()]+', '+hm;
+  }
+  function aiQuotaHtml(q){
+    if(!q)return '';
+    const row=(label,x)=>{
+      if(!Array.isArray(x))return '';
+      const p=Math.max(0,Math.min(100,Number(x[0])||0)),k=p<=10?' is-low':p<=30?' is-mid':'',when=aiReset(x[1]);
+      return '<div class="tp-q-row'+k+'"><span>'+label+'</span><i><u style="width:'+p+'%"></u></i><em>'+p+'%</em>'+(when?'<small>'+(p<=10?'Sắp hết · làm mới ':'Làm mới ')+esc(when)+'</small>':'')+'</div>';
+    };
+    const grp=(name,list)=>Array.isArray(list)?'<div class="tp-q-grp"><strong>'+name+'</strong>'+row('5 giờ',list[0])+row('Tuần',list[1])+'</div>':'';
+    const d=q.data,body=d?grp('Gemini',d.g)+grp('Claude &amp; GPT',d.c):q.busy?'<div class="tp-q-sk"></div><div class="tp-q-sk"></div>':'';
+    const sub=q.busy?'Đang hỏi máy trung gian…':d?'Máy trung gian · '+aiAgo(q.at):'Máy trung gian';
+    return '<section class="tp-ai-sec"><header class="tp-ai-sh"><span><b>Mức còn lại</b><small>Hạn mức Antigravity đang dùng</small></span>'
+      +'<button type="button" class="tp-ai-rf'+(q.busy?' is-busy':'')+'" data-q-rf'+(q.busy?' disabled':'')+' aria-label="Lấy lại hạn mức AI">'+I.reo+'<span>'+(q.busy?'Đang lấy…':'Lấy lại')+'</span></button></header>'
+      +'<div class="tp-ai-card tp-q-card"><div class="tp-q-hd"><span class="tp-ai-ic">'+AI_IC.chip+'</span><span><b>Antigravity</b><small>'+esc(sub)+'</small></span></div>'+body
+      +(q.err?'<p class="tp-q-msg">'+esc(AI_Q_ERR[q.err]||AI_Q_ERR.FAIL)+'</p>':'')+'</div></section>';
+  }
+  const Q_KEY='tasco.ai.usage';
+  /* Giao một lượt "tasco-usage" rồi chờ máy trung gian ghi kết quả; xong thì xoá lượt */
+  async function aiQuotaFetch(alive){
+    let ctx;try{ctx=await fbCtx();}catch(_){throw 'AUTH';}
+    const cfg=await fbReq(ctx,'/config').catch(()=>null),hb=Number(cfg?.heartbeat)||0;
+    if(!hb||Math.abs(Date.now()-hb)>5*60000)throw 'OFF';
+    const id=String(Date.now()).padStart(13,'0')+'_'+hex(8);
+    await fbReq(ctx,'/tpaxAi/'+id,{method:'PUT',body:JSON.stringify({so:'usage',at:{'.sv':'timestamp'},model:'tasco-usage',files:{0:{id:'usage00000',name:'usage'}},prompts:{dk:'usage'}})});
+    try{
+      const t0=Date.now();let seen=false;
+      while(alive()&&Date.now()-t0<(seen?70000:20000)){
+        await new Promise(r=>setTimeout(r,1500));
+        const s=await fbReq(ctx,'/tpaxAi/'+id+'/state').catch(()=>null);if(!s)continue;
+        seen=true;
+        if(s.st==='error')throw String(s.msg||'FAIL');
+        if(s.st==='done'){const data=JSON.parse(s.msg);if(data?.v!==1)throw 'FAIL';return data;}
+      }
+      throw seen?'FAIL':'OLDSENDER';
+    }finally{fbReq(ctx,'/tpaxAi/'+id,{method:'DELETE'}).catch(()=>{});}
+  }
   function anSettingsHtml(st){
     const m=an.models,rl=st.rl;
     /* --- mô hình --- */
@@ -1107,12 +1150,13 @@
       }
     }
     const rlSec='<section class="tp-ai-sec"><header class="tp-ai-sh"><span><b>Máy trung gian</b><small>Chỉ máy này nhận lệnh ghi lên TPAX (sửa tai nạn, đẩy giấy tờ, sửa hạng mục)</small></span></header>'+rlBody+'</section>';
-    return '<div class="dr-sheet"><div class="dr-sheet-h"><h4>Cài đặt AI &amp; máy trung gian<small>Áp dụng trên thiết bị này</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-ai-sb">'+mdSec+rlSec+'</div></div>';
+    return '<div class="dr-sheet"><div class="dr-sheet-h"><h4>Cài đặt AI &amp; máy trung gian<small>Áp dụng trên thiết bị này</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-ai-sb">'+mdSec+aiQuotaHtml(st.q)+rlSec+'</div></div>';
   }
   async function anSettings(){
     if(document.querySelector('.tp-an-sheet'))return;
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-an-sheet tp-ai-sheet';document.body.appendChild(bg);
-    const st={err:'',mdOpen:false,rlOpen:false,ed:'',rf:{busy:false,msg:'',bad:false},rl:{loading:true,devs:[],relay:'',err:''}};
+    const st={err:'',mdOpen:false,rlOpen:false,ed:'',rf:{busy:false,msg:'',bad:false},rl:{loading:true,devs:[],relay:'',err:''},q:{busy:false,data:null,at:0,err:''}};
+    try{const c=JSON.parse(localStorage.getItem(Q_KEY));if(c?.data?.v===1){st.q.data=c.data;st.q.at=c.at;}}catch(_){}
     const rlLoad=async()=>{
       try{
         const [d,r]=await Promise.all([client.from('tpax_devices').select('id,name,info,version,tpax_open,last_seen').order('last_seen',{ascending:false}).limit(20),client.from('tpax_relay').select('device_id').eq('k','relay').maybeSingle()]);
@@ -1138,6 +1182,7 @@
       if(e.target.closest('[data-rl-cancel]')){st.ed='';return paint();}
       if(e.target.closest('[data-md-tg]')){st.mdOpen=!st.mdOpen;return paint();}
       if(e.target.closest('[data-rl-tg]')){st.rlOpen=!st.rlOpen;return paint();}
+      if(e.target.closest('[data-q-rf]'))return qLoad();
       if(e.target.closest('[data-md-rf]')){
         if(st.rf.busy)return;st.rf={busy:true,msg:'',bad:false};paint();
         const r=await anModelsRefresh();if(!bg.isConnected)return;
@@ -1155,7 +1200,17 @@
       try{st.err='';await window.TascoAsk.setDocModel(b.dataset.mp);if(an.models)an.models.selected=b.dataset.mp;st.mdOpen=false;}catch(x){st.err=String(x?.message||x);}
       paint();
     });
+    const qLoad=async()=>{
+      if(st.q.busy)return;st.q.busy=true;st.q.err='';paint();
+      try{
+        const data=await aiQuotaFetch(()=>bg.isConnected);
+        st.q.data=data;st.q.at=Date.now();
+        try{localStorage.setItem(Q_KEY,JSON.stringify({data,at:st.q.at}));}catch(_){}
+      }catch(e){st.q.err=typeof e==='string'?e:'FAIL';}
+      st.q.busy=false;if(bg.isConnected&&!st.ed)paint();
+    };
     swipeClose(bg,()=>{bg.remove();});
+    qLoad();
     paint();rlLoad().then(()=>{if(bg.isConnected)paint();});if(!an.models){await anModels();if(bg.isConnected)paint();}
   }
   /* Thông tin AI đọc được mà TPAX đã có: không có ô chọn, chỉ báo khớp hay khác TPAX */

@@ -4548,3 +4548,21 @@ html.dark .tp-ai-msg{background:#1c3b33;color:#a9e6d3}html.dark .tp-ai-msg.is-ba
 html.dark .tp-rl-hero{box-shadow:0 0 0 1px rgba(255,255,255,.07)}
 html.dark .tp-ai-ct .tp-ai-sk{background:linear-gradient(100deg,#1b3352 30%,#24405f 50%,#1b3352 70%);background-size:220% 100%}
 @media(prefers-reduced-motion:reduce){.tp-ai-rf.is-busy svg{animation:none}.tp-ai-cv{transition:none}}
+/* b371: mức AI còn lại trong Cài đặt AI */
+.tp-q-card{padding:12px 14px}
+.tp-q-hd{display:flex;align-items:center;gap:12px}.tp-q-hd>span:nth-child(2){flex:1;min-width:0}
+.tp-q-hd b{display:block;font-size:14px;font-weight:800;color:#173350}.tp-q-hd small{display:block;margin-top:2px;font-size:11.5px;font-weight:600;color:#6c8696}
+.tp-q-grp{margin-top:10px;padding-top:10px;border-top:1px solid #edf3f5}
+.tp-q-grp>strong{display:block;font-size:12.5px;font-weight:800;color:#173350}
+.tp-q-row{display:grid;grid-template-columns:44px 1fr 40px;align-items:center;column-gap:10px;margin-top:8px}
+.tp-q-row span{font-size:11px;font-weight:700;color:#6c8696}
+.tp-q-row i{display:block;height:7px;border-radius:9px;background:#e8f0f3;overflow:hidden}.tp-q-row i u{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2f8f8a,#58c2b4)}
+.tp-q-row em{font-style:normal;text-align:right;font-size:12.5px;font-weight:800;color:#173350;font-variant-numeric:tabular-nums}
+.tp-q-row small{grid-column:2/4;margin-top:3px;font-size:10.5px;font-weight:600;color:#8298a6}
+.tp-q-row.is-mid i u{background:linear-gradient(90deg,#d99a2b,#f0bd55)}.tp-q-row.is-mid em{color:#a86f0c}
+.tp-q-row.is-low i u{background:linear-gradient(90deg,#d65a4a,#ec8270)}.tp-q-row.is-low em,.tp-q-row.is-low small{color:#b9463a}
+.tp-q-msg{margin:10px 0 0;padding-top:10px;border-top:1px solid #edf3f5;font-size:12px;font-weight:600;line-height:1.5;color:#b9463a}
+.tp-q-sk{height:7px;margin-top:14px;border-radius:9px;background:#e8f0f3}
+html.dark .tp-q-hd b,html.dark .tp-q-grp>strong,html.dark .tp-q-row em{color:#e8f0f6}
+html.dark .tp-q-grp,html.dark .tp-q-msg{border-top-color:#25425f}
+html.dark .tp-q-row i,html.dark .tp-q-sk{background:#21405f}
