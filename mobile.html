@@ -10024,6 +10024,25 @@ window.TascoAsk=(()=>{
     const r=await docModels();if(id&&!r.entries.some(e=>e.id===id))throw new Error('Mô hình không còn trong danh sách hoặc không hỗ trợ đọc ảnh.');
     try{if(id)localStorage.setItem(docKey(),id);else localStorage.removeItem(docKey());}catch(_){throw new Error('Không lưu được lựa chọn trên thiết bị này.');}
   }
+  /* b367: "Lấy lại" trong Cài đặt AI & máy trung gian (Hồ sơ TPAX). Nạp lại cấu hình AI đã lưu (có thể vừa đổi ở AI nghiệp vụ hoặc tab khác)
+     rồi hỏi lại CLIProxyAPI trên máy trung gian danh sách mô hình Antigravity (cùng cách nút "Lấy danh sách" của AI nghiệp vụ).
+     Lấy lỗi thì giữ danh sách cũ và trả lý do trong warn. DeepSeek / Gemini dùng danh sách cấu hình sẵn nên chỉ nạp lại. */
+  async function refreshDocModels(){
+    if(!api){try{api=await window.TascoWeekly?.askBridge?.();}catch(_){api=null;}}
+    if(!api?.me?.()?.uid)throw new Error('Hãy đăng nhập AI nghiệp vụ trước khi chọn mô hình.');
+    await loadBundle();
+    S.cfg=null;
+    let agy=null,warn='';
+    if(agyBase()){
+      try{
+        const c=cfg(),names=await B.Models.listModels('antigravity',c);
+        if(!names.length)warn='Máy trung gian chưa liệt kê mô hình nào. Hãy đăng nhập tài khoản Antigravity trong CLIProxyAPI trên máy tính.';
+        else{c.providers.antigravity=Object.assign({},c.providers.antigravity,{models:B.Models.parseAgyModels?B.Models.parseAgyModels(names):names});S.cfg=B.Models.save(c);agy=B.Models.entries(S.cfg).filter(e=>e.provider==='antigravity').length;}
+      }catch(err){warn=String(err&&err.message||'Không lấy được danh sách mô hình Antigravity.');}
+    }
+    const r=await docModels();
+    return {entries:r.entries,selected:r.selected,refreshed:Date.now(),agy,warn};
+  }
   const LOSS_AI_PROMPT='Bạn trích thông tin vụ tổn thất xe cơ giới từ văn bản người dùng dán (có thể sai định dạng, thiếu dòng, viết tắt). Chỉ trả về MỘT đối tượng JSON, không giải thích, đúng các khoá: gdht, gdct, hienTruong, bienSo, diaDiemVTT, nguyenNhan, moTaTonThat, ngayThongBao, ngayTonThat (dd/mm/yyyy hh:mm:ss nếu có), laiXe, dienThoaiLaiXe, nguoiLienHe, dienThoaiLienHe, maVuTonThat, canBoXuLy, vcx, tnds. vcx và tnds là đối tượng {has:boolean, clauses, from, to, soGcn, hangXe, hieuXe, donViCapDon, chuXe, chuXePhone}. has=true nếu văn bản có nhắc loại bảo hiểm đó. from/to là ngày hiệu lực (giữ cả giờ nếu có, dạng "HH giờ MM phút dd/mm/yyyy"). Số điện thoại chỉ gồm chữ số; chủ xe ghi "X" nghĩa là chưa có số. Không bịa: thiếu thì để chuỗi rỗng.';
   async function parseLossText(text,opt={}){
     const signal=opt.signal||new AbortController().signal,body=String(text||'').trim().slice(0,12000);
@@ -10835,7 +10854,7 @@ window.TascoAsk=(()=>{
     if(b)b.innerHTML='<div class="ai-deny"><b>AI nghiệp vụ</b><p>'+window.TASCO_AI_DENY+'</p></div>';
   }
   return {relayIntent:gate(relayIntent),relayTranscribe:gate(relayTranscribe),paint:paintGate,reset,readPlate:gate(readPlate),readInspection:gate(readInspection),readDocument:gate(readDocument),docJobSpec:gate(docJobSpec),readVision:gate(readVision),readIdCard:gate(readIdCard),
-    docModels:gate(docModels),docModelInfo:async()=>aiOK()?docModelInfo():null,setDocModel:gate(setDocModel),parseLossText:gate(parseLossText),planFromText:gate(planFromText),suggestInspectionModels:gate(suggestInspectionModels),
+    docModels:gate(docModels),refreshDocModels:gate(refreshDocModels),docModelInfo:async()=>aiOK()?docModelInfo():null,setDocModel:gate(setDocModel),parseLossText:gate(parseLossText),planFromText:gate(planFromText),suggestInspectionModels:gate(suggestInspectionModels),
     lookupModels:gate(lookupModels),setLookupModel:gate(setLookupModel),analyzeScene:gate(analyzeScene),sceneModels:gate(sceneModels),normPlate,transcribeForScene:gate(transcribeForScene),transcribeSegment:gate(transcribeSegment),
     transcribeFull:gate(transcribeFull),canTranscribe:async(...a)=>aiOK()?canTranscribe(...a):false,relayHost,transcribeForLookup:gate(transcribeForLookup),plateKey:plKey,leave:()=>{closeSheet();S.needEnd=true;if(S.voice)voiceCancel();}};
 })();
