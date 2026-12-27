@@ -4567,3 +4567,6 @@ html.dark .tp-ai-ct .tp-ai-sk{background:linear-gradient(100deg,#1b3352 30%,#244
 html.dark .tp-q-hd b,html.dark .tp-q-grp>strong,html.dark .tp-q-row em{color:#e8f0f6}
 html.dark .tp-q-grp,html.dark .tp-q-msg{border-top-color:#25425f}
 html.dark .tp-q-row i,html.dark .tp-q-sk{background:#21405f}
+/* b374: màn chi tiết hồ sơ chỉ cuộn dọc, không cho kéo ngang cả trang (iOS nảy ngang khi có phần tử tràn).
+   Các dải ảnh cuộn ngang bên trong có khung cuộn riêng nên vẫn vuốt được. */
+.tp-detail .rb-body{overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y pinch-zoom}
