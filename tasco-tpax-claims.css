@@ -4219,3 +4219,4 @@ html.dark #tpaxPage .dr-who small.dr-xe{color:#8fd8cd}
 #tpaxPage .dr-foot small.dr-loai{margin:0 auto 0 0;padding-left:8px;border-left:1px solid #d5e0e6;line-height:1.2;white-space:nowrap}
 #tpaxPage .dr-foot small.dr-loai.is-tnds{color:var(--ws-text,#14283f);font-weight:850}
 html.dark #tpaxPage .dr-foot small.dr-loai{border-left-color:#33485c}
+#tpaxPage .dr-st::before{order:1;margin-right:3px}
