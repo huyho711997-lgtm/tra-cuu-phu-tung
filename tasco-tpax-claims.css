@@ -4364,3 +4364,6 @@ html.dark .tp-mail-page .ai-sec{color:#7fd8bd}
 .tp-load-pill[data-state="bad"] i{background:rgba(255,150,140,.2);color:#ffb3aa}
 .tp-load-pill svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:reduce){.tp-load-pill[data-state="run"] i{animation:none}}
+
+/* b356: hồ sơ nhiều ảnh - hàng tổn thất ngoài màn hình chưa dựng, chuyển tab Tổn thất không bị khựng */
+.tp-detail .tp-tt-r{content-visibility:auto;contain-intrinsic-size:auto 150px}

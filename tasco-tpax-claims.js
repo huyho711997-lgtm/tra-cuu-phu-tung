@@ -3276,7 +3276,7 @@
     let c='tp-ph-'+k+(lo?' is-lo':'');
     if(!phFx.seen.has(b))c+=' is-new';else if(!lo&&phFx.lo.has(b))c+=' is-up';
     const co=cloudOf(x);if(co)c+=' is-cl';
-    return '<button type="button" class="'+c+'" style="--i:'+Math.min(i,14)+(co?';background-image:url('+(loc||'data:image/jpeg;base64,'+x.thumb)+')':'')+'" data-ph-open="'+x.bt+'" aria-label="'+esc('Xem ảnh '+(x.nhom_anh||x.ten_file||'TPAX')+' '+(i+1))+'"'+(k==='i'?' title="'+esc(x.nhom_anh||x.ten_file||'')+'"':'')+'><img decoding="async" alt="" src="'+(co?esc(co.grid):loc||'data:image/jpeg;base64,'+x.thumb)+'"></button>';
+    return '<button type="button" class="'+c+'" style="--i:'+Math.min(i,14)+(co?';background-image:url('+(loc||'data:image/jpeg;base64,'+x.thumb)+')':'')+'" data-ph-open="'+x.bt+'" aria-label="'+esc('Xem ảnh '+(x.nhom_anh||x.ten_file||'TPAX')+' '+(i+1))+'"'+(k==='i'?' title="'+esc(x.nhom_anh||x.ten_file||'')+'"':'')+'><img loading="lazy" decoding="async" alt="" src="'+(co?esc(co.grid):loc||'data:image/jpeg;base64,'+x.thumb)+'"></button>';
   }
   function phCommit(){
     if(phFx.so!==ph.so)phFx={so:ph.so,seen:new Set(),lo:new Set()};
