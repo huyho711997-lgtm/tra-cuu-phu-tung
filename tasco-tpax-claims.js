@@ -127,12 +127,18 @@
     if(!v.startsWith('TNDS'))return '';
     return /_TS$/.test(v)?'TNDS · Tài sản':/_N$/.test(v)?'TNDS · Người':'TNDS';
   }
+  /* b363: số dự phòng trên thẻ, cùng dòng tên xe. du_phong do máy trung gian đọc từ "Ước theo điểm"; chưa đọc thì tạm lấy ước tổn thất */
+  function dpCard(r){
+    const n=Number(r.du_phong??r.so_tien);if(!(n>0))return '';
+    const v=n.toLocaleString('vi-VN')+'đ';
+    return '<b class="dr-dp" title="Số tiền dự phòng" aria-label="Dự phòng '+v+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7zm0 0 11-3v3M16 13h.01"/></svg>'+v+'</b>';
+  }
   /* b337: thẻ trắng tối giản; màu trạng thái chỉ ở chấm và chữ */
   function card(r){
     const h=hue(r.trang_thai),d=capDuyet(r);
     return '<div class="dr-card"><button type="button" class="dr-main" data-detail="'+esc(r.so_hs)+'" aria-haspopup="dialog"><div class="dr-who">'
       +'<span class="dr-head"><b class="dr-plate">'+esc(r.bien_xe||'—')+'</b><i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i></span>'
-      +(carName(r)?'<small class="dr-xe">'+esc(carName(r))+'</small>':'')
+      +(carName(r)||dpCard(r)?'<span class="dr-xerow">'+(carName(r)?'<small class="dr-xe">'+esc(carName(r))+'</small>':'')+dpCard(r)+'</span>':'')
       +'<small class="dr-kh">'+esc(r.ten_kh||'—')+'</small><small class="dr-gara">'+esc(r.gara||'Chưa chọn gara')+'</small>'
       +(d?'<span class="dr-lvrow">'+capHtml(r)+'<small aria-hidden="true">Chờ duyệt LV'+esc(d.cho)+'</small></span>':'')
       +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small>'+(loaiHs(r)?'<small class="dr-loai'+(loaiHs(r)==='VCX'?'':' is-tnds')+'">'+loaiHs(r)+'</small>':'')+'<small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';

@@ -4414,3 +4414,8 @@ html:has(.tp-detail .tp-load-pill) .al-toast{bottom:calc(env(safe-area-inset-bot
 .tp-detail:has(.tp-dg-dock-slot:not([hidden]):not(:empty),.tp-rv-act) .tp-load-pill{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 html:has(.tp-detail :is(.tp-dg-dock-slot:not([hidden]):not(:empty),.tp-rv-act)) .al-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
 html:has(.tp-detail .tp-load-pill):has(.tp-detail :is(.tp-dg-dock-slot:not([hidden]):not(:empty),.tp-rv-act)) .al-toast{bottom:calc(env(safe-area-inset-bottom,0px) + 138px)}
+/* b363: số dự phòng trên thẻ danh sách */
+#tpaxPage .dr-xerow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tpaxPage .dr-xerow .dr-xe{min-width:0}
+#tpaxPage .dr-dp{flex:none;display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:13px;font-weight:800;color:var(--ws-text,#173350);font-variant-numeric:tabular-nums;white-space:nowrap}
+#tpaxPage .dr-dp svg{width:14px;height:14px;fill:none;stroke:var(--app-teal,#398990);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
