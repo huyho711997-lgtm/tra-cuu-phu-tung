@@ -2,10 +2,15 @@
    Mỗi lần thêm ảnh là một mục: ảnh -> kho tạm (tpax-cache) -> lệnh tpax_jobs (tối đa 6 ảnh/lệnh) -> máy trung gian đưa vào TPAX.
    - Mục được lưu trong máy (IndexedDB) tới khi xong, nên tắt app giữa chừng thì mở lại chạy tiếp, lỗi thì đẩy lại không cần chọn lại ảnh.
    - Mã lệnh do app đặt sẵn và lưu trước khi gửi: gửi lại sau khi mất mạng không sinh lệnh thứ hai. Máy trung gian không tự chạy lại lệnh.
-   - Lệnh tạo hạng mục (create) phải xong rồi mới gửi các lô ảnh tiếp theo của hạng mục đó. */
+   - Lệnh tạo hạng mục (create) phải xong rồi mới gửi các lô ảnh tiếp theo của hạng mục đó.
+   b387: mục có mime khác JPEG (PDF) gửi tệp nguyên bản: đuôi và contentType đúng loại, tên tệp đi kèm trong changes.files
+   ({path,name,mime}); changes.paths để rỗng để extension cũ (chỉ hiểu ảnh) không tải nhầm PDF thành ảnh .jpg.
+   e.expect: máy trung gian báo xong mà kết quả không khớp (extension cũ bỏ qua files) thì coi là lỗi, không báo xong giả. */
 (function(root){'use strict';
   const MAX=6,SLOW=5*60e3,DELAY=[2e3,4e3,8e3,15e3,30e3,60e3];
   const DENY=/row-level|policy|permission|not allowed|unauthorized/i;
+  /* Kho tạm từ chối loại tệp hoặc tệp quá lớn: thử lại cũng không qua, báo ngay */
+  const REJECT=/mime type|invalid_mime|not supported|payload too large|entity too large|too large|maximum allowed size|exceeded the maximum|\b413\b/i;
   /* Kho trong máy; máy không cho dùng IndexedDB thì giữ trong bộ nhớ */
   function idb(name='tasco-tpax-push'){
     let db=null;
@@ -23,18 +28,23 @@
     /* Bước đang chạy, để hiện cho người dùng */
     const stage=e=>e.st==='error'?'error':e.batches.some(b=>b.run)?'relay':e.batches.every(b=>b.st!=='new')?'queue':'send';
     const dir=so=>'up/'+so.replace(/[^A-Za-z0-9_-]/g,'_')+'/';
-    const arm=b=>{b.jid=uuid();b.st='new';b.tried=false;b.run=false;b.msg='';b.paths=Array.from({length:b.n},(_,i)=>b.dir+b.jid+'_'+i+'.jpg');b.changes={...b.base,paths:b.paths};};
-    /* o: {id,so,bufs:[ArrayBuffer JPEG],changes(paths,đã gửi),...thông tin hiển thị} */
+    const jpg=b=>!b.mime||b.mime==='image/jpeg';
+    const arm=b=>{b.jid=uuid();b.st='new';b.tried=false;b.run=false;b.msg='';b.paths=Array.from({length:b.n},(_,i)=>b.dir+b.jid+'_'+i+(b.ext||'.jpg'));
+      b.changes=jpg(b)?{...b.base,paths:b.paths}:{...b.base,paths:[],files:b.paths.map((path,i)=>({path,name:(b.names||[])[i]||'tep_'+(b.from+i+1)+(b.ext||''),mime:b.mime}))};};
+    /* o: {id,so,bufs:[ArrayBuffer],changes(paths,đã gửi),mime?,ext?,names?,per?,expect?,...thông tin hiển thị}. Không có mime = ảnh JPEG. */
     async function add(o){
-      const {bufs,changes,...info}=o,e={...info,uid,bufs,at:now(),st:'run',batches:[]};
-      for(let i=0;i<bufs.length;i+=MAX){const b={from:i,n:Math.min(MAX,bufs.length-i),dir:dir(e.so)};b.base=changes([],i);arm(b);e.batches.push(b);}
+      const {bufs,changes,...info}=o,e={...info,uid,bufs,at:now(),st:'run',batches:[]},per=Math.max(1,Math.min(MAX,o.per||MAX));
+      for(let i=0;i<bufs.length;i+=per){const n=Math.min(per,bufs.length-i),b={from:i,n,dir:dir(e.so)};
+        if(o.mime&&o.mime!=='image/jpeg'){b.mime=o.mime;b.ext=o.ext||'';b.names=(o.names||[]).slice(i,i+n);}
+        b.base=changes([],i);arm(b);e.batches.push(b);}
       q.set(e.id,e);await save(e);kick();return e;
     }
     async function send(e,b){
       const c=client();
       if(b.tried){const r=await c.from('tpax_jobs').select('id').eq('id',b.jid).maybeSingle();if(r.error)throw r.error;if(r.data){b.st='sent';b.at=b.at||now();return;}}
       b.tried=true;await save(e);
-      let i=0;const put=async()=>{while(i<b.n){const k=i++,r=await c.storage.from('tpax-cache').upload(b.paths[k],new Blob([e.bufs[b.from+k]],{type:'image/jpeg'}),{contentType:'image/jpeg',upsert:true});if(r.error)throw r.error;}};
+      const type=b.mime||'image/jpeg';
+      let i=0;const put=async()=>{while(i<b.n){const k=i++,r=await c.storage.from('tpax-cache').upload(b.paths[k],new Blob([e.bufs[b.from+k]],{type}),{contentType:type,upsert:true});if(r.error)throw r.error;}};
       await Promise.all([put(),put(),put()]);
       if(!has(e))return;   // vừa bị bỏ hoặc đăng xuất: chưa có lệnh nào được tạo
       const r=await c.from('tpax_jobs').insert({id:b.jid,kind:e.kind,so_hs:e.so,changes:b.changes});
@@ -53,7 +63,9 @@
               try{await send(e,b);if(has(e))await save(e);break;}
               catch(x){
                 if(!has(e))break;const m=String(x?.message||x||'');
-                if(DENY.test(m)||t>=delay.length){b.st='error';b.msg=DENY.test(m)?'Chỉ tài khoản quản trị mới được đẩy ảnh lên TPAX.':'Chưa gửi được ảnh, mạng không ổn định. Ảnh chưa lên TPAX.';b.local=true;break;}
+                const what=jpg(b)?'ảnh':'tệp';
+                if(REJECT.test(m)){b.st='error';b.msg=jpg(b)?'Kho tạm không nhận ảnh này (sai định dạng hoặc quá lớn). Ảnh chưa lên TPAX.':'Kho tạm chưa nhận tệp PDF này (loại tệp chưa được cho phép hoặc tệp quá lớn). Chưa tải tệp nào lên TPAX.';b.local=true;break;}
+                if(DENY.test(m)||t>=delay.length){b.st='error';b.msg=DENY.test(m)?'Chỉ tài khoản quản trị mới được đẩy '+what+' lên TPAX.':'Chưa gửi được '+what+', mạng không ổn định. '+(jpg(b)?'Ảnh':'Tệp')+' chưa lên TPAX.';b.local=true;break;}
                 await wait(delay[t]);
               }
             }
@@ -82,8 +94,9 @@
         for(const [e,b] of l){
           if(!has(e)||b.st!=='sent')continue;const x=m.get(b.jid);
           if(!x){if(now()-b.at>60e3){b.st='error';b.msg='Không còn thấy lệnh đẩy ảnh.';}}   // vừa tạo thì có thể chưa đọc thấy
+          else if(x.status==='done'&&e.expect&&!new RegExp(e.expect,'i').test(String(x.result||''))){b.st='error';b.run=false;b.msg=e.expectMsg||'Máy trung gian chưa xử lý đúng lệnh.';b.local=true;}
           else if(x.status==='done'){b.st='done';b.run=false;more=true;}
-          else if(x.status==='error'||x.status==='conflict'){b.st='error';b.run=false;b.msg=String(x.result||'Máy trung gian báo lỗi.');}
+          else if(x.status==='error'||x.status==='conflict'){b.st='error';b.run=false;const r=String(x.result||'Máy trung gian báo lỗi.');b.msg=e.expect&&e.expectMsg&&!new RegExp(e.expect,'i').test(r)&&/loại yêu cầu|không có ảnh|chưa có ảnh|paths|undefined|is not|cannot read/i.test(r)?e.expectMsg:r;}
           else if((x.status==='running')!==!!b.run){b.run=x.status==='running';on('change',e);continue;}
           else{if(x.status==='pending'&&!e.slow&&now()-b.at>SLOW){e.slow=true;on('slow',e);}continue;}
           if(b.st==='error'&&b.base.create)e.batches.forEach(y=>{if(y.st==='new'){y.st='error';y.msg=b.msg;y.local=true;}});   // chưa tạo được hạng mục: các lô sau chưa gửi

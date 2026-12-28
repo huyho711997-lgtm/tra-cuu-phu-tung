@@ -2934,7 +2934,8 @@
   let picking=false;
   const nativePick=()=>{const c=root.Capacitor,p=c?.Plugins?.CameraPreview;return c?.isNativePlatform?.()&&typeof p?.tascoPickPhotos==='function'?p:null;};
   async function pickClick(e){
-    const inp=e.target,at=inp?.matches?.('input[type=file]')&&PICK_ATTR.find(([a])=>inp.hasAttribute(a)),p=at&&!inp.disabled&&nativePick();if(!p)return;
+    /* b388: ô nhận cả PDF giữ bảng chọn của hệ thống (Thư viện ảnh / Chụp ảnh / Chọn tệp) vì bảng chọn ảnh native không chọn được PDF */
+    const inp=e.target,at=inp?.matches?.('input[type=file]')&&!inp.hasAttribute('data-pdf')&&PICK_ATTR.find(([a])=>inp.hasAttribute(a)),p=at&&!inp.disabled&&nativePick();if(!p)return;
     e.preventDefault();if(picking)return;picking=true;
     try{
       const r=await p.tascoPickPhotos({limit:inp.multiple?at[1]:1,maxSide:2600}),dt=new DataTransfer();
@@ -3528,7 +3529,7 @@
   const phWorking=()=>!!ph.busy||shActive()||(!!ph.up&&phAutoList().some(phLow));
   function phBtn(x,i,k){
     if(phFx.so!==ph.so)phFx={so:ph.so,seen:new Set(),lo:new Set()};
-    if(x.up)return pqBtn(x);
+    if(x.up||x.pdfUp)return pqBtn(x);
     const loc=pqLocal.get(Number(x.bt)),b=String(x.bt),lo=!loc&&phLow(x);
     let c='tp-ph-'+k+(lo?' is-lo':'');
     if(!phFx.seen.has(b))c+=' is-new';else if(!lo&&phFx.lo.has(b))c+=' is-up';
@@ -3564,11 +3565,53 @@
       const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85));return b||f;
     }catch(_){return f;}
   }
+  /* b388: ba mục Báo giá, Thông báo tai nạn, Biên bản giám định nhận cả ảnh lẫn PDF (gara thường gửi bản PDF).
+     PDF đi nguyên bản, không qua nén ảnh (nén ảnh đọc PDF thất bại và trước đây làm cả lô bị loại). */
+  const PDF_DOC=new Set(['bg','tb','bb']),PDF_MAX=10*1024*1024,PDF_PER=6;
+  const isPdfFile=f=>f?.type==='application/pdf'||(!f?.type||f.type==='application/octet-stream')&&/\.pdf$/i.test(f?.name||'');
+  const isImgFile=f=>/^image\//.test(f?.type||'')||/\.(jpe?g|png|webp|heic|heif)$/i.test(f?.name||'');
   async function tpUpload(k,files){
     const so=openSo,q=REQ.find(r=>r.k===k),ma=DOCMA[k];if(!so||!q||!ma)return;
-    const imgs=files.filter(f=>/^image\//.test(f.type)).slice(0,6);
-    if(!imgs.length){alert('Chỉ đẩy được ảnh (JPG/PNG). PDF hãy dùng nút + (lưu vào app).');return;}
-    return tpUploadBox(so,imgs,{label:q.l,sub:'Đồng bộ ảnh giấy tờ',kind:'doc_upload',loai:'TL',ma:'TPAX/GTTL/'+ma,changes:paths=>({k,ma:'TPAX/GTTL/'+ma,label:q.l,paths})});
+    const pdfOk=PDF_DOC.has(k),all=files.filter(f=>isImgFile(f)||(pdfOk&&isPdfFile(f))),pdfs=all.filter(isPdfFile),imgs=all.filter(f=>!isPdfFile(f));
+    const skip=files.length-all.length;
+    if(!all.length)return tpToast(pdfOk?'Chỉ thêm được ảnh (JPG, PNG) hoặc tệp PDF.':'Mục '+q.l+' chỉ nhận ảnh (JPG, PNG).');
+    if(skip)tpToast(skip+' tệp không phải ảnh'+(pdfOk?' hoặc PDF':'')+' nên bỏ qua.');
+    if(imgs.length>6)tpToast('Mỗi lần thêm tối đa 6 ảnh, đang lấy 6 ảnh đầu.');
+    if(imgs.length)tpUploadBox(so,imgs.slice(0,6),{label:q.l,sub:'Đồng bộ ảnh giấy tờ',kind:'doc_upload',loai:'TL',ma:'TPAX/GTTL/'+ma,changes:paths=>({k,ma:'TPAX/GTTL/'+ma,label:q.l,paths})});
+    if(pdfs.length)return tpPdfUpload(so,k,q,'TPAX/GTTL/'+ma,pdfs);
+  }
+  /* Kiểm tra PDF trước khi gửi: đúng tệp PDF (đầu tệp %PDF-), không rỗng, không quá PDF_MAX. Trả {ok:[{f,buf}], bad:[lý do]} */
+  async function pdfCheck(files){
+    const ok=[],bad=[];
+    for(const f of files){
+      const nm=String(f.name||'tệp PDF');
+      if(!f.size){bad.push(nm+' rỗng');continue;}
+      if(f.size>PDF_MAX){bad.push(nm+' nặng '+(f.size/1048576).toFixed(1).replace('.',',')+' MB, quá '+(PDF_MAX/1048576)+' MB');continue;}
+      let buf;try{buf=await f.arrayBuffer();}catch(_){bad.push(nm+' không đọc được (có thể chưa tải về từ iCloud)');continue;}
+      if(String.fromCharCode(...new Uint8Array(buf,0,Math.min(5,buf.byteLength)))!=='%PDF-'){bad.push(nm+' không phải tệp PDF hợp lệ');continue;}
+      ok.push({f,buf});
+    }
+    return {ok,bad};
+  }
+  function pdfName(n,i){const b=String(n||'').normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\.pdf$/i,'').replace(/\s+/g,' ').trim().slice(0,80).trim();return (b||'tai-lieu-'+(i+1))+'.pdf';}
+  async function tpPdfUpload(so,k,q,ma,files){
+    if(files.length>PDF_PER)tpToast('Mỗi lần thêm tối đa '+PDF_PER+' tệp PDF, đang lấy '+PDF_PER+' tệp đầu.');
+    const list=files.slice(0,PDF_PER),names=list.map((f,i)=>pdfName(f.name,i)),
+      id=root.crypto?.randomUUID?.()||'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),
+      e={id,so,plate:upPlate(so),st:'prep',pdf:true,label:q.l,kind:'doc_upload',loai:'TL',ma,files:names.map((name,i)=>({name,size:list[i].size}))};
+    pqTmp.set(id,e);pqPaint(so);
+    try{
+      const {ok,bad}=await pdfCheck(list);
+      if(bad.length)tpToast('Chưa thêm '+bad.length+' tệp: '+bad.join('; ').slice(0,180)+'.');
+      if(!ok.length){pqTmp.delete(id);pqPaint(so);return;}
+      const keep=ok.map(x=>names[list.indexOf(x.f)]),ses=await pqClient().auth.getSession(),uid=ses.data?.session?.user?.id,qq=pqGet();
+      if(!uid)throw Error('Cần đăng nhập lại để đẩy tệp.');
+      if(qq.uid()!==uid)await qq.start(uid);
+      const w=qq.add({id,so,plate:e.plate,label:q.l,kind:'doc_upload',loai:'TL',ma,pdf:true,n:ok.length,files:keep.map((name,i)=>({name,size:ok[i].f.size})),
+        mime:'application/pdf',ext:'.pdf',names:keep,per:3,expect:'pdf',expectMsg:'Extension trên máy trung gian chưa nhận tệp PDF (cần bản cập nhật theo đặc tả đẩy PDF). Chưa tải tệp nào lên TPAX.',
+        bufs:ok.map(x=>x.buf),changes:paths=>({k,ma,label:q.l,paths})});
+      pqTmp.delete(id);pqPaint(so);await w;
+    }catch(x){pqTmp.delete(id);pqPaint(so);tpToast('Chưa thêm được PDF vào '+q.l+'. '+String(x?.message||x).slice(0,140));}
   }
   /* b209: đẩy ảnh xe từ máy lên đúng nhóm ảnh trên TPAX. Gắn vào xe được bảo hiểm (VCX) khi biết chắc, không thì để chung cho hồ sơ. */
   function xeUpload(k,files){
@@ -3718,7 +3761,7 @@
       if(lost)tpToast(lost+' ảnh không đọc được nên chưa đẩy. Hãy chọn ảnh JPG hoặc PNG.');
     }).catch(x=>{pqTmp.delete(id);p.pics.forEach(i=>i.url&&URL.revokeObjectURL(i.url));pqPaint(so);tpToast('Chưa thêm được ảnh vào '+o.label+'. '+String(x?.message||x).slice(0,140));});
   }
-  const pqUrls=e=>{let u=pqUrl.get(e.id);if(!u&&e.prevs){u=e.prevs.map(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'})));pqUrl.set(e.id,u);}return u||(e.pics||[]).map(x=>x.url||'');};
+  const pqUrls=e=>{if(e.pdf)return [];let u=pqUrl.get(e.id);if(!u&&e.prevs){u=e.prevs.map(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'})));pqUrl.set(e.id,u);}return u||(e.pics||[]).map(x=>x.url||'');};
   const pqFree=id=>{(pqUrl.get(id)||[]).forEach(u=>URL.revokeObjectURL(u));pqUrl.delete(id);};
   const pqAll=so=>[...pqTmp.values(),...(pqQ?.list()||[]),...pqSet.values()].filter(e=>e.so===so);
   const pqStage=e=>e.st==='prep'?'prep':pqSet.has(e.id)?'ok':pqQ.stage(e);
@@ -3734,9 +3777,31 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   }
   function pqPhotos(so){
     pqMatch(so);
-    return pqAll(so).flatMap(e=>{const st=pqStage(e);return pqUrls(e).map((url,i)=>({up:e.id,bt:'up-'+e.id+'-'+i,url,st,neu:e.neu,loai:e.loai,ma_file:e.ma,nhom_anh:e.label,ten_file:e.label}));});
+    return pqAll(so).flatMap(e=>{const st=pqStage(e);
+      if(e.pdf)return (e.files||[]).map((f,i)=>({up:e.id,bt:'up-'+e.id+'-'+i,pdf:true,name:f.name,st,loai:e.loai,ma_file:e.ma,nhom_anh:e.label,ten_file:e.label}));
+      return pqUrls(e).map((url,i)=>({up:e.id,bt:'up-'+e.id+'-'+i,url,st,neu:e.neu,loai:e.loai,ma_file:e.ma,nhom_anh:e.label,ten_file:e.label}));}).concat(pdfUpList(so));
   }
-  const pqBtn=x=>'<button type="button" class="tp-ph-s tp-pq is-'+(x.st==='error'?'err':x.st==='ok'?'ok':'wait')+'" data-pq="'+esc(x.up)+'" aria-label="'+esc(x.nhom_anh+(x.st==='error'?': ảnh chưa lên TPAX, bấm để xem lỗi':x.st==='ok'?': đã lên TPAX':': đang đồng bộ lên TPAX'))+'">'+(x.url?'<img alt="" src="'+esc(x.url)+'">':'<span class="tp-sk"></span>')+(x.st==='ok'?'':'<i class="tp-pq-i" aria-hidden="true">'+(x.st==='error'?'!':'')+'</i>')+'</button>';
+  /* b388: PDF đã lên TPAX trong phiên này. Danh sách ảnh của TPAX không có PDF, nên giữ bản vừa gửi để xem lại ngay trong app
+     (ô "PDF · Xem" như Giấy chứng nhận bảo hiểm). Đóng app là mất; trạng thái "Đã bổ sung" sau đó lấy từ TPAX. */
+  const pdfUp=new Map();
+  function pdfUpKeep(e){
+    const k=reqOf({nhom_anh:e.label})?.k;if(!k||!Array.isArray(e.bufs))return;
+    const key=e.so+'|'+k,l=pdfUp.get(key)||[];
+    e.bufs.forEach((b,i)=>{if(b)l.push({id:e.id+'-'+i,name:e.files?.[i]?.name||'Tài liệu.pdf',buf:b,label:e.label,ma:e.ma});});
+    pdfUp.set(key,l.slice(-12));
+  }
+  const pdfUpList=so=>[...pdfUp.entries()].filter(([key])=>key.startsWith(so+'|')).flatMap(([,l])=>l.map(x=>({pdfUp:x.id,bt:'pdf-'+x.id,pdf:true,name:x.name,st:'ok',loai:'TL',ma_file:x.ma,nhom_anh:x.label,ten_file:x.label})));
+  function pdfUpOpen(id){
+    const x=[...pdfUp.values()].flat().find(v=>v.id===id),F=root.TascoForms;if(!x)return;
+    if(!F?.openPrivatePdf){const u=URL.createObjectURL(new Blob([x.buf],{type:'application/pdf'}));root.open(u,'_blank');setTimeout(()=>URL.revokeObjectURL(u),60000);return;}
+    F.preparePrivatePdf?.();F.openPrivatePdf(x.name,x.buf.slice(0),'pdfup|'+id);
+  }
+  const pdfTileBtn=x=>{
+    const st=x.pdfUp?'ok':x.st,cls=st==='error'?'err':st==='ok'?'ok':'wait',nm=String(x.name||'PDF');
+    const lab=nm+(st==='error'?': PDF chưa lên TPAX, bấm để xem lỗi':st==='ok'?(x.pdfUp?': đã lên TPAX, bấm để xem':': đã lên TPAX'):': đang đồng bộ lên TPAX');
+    return '<button type="button" class="tp-pdf-tile tp-pq is-'+cls+'" '+(x.pdfUp?'data-pdfup="'+esc(x.pdfUp)+'"':'data-pq="'+esc(x.up)+'"')+' aria-label="'+esc(lab)+'" title="'+esc(nm)+'"><i>PDF</i><small>'+(st==='ok'?'Xem':st==='error'?'Lỗi':'Đang gửi')+'</small>'+(st==='ok'?'':'<span class="tp-pq-i" aria-hidden="true">'+(st==='error'?'!':'')+'</span>')+'</button>';
+  };
+  const pqBtn=x=>x.pdf?pdfTileBtn(x):'<button type="button" class="tp-ph-s tp-pq is-'+(x.st==='error'?'err':x.st==='ok'?'ok':'wait')+'" data-pq="'+esc(x.up)+'" aria-label="'+esc(x.nhom_anh+(x.st==='error'?': ảnh chưa lên TPAX, bấm để xem lỗi':x.st==='ok'?': đã lên TPAX':': đang đồng bộ lên TPAX'))+'">'+(x.url?'<img alt="" src="'+esc(x.url)+'">':'<span class="tp-sk"></span>')+(x.st==='ok'?'':'<i class="tp-pq-i" aria-hidden="true">'+(x.st==='error'?'!':'')+'</i>')+'</button>';
   function pqPaint(so){if(openSo!==so)return;if(ttEditing()){ttDeferredPhoto=true;return;}phAttach();}
   /* Hạng mục mới chưa có trên TPAX: hiện thẻ chờ phía trên danh sách */
   function pqNewPaint(){
@@ -3747,7 +3812,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(!b){b=document.createElement('section');b.className='tp-pq-new';b.setAttribute('aria-label','Hạng mục đang tạo');tt.before(b);}
     if(b._h!==html){b._h=html;b.innerHTML=html;}
   }
-  function pqDone(e){pqSet.set(e.id,{...e,bufs:null});pqPaint(e.so);pqView?.paint();document.querySelector('.tp-pqb[data-id="'+e.id+'"]')?.remove();pqRefresh(e.so);}
+  function pqDone(e){if(e.pdf){pdfUpKeep(e);pqPaint(e.so);pqView?.paint();document.querySelector('.tp-pqb[data-id="'+e.id+'"]')?.remove();return;}pqSet.set(e.id,{...e,bufs:null});pqPaint(e.so);pqView?.paint();document.querySelector('.tp-pqb[data-id="'+e.id+'"]')?.remove();pqRefresh(e.so);}
   /* Đọc lại ảnh từ TPAX một lần sau khi các mục của hồ sơ đã xong */
   function pqRefresh(so,ms=700){
     clearTimeout(pqRf.get(so));
@@ -3764,6 +3829,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       l.forEach(e=>{if(pqSet.delete(e.id))pqFree(e.id);});pqPaint(so);
     },ms));
   }
+  const PQ_PDF={prep:'Đang đọc tệp PDF…',send:'Đang gửi PDF…',queue:'Chờ máy trung gian nhận…',relay:'Máy trung gian đang đưa PDF vào đúng mục…',ok:'PDF đã có trên TPAX.'};
   const PQ_ST={prep:'Đang nén ảnh…',send:'Đang gửi ảnh…',queue:'Chờ máy trung gian nhận…',relay:'Máy trung gian đang đưa ảnh vào đúng mục…',ok:'Ảnh đã có trên TPAX.'};
   function pqMsg(e){
     let m=String(e.msg||'Không đẩy được ảnh.');
@@ -3771,12 +3837,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     else if(/Mã mục giấy tờ không hợp lệ/.test(m))m='Extension trên máy trung gian là bản cũ, chưa nhận nhóm ảnh này. Cần bản 1.35.119. Chưa tải ảnh nào.';
     else if(/đã có ảnh trên TPAX/.test(m))m=e.neu?'Hạng mục này đã có trên TPAX kèm ảnh. Hãy tải lại hồ sơ rồi dùng nút thêm ảnh của hạng mục.':'Extension trên máy trung gian là bản cũ, chưa bổ sung được cho hạng mục đã có ảnh. Cần bản 1.35.114. Chưa tải ảnh nào.';
     m=m.replace(/[.\s]*$/,'.');
-    return (e.left&&e.left<e.n?'Đã xong '+(e.n-e.left)+'/'+e.n+' ảnh. ':'')+m+(e.sure||/chưa (tải|gửi|tạo|lên)|không tải|kiểm tra/i.test(m)?'':' Kiểm tra ảnh trên TPAX trước khi đẩy lại để tránh trùng.');
+    const w=e.pdf?'tệp':'ảnh';
+    return (e.left&&e.left<e.n?'Đã xong '+(e.n-e.left)+'/'+e.n+' '+w+'. ':'')+m+(e.sure||/chưa (tải|gửi|tạo|lên)|không tải|kiểm tra/i.test(m)?'':' Kiểm tra '+w+' trên TPAX trước khi đẩy lại để tránh trùng.');
   }
   function pqBanner(e,slow){
     document.querySelector('.tp-pqb')?.remove();
     const b=document.createElement('div'),n=pqQ.list().filter(x=>x.st==='error').length;b.className='tp-aib tp-pqb is-'+(slow?'warn':'err');b.dataset.id=e.id;b.setAttribute('role','alert');
-    b.innerHTML='<span class="tp-aib-i" aria-hidden="true">'+svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/>')+'</span><button type="button" class="tp-aib-t" data-go><b>'+(slow?'Máy trung gian chưa nhận ảnh':n>1?n+' mục chưa đẩy được lên TPAX':'Chưa đẩy được ảnh lên TPAX')+'</b><small>'+esc(e.label+' · '+(e.plate||e.so)+'. '+(slow?'Ảnh vẫn nằm trong hàng đợi. Kiểm tra tab claim.tpax.vn trên máy trung gian.':pqMsg(e)))+'</small></button><button type="button" class="tp-aib-go" data-go>Xem</button><button type="button" class="tp-aib-x" data-x aria-label="Đóng thông báo">'+I.x+'</button>';
+    b.innerHTML='<span class="tp-aib-i" aria-hidden="true">'+svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/>')+'</span><button type="button" class="tp-aib-t" data-go><b>'+(slow?'Máy trung gian chưa nhận '+(e.pdf?'PDF':'ảnh'):n>1?n+' mục chưa đẩy được lên TPAX':'Chưa đẩy được '+(e.pdf?'PDF':'ảnh')+' lên TPAX')+'</b><small>'+esc(e.label+' · '+(e.plate||e.so)+'. '+(slow?(e.pdf?'Tệp':'Ảnh')+' vẫn nằm trong hàng đợi. Kiểm tra tab claim.tpax.vn trên máy trung gian.':pqMsg(e)))+'</small></button><button type="button" class="tp-aib-go" data-go>Xem</button><button type="button" class="tp-aib-x" data-x aria-label="Đóng thông báo">'+I.x+'</button>';
     const off=()=>{b.classList.remove('is-in');b.classList.add('is-out');setTimeout(()=>b.remove(),280);};
     b.addEventListener('click',x=>{if(x.target.closest('[data-x]'))off();else if(x.target.closest('[data-go]')){off();pqSheet(e.id);}});
     document.body.appendChild(b);requestAnimationFrame(()=>requestAnimationFrame(()=>b.classList.add('is-in')));if(slow)setTimeout(off,15000);
@@ -3785,12 +3852,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function pqBox(so,o){
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-docup-bg';
     bg.innerHTML='<div class="dr-sheet tp-docup" role="dialog" aria-modal="true" aria-labelledby="tp-docup-title"><div class="dr-sheet-h"><div class="tp-docup-heading"><span class="tp-docup-brand" aria-hidden="true">'+I.up+'</span><div><h4 id="tp-docup-title">Đẩy lên TPAX</h4><small>'+esc(o.sub)+'</small></div></div><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
-      '<div class="tp-docup-body"><div class="tp-docup-preview'+(o.n===1?' is-single':'')+'"><div class="tp-docup-target"><div><small>Mục tải lên</small><b>'+esc(o.label)+'</b></div><span>'+o.n+' ảnh</span><p>'+(o.plate&&o.plate!==so?'<strong>'+esc(o.plate)+'</strong> · ':'')+esc(so)+'</p></div><div class="tp-docup-photos" aria-label="Ảnh đã chọn"></div></div>'+
+      '<div class="tp-docup-body"><div class="tp-docup-preview'+(o.n===1?' is-single':'')+'"><div class="tp-docup-target"><div><small>Mục tải lên</small><b>'+esc(o.label)+'</b></div><span>'+o.n+(o.pdf?' PDF':' ảnh')+'</span><p>'+(o.plate&&o.plate!==so?'<strong>'+esc(o.plate)+'</strong> · ':'')+esc(so)+'</p></div><div class="tp-docup-photos" aria-label="'+(o.pdf?'Tệp PDF đã chọn':'Ảnh đã chọn')+'"></div></div>'+
       '<div class="tp-docup-status" data-ts role="status" aria-live="polite" aria-atomic="true"><span class="tp-docup-state-icon" data-ti aria-hidden="true"></span><div><b data-tt></b><small data-tm></small></div></div></div>'+
       '<div class="tp-docup-footer" data-tb><button type="button" data-tc></button><button type="button" data-tg></button></div></div>';
     document.body.appendChild(bg);const stop=rpPickerViewport(bg),q=s=>bg.querySelector(s);let dead=false;
     const x={bg,q,shut(){if(dead)return;dead=true;bg.remove();stop();x.off?.();},
       pics(l){const h=l.map((u,i)=>u?'<img alt="Ảnh '+(i+1)+'" src="'+esc(u)+'">':'<span class="tp-sk"></span>').join('');if(x._p!==h){x._p=h;q('.tp-docup-photos').innerHTML=h;}},
+      files(l){const h=l.map(f=>'<span class="tp-pdf-tile tp-docup-pdf" title="'+esc(f.name)+'"><i>PDF</i><small>'+esc(String(f.name||'').replace(/\.pdf$/i,''))+'</small></span>').join('');if(x._p!==h){x._p=h;q('.tp-docup-photos').innerHTML=h;}},
       state(type,title,msg,left,right){q('[data-ts]').dataset.state=type;q('[data-tt]').textContent=title;q('[data-tm]').textContent=msg;
         const ic=type==='done'?I.check:type==='ask'?I.imgs:type==='error'?svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5m0 4h.01"/>'):'<i class="tp-docup-spin"></i>';if(x._i!==type){x._i=type;q('[data-ti]').innerHTML=ic;}
         q('[data-tc]').textContent=left;const g=q('[data-tg]');g.hidden=!right;q('[data-tb]').classList.toggle('is-one',!right);if(right)g.innerHTML=I.up+' '+esc(right);}};
@@ -3806,14 +3874,14 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   }
   function pqSheet(id){
     const get=()=>pqTmp.get(id)||pqQ?.get(id)||pqSet.get(id);let e=get();if(!e||pqView)return;
-    const x=pqBox(e.so,{...e,n:pqUrls(e).length});pqView={paint(){
-      e=get();if(!e)return x.shut();x.pics(pqUrls(e));const st=pqStage(e);
-      if(st==='error')x.state('error','Ảnh chưa lên TPAX',pqMsg(e),'Bỏ ảnh','Đẩy lại');
-      else x.state(st==='ok'?'done':'busy',st==='ok'?'Đã lên TPAX':'Đang đồng bộ lên TPAX',PQ_ST[st]+(st==='ok'?'':' Bạn cứ làm việc khác.'),'Đóng','');
+    const x=pqBox(e.so,{...e,n:e.pdf?(e.files||[]).length:pqUrls(e).length});pqView={paint(){
+      e=get();if(!e)return x.shut();if(e.pdf)x.files(e.files||[]);else x.pics(pqUrls(e));const st=pqStage(e),w=e.pdf?'PDF':'Ảnh';
+      if(st==='error')x.state('error',w+' chưa lên TPAX',pqMsg(e),'Bỏ '+(e.pdf?'PDF':'ảnh'),'Đẩy lại');
+      else x.state(st==='ok'?'done':'busy',st==='ok'?'Đã lên TPAX':'Đang đồng bộ lên TPAX',(e.pdf?PQ_PDF[st]:PQ_ST[st])+(st==='ok'?'':' Bạn cứ làm việc khác.'),'Đóng','');
     }};
     x.off=()=>{pqView=null;};
     x.go=()=>{x.shut();pqQ.retry(id);};
-    x.no=async()=>{if(e?.st!=='error')return x.shut();if(!await askDel({title:'Bỏ ảnh chưa đẩy được?',text:'Ảnh sẽ không còn trong hàng đợi của app. Ảnh trong máy bạn vẫn giữ nguyên.',ok:'Bỏ ảnh'}))return;x.shut();await pqQ.drop(id);pqFree(id);pqPaint(e.so);};
+    x.no=async()=>{if(e?.st!=='error')return x.shut();const w=e.pdf?'PDF':'ảnh';if(!await askDel({title:'Bỏ '+w+' chưa đẩy được?',text:(e.pdf?'Tệp PDF':'Ảnh')+' sẽ không còn trong hàng đợi của app. Tệp trong máy bạn vẫn giữ nguyên.',ok:'Bỏ '+w}))return;x.shut();await pqQ.drop(id);pqFree(id);pqPaint(e.so);};
     pqView.paint();
   }
   /* Đóng hồ sơ: trả bộ nhớ của các ảnh nét tạm */
@@ -3830,6 +3898,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     root.addEventListener('online',()=>pqQ?.wake());
     root.addEventListener('beforeunload',e=>{if(pqTmp.size){e.preventDefault();e.returnValue='';}});
   }
+  const ckAddLabel=q=>(PDF_DOC.has(q.k)?'Đẩy ảnh hoặc PDF ':'Đẩy ảnh ')+q.l+' lên TPAX';
   function ckPaint(){
     if(ttEditing()){ttDeferredPhoto=true;return;}
     setTimeout(bsPaint,0);setTimeout(()=>{rvPaint();dgPaint();},0);xePaint();
@@ -3844,8 +3913,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const have=REQ_DOC.filter(q=>by[q.k]?.some(x=>x.st!=='error')||sysPdfStatus(openSo,q.k).present).length,miss=REQ_DOC.length-have;
     b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span><em class="tp-ck-n">'+have+'/'+REQ_DOC.length+' đã có</em></h4>'+'<p class="tp-ck-f '+(miss?'is-miss':'is-full')+'">Bắt buộc: '+have+'/'+REQ_DOC.length+(miss?' · THIẾU '+miss:' · ĐỦ')+'</p><p class="tp-hint">Đối chiếu theo tên tài liệu ảnh trên TPAX. Bấm dấu cộng để thêm ảnh, ảnh được đẩy thẳng vào mục đó trên TPAX (chỉ quản trị).</p>'+shLine(docs.filter(x=>!x.up))+REQ_DOC.map(q=>{
       const a=by[q.k]||[],p=sysPdfStatus(openSo,q.k),ok=a.some(x=>x.st!=='error')||p.present,names=[...new Set(a.map(x=>String(x.nhom_anh||x.ten_file||'').replace(/\s+/g,' ').trim()))].filter(n=>nrm(n)!==nrm(q.l));
-      const busy=!ok&&p.busy,badge=a.length&&!ok?'Chưa lên TPAX':a.length?'Có · '+a.length+' ảnh':q.k==='gcn'&&p.filed?'Có trên TPAX':q.k==='gcn'&&p.n?'Có · PDF hợp đồng':p.n?p.n+' PDF':p.present?'Đã bổ sung':busy?'Đang lấy':'Chưa có';
-      return '<div class="tp-ck-r '+(ok?'is-ok':'is-no')+(busy?' is-busy':'')+'"><i class="tp-ck-i">'+(ok?'✓':busy?'<i class="tp-docup-spin" aria-hidden="true"></i>':'!')+'</i><div class="tp-ck-m"><div class="tp-ck-title"><b>'+esc(q.l)+'</b><span class="tp-ck-b">'+badge+'</span></div>'+(names.length?'<small>'+esc(names.join(' · '))+'</small>':'')+'</div>'+('<div class="tp-ck-actions"><button type="button" class="tp-ck-a tp-ck-t" data-ck-tp aria-label="Đẩy ảnh '+esc(q.l)+' lên TPAX" title="Đẩy ảnh '+esc(q.l)+' lên TPAX"><i>'+I.plus+'</i></button><input type="file" multiple accept="image/*" data-tpup="'+q.k+'" hidden></div>')+sysPdfMedia(openSo,q.k,'tp-ck-ph',a.map((x,i)=>phBtn(x,i,'s')).join(''))+'</div>';
+      const unit=a.some(x=>x.pdf)||p.n?' tệp':' ảnh',tot=a.length+(a.length?p.n:0);
+      const busy=!ok&&p.busy,badge=a.length&&!ok?'Chưa lên TPAX':a.length?'Có · '+tot+unit:q.k==='gcn'&&p.filed?'Có trên TPAX':q.k==='gcn'&&p.n?'Có · PDF hợp đồng':p.n?'Có · '+p.n+' PDF':p.present?'Đã bổ sung':busy?'Đang lấy':'Chưa có';
+      return '<div class="tp-ck-r '+(ok?'is-ok':'is-no')+(busy?' is-busy':'')+'"><i class="tp-ck-i">'+(ok?'✓':busy?'<i class="tp-docup-spin" aria-hidden="true"></i>':'!')+'</i><div class="tp-ck-m"><div class="tp-ck-title"><b>'+esc(q.l)+'</b><span class="tp-ck-b">'+badge+'</span></div>'+(names.length?'<small>'+esc(names.join(' · '))+'</small>':'')+'</div>'+('<div class="tp-ck-actions"><button type="button" class="tp-ck-a tp-ck-t" data-ck-tp aria-label="'+esc(ckAddLabel(q))+'" title="'+esc(ckAddLabel(q))+'"><i>'+I.plus+'</i></button><input type="file" multiple accept="'+(PDF_DOC.has(q.k)?'image/*,application/pdf,.pdf':'image/*')+'" data-tpup="'+q.k+'"'+(PDF_DOC.has(q.k)?' data-pdf':'')+' hidden></div>')+sysPdfMedia(openSo,q.k,'tp-ck-ph',a.map((x,i)=>phBtn(x,i,'s')).join(''))+'</div>';
     }).join('')+'</section>';
   }
   function ttPhotoStrip(bx,arr){
@@ -5635,7 +5705,13 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   /* b138: phần "Duyệt giấy tờ" — 9 giấy tờ bắt buộc như tab Duyệt giấy tờ của Khung duyệt giá (extension) */
   /* REQ / reqOf là danh sách giấy tờ bắt buộc dùng chung với tab Giấy tờ (khai báo ở phần ảnh hồ sơ) */
   const dgReq=()=>typeof REQ_ALL!=='undefined'?REQ_ALL:[];
+  /* b388: TPAX tự ghi "Đã bổ sung" (trang_thai D) cho mục giấy tờ có tệp, kể cả PDF mà danh sách ảnh không có */
+  function docFiled(so,k){
+    const ma=typeof DOCMA!=='undefined'&&DOCMA[k]?'TPAX/GTTL/'+DOCMA[k]:'',l=typeof recBySo!=='undefined'?recBySo[so]?.detail?.ho_so_giay_to:null;
+    return !!ma&&Array.isArray(l)&&l.some(x=>x&&x.ma_hs===ma&&x.trang_thai==='D'&&x.trang_thai_xoa!=='C');
+  }
   function sysPdfStatus(so,k){
+    if(k==='bg')return {present:docFiled(so,k),n:0};
     if(!['tb','bb','gcn'].includes(k))return {present:false,n:0};
     const known=typeof pdfVerified!=='undefined'?pdfVerified.get(so+'|'+k):null,n=known&&Date.now()-known.at<20*60000?known.n:0;
     if(k==='gcn'){
@@ -5674,7 +5750,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const act=k!=='gcn'?'':tile?gcnSaveBtn(sysPdfStatus(so,k)):thumbs?'':sysPdfButton(so,k);
     return (inner?'<div class="'+cls+'"'+(attr||'')+'>'+inner+'</div>':'')+act;
   }
-  function dgDocHave(so){const have={},by={},system={};if(typeof reqOf!=='function')return {have,by,system};(ph.so===so?ph.list:[]).filter(isDocPh).forEach(x=>{const q=(x.loai==='TL'||x.loai==='CPL'?docOf(x):xOf(x));if(q){have[q.k]=(have[q.k]||0)+1;(by[q.k]=by[q.k]||[]).push(x);}});for(const k of ['tb','bb','gcn']){const p=sysPdfStatus(so,k);system[k]=p;if(p.present&&!have[k])have[k]=1;}return {have,by,system};}
+  function dgDocHave(so){const have={},by={},system={};if(typeof reqOf!=='function')return {have,by,system};(ph.so===so?ph.list:[]).filter(isDocPh).forEach(x=>{const q=(x.loai==='TL'||x.loai==='CPL'?docOf(x):xOf(x));if(q){have[q.k]=(have[q.k]||0)+1;(by[q.k]=by[q.k]||[]).push(x);}});for(const k of ['tb','bb','gcn','bg']){const p=sysPdfStatus(so,k);system[k]=p;if(p.present&&!have[k])have[k]=1;}return {have,by,system};}
   function dgDocs(so){const st=dgGet(so),h=dgDocHave(so);return DG().docState(dgReq(),h.have,st.docs);}
   /* b301: đầu khối chứng từ: biểu tượng, tên khối và vòng tiến độ (thay hàng số đếm hợp lệ / chưa hợp lệ) */
   function dgdHead(title,aria,done,total,pct){
@@ -6374,6 +6450,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(e.target.closest('[data-ph-load]'))return phStart();
     {const tp=e.target.closest('[data-ck-tp]');if(tp){tp.parentElement.querySelector('input[data-tpup]').click();return;}}
     {const pq=e.target.closest('[data-pq]');if(pq)return pqSheet(pq.dataset.pq);}
+    {const pu=e.target.closest('[data-pdfup]');if(pu)return pdfUpOpen(pu.dataset.pdfup);}
     {const po=e.target.closest('[data-ph-open]');if(po)return phOpen(po.dataset.phOpen,phCtx(po));}
     {const ob=e.target.closest('[data-ocr]');if(ob)return ocrOpen(ob.dataset.ocr);}
     {const sb=e.target.closest('[data-ed-start]');if(sb)return edStart(sb.dataset.edStart);}

@@ -4689,3 +4689,12 @@ html.dark .tp-pasc-list .tp-pasc-clear{background:#3a1f22;border-color:#6d3a38;c
 .tp-rp-pr-when input{width:100%;min-width:0;box-sizing:border-box}
 .tp-rp-pr-choices{display:grid;gap:8px}
 .tp-rp-pr-choices .dt-btn{height:auto;min-height:44px;white-space:normal;text-align:left;padding:8px 12px}
+/* b388: PDF ở mục giấy tờ (Báo giá, Thông báo tai nạn, Biên bản giám định): ô PDF đang gửi / lỗi / đã lên dùng chung kiểu ô "PDF · Xem" */
+.tp-pdf-tile.tp-pq{position:relative}
+.tp-pdf-tile .tp-pq-i{padding:0;border:0;font-size:13px;line-height:1;right:4px;top:4px;width:18px;height:18px}
+.tp-pdf-tile.tp-pq.is-wait{color:var(--ws-muted,#587484)}
+.tp-pdf-tile.tp-pq.is-err{border-color:#e7b3aa;background:#fff4f2;color:#a04438}
+html.dark .tp-pdf-tile.tp-pq.is-err{border-color:#6b3a3a;background:#3a2230;color:#ffb4ab}
+.tp-docup-photos .tp-docup-pdf{width:100%;max-width:96px;height:auto;aspect-ratio:1;padding:0 6px;cursor:default}
+.tp-docup-photos .tp-docup-pdf small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-docup-preview.is-single .tp-docup-photos .tp-docup-pdf{width:78px}
