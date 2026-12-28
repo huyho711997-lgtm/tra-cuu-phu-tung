@@ -41,5 +41,10 @@ public class TascoBgUploadPlugin: CAPPlugin, CAPBridgedPlugin {
 
 /// Màn hình web của app, đăng ký thêm plugin nằm ngay trong app (không phải gói npm).
 class TascoViewController: CAPBridgeViewController {
-    override open func capacitorDidLoad() { bridge?.registerPluginInstance(TascoBgUploadPlugin()) }
+    override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(TascoBgUploadPlugin())
+        // b398: ẩn thanh cuộn của trang (vạch mờ dọc mép màn hình khi cuộn), vẫn cuộn bình thường.
+        webView?.scrollView.showsVerticalScrollIndicator = false
+        webView?.scrollView.showsHorizontalScrollIndicator = false
+    }
 }

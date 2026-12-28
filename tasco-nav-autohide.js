@@ -2,7 +2,7 @@
  * - Nghe sự kiện scroll ở pha capture nên bắt được cả trang chính (window) lẫn lớp phủ tự cuộn (Hồ sơ TPAX .tp-ov…).
  * - Chỉ tính khung cuộn lớn (cao >= 60% màn hình), bỏ qua băng chuyền ngang và danh sách nhỏ bên trong.
  * - Chống giật: cộng dồn quãng cuộn theo cùng chiều mới đổi trạng thái; bỏ qua phần nảy (rubber-band) ở đỉnh/đáy;
- *   gần đỉnh hoặc chạm đáy trang luôn hiện; đổi trang / mở lớp phủ / focus vào thanh thì hiện lại.
+ *   gần đỉnh trang luôn hiện; sát đáy giữ nguyên (không bật lên khi trang dội); đổi trang / mở lớp phủ / focus vào thanh thì hiện lại.
  * Trạng thái ghi vào #bottomNav[data-autohide=shown|hidden]; hiệu ứng nằm ở tasco-nav-autohide.css.
  */
 (function (root) {
@@ -10,7 +10,7 @@
   var HIDE_AFTER = 28;   // px cuộn xuống liên tục mới ẩn
   var SHOW_AFTER = 14;   // px kéo lên liên tục là hiện (phản hồi nhanh hơn khi người dùng muốn bấm)
   var TOP_ZONE = 56;     // gần đỉnh trang: luôn hiện
-  var BOTTOM_ZONE = 6;   // chạm đáy trang: luôn hiện
+  var BOTTOM_ZONE = 24;  // sát đáy trang: giữ nguyên trạng thái, bỏ qua phần nảy của iOS
 
   function create(opts) {
     opts = opts || {};
@@ -54,7 +54,8 @@
       if (prev == null) return;
       // Phần nảy ở đỉnh/đáy của iOS: không tính.
       if (m.top <= TOP_ZONE) { show(); return; }
-      if (m.top >= m.max - BOTTOM_ZONE) { show(); return; }
+      // Chạm đáy và phần nảy ở đáy: giữ nguyên trạng thái (không bật thanh lên khi trang dội lại).
+      if (m.top >= m.max - BOTTOM_ZONE || prev >= m.max - BOTTOM_ZONE) { if (m.top > prev && !hidden) hide(); return; }
       if (prev < 0 || prev > m.max) return;
       var d = m.top - prev;
       if (!d) return;

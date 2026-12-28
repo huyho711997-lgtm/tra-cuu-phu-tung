@@ -29,3 +29,9 @@
   /* Giảm chuyển động: chỉ mờ dần tại chỗ, không trượt. */
   .tasco-workspace #bottomNav#bottomNav.ws-bottom-nav[data-autohide=hidden]{transform:translateX(-50%)}
 }
+/* b398: bỏ thanh cuộn hiện bên mép màn hình trên điện thoại (trang chính, Hồ sơ TPAX và các khung cuộn khác).
+ * Vẫn cuộn bình thường; trên máy tính có chuột giữ thanh cuộn để kéo. */
+@media (pointer:coarse),(max-width:900px){
+  html,body,.tasco-workspace *{scrollbar-width:none}
+  html::-webkit-scrollbar,body::-webkit-scrollbar,html ::-webkit-scrollbar,html.dark ::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+}

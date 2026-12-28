@@ -28,18 +28,28 @@ test('cuộn xuống quá ngưỡng thì ẩn, kéo lên thì hiện lại',()=>
   assert.equal(r.attrs['data-autohide'],'shown');
 });
 
-test('gần đỉnh và chạm đáy trang luôn hiện, phần nảy iOS không làm đổi trạng thái',()=>{
+test('cuộn tới cuối trang vẫn ẩn, phần nảy iOS ở đáy không bật thanh lên; kéo quá đỉnh thì hiện',()=>{
   const r=rig();
   r.to(400);r.to(420);r.to(500);
   assert.equal(r.attrs['data-autohide'],'hidden');
   r.to(2200);
-  assert.equal(r.attrs['data-autohide'],'shown','chạm đáy thì hiện');
-  r.to(2260);r.to(2190);
-  assert.equal(r.attrs['data-autohide'],'shown','nảy ở đáy không ẩn lại');
-  r.to(900);r.to(1000);
-  assert.equal(r.attrs['data-autohide'],'hidden');
+  assert.equal(r.attrs['data-autohide'],'hidden','chạm đáy vẫn ẩn');
+  r.to(2260);r.to(2230);r.to(2200);r.to(2185);
+  assert.equal(r.attrs['data-autohide'],'hidden','nảy ở đáy không bật thanh');
+  r.to(2150);r.to(2120);
+  assert.equal(r.attrs['data-autohide'],'shown','kéo lên rõ ràng từ đáy thì hiện');
+  r.to(2160);r.to(2200);
+  assert.equal(r.attrs['data-autohide'],'hidden','cuộn xuống chạm đáy thì ẩn ngay');
+  r.to(900);r.to(1000);r.to(1100);
   r.to(-40);
   assert.equal(r.attrs['data-autohide'],'shown','kéo quá đỉnh thì hiện');
+});
+
+test('thanh cuộn của trang được ẩn trên điện thoại (CSS + WKWebView)',()=>{
+  const css=fs.readFileSync(path.join(root,'tasco-nav-autohide.css'),'utf8');
+  assert.match(css,/scrollbar-width:none/);assert.match(css,/::-webkit-scrollbar\{display:none!important/);
+  const sw=fs.readFileSync(path.join(root,'native/ios/App/App/TascoBgUploadPlugin.swift'),'utf8');
+  assert.match(sw,/showsVerticalScrollIndicator = false/);
 });
 
 test('trang ngắn hoặc khung cuộn nhỏ không làm ẩn thanh',()=>{
@@ -63,10 +73,10 @@ test('lớp phủ tự cuộn (Hồ sơ TPAX) cũng ẩn/hiện, đổi trang th
 
 test('được nạp trong mobile.html và cache trong sw.js, có hiệu ứng premium + giảm chuyển động',()=>{
   const html=fs.readFileSync(path.join(root,'mobile.html'),'utf8');
-  assert.match(html,/<link rel="stylesheet" href="tasco-nav-autohide\.css\?v=397">/);
-  assert.match(html,/<script src="tasco-nav-autohide\.js\?v=397"><\/script>/);
+  assert.match(html,/<link rel="stylesheet" href="tasco-nav-autohide\.css\?v=398">/);
+  assert.match(html,/<script src="tasco-nav-autohide\.js\?v=398"><\/script>/);
   const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-  assert.match(sw,/tasco-nav-autohide\.js\?v=397/);assert.match(sw,/tasco-nav-autohide\.css\?v=397/);
+  assert.match(sw,/tasco-nav-autohide\.js\?v=398/);assert.match(sw,/tasco-nav-autohide\.css\?v=398/);
   const css=fs.readFileSync(path.join(root,'tasco-nav-autohide.css'),'utf8');
   assert.match(css,/\[data-autohide=hidden\]\{[^}]*env\(safe-area-inset-bottom/);
   assert.match(css,/pointer-events:none/);
