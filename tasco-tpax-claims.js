@@ -1157,7 +1157,7 @@
         rlBody='<div class="tp-rl-hero"><div class="tp-rl-top"><small>Đang nhận lệnh</small><span class="tp-rl-st'+(on?' is-on':'')+'"><i></i>'+(on?'Hoạt động':'Không hoạt động · '+esc(aiAgo(rel.last_seen)))+'</span></div>'
           +(st.ed===rel.id?nameEd(rel):'<div class="tp-rl-nm"><span class="tp-rl-pc">'+AI_IC.pc+'</span><b>'+esc(rel.name||rel.id)+'</b><button type="button" class="tp-rl-pen" data-rl-name="'+esc(rel.id)+'" aria-label="Đổi tên máy">'+I.edit+'</button></div>')
           +'<div class="tp-rl-chips">'+[rel.info,rel.version?'Extension '+rel.version:'',rel.tpax_open?'TPAX đang mở':'Chưa mở TPAX'].filter(Boolean).map((c,i,a)=>'<span'+(i===a.length-1&&!rel.tpax_open?' class="is-warn"':'')+'>'+esc(c)+'</span>').join('')+'</div>'
-          +(!on?'<p class="tp-rl-w">Lệnh ghi lên TPAX sẽ chờ đến khi máy này mở lại.</p>':'')+'</div>';
+          +(!on?'<p class="tp-rl-w">Lệnh ghi lên TPAX sẽ chờ đến khi máy này mở lại.</p>':'')+(st.sp&&root.TascoTpaxSpeed?root.TascoTpaxSpeed.view(st.sp):'')+'</div>';
       }else rlBody='<div class="tp-rl-hero is-none"><small>Máy trung gian</small><b>'+(rl.relay?'Máy đã chọn chưa báo lên':'Chưa chỉ định')+'</b><p>'+(rl.relay?'Máy đã chọn chưa báo lên lần nào. Chọn lại một máy bên dưới.':'Máy nào mở TPAX cũng nhận lệnh. Chọn một máy bên dưới để chỉ máy đó nhận.')+'</p></div>';
       if(others.length){
         const open=st.rlOpen||!rel;
@@ -1174,7 +1174,7 @@
   async function anSettings(){
     if(document.querySelector('.tp-an-sheet'))return;
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-an-sheet tp-ai-sheet';document.body.appendChild(bg);
-    const st={err:'',mdOpen:false,rlOpen:false,ed:'',rf:{busy:false,msg:'',bad:false},rl:{loading:true,devs:[],relay:'',err:''},q:{busy:false,data:null,at:0,err:''}};
+    const st={err:'',mdOpen:false,rlOpen:false,ed:'',rf:{busy:false,msg:'',bad:false},rl:{loading:true,devs:[],relay:'',err:''},q:{busy:false,data:null,at:0,err:''},sp:root.TascoTpaxSpeed?.fresh()};
     try{const c=JSON.parse(localStorage.getItem(Q_KEY));if(c?.data?.v===1){st.q.data=c.data;st.q.at=c.at;}}catch(_){}
     const rlLoad=async()=>{
       try{
@@ -1201,6 +1201,7 @@
       if(e.target.closest('[data-rl-cancel]')){st.ed='';return paint();}
       if(e.target.closest('[data-md-tg]')){st.mdOpen=!st.mdOpen;return paint();}
       if(e.target.closest('[data-rl-tg]')){st.rlOpen=!st.rlOpen;return paint();}
+      if(e.target.closest('[data-sp-run]'))return void root.TascoTpaxSpeed.run(client,st.sp,()=>{if(bg.isConnected)root.TascoTpaxSpeed.patch(bg.querySelector('[data-sp]'),st.sp);});
       if(e.target.closest('[data-q-rf]'))return qLoad();
       if(e.target.closest('[data-md-rf]')){
         if(st.rf.busy)return;st.rf={busy:true,msg:'',bad:false};paint();
@@ -1230,7 +1231,7 @@
     };
     swipeClose(bg,()=>{bg.remove();});
     qLoad();
-    paint();rlLoad().then(()=>{if(bg.isConnected)paint();});if(!an.models){await anModels();if(bg.isConnected)paint();}
+    paint();rlLoad().then(()=>{if(bg.isConnected)paint();});if(st.sp)root.TascoTpaxSpeed.last(client,st.sp).then(()=>{if(bg.isConnected&&!st.ed)root.TascoTpaxSpeed.patch(bg.querySelector('[data-sp]'),st.sp);});if(!an.models){await anModels();if(bg.isConnected)paint();}
   }
   /* Thông tin AI đọc được mà TPAX đã có: không có ô chọn, chỉ báo khớp hay khác TPAX */
   function anKnownHtml(keys){

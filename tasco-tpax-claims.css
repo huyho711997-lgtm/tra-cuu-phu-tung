@@ -4606,3 +4606,20 @@ html.dark .tp-pasc-list .tp-pasc-clear{background:#3a1f22;border-color:#6d3a38;c
 .tp-pasc-editor .pe-hm-md:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .tp-pasc-editor .pe-hm-tags .pe-hm-md.is-mop{color:#b7791f}.tp-pasc-editor .pe-hm-tags .pe-hm-md.is-xuoc{color:#3b6fb6}.tp-pasc-editor .pe-hm-tags .pe-hm-md.is-vo{color:#c0433a}
 .tp-pasc-editor.is-picking .pe-hm .pe-pick-cat{border:1px solid #cfe0e6;border-radius:15px;background:#f5fafb;min-height:48px}
+/* b381: đo tốc độ mạng máy trung gian, nằm trong thẻ máy */
+.tp-sp{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.13)}
+.tp-sp-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tp-sp-m{min-width:0;padding:9px 10px;border-radius:13px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);transition:background .25s,border-color .25s}
+.tp-sp-m.is-on{border-color:rgba(67,211,154,.55);background:rgba(67,211,154,.12)}
+.tp-sp-m span{display:block;font-size:10px;font-weight:700;color:rgba(255,255,255,.62);white-space:nowrap}
+.tp-sp-m b{display:block;margin-top:3px;font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.tp-sp-m em{font-style:normal;font-size:10px;font-weight:700;color:rgba(255,255,255,.55)}
+.tp-sp-bar{height:4px;margin-top:10px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.tp-sp-bar[hidden]{display:none}
+.tp-sp-bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#3bbccb,#43d39a);transition:width 1.4s cubic-bezier(.2,.7,.3,1)}
+.tp-sp-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.tp-sp-f p{margin:0;font-size:11.5px;font-weight:600;line-height:1.4;color:rgba(255,255,255,.72)}
+.tp-sp-f p b{color:#b6f0d6}
+.tp-sp-f p b.is-weak,.tp-sp-f p .is-bad{color:#ffd9a3}
+.tp-sp-f button{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:99px;background:#fff;color:#14304f;font:800 12.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tp-sp-f button[disabled]{background:rgba(255,255,255,.14);color:rgba(255,255,255,.7)}
