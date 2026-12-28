@@ -4730,3 +4730,46 @@ html.dark #tpaxPage .tp-hb-h em.is-bad{background:rgba(229,72,61,.2);color:#ffb0
 html.dark #tpaxPage .tp-hb-row>i{background:rgba(240,160,32,.24);color:#ffd48a}
 html.dark #tpaxPage .tp-hb-row.is-bad>i{background:rgba(229,72,61,.18);color:#ffa69d}
 html.dark #tpaxPage .tp-hb-row>button{background:#edf5f7;color:#173a5a;box-shadow:none}
+
+/* b400: bảng Gửi file qua Zalo */
+.tp-zq .dr-sheet{display:flex;flex-direction:column;max-height:min(88vh,calc(100dvh - 12px));overflow:hidden;padding:0}
+.tp-zq svg{width:20px;height:20px;flex:none}
+.tp-zq-h{display:flex;align-items:center;gap:11px;padding:16px 16px 12px}
+.tp-zq-h h4{flex:1;min-width:0;margin:0;font-size:16px;line-height:1.25;text-align:left}
+.tp-zq-h h4 small{display:block;margin-top:2px;font-size:11px;font-weight:550;color:var(--ws-muted,#587484)}
+.tp-zq-brand{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#e8eef9;color:#213468}
+.tp-zq-ic{display:grid;place-items:center;flex:none;width:38px;height:38px;border:0;border-radius:50%;background:var(--ws-bg,#edf5f7);color:var(--ws-text,#173350);cursor:pointer}
+.tp-zq-b{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 16px 12px;text-align:left}
+.tp-zq-b h5{display:flex;justify-content:space-between;margin:10px 0 8px;font-size:13px;font-weight:800}
+.tp-zq-b h5 em{font-style:normal;color:var(--ws-muted,#587484)}
+.tp-zq-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tp-zq-t{position:relative;aspect-ratio:1;padding:0;border:2.5px solid transparent;border-radius:14px;overflow:hidden;background:#c4d4dd;cursor:pointer}
+.tp-zq-t img{display:block;width:100%;height:100%;object-fit:cover}
+.tp-zq-t b{position:absolute;left:0;right:0;bottom:0;padding:14px 7px 5px;background:linear-gradient(transparent,rgba(13,32,50,.72));color:#fff;font-size:10.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp-zq-t.is-on,.tp-zq-doc.is-on{border-color:#213468}
+.tp-zq-c{display:grid;place-items:center;flex:none;width:22px;height:22px;border:2px solid #c8dce3;border-radius:50%;background:#fff;color:#fff}
+.tp-zq-t .tp-zq-c{position:absolute;top:6px;right:6px;border-color:#fff;background:rgba(0,0,0,.22)}
+.tp-zq .is-on .tp-zq-c{background:#213468;border-color:#213468}
+.tp-zq-t.is-on .tp-zq-c{border-color:#fff}
+.tp-zq .tp-zq-c svg{width:13px;height:13px;stroke-width:3}
+.tp-zq-doc{display:flex;align-items:center;gap:11px;width:100%;margin-bottom:8px;padding:10px 12px;border:1.5px solid var(--ws-line,#c8dce3);border-radius:14px;background:#fff;color:var(--ws-text,#173350);font:inherit;text-align:left;cursor:pointer}
+.tp-zq-doc>svg{color:#213468}
+.tp-zq-doc>span:not(.tp-zq-c){flex:1;min-width:0}
+.tp-zq-doc b{display:block;font-size:12.5px}
+.tp-zq-doc small{font-size:11px;color:var(--ws-muted,#587484)}
+.tp-zq-note{margin:8px 0;font-size:11.5px;line-height:1.5;color:var(--ws-muted,#587484)}
+.tp-zq-lab{display:flex;justify-content:space-between;margin:6px 0 7px;font-size:12px;font-weight:800}
+.tp-zq-lab span{font-weight:600;color:var(--ws-muted,#587484)}
+.tp-zq-chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.tp-zq-chips i{display:grid;place-items:center;flex:none;width:64px;height:64px;border-radius:13px;overflow:hidden;background:var(--ws-bg,#edf5f7);color:#213468;font-style:normal;font-size:10px;font-weight:800}
+.tp-zq-chips img{width:100%;height:100%;object-fit:cover}
+.tp-zq textarea{width:100%;box-sizing:border-box;resize:vertical;font-size:16px;line-height:1.5}
+.tp-zq-f{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--ws-line,#c8dce3)}
+.tp-zq .tp-zq-f .dt-btn{flex:1 1 0;min-height:50px;border-radius:15px;font-size:14px;font-weight:800;gap:8px}
+.tp-zq .tp-zq-f .tp-zq-clear{flex:0 0 auto;padding:0 18px}
+.tp-zq-split{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-size:11.5px;color:var(--ws-muted,#587484)}
+.tp-zq-split button{min-height:34px;padding:0 12px;border:1px solid var(--ws-line,#c8dce3);border-radius:10px;background:var(--ws-bg,#edf5f7);color:var(--ws-text,#173350);font:inherit;font-weight:750;cursor:pointer}
+.tp-zq-err{width:100%;margin:0;font-size:12px;color:#a33a2a}
+.tp-rv-after .tp-zq-after{margin-top:6px}
+.tp-zq img{border:0;border-radius:0}
+.tp-zq .tp-zq-h h4{font-weight:800}

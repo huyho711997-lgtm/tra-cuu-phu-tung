@@ -18,11 +18,11 @@ function fixture(enabled){
   ctx.openDetail(row.so_hs);
   return {el,ctx,calls};
 }
-test('lịch sử, chat và nút ba chấm trong header, 8 công cụ nằm trong menu ẩn',()=>{
+test('lịch sử, chat và nút ba chấm trong header, 9 công cụ nằm trong menu ẩn',()=>{
   const {el}=fixture(true),header=el.innerHTML.match(/<header[\s\S]*?<\/header>/)[0],body=el.innerHTML.split('</header>')[1];
   assert.match(header,/data-head-toggle[\s\S]*aria-expanded="false"/);
   assert.match(header,/data-head-menu hidden/);
-  assert.equal((header.match(/class="tp-head-item"/g)||[]).length,8);
+  assert.equal((header.match(/class="tp-head-item"/g)||[]).length,9);
   assert.match(header,/data-mail-new[^>]* hidden/);   /* b352: thư, chỉ hiện với chủ hộp thư */
   assert.doesNotMatch(header,/data-an-settings|data-sy-menu/);   /* b343: hai mục cài đặt đã ra nút bánh răng ngoài danh sách */
   assert.equal((header.match(/class="rb-ic/g)||[]).length,5);
@@ -33,7 +33,7 @@ test('lịch sử, chat và nút ba chấm trong header, 8 công cụ nằm tron
   for(const attr of ['data-dclose','data-all-open','data-up-open','data-ph-load'])assert.ok(header.includes(attr));
   assert.match(body,/data-dp="duyet"/);
   assert.doesNotMatch(fixture(false).el.innerHTML,/data-rm-new/);
-  assert.equal((fixture(false).el.innerHTML.match(/class="tp-head-item"/g)||[]).length,7);
+  assert.equal((fixture(false).el.innerHTML.match(/class="tp-head-item"/g)||[]).length,8);
 });
 test('nút vẫn mở form điền sẵn, không tự lưu',async()=>{
   const {ctx,calls}=fixture(true);

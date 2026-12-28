@@ -545,6 +545,30 @@
     bg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();shut();}});
     document.body.appendChild(bg);swipeClose(bg,shut);paint();btdOpened(so);
   }
+  /* b400: gửi nhanh ảnh / PDF hồ sơ qua Zalo (tasco-tpax-zshare.js) */
+  let zqUi=null;
+  function zqSheet(){
+    const so=openSo,Z=root.TascoTpaxZshare;if(!so||!client||zqUi||btdUi)return;
+    if(!Z)return tpToast('Hãy tải lại app để dùng Gửi Zalo.');
+    const plate=clean(rows.find(x=>x.so_hs===so)?.bien_xe||recBySo[so]?.bien_xe||'');
+    const blobOf=async url=>{const r=await fetch(url);if(!r.ok)throw Error('Máy chủ trả lỗi '+r.status);return r.blob();};
+    const src=()=>{
+      const list=ph.so===so?ph.list.filter(x=>!x.up&&!x.pdfUp):[],st=btdS.get(so);
+      const photos=list.map(x=>{const co=cloudOf(x);return {id:'p'+x.bt,group:x.loai==='TT'?'Ảnh tổn thất':(PHL[x.loai]||'Ảnh khác'),
+        label:String(x.nhom_anh||x.ten_file||'Ảnh').replace(/\s+/g,' ').trim(),thumb:co?co.grid:'data:image/jpeg;base64,'+x.thumb,
+        get:async()=>{if(co){try{return await blobOf(co.view);}catch(_){}}return blobOf(await phFullFor(so,x));}};});
+      const docs=btdSlots(st).filter(x=>x.doc).map(x=>({id:'d'+x.k,label:x.label,size:Math.max(1,Math.ceil(x.doc.buffer.byteLength/1024)),
+        get:async()=>new Blob([x.doc.buffer],{type:'application/pdf'})}));
+      return {photos,docs,busy:st?.state==='busy'?'Đang lấy PDF từ TPAX…':st?.state==='error'?'Chưa lấy được PDF: '+(st.msg||'lỗi máy trung gian'):''};
+    };
+    const dg=dgGet(so),D=DG(),done=btdDone(so)||dg.after==='approved';
+    /* chỉ ghi số tiền khi chính phiên này vừa duyệt trên app; hồ sơ khác để người gửi tự ghi, không đoán */
+    let amount=0;if(dg.after==='approved'&&dg.lines?.length){try{amount=D.totals(dg.lines).sau;}catch(_){}}
+    const shut=()=>{zqUi=null;if(btdUi?.zq)btdUi=null;};
+    const ui=Z.open({plate,so,src,text:Z.message({plate,so,approved:done,amount}),swipe:swipeClose,toast:tpToast,onClose:shut});
+    zqUi={so,paint:ui.paint,close:ui.close};
+    if(root.TascoTpaxGcn?.btSlots){btdUi={so,paint:ui.paint,shut:ui.close,zq:true};btdOpened(so);}
+  }
   /* b282: thêm Thông báo tai nạn và Biên bản giám định, lấy bằng lệnh tb/bb sẵn có (extension hiện tại chạy được) */
   const BTD_EXTRA=[['tb','Thông báo tai nạn'],['bb','Biên bản giám định']];
   async function btdMain(owner,so,refresh){
@@ -2720,6 +2744,7 @@
       item('data-tp-refresh="sync" data-tp-refresh-scope="case" aria-label="Đồng bộ ngay hồ sơ này từ TPAX"',refreshIcons.sync,'<span data-tp-refresh-label>Đồng bộ ngay</span>')+
       item('data-ph-load aria-label="Tải lại ảnh từ TPAX"',I.imgs,'Tải lại ảnh TPAX')+
       '<div class="tp-head-divider" aria-hidden="true"></div>'+
+      item('data-zq-open aria-haspopup="dialog"',svg('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/>').replace('<svg','<svg class="ws-icon"'),'Gửi file qua Zalo')+
       item('data-mail-new aria-haspopup="dialog" hidden','<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>','Soạn thư từ hồ sơ')+
       (root.TascoRemote?.create?item('data-rm-new aria-label="Tạo hồ sơ giám định từ xa" aria-haspopup="dialog"',RMI,'Tạo giám định từ xa'):'')+
       item('data-all-open aria-label="Xem tất cả ảnh trên Drive"',I.imgs,'Xem tất cả ảnh')+
@@ -2792,7 +2817,7 @@
     inApply();tagsPaint(so);tpRefreshControls();paintFiles(so);loadExtra(so);phLoad(so);lgLoad(so);
     if(typeof posSave==='function')posSave();
   }
-  function closeDetail(){if(typeof lgUi!=='undefined'){lgUi?.shut();lgS.clear();}if(typeof dgYearCancel==='function')dgYearCancel(openSo);if(typeof btdUi!=='undefined')btdUi?.shut();gcnSheetClose?.();gcnCache?.leave();gcnPreloads.clear();pqLeave();dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';if(typeof posSave==='function')posSave();}
+  function closeDetail(){if(typeof lgUi!=='undefined'){lgUi?.shut();lgS.clear();}if(typeof dgYearCancel==='function')dgYearCancel(openSo);if(typeof btdUi!=='undefined')btdUi?.shut();if(typeof zqUi!=='undefined')zqUi?.close();gcnSheetClose?.();gcnCache?.leave();gcnPreloads.clear();pqLeave();dEl()?.remove();document.documentElement.classList.remove('rb-lock');openSo='';if(typeof posSave==='function')posSave();}
   function pick(kind){
     /* b361: bộ lọc trạng thái xếp theo quy trình TPAX (mã TTHS 02→17); trạng thái lạ đứng trước "HSBT hủy" */
     const ST_FLOW=['chờ giám định hiện trường','đã giám định hiện trường','chờ giám định chi tiết','đã giám định chi tiết','chờ duyệt pasc','đã duyệt pasc','chờ duyệt hsbt','đã duyệt hsbt','chờ duyệt bảo lãnh','đã duyệt bảo lãnh','chờ duyệt đntt','đã duyệt đntt','kế toán duyệt','đã thanh toán'];
@@ -3968,7 +3993,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(n){if(pb.firstChild)pb.replaceChildren();return;}
     pb.innerHTML=(ph.msg?'<span class="tp-ph-m">'+esc(ph.msg)+'</span> ':'')+'<button type="button" class="dt-btn" data-ph-load>Tải ảnh các hạng mục</button>'+(sh.so===ph.so&&(sh.err||(cl.so===ph.so&&cl.err))?'<span class="tp-ph-m">⚠ Chưa làm nét được ảnh: '+esc((cl.so===ph.so&&cl.err)||sh.err)+'</span>':'');
   }
-  function phPaint(){document.querySelector('.tp-pasc-editor')?._photos?.();if(ttEditing()){ttDeferredPhoto=true;return;}phAttach();phGrid();phCommit();}
+  function phPaint(){document.querySelector('.tp-pasc-editor')?._photos?.();if(ttEditing()){ttDeferredPhoto=true;return;}phAttach();phGrid();phCommit();if(zqUi&&zqUi.so===ph.so)zqUi.paint();}
   function phGrid(){
     const b=phBox();if(!b)return;
     const cell=(x,i)=>phBtn(x,i,'i');
@@ -5606,7 +5631,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     };
     const tot='<div class="tp-dg-totalarea">'+(vu?'<div class="tp-dg-vu-row" aria-label="Khấu trừ và số vụ">'+vu+'</div>':'')+dgTotHtml(st,D)+'</div>';
     const list='<section class="rb-sec rm-dv-sec tp-rv-sec tp-dg-list"><div class="tp-dg-listhead"><h4><span>Hạng mục</span><em class="tp-ck-n">'+show.length+'/'+t.n+'</em></h4>'+only+'</div>'+fl+'<ol class="tp-dg-ls">'+show.map(card).join('')+'</ol>'+(show.length?'':'<p class="tp-hint">Không có hạng mục phù hợp bộ lọc.</p>')+tot+'</section>';
-    const after=st.after==='approved'?'<div class="tp-rv-after"><p>'+DGI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-dg-zalo="submitter">'+DGI.zalo+'Gửi người trình qua Zalo</button></div>':'';
+    const after=st.after==='approved'?'<div class="tp-rv-after"><p>'+DGI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-dg-zalo="submitter">'+DGI.zalo+'Gửi người trình qua Zalo</button><button type="button" class="dt-btn tp-zq-after" data-zq-open>'+DGI.zalo+'Gửi file cho cố vấn</button></div>':'';
     const act=ro?'<div class="tp-dg-dock" aria-label="Thao tác hồ sơ"><div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'Gửi Zalo</button></div></div>':
       '<div class="tp-dg-dock" aria-label="Thao tác duyệt giá">'+after+(st.retry&&!st.busy?'<button type="button" class="dt-btn is-main tp-dg-wide" data-dg-reapprove>'+DGI.shield+'Duyệt lại: '+esc(st.retry.label)+'</button>':'')+'<div class="tp-dg-dock-tools"><button type="button" class="dt-btn" data-dg-reset'+(dis||(pro?' disabled':''))+'>'+DGI.sync+'<span class="tp-dg-act-t"><b>Reset giá</b><small>Về giá đề xuất ban đầu</small></span></button><button type="button" class="dt-btn" data-dg-return'+dis+'>'+DGI.ret+'<span class="tp-dg-act-t"><b>Trả hồ sơ</b><small>Gửi lại người trình</small></span></button><button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'<span class="tp-dg-act-t"><b>Gửi Zalo</b><small>Nhắn tóm tắt hồ sơ</small></span></button></div><button type="button" class="dt-btn is-main tp-dg-dock-done'+(/^(save|approve|guar)$/.test(st.busy||'')?' is-running':'')+'" style="--p:'+(t.n?Math.round(t.ok*100/t.n):0)+'%" data-dg-done'+dis+'>'+DGI.shield+(st.busy==='save'?'Đang lưu lên TPAX…':st.busy==='approve'?'Đang duyệt trên TPAX…':st.busy==='guar'?'Đang gửi bảo lãnh…':pro?'Duyệt hồ sơ':'<span class="tp-dg-done-t"><b>Hoàn tất</b><small>'+t.ok+'/'+t.n+' đã duyệt</small></span>')+'</button><button type="button" class="dt-btn tp-dg-more" data-dg-more aria-expanded="false" aria-label="Thao tác khác"><u></u><u></u><u></u><u></u></button><i class="tp-dg-scrim" data-dg-scrim aria-hidden="true"></i></div>';
     const ds=dgDocs(so),seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(st.view==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Duyệt giấy tờ</span><em class="'+(ds.miss.length||ds.bad.length?'is-bad':ds.pending.length?'is-wait':'is-ok')+'">'+ds.reviewed+'/'+ds.n+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(st.view!=='giay')+'"><i aria-hidden="true">'+TI.duyet+'</i><span>Duyệt giá</span><em class="'+(c.approved||t.ok===t.n?'is-ok':'is-wait')+'">'+(c.approved?'Đã duyệt':t.ok+'/'+t.n)+'</em></button></div>';
@@ -5979,7 +6004,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     };
     const after=ds.after.length?'<div class="tp-dg-fnotice is-neutral tp-hs-after">'+TI.ho_so+'<div><b>Bổ sung sau khi sửa xe xong</b><small>'+esc(ds.after.join(', '))+'. Cần trước khi thanh toán, không chặn duyệt bồi thường.</small></div></div>':'';
     const docs='<section class="tp-dgd" aria-label="Chứng từ hồ sơ">'+sum+phWait+'<div class="tp-dgd-list">'+shown.map(row).join('')+'</div>'+(shown.length?'':'<p class="tp-hint">Đã soát hết chứng từ.</p>')+after+'<p class="tp-dgd-footnote">'+DGI.shield+'<span>Đánh giá lưu trên app, không ghi lên TPAX.</span></p></section>';
-    const ok2=st.after==='approved'?'<div class="tp-rv-after"><p>'+DGI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-dg-zalo="submitter">'+DGI.zalo+'Gửi người trình qua Zalo</button></div>':'';
+    const ok2=st.after==='approved'?'<div class="tp-rv-after"><p>'+DGI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-dg-zalo="submitter">'+DGI.zalo+'Gửi người trình qua Zalo</button><button type="button" class="dt-btn tp-zq-after" data-zq-open>'+DGI.zalo+'Gửi file cho cố vấn</button></div>':'';
     const zl='<button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'<span class="tp-dg-act-t"><b>Gửi Zalo</b><small>Nhắn tóm tắt hồ sơ</small></span></button>';
     const act='<div class="tp-dg-dock" aria-label="Quyết định hồ sơ bồi thường">'+ok2+(stage.k!=='wait'||(!s.need&&hsDone(so))?'<div class="tp-dg-dock-tools">'+zl+'</div>':
       (st.retry&&!st.busy&&s.ready?'<button type="button" class="dt-btn is-main tp-dg-wide" data-dg-reapprove>'+DGI.shield+'Duyệt lại: '+esc(st.retry.label)+'</button>':'')+
@@ -6527,6 +6552,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const vu=e.target.closest('[data-dg-vu]');if(vu){if(dgPriceRo(openSo))return true;const st=dgGet(openSo),[lh,sdt]=vu.dataset.dgVu.split('|'),o=st.c.vu.find(x=>x.lh_nv===lh&&x.sdt===sdt);const cur=(st.vuEdit.find(x=>x.lh_nv===lh&&x.sdt===sdt)||o||{}).so_vu||1;const v=prompt('Số vụ (1–99), chỉ ghi lên TPAX khi Hoàn tất:',String(cur));if(v===null)return true;const n=Math.round(Number(v));if(!(n>=1&&n<=99)){tpToast('Số vụ phải từ 1 đến 99.');return true;}st.vuEdit=st.vuEdit.filter(x=>!(x.lh_nv===lh&&x.sdt===sdt)).concat([{lh_nv:lh,sdt,so_vu:n}]);dgDirty(openSo);dgPaint();return true;}
     if(e.target.closest('[data-dg-reset]')){dgResetAll();return true;}
     if(e.target.closest('[data-dg-return]')){dgReturn();return true;}
+    if(e.target.closest('[data-zq-open]')){zqSheet();return true;}
     const z=e.target.closest('[data-dg-zalo]');if(z){dgZalo(z.dataset.dgZalo);return true;}
     if(e.target.closest('[data-dg-done]')){dgDone();return true;}
     if(e.target.closest('[data-dg-reapprove]')){dgReapprove();return true;}
@@ -6549,6 +6575,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     {const pdf=e.target.closest('[data-gcn-pdf]');if(pdf)return gcnOpen(pdf.dataset.gcnPdf||'gcn');}
     if(e.target.closest('[data-btd-head]'))return btdSheet();
     if(e.target.closest('[data-mail-new]'))return mailSheet();
+    if(e.target.closest('[data-zq-open]'))return zqSheet();
     if(e.target.closest('[data-ph-load]'))return phStart();
     {const tp=e.target.closest('[data-ck-tp]');if(tp){tp.parentElement.querySelector('input[data-tpup]').click();return;}}
     {const pq=e.target.closest('[data-pq]');if(pq)return pqSheet(pq.dataset.pq);}

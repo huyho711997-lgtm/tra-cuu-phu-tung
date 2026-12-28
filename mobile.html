@@ -5353,18 +5353,23 @@ window.TascoForms=(()=>{
     if(!(cap&&typeof cap.isNativePlatform==='function'&&cap.isNativePlatform()))return false;
     const FS=cap.Plugins&&cap.Plugins.Filesystem,SH=cap.Plugins&&cap.Plugins.Share;
     if(!FS||!SH)return false;
-    if(!file.size)throw new Error('Tệp rỗng');
-    const dir=(opts&&opts.dir)||'tasco-share',safe=String(file.name||'bieu-mau.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_');
+    const list=Array.isArray(file)?file:[file];   // b400: gửi được nhiều tệp một lượt
+    if(!list.length||list.some(x=>!x.size))throw new Error('Tệp rỗng');
+    const dir=(opts&&opts.dir)||'tasco-share',uris=[];
     /* Ghi theo từng đoạn 3 MB (bội số của 3 byte để base64 không bị đệm giữa chừng): video hàng chục MB không bị nạp cả vào bộ nhớ. */
-    const CH=3*1024*1024;let saved=null;
-    for(let off=0;off<file.size;off+=CH){
-      const bytes=new Uint8Array(await file.slice(off,Math.min(off+CH,file.size)).arrayBuffer());
-      let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
-      if(off===0)saved=await FS.writeFile({path:dir+'/'+safe,data:btoa(bin),directory:'CACHE',recursive:true});
-      else await FS.appendFile({path:dir+'/'+safe,data:btoa(bin),directory:'CACHE'});
+    const CH=3*1024*1024;
+    for(const one of list){
+      const safe=String(one.name||'bieu-mau.pdf').replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_');let saved=null;
+      for(let off=0;off<one.size;off+=CH){
+        const bytes=new Uint8Array(await one.slice(off,Math.min(off+CH,one.size)).arrayBuffer());
+        let bin='';for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+        if(off===0)saved=await FS.writeFile({path:dir+'/'+safe,data:btoa(bin),directory:'CACHE',recursive:true});
+        else await FS.appendFile({path:dir+'/'+safe,data:btoa(bin),directory:'CACHE'});
+      }
+      uris.push(saved.uri);
     }
     try{
-      await SH.share({files:[saved.uri],dialogTitle:(opts&&opts.title)||'Chia sẻ tệp'});
+      await SH.share({files:uris,dialogTitle:(opts&&opts.title)||'Chia sẻ tệp'});
     }catch(err){
       if(/cancel/i.test(String(err&&(err.message||err.errorMessage)||err)))return 'cancelled';  // người dùng đóng bảng chia sẻ
       throw err;
@@ -33248,7 +33253,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-admin.js"></script>
 <link rel="stylesheet" href="tasco-home-highlights.css?v=11-chuyen-the">
 <script src="tasco-home-highlights.js?v=10-chuyen-the"></script>
-<link rel="stylesheet" href="tasco-tpax-claims.css?v=394-anh-opes">
+<link rel="stylesheet" href="tasco-tpax-claims.css?v=400-gui-zalo">
 <link rel="stylesheet" href="tasco-tpax-reserve.css?v=380-kho">
 <link rel="stylesheet" href="tasco-weather.css?v=370">
 <link rel="stylesheet" href="tasco-nav-autohide.css?v=399">
@@ -33271,8 +33276,9 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-login.js?v=336-dang-nhap"></script>
 <script src="tasco-tpax-mail.js?v=395-nam-don"></script>
 <script src="tasco-tpax-speed.js?v=381-toc-do"></script>
+<script src="tasco-tpax-zshare.js?v=400-gui-zalo"></script>
 <script src="tasco-tpax-reserve.js?v=380-kho"></script>
-<script src="tasco-tpax-claims.js?v=396-cap-duyet"></script>
+<script src="tasco-tpax-claims.js?v=400-gui-zalo"></script>
 <script src="tasco-weather.js?v=370"></script>
 </body>
 </html>
