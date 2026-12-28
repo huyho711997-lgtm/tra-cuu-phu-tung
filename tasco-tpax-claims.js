@@ -5897,8 +5897,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         (r.mark==='bad'?'<div class="tp-dgd-reason">'+DGI.warn+'<span>'+esc(r.note||'Chưa nhập lý do')+'</span>'+(!ro?'<button type="button" data-dgd-edit="'+esc(r.k)+'" aria-label="Sửa lý do '+esc(r.l)+'">'+I.edit+'</button>':'')+'</div>':'')+
         '<div class="tp-dgd-act" role="group" aria-label="Đánh giá '+esc(r.l)+'"><button type="button" class="tp-dgd-b is-ok" data-dgd-m="'+r.k+'|ok" aria-pressed="'+(r.mark==='ok')+'"'+dis+'>'+DGI.ok+'Hợp lệ</button><button type="button" class="tp-dgd-b is-bad" data-dgd-m="'+r.k+'|bad" aria-pressed="'+(r.mark==='bad')+'"'+dis+'>'+DGI.warn+'Chưa hợp lệ</button></div></article>';
     };
-    return '<section class="tp-dgd" aria-label="Giấy tờ bắt buộc">'+sum+'<div class="tp-dgd-list">'+ds.rows.map(row).join('')+'</div>'+
-      '<p class="tp-dgd-footnote">'+DGI.shield+'<span>Đánh giá lưu trên app, không ghi lên TPAX. Hoàn tất sẽ nhắc giấy tờ thiếu hoặc chưa hợp lệ. Tin Zalo/chat gồm giấy tờ đã đánh dấu chưa hợp lệ và hạng mục giá đã trả lại.</span></p></section>';
+    /* b406: người dùng bỏ dòng chú thích cuối danh sách giấy tờ cho gọn */
+    return '<section class="tp-dgd" aria-label="Giấy tờ bắt buộc">'+sum+'<div class="tp-dgd-list">'+ds.rows.map(row).join('')+'</div></section>';
   }
   /* Mở bản nháp lý do; chỉ đổi đánh giá khi người dùng bấm Lưu. */
   function dgDocReason(k,opt){
@@ -6002,8 +6002,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         (r.mark==='bad'?'<div class="tp-dgd-reason">'+DGI.warn+'<span>'+esc(r.note||'Chưa nhập lý do')+'</span>'+(!s.ro?'<button type="button" data-dgd-edit="'+esc(r.k)+'" aria-label="Sửa lý do '+esc(r.l)+'">'+I.edit+'</button>':'')+'</div>':'')+
         '<div class="tp-dgd-act" role="group" aria-label="Đánh giá '+esc(r.l)+'"><button type="button" class="tp-dgd-b is-ok" data-dgd-m="'+esc(r.k)+'|ok" aria-pressed="'+(r.mark==='ok')+'"'+(d2||(r.have?'':' disabled'))+'>'+DGI.ok+'Hợp lệ</button><button type="button" class="tp-dgd-b is-bad" data-dgd-m="'+esc(r.k)+'|bad" aria-pressed="'+(r.mark==='bad')+'"'+d2+'>'+DGI.warn+'Chưa hợp lệ</button></div></article>';
     };
-    const after=ds.after.length?'<div class="tp-dg-fnotice is-neutral tp-hs-after">'+TI.ho_so+'<div><b>Bổ sung sau khi sửa xe xong</b><small>'+esc(ds.after.join(', '))+'. Cần trước khi thanh toán, không chặn duyệt bồi thường.</small></div></div>':'';
-    const docs='<section class="tp-dgd" aria-label="Chứng từ hồ sơ">'+sum+phWait+'<div class="tp-dgd-list">'+shown.map(row).join('')+'</div>'+(shown.length?'':'<p class="tp-hint">Đã soát hết chứng từ.</p>')+after+'<p class="tp-dgd-footnote">'+DGI.shield+'<span>Đánh giá lưu trên app, không ghi lên TPAX.</span></p></section>';
+    /* b406: bỏ khối "Bổ sung sau khi sửa xe xong" và dòng chú thích cuối danh sách (người dùng yêu cầu cho gọn) */
+    const docs='<section class="tp-dgd" aria-label="Chứng từ hồ sơ">'+sum+phWait+'<div class="tp-dgd-list">'+shown.map(row).join('')+'</div>'+(shown.length?'':'<p class="tp-hint">Đã soát hết chứng từ.</p>')+'</section>';
     const ok2=st.after==='approved'?'<div class="tp-rv-after"><p>'+DGI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-dg-zalo="submitter">'+DGI.zalo+'Gửi người trình qua Zalo</button><button type="button" class="dt-btn tp-zq-after" data-zq-open>'+DGI.zalo+'Gửi file cho cố vấn</button></div>':'';
     const zl='<button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'<span class="tp-dg-act-t"><b>Gửi Zalo</b><small>Nhắn tóm tắt hồ sơ</small></span></button>';
     const act='<div class="tp-dg-dock" aria-label="Quyết định hồ sơ bồi thường">'+ok2+(stage.k!=='wait'||(!s.need&&hsDone(so))?'<div class="tp-dg-dock-tools">'+zl+'</div>':
