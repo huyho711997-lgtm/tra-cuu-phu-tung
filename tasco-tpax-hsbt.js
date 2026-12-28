@@ -103,7 +103,8 @@
     // Phạm vi
     const pv=vus.filter(x=>String(x.pham_vi)!=='1');
     if(!vus.length)add('pv','na','Phạm vi bảo hiểm','Chưa có thông tin vụ tổn thất.');
-    else add('pv',pv.length?'bad':'ok',pv.length?'Có vụ chưa thuộc phạm vi bảo hiểm':'Thuộc phạm vi bảo hiểm',(pv[0]||vu).ten_pham_vi||(pv[0]||vu).ly_do||'Giám định viên chưa kết luận.');
+    else{const pt=pv.length?'Có vụ chưa thuộc phạm vi bảo hiểm':'Thuộc phạm vi bảo hiểm',x=pv[0]||vu,ps=[x.ten_pham_vi,x.ly_do].map(clean).filter(y=>y&&fold(y)!==fold(pt));   // b394: không lặp lại tiêu đề
+      add('pv',pv.length?'bad':'ok',pt,ps.join('. ')||(pv.length?'Giám định viên chưa ghi lý do.':'Theo kết luận của giám định viên'+(vus.length>1?' cho '+vus.length+' vụ':'')+'.'));}
     // Lái xe, đăng kiểm: xét từng vụ
     vus.forEach((x,i)=>{
       const at=when(x.ngay_xr||h.ngay_xr),n=vus.length>1?' (vụ '+(i+1)+')':'',hang=code(x.gplx_hang).replace(/\s/g,'');
@@ -130,11 +131,24 @@
     if(pa&&paT&&bt)add('tien',bt>paT+1?'bad':'ok',bt>paT+1?'Tiền bồi thường cao hơn phương án đã duyệt':'Tiền bồi thường không vượt phương án đã duyệt','Bồi thường '+fmt(bt)+' đ, phương án '+fmt(paT)+' đ.');
     const gia=money(h.gia_tri);if(gia&&bt)add('stbh',bt>gia?'bad':'ok',bt>gia?'Vượt số tiền bảo hiểm':'Trong số tiền bảo hiểm','Số tiền bảo hiểm '+fmt(gia)+' đ.');
     // Thụ hưởng
-    const th=list(d.thu_huong),sum=th.reduce((s,x)=>s+money(x.tien),0),bl=/BAO_LANH/.test((v?.hanh_dong||'')+(v?.loai||''));
+    /* b394: tách hai kiểm tra (thông tin chuyển khoản / số tiền) để lỗi này không che lỗi kia, và ghi rõ hai số + chênh lệch.
+       Số so: tờ trình đang duyệt (tong_tien_bt_gom_vat) hoặc tiền bồi thường hồ sơ. Dòng thụ hưởng có VAT thì TPAX ghi tien = tien_chua_vat + tien_thue,
+       còn tiền bồi thường hồ sơ là trước VAT, nên khớp với một trong hai tổng là khớp. TPAX ghi 0 đ = chưa phân bổ tiền, báo riêng. */
+    const th=list(d.thu_huong),bl=/BAO_LANH/.test((v?.hanh_dong||'')+(v?.loai||''));
     if(!th.length)add('th','warn','Chưa có đơn vị thụ hưởng','Cần có trước khi thanh toán'+(bl?' và phát hành bảo lãnh':'')+'.');
     else{
-      const noTk=th.filter(x=>clean(x.pttt)==='CK'&&!clean(x.tk_cmt)),off=bt&&Math.abs(sum-bt)>1,gara=th.some(x=>clean(x.dvi_th)==='GARA');
-      add('th',noTk.length||off||(bl&&!gara)?'warn':'ok',noTk.length?'Thụ hưởng thiếu số tài khoản':off?'Tiền thụ hưởng chưa khớp tiền bồi thường':bl&&!gara?'Trình bảo lãnh nhưng thụ hưởng không phải gara':'Thụ hưởng khớp tiền bồi thường',th.map(x=>clean(x.ten)+': '+fmt(money(x.tien))+' đ').join('; ')+(off?'. Bồi thường '+fmt(bt)+' đ.':'.'));
+      const noTk=th.filter(x=>clean(x.pttt)==='CK'&&!clean(x.tk_cmt)),gara=th.some(x=>clean(x.dvi_th)==='GARA');
+      const pre=x=>{const t=money(x.tien),tx=money(x.tien_thue),cv=money(x.tien_chua_vat);return cv||Math.max(0,t-tx);};
+      const sum=th.reduce((a,x)=>a+money(x.tien),0),sumPre=th.reduce((a,x)=>a+pre(x),0),vat=th.reduce((a,x)=>a+money(x.tien_thue),0);
+      const who=th.map(x=>(clean(x.ten)||'Chưa có tên')+': '+fmt(money(x.tien))+' đ'+(money(x.tien_thue)?' (chưa VAT '+fmt(pre(x))+' đ, thuế '+fmt(money(x.tien_thue))+' đ)':'')).join('; ');
+      add('th',noTk.length||(bl&&!gara)?'warn':'ok',noTk.length?'Thụ hưởng thiếu số tài khoản':bl&&!gara?'Trình bảo lãnh nhưng thụ hưởng không phải gara':'Thụ hưởng đủ thông tin chuyển khoản',
+        noTk.length?noTk.map(x=>clean(x.ten)||'Chưa có tên').join(', ')+' chuyển khoản nhưng chưa có số tài khoản.':who+'.');
+      if(bt){
+        const src=e?'tờ trình':'hồ sơ',dA=sum-bt,dP=sumPre-bt,dd=Math.abs(dP)<Math.abs(dA)?dP:dA,ok=Math.abs(dA)<=1||Math.abs(dP)<=1;
+        if(!sum)add('tht','warn','Thụ hưởng đang ghi 0 đ, bồi thường '+fmt(bt)+' đ','TPAX chưa phân bổ tiền cho đơn vị thụ hưởng ('+who+'). Tiền bồi thường theo '+src+': '+fmt(bt)+' đ. Kiểm tra lại số tiền thụ hưởng trên TPAX.');
+        else add('tht',ok?'ok':'warn',ok?'Thụ hưởng khớp tiền bồi thường':'Thụ hưởng '+fmt(dd===dP&&vat?sumPre:sum)+' đ '+(dd>0?'cao':'thấp')+' hơn bồi thường '+fmt(bt)+' đ, chênh '+fmt(Math.abs(dd))+' đ',
+          who+'. Tiền bồi thường theo '+src+': '+fmt(bt)+' đ.'+(ok&&vat&&Math.abs(dP)<=1&&Math.abs(dA)>1?' Thụ hưởng gồm thuế VAT '+fmt(vat)+' đ.':''));
+      }
     }
     const kh=clean(h.kh_xac_nhan_pabt);if(/chua xac nhan/.test(fold(kh)))add('kh','na','Khách hàng chưa xác nhận phương án bồi thường','Theo trạng thái xác nhận trên TPAX.');
     const ls=list(d.lich_su_ton_that).filter(x=>clean(x.so_hs)!==clean(h.so_hs));if(ls.length)add('ls','warn','Xe có '+ls.length+' hồ sơ tổn thất khác','Kiểm tra trùng vị trí hư hỏng: '+ls.slice(0,3).map(x=>clean(x.so_hs)).join(', ')+'.');

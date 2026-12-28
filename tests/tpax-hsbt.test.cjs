@@ -48,7 +48,7 @@ test('điều kiện: bắt đúng từng lỗi',()=>{
   assert.equal(get(rec({ho_so:{thanh_toan_phi:'Phải thu 4,500,000 · Đã thu 0 · Quá hạn'}}),'phi').st,'bad');
   assert.equal(get(rec({ho_so:{thanh_toan_phi:'Đã thu 1 ngày 20/12/2026 Đã TT phí'}}),'phi').st,'warn');
   assert.equal(get(rec({ho_so:{gia_tri:'8,000,000'}}),'stbh').st,'bad');
-  assert.equal(get(rec({th:[]}),'th').st,'warn');assert.equal(get(rec({th:[{ten:'A',tien:0,dvi_th:'GARA'}]}),'th').st,'warn');
+  assert.equal(get(rec({th:[]}),'th').st,'warn');assert.equal(get(rec({th:[{ten:'A',tien:0,dvi_th:'GARA'}]}),'tht').st,'warn');
 });
 test('phương án đã duyệt: nhận cả tờ trình gộp, xóa duyệt, và nhật ký bị cắt 30 dòng',()=>{
   const gop=[{nd:'Duyệt bồi thường: 8,000,000',ngay:'a'},{nd:'Trình phê duyệt giá khắc phục tổn thất kèm bồi thường',ngay:'b'}];
@@ -120,4 +120,24 @@ test('b235: đã duyệt cấp phối hợp mà hồ sơ còn chờ thì vẫn �
 test('b235: banner nói rõ cấp đã duyệt và cấp đang chờ khi có dữ liệu cấp duyệt',()=>{
   const v={...BT,tinh_toan:{...BT.tinh_toan,ls_duyet:{ngay_duyet:'24/12/2026',nsd_duyet_ten:'Người A',phe_duyet:'Phối hợp/kiểm tra'}}},a=app(rec(),v);
   a.ctx.rows[0].duyet={cho:3,cap:[{c:2,ok:1},{c:3,n:6,cuoi:1}]};assert.match(a.ctx.hsHtml('S','').top,/Đã duyệt LV2, đang chờ LV3/);
+});
+
+test('b394: tiền thụ hưởng ghi rõ hai số và chênh; tính cả VAT; 0 đ báo riêng; thiếu tài khoản không che lệch tiền',()=>{
+  // hồ sơ 47A28327 (0010692): TPAX ghi thụ hưởng gara 0 đ, tờ trình 12.469.120 đ
+  const BT2={...BT,tinh_toan:{...BT.tinh_toan,ls_duyet_ttoan:[{tong_tien_bt_gom_vat:12469120}]}};
+  const z=get(rec({th:[{ten:'CONG TY TNHH TOYOTA BUON MA THUOT',tien:0,tien_chua_vat:0,tien_thue:0,dvi_th:'GARA',pttt:'CK',tk_cmt:'1'}]}),'tht',BT2);
+  assert.equal(z.st,'warn');assert.equal(z.t,'Thụ hưởng đang ghi 0 đ, bồi thường 12.469.120 đ');assert.match(z.s,/chưa phân bổ tiền.*theo tờ trình: 12\.469\.120 đ/);
+  assert.equal(get(rec({th:[{ten:'G',tien:0,dvi_th:'GARA',pttt:'CK',tk_cmt:'1'}]}),'th',BT2).st,'ok');
+  // tiền hồ sơ trước VAT, thụ hưởng gồm VAT (Kế toán duyệt): khớp
+  const vat=get(rec({th:[{ten:'G',tien:'1,744,200',tien_chua_vat:'1615000',tien_thue:'129200',dvi_th:'GARA',pttt:'CK',tk_cmt:'1'}],ho_so:{so_tien:1615000}}),'tht',null);
+  assert.equal(vat.st,'ok');assert.match(vat.s,/gồm thuế VAT 129\.200 đ/);assert.match(vat.s,/theo hồ sơ/);
+  // lệch thật: ghi số và chênh
+  const off=get(rec({th:[{ten:'G',tien:6245000,dvi_th:'GARA',pttt:'CK',tk_cmt:'1'}]}),'tht',{...BT,tinh_toan:{...BT.tinh_toan,ls_duyet_ttoan:[{tong_tien_bt_gom_vat:6213500}]}});
+  assert.equal(off.t,'Thụ hưởng 6.245.000 đ cao hơn bồi thường 6.213.500 đ, chênh 31.500 đ');
+  const lo=get(rec({th:[{ten:'A',tien:5000000,dvi_th:'GARA',pttt:'CK',tk_cmt:'1'},{ten:'B',tien:3000000,dvi_th:'KHACHHANG',pttt:'TM'}]}),'tht');
+  assert.equal(lo.t,'Thụ hưởng 8.000.000 đ thấp hơn bồi thường 9.000.000 đ, chênh 1.000.000 đ');
+  // thiếu số tài khoản và lệch tiền cùng lúc: cả hai đều hiện
+  const r=rec({th:[{ten:'A',tien:100,dvi_th:'GARA',pttt:'CK',tk_cmt:''}]});
+  assert.equal(get(r,'th').t,'Thụ hưởng thiếu số tài khoản');assert.equal(get(r,'tht').st,'warn');
+  assert.equal(get(rec(),'tht').t,'Thụ hưởng khớp tiền bồi thường');assert.equal(get(rec(),'th').st,'ok');
 });
