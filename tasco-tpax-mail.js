@@ -235,10 +235,47 @@
   /* b382: trình xem thư đã gửi. Nội dung lấy từ chính lệnh mail_send (changes), phản hồi từ inboxStore. */
   const attHtml=list=>Array.isArray(list)&&list.length?'<ul class="tp-mv-att">'+list.map(a=>'<li>'+svg('<path d="m21 12-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/>')+'<span>'+esc(a?.name||'Tệp')+'</span>'+(Number(a?.size)>0?'<small>'+esc(Math.max(1,Math.round(Number(a.size)/1024)))+' KB</small>':'')+'</li>').join('')+'</ul>':'';
   const initial=v=>(String(v||'').trim().match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase();
+  /* Link ảnh cấp đơn trong thư OPES: chỉ thư từ opes.com.vn và link https của opes.com.vn. App không tự tải; người dùng tự bấm mở. */
+  const opesHost=h=>h==='opes.com.vn'||h.endsWith('.opes.com.vn');
+  const VIEWS={FRONT_LEFT:'Trước trái',FRONT_RIGHT:'Trước phải',REAR_LEFT:'Sau trái',REAR_RIGHT:'Sau phải',FRONT:'Phía trước',REAR:'Phía sau',LEFT:'Bên trái',RIGHT:'Bên phải'};
+  const URL_RE=/https:\/\/[^\s<>"'()\[\]]+/gi;
+  function opesUrl(raw){
+    try{const u=new URL(String(raw).replace(/[.,;:]+$/,''));return u.protocol==='https:'&&!u.username&&opesHost(u.hostname)&&u.pathname.length>1?u.href:'';}catch(_){return '';}
+  }
+  function linkName(label){
+    const s=String(label||'').replace(/[\s:–-]+$/,'').trim();
+    if(/chứng nhận/i.test(s))return 'Giấy chứng nhận';
+    const k=s.replace(/\.(png|jpe?g|heic|webp|pdf)$/i,'').replace(/_VIEW$/i,'').toUpperCase();
+    return VIEWS[k]||(s.length&&s.length<=40?s.replace(/\.(png|jpe?g|heic|webp|pdf)$/i,''):'');
+  }
+  /* Thư OPES: từng phần "còn hiệu lực" / "hết hiệu lực", mỗi dòng "nhãn : link". */
+  function opesGroups(m){
+    if(!opesHost((addrOf(m?.from).split('@')[1]||'').toLowerCase()))return [];
+    const groups=[],seen=new Set();let g=null,label='',n=0;
+    const group=title=>{g={title,fee:'',items:[]};groups.push(g);};
+    const add=(raw,name)=>{const url=opesUrl(raw);if(!url||seen.has(url)||seen.size>=30)return;seen.add(url);if(!g)group('');n++;g.items.push({url,name:name||'Ảnh '+n});};
+    for(const line of String(m.body||'').split(/\r?\n/)){
+      const text=line.trim();if(!text)continue;
+      if(/^thông tin gcn/i.test(text)){group(/hết hiệu lực/i.test(text)?'Đơn đã hết hiệu lực':'Đơn còn hiệu lực');label='';continue;}
+      if(/^tình trạng thanh toán/i.test(text)){if(g)g.fee=text;label='';continue;}
+      const urls=text.match(URL_RE);
+      if(!urls){label=text;continue;}
+      const before=text.slice(0,text.indexOf(urls[0])).trim();
+      urls.forEach((u,i)=>add(u,i?'':linkName(before||label)));label='';
+    }
+    for(const u of Array.isArray(m.links)?m.links:[])add(u,'');
+    return groups.filter(x=>x.items.length);
+  }
+  const opesLinks=m=>opesGroups(m).flatMap(x=>x.items.map(i=>i.url));
+  const PIC='<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>',DOC='<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>';
+  const openHtml=groups=>groups.map(g=>'<div class="tp-mv-open'+(/hết/.test(g.title)?' is-old':'')+'">'+(g.title?'<h6>'+esc(g.title)+'</h6>':'')+
+    g.items.map(i=>{const doc=i.name==='Giấy chứng nhận';return '<a'+(doc?' class="is-doc"':'')+' href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+svg(doc?DOC:PIC)+'<span>'+esc(i.name)+'</span>'+svg('<path d="M7 17 17 7M9 7h8v8"/>')+'</a>';}).join('')+
+    (g.fee?'<p>'+esc(g.fee)+'</p>':'')+'</div>').join('');
   function replyHtml(m){
     const name=String(m.from_name||'').trim(),addr=addrOf(m.from);
+    const groups=opesGroups(m),raw='<div class="tp-mv-text">'+(String(m.body||'').trim()?esc(String(m.body).trim()):'<em>Thư không có nội dung</em>')+'</div>';
     return '<article class="tp-mv-rep"><header><span class="tp-mv-av" aria-hidden="true">'+esc(initial(name||addr))+'</span><span><b>'+esc(name||addr)+'</b><small>'+esc((name?addr+' · ':'')+whenFull(m.date))+'</small></span></header>'+
-      '<div class="tp-mv-text">'+(String(m.body||'').trim()?esc(String(m.body).trim()):'<em>Thư không có nội dung</em>')+'</div>'+attHtml(m.attachments)+'</article>';
+      (groups.length?openHtml(groups)+'<details class="tp-mv-raw"><summary>Xem nội dung thư</summary>'+raw+'</details>':raw)+attHtml(m.attachments)+'</article>';
   }
   const NEED_EXT='Phản hồi sẽ hiện ở đây khi extension trên máy trung gian có lệnh đọc hộp thư đến (bản 1.35.'+INBOX_MIN+' trở lên).';
   function repliesHtml(job,inbox,err){
@@ -392,5 +429,5 @@
   }
   /* Mục "Hộp thư" ở trang chủ chỉ hiện với chủ hộp thư */
   async function paintEntry(client){const on=Boolean(client)&&await isOwner(client);if(!on)closePage?.();root.document?.querySelectorAll('[data-mail-owner]').forEach(n=>{n.hidden=!on;});}
-  return {OWNER,template,check,level,reportData,reportBody,historyHtml,normSubject,inboxMessages,repliesFor,inboxState,replyCount,repliesHtml,inboxStore,viewSent,isOwner,open,openPage,paintEntry,close:()=>{shutView?.();shutOpen?.();closePage?.();}};
+  return {OWNER,template,check,level,reportData,reportBody,historyHtml,normSubject,inboxMessages,repliesFor,inboxState,replyCount,repliesHtml,inboxStore,viewSent,opesLinks,opesGroups,isOwner,open,openPage,paintEntry,close:()=>{shutView?.();shutOpen?.();closePage?.();}};
 });
