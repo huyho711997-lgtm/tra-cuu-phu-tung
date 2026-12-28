@@ -38,6 +38,8 @@
       if (next === hidden && nav.getAttribute('data-autohide') === (next ? 'hidden' : 'shown')) return;
       hidden = next;
       nav.setAttribute('data-autohide', next ? 'hidden' : 'shown');
+      // b399: báo cho phần khác (khung chat AI nghiệp vụ) bám theo thanh: ẩn thì hạ xuống, hiện thì đẩy lên.
+      try { doc.documentElement.toggleAttribute('data-nav-hidden', next); } catch (_) {}
     }
     function show() { acc = 0; apply(false); }
     function hide() { acc = 0; apply(true); }

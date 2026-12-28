@@ -6,14 +6,16 @@ const {create}=globalThis.TascoNavAutohide;
 
 function rig({height=3000,view=800}={}){
   const attrs={};
+  const html={a:{},toggleAttribute(k,v){if(v)this.a[k]='';else delete this.a[k]}};
   const nav={setAttribute:(k,v)=>{attrs[k]=v},getAttribute:k=>attrs[k]??null,hasAttribute:k=>k in attrs,contains:()=>false};
   const page={scrollTop:0,scrollHeight:height,clientHeight:view};
+  page.toggleAttribute=html.toggleAttribute.bind(html);
   const doc={scrollingElement:page,documentElement:page,body:{},addEventListener(){},getElementById:()=>null};
   const win={document:doc,innerHeight:view,scrollY:0,addEventListener(){}};
   const inst=create({window:win,document:doc,getNav:()=>nav,raf:f=>f(),enabled:()=>true});
   const to=y=>{win.scrollY=y;page.scrollTop=y;inst.step(doc);};
   inst.start=undefined;
-  return {inst,attrs,to,page,win,doc};
+  return {inst,attrs,to,page,win,doc,html};
 }
 
 test('cuộn xuống quá ngưỡng thì ẩn, kéo lên thì hiện lại',()=>{
@@ -73,10 +75,10 @@ test('lớp phủ tự cuộn (Hồ sơ TPAX) cũng ẩn/hiện, đổi trang th
 
 test('được nạp trong mobile.html và cache trong sw.js, có hiệu ứng premium + giảm chuyển động',()=>{
   const html=fs.readFileSync(path.join(root,'mobile.html'),'utf8');
-  assert.match(html,/<link rel="stylesheet" href="tasco-nav-autohide\.css\?v=398">/);
-  assert.match(html,/<script src="tasco-nav-autohide\.js\?v=398"><\/script>/);
+  assert.match(html,/<link rel="stylesheet" href="tasco-nav-autohide\.css\?v=399">/);
+  assert.match(html,/<script src="tasco-nav-autohide\.js\?v=399"><\/script>/);
   const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
-  assert.match(sw,/tasco-nav-autohide\.js\?v=398/);assert.match(sw,/tasco-nav-autohide\.css\?v=398/);
+  assert.match(sw,/tasco-nav-autohide\.js\?v=399/);assert.match(sw,/tasco-nav-autohide\.css\?v=399/);
   const css=fs.readFileSync(path.join(root,'tasco-nav-autohide.css'),'utf8');
   assert.match(css,/\[data-autohide=hidden\]\{[^}]*env\(safe-area-inset-bottom/);
   assert.match(css,/pointer-events:none/);
@@ -89,4 +91,15 @@ test('lề trang chủ khớp màn Hồ sơ TPAX (thẻ 12px, chữ đầu trang
   assert.match(html,/#mainApp\[data-shell\]\[data-page="home"\]\{padding-left:var\(--ws-home-edge\)!important/);
   const tp=fs.readFileSync(path.join(root,'tasco-tpax-claims.css'),'utf8');
   assert.match(tp,/#tpaxPage \.rc-panel\{margin:-24px 12px 0/);
+});
+
+test('khung chat AI nghiệp vụ hạ xuống khi thanh ẩn, đẩy lên khi thanh hiện',()=>{
+  const r=rig();
+  r.to(200);r.to(260);
+  assert.ok('data-nav-hidden' in r.html.a);
+  r.to(230);
+  assert.ok(!('data-nav-hidden' in r.html.a));
+  const css=fs.readFileSync(path.join(root,'tasco-nav-autohide.css'),'utf8');
+  assert.match(css,/html\[data-nav-hidden\] \.ak-comp-wrap\{transform:translateY\(76px\)/);
+  assert.match(css,/html\.kb-open \.ak-comp-wrap[^{]*\{transform:none\}/);
 });

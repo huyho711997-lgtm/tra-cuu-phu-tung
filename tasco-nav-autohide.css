@@ -35,3 +35,9 @@
   html,body,.tasco-workspace *{scrollbar-width:none}
   html::-webkit-scrollbar,body::-webkit-scrollbar,html ::-webkit-scrollbar,html.dark ::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 }
+/* b399: khung nhập chat AI nghiệp vụ bám theo thanh điều hướng dưới.
+ * Thanh ẩn: khung hạ xuống sát đáy (trên vùng an toàn iPhone); thanh hiện: khung được đẩy lên lại cùng nhịp lò xo của thanh. */
+.ak-comp-wrap{transition:transform 560ms cubic-bezier(.2,1.18,.32,1)}
+html[data-nav-hidden] .ak-comp-wrap{transform:translateY(76px);transition:transform 440ms cubic-bezier(.32,.72,0,1) 30ms}
+html.kb-open .ak-comp-wrap,html.kb-open[data-nav-hidden] .ak-comp-wrap{transform:none}
+@media(prefers-reduced-motion:reduce){.ak-comp-wrap,html[data-nav-hidden] .ak-comp-wrap{transition:none}}
