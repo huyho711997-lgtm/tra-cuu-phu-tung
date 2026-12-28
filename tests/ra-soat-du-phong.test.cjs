@@ -30,7 +30,9 @@ test('b379 AI: không ảnh thì không "cao", chưa có hạng mục thì "th�
 test('b379 lịch sử dự phòng: đếm số lần dự phòng lại theo từng loại hình',()=>{
   assert.equal(R.history({}),null);
   const h=R.history({du_phong_ls:[{bt:2,lh_nv:'A',tien:9,ngay_dp:20261210},{bt:1,lh_nv:'A',tien:5,ngay_dp:20261201},{bt:3,lh_nv:'B',tien:1}]});
-  assert.equal(h.again,1);assert.equal(h.rows[0].day,'01/12/2026');assert.equal(R.againText(h),'Đã dự phòng lại 1 lần');
+  assert.equal(h.again,1);assert.equal(h.rows[0].day,'01/12/2026');assert.equal(R.againText(h),'Đã đổi số dự phòng 1 lần');
+  const same=R.history({du_phong_ls:[{bt:1,lh_nv:'A',tien:5,ngay_dp:'01/12/2026'},{bt:2,lh_nv:'A',tien:5,ngay_dp:'08/12/2026'}]});
+  assert.equal(same.again,0);assert.equal(same.rows[1].day,'08/12/2026');
 });
 test('b379 app nạp module rà soát và có nút vào',()=>{
   const fs=require('fs'),p=require('path').join(__dirname,'..');

@@ -34,6 +34,7 @@
 .rs-ln{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;margin-top:9px}
 .rs-trk{height:9px;border-radius:9px;background:#edf2f5;margin-top:5px}.rs-trk i{display:block;height:9px;border-radius:9px;background:#8fb4c4}.rs-trk i.is-dp{background:#2a9484}.rs-trk i.is-low{background:#d8574d}.rs-trk i.is-gia{background:#1b5774}.rs-trk i.is-ai{background:#6a7fd0}
 .rs-tl{display:flex;gap:10px;margin-top:10px;font-size:12.5px;font-weight:700;align-items:flex-start}.rs-tl u{width:9px;height:9px;border-radius:9px;background:#1f8473;margin-top:4px;flex:none}.rs-tl small{display:block;color:#7b8ea0;font-size:11px;font-weight:600}.rs-tl em{margin-left:auto;font-weight:800}
+.rs-tl.is-same{color:#8496a8}.rs-tl.is-same u{background:#cbd8e0}
 .rs-ai{border:1.5px solid #cfe3e8;background:linear-gradient(160deg,#f2fafb,#fff)}.rs-aih{display:flex;align-items:center;gap:7px;color:#1f6f78;font-size:13.5px}.rs-ai .rs-msg{color:#9a640f}
 .rs-ov .rs-link{display:inline-block;margin:10px 16px 0 0;font-size:12.5px;font-weight:800;color:#1f6f78;min-height:28px}.rs-ov .rs-link:disabled{opacity:.6}
 .tp-ov .rs-entry{display:flex;align-items:center;gap:10px;width:100%;margin-top:9px;padding:11px 13px;border-radius:14px;border:1px solid #d5e4ea;background:linear-gradient(160deg,#f4fafb,#fff);color:#15294a;font:800 13px/1.25 'Plus Jakarta Sans',sans-serif;text-align:left;cursor:pointer}
