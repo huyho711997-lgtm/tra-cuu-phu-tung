@@ -7,7 +7,7 @@
  */
 importScripts('./tasco-case-notice.js?v=case-card-9');
 importScripts('./tasco-notice-handoff.js?v=1');
-const CACHE_VERSION = 'v464';
+const CACHE_VERSION = 'v465';
 const SHELL_CACHE = 'tasco-shell-' + CACHE_VERSION;
 const CDN_CACHE = 'tasco-cdn-' + CACHE_VERSION;
 const SHELL_URLS = ['./tasco-home-board.js?v=403-trang-chu','./tasco-home-board.css?v=404-banner','./tasco-weather.js?v=370','./tasco-weather.css?v=370','./tasco-nav-autohide.js?v=399','./tasco-nav-autohide.css?v=399','./tasco-session-storage.js?v=180-session','./mobile', './tailwind.css', './tasco-home-highlights.css?v=405-banner-rong', './tasco-home-highlights.js?v=404-banner', './tasco-case-inbox.css?v=4', './tasco-case-inbox.js?v=7', './registration-ocr.js?v=models-ui-20261125', './registration-ocr.css?v=models-ui-20261125', './tasco-remote-check.js?v=9', './tasco-remote-push.js?v=384-dm-gara', './tasco-tpax-review.js?v=378-chon-hm', './tasco-tpax-plan.js?v=8-dong-bo', './tasco-tpax-trinh.js?v=4', './tasco-tpax-dg.js?v=273-pasc-kem-bt', './tasco-tpax-hsbt.js?v=394-thu-huong', './tasco-tpax-sync.js?v=3', './tasco-tpax-gcn.js?v=392-lay-nhanh', './tasco-tpax-log.js?v=4', './tasco-tpax-health.js?v=393-nut-canh-bao', './tasco-tpax-login.js?v=336-dang-nhap', './tasco-bg-upload.js?v=1', './tasco-tpax-push.js?v=2-pdf', './tasco-tpax-mail.js?v=395-nam-don', './tasco-tpax-gara.js?v=1', './tasco-tpax-items.js?v=4-master', './tasco-tpax-zshare.js?v=401-gui-zalo-gon', './manifest.webmanifest', './icons/icon-192.png?v=tasco-notice', './icons/icon-512.png', './icons/icon-180.png?v=tasco-notice'];
