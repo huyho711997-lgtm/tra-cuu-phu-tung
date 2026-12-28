@@ -21,8 +21,8 @@
   button:disabled{opacity:.4}
   /* ---- Màn hình chính khi chưa vào được app: cùng ngôn ngữ thiết kế với app (thẻ đầu xanh đậm, thẻ trắng nổi, nút viên) ----
      Màu lấy đúng bộ --ws-* của mobile.html; sáng là mặc định như app, tối khi app đang để tối (hoặc máy để tối nếu chưa biết). */
-  :root{--o-bg:#edf5f7;--o-surface:#fff;--o-text:#183056;--o-muted:#526c81;--o-line:#c7dde3;--o-accent:#daecf0;--o-accent-text:#39747e;--o-hero:#183056;--o-btn:#183056;--o-btn-text:#fff;--o-ring:rgba(57,116,126,.35);--o-shadow:0 18px 40px -24px rgba(24,48,86,.35),0 2px 8px rgba(24,48,86,.04)}
-  :root[data-theme=dark]{--o-bg:#0b1b30;--o-surface:#183056;--o-text:#edf5f7;--o-muted:#a7c3d0;--o-line:#335b76;--o-accent:#244861;--o-accent-text:#84bfc7;--o-hero:#122743;--o-btn:#63adb6;--o-btn-text:#0b1b30;--o-ring:rgba(132,191,199,.45);--o-shadow:0 18px 40px -22px rgba(0,0,0,.6)}
+  :root{--o-bg:#edf5f7;--o-surface:#fff;--o-text:#183056;--o-muted:#526c81;--o-line:#c7dde3;--o-accent:#daecf0;--o-accent-text:#39747e;--o-hero:#183056;--o-btn:#183056;--o-btn-text:#fff;--o-ring:rgba(57,116,126,.35);--o-shadow:0 18px 40px -24px rgba(24,48,86,.35),0 2px 8px rgba(24,48,86,.04);--o-banner-line:rgba(57,116,126,.28);--o-amber:rgba(242,184,75,.16)}
+  :root[data-theme=dark]{--o-bg:#0b1b30;--o-surface:#183056;--o-text:#edf5f7;--o-muted:#a7c3d0;--o-line:#335b76;--o-accent:#244861;--o-accent-text:#84bfc7;--o-hero:#122743;--o-btn:#63adb6;--o-btn-text:#0b1b30;--o-ring:rgba(132,191,199,.45);--o-shadow:0 18px 40px -22px rgba(0,0,0,.6);--o-banner-line:rgba(132,191,199,.3);--o-amber:rgba(242,184,75,.14)}
   html,body{background:var(--o-bg)}
   #home{min-height:100%;display:flex;flex-direction:column;color:var(--o-text);padding-bottom:max(24px,env(safe-area-inset-bottom))}
   .o-hero{position:relative;isolation:isolate;overflow:hidden;min-height:268px;padding:calc(18px + env(safe-area-inset-top,0px)) 24px 64px;border-radius:0 0 32px 32px;background:var(--o-hero);color:#fff}
@@ -31,7 +31,7 @@
   .o-top{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:30px;color:#daecf0;font-size:9px;font-weight:650;letter-spacing:.15em}
   .o-mark{display:grid;place-items:center;width:35px;height:35px;border-radius:12px;border:1px solid rgba(218,236,240,.18);background:rgba(255,255,255,.035);color:#daecf0}
   .o-mark svg{width:17px;height:17px}
-  .o-top span{flex:1;text-align:center;margin-right:45px}
+  .o-top>span:last-child{flex:1;text-align:center;margin-right:45px}   /* cân giữa nhãn với ô biểu tượng 35px bên trái */
   .o-heading{position:relative;z-index:1;max-width:74%}
   .o-eyebrow{display:inline-flex;align-items:center;gap:7px;margin-bottom:10px;color:#84bfc7;font-size:9px;font-weight:650;letter-spacing:.13em}
   .o-eyebrow::before{content:'';width:5px;height:5px;border-radius:50%;background:#f2b84b;box-shadow:0 0 0 3px rgba(242,184,75,.18)}
@@ -42,13 +42,15 @@
   .o-art{position:absolute;right:-18px;bottom:40px;width:150px;height:128px;color:#84bfc7;opacity:.72;transform:rotate(-12deg);pointer-events:none}
   .o-panel{position:relative;z-index:2;margin:-38px 14px 0;padding:20px 18px 18px;border:1px solid var(--o-line);border-radius:23px;background:var(--o-surface);box-shadow:var(--o-shadow)}
   /* Thẻ "Đã có mạng trở lại" nằm đầu thẻ trắng, chỉ hiện khi máy có mạng */
-  #netBanner{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:center;margin:0 0 18px;padding:14px;border-radius:18px;background:var(--o-accent);border:1px solid color-mix(in srgb,var(--o-accent-text) 28%,transparent)}
+  #netBanner{display:block;margin:0 0 16px;padding:14px;border-radius:18px;background:var(--o-accent);border:1px solid var(--o-banner-line)}
   #netBanner[hidden]{display:none}
-  #netBanner .ic{grid-row:span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--o-surface);color:var(--o-accent-text)}
+  #netBanner .nb-head{display:flex;align-items:center;gap:12px}
+  #netBanner .nb-txt{flex:1;min-width:0}
+  #netBanner .ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--o-surface);color:var(--o-accent-text)}
   #netBanner .ic svg{width:20px;height:20px}
-  #netBanner b{font-size:14px;font-weight:700;line-height:1.3}
-  #netBanner small{font-size:12px;line-height:1.45;color:var(--o-muted)}
-  #netBanner button{grid-column:1/-1;margin-top:10px;min-height:44px;border-radius:99px;background:var(--o-btn);color:var(--o-btn-text);font-size:14px;font-weight:650}
+  #netBanner b{display:block;font-size:14px;font-weight:700;line-height:1.3}
+  #netBanner small{display:block;margin-top:2px;font-size:12px;line-height:1.45;color:var(--o-muted)}
+  #netBanner button{display:block;width:100%;margin-top:12px;min-height:46px;border-radius:99px;background:var(--o-btn);color:var(--o-btn-text);font-size:14px;font-weight:650}
   .o-label{margin:0 2px 10px;color:var(--o-accent-text);font-size:9px;font-weight:700;letter-spacing:.14em}
   .o-list{margin:0 0 18px;padding:0;list-style:none;border:1px solid var(--o-line);border-radius:16px;overflow:hidden}
   .o-list li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;padding:11px 12px}
@@ -63,9 +65,10 @@
   .btn.ghost{margin-top:10px;border:1px solid var(--o-line);color:var(--o-text)}
   .btn svg{width:20px;height:20px}
   /* Có mạng thì "Mở app ngay" là việc chính, nút chụp offline lùi xuống thành nút viền */
+  html.online .o-label,html.online .o-list{display:none}   /* có mạng: gọn một màn, không cần giải thích chụp offline */
   html.online .btn.primary{background:transparent;color:var(--o-text);border:1px solid var(--o-line);box-shadow:none}
   button:focus-visible{outline:2px solid var(--o-accent-text);outline-offset:2px}
-  #queueNote{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#f2b84b 14%,transparent);color:var(--o-text);font-size:12.5px;font-weight:600;line-height:1.4}
+  #queueNote{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:14px;background:var(--o-amber);color:var(--o-text);font-size:12.5px;font-weight:600;line-height:1.4}
   #queueNote:empty{display:none}
   #queueNote::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:#f2b84b}
   .o-note{margin:16px 26px 0;color:var(--o-muted);font-size:11px;line-height:1.6;text-align:center}
@@ -136,7 +139,7 @@
   </header>
 
   <section class="o-panel" aria-label="Chụp ảnh khi không có mạng">
-    <div id="netBanner" role="status" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0M5.2 12.2a10 10 0 0 1 13.6 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r=".6" fill="currentColor"/></svg></span><b>Đã có mạng trở lại</b><small>Mở app để đồng bộ ảnh và tiếp tục như bình thường.</small><button type="button" id="openApp">Mở app ngay</button></div>
+    <div id="netBanner" role="status" hidden><div class="nb-head"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0M5.2 12.2a10 10 0 0 1 13.6 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r=".6" fill="currentColor"/></svg></span><span class="nb-txt"><b>Đã có mạng trở lại</b><small>Mở app để đồng bộ ảnh và tiếp tục như bình thường.</small></span></div><button type="button" id="openApp">Mở app ngay</button></div>
     <p class="o-label">CHỤP OFFLINE VẪN ĐỦ THÔNG TIN</p>
     <ul class="o-list">
       <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span><b>Ngày giờ và tọa độ GPS</b><small>Đóng dấu lên ảnh, GPS chạy không cần mạng</small></span></li>
