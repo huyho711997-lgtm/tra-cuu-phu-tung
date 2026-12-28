@@ -2313,12 +2313,44 @@
   /* b355: màn chờ có nút "Ẩn": thu thành viên nhỏ ở dưới, tác vụ vẫn chạy và hồ sơ thao tác được ngay.
      Ẩn được giữ cho tới khi viên báo kết quả tắt, để tác vụ nối tiếp không khóa màn hình lại. */
   const TP_PILL_OK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12.5l3.2 3.2L17 9"/></svg>',TP_PILL_BAD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v6M12 16.8h.01"/></svg>';
+  /* b399: chuyển động màn chờ theo nhịp màn khởi động/màn khóa: hiện lên, đổi chữ, rời màn đều có hiệu ứng ngắn.
+     Thiếu classList/animate (môi trường kiểm thử) hoặc bật giảm chuyển động thì đổi trạng thái ngay như cũ. */
+  const tpCalm=()=>Boolean(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   function tpPill(el,state,text){
     let p=el.querySelector('[data-tp-pill]');
-    if(!state){p?.remove();return;}
+    if(p?._tpOut){p._tpOut.cancel?.();p._tpOut=null;}
+    if(!state){
+      if(!p)return;
+      // Viên tắt bằng cách chìm xuống và mờ dần thay vì biến mất đột ngột.
+      if(!p.animate||tpCalm()){p.remove();return;}
+      const a=p._tpOut=p.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(10px) scale(.94)'}],{duration:260,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
+      a.onfinish=()=>{if(p._tpOut===a)p.remove();};
+      return;
+    }
     if(!p){p=document.createElement('div');p.className='tp-load-pill';p.dataset.tpPill='';p.setAttribute('role','status');p.innerHTML='<i></i><span></span>';el.appendChild(p);}
     if(p.dataset.state!==state){p.dataset.state=state;p.querySelector('i').innerHTML=state==='ok'?TP_PILL_OK:state==='bad'?TP_PILL_BAD:'';}
     p.querySelector('span').textContent=text;
+  }
+  function tpLoadSwap(t,text){
+    if(!t||t.textContent===text)return;
+    t.textContent=text;
+    if(!t.classList||tpCalm())return;
+    t.classList.remove('is-swap');void t.offsetWidth;t.classList.add('is-swap');
+  }
+  function tpLoadShow(box,show,toPill){
+    const cl=box.classList;
+    if(show){
+      clearTimeout(box._tpOut);box._tpOut=0;
+      if(box.hidden)box._tpAt=Date.now();
+      cl?.remove('is-leaving','is-hiding');box.hidden=false;return;
+    }
+    // Đang chờ rời màn hoặc đang chạy hiệu ứng rời thì để nguyên lịch tắt.
+    if(box.hidden||box._tpOut)return;
+    // Thẻ chưa kịp hiện (tải xong dưới ~0,2 giây) thì tắt luôn, không chớp một nhịp rời màn.
+    if(!cl||tpCalm()||Date.now()-(box._tpAt||0)<220){box.hidden=true;return;}
+    const out=()=>{cl.add(toPill?'is-hiding':'is-leaving');box._tpOut=setTimeout(()=>{box._tpOut=0;box.hidden=true;cl.remove('is-leaving','is-hiding');},toPill?300:380);};
+    // Chờ một nhịp ngắn: tác vụ nối tiếp bắt đầu ngay thì thẻ đứng yên, không rời màn rồi hiện lại.
+    if(toPill)out();else box._tpOut=setTimeout(out,90);
   }
   function tpLoadHide(el){
     const box=el.querySelector('[data-tp-load]');if(!el._tpLoadTasks?.size||!box||el._tpLoadHidden)return;
@@ -2344,10 +2376,10 @@
     const tasks=el._tpLoadTasks,token=Symbol();
     const render=el._tpLoadRender=()=>{
       const busy=tasks.size>0,hidden=Boolean(el._tpLoadHidden);
-      box.hidden=!busy||hidden;
+      tpLoadShow(box,busy&&!hidden,hidden);
       if(sheet)sheet.inert=busy&&!hidden;
       if(!busy)return;
-      const now=tasks.values().next().value,t=box.querySelector('[data-tp-load-title]');if(t)t.textContent=now;
+      const now=tasks.values().next().value;tpLoadSwap(box.querySelector('[data-tp-load-title]'),now);
       if(hidden)tpPill(el,'run',now.replace(/ (hồ sơ|từ TPAX)$/,''));
     };
     if(!tasks.size)el._tpLoadFail=false;
