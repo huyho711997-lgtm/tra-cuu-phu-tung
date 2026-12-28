@@ -85,3 +85,30 @@ test('Báo giá đã bổ sung trên TPAX (PDF không có trong danh sách ảnh
   const rec={S:{detail:{ho_so_giay_to:[{ma_hs:'TPAX/GTTL/19',trang_thai:'D',trang_thai_xoa:'K'}]}}};
   assert.equal(f(rec,{bg:'19'})('S','bg'),true);assert.equal(f({S:{detail:{ho_so_giay_to:[{ma_hs:'TPAX/GTTL/19',trang_thai:'D',trang_thai_xoa:'C'}]}}},{bg:'19'})('S','bg'),false);assert.equal(f({},{bg:'19'})('S','bg'),false);
 });
+
+// b389: Làm PASC — "Đọc báo giá bằng AI" và "Ảnh từ máy" đọc được báo giá PDF
+test('Ảnh từ máy nhận PDF và không bị bảng chọn ảnh native chặn; nút AI đếm cả PDF',()=>{
+  assert.match(src,/<input type="file" accept="image\/\*,application\/pdf,\.pdf" multiple data-rv-file data-pdf hidden>/);
+  assert.match(src,/bgPdf=typeof rvBgPdfs==='function'\?rvBgPdfs\(openSo\)\.length:0/);assert.match(src,/bgPdf\?bgPdf\+' PDF'/);
+});
+test('câu báo đúng khi chưa có nguồn: không còn nhắc nút "Chọn ảnh báo giá" không có trên màn; TPAX có tệp thì nói rõ là app chưa lấy được',()=>{
+  const f=seg('  async function rvAi(','  /* b377:');assert.doesNotMatch(f,/Chọn ảnh báo giá/);assert.match(f,/docFiled\(so,'bg'\)/);assert.match(f,/ảnh hoặc PDF báo giá/);
+});
+test('PDF báo giá trên app: lấy từ PDF vừa đẩy và PDF còn trong hàng đợi, bỏ trùng; mục khác không lấy',()=>{
+  const reqOf=x=>({nhom_anh:x.nhom_anh,k:x.nhom_anh==='Báo giá'?'bg':x.nhom_anh==='Biên bản giám định'?'bb':''});
+  const b1=new Uint8Array(10).buffer,b2=new Uint8Array(20).buffer;
+  const pdfUp=new Map([['S|bg',[{name:'BG.pdf',buf:b1}]],['S|bb',[{name:'BB.pdf',buf:b2}]]]);
+  const pqQ={list:()=>[{pdf:true,label:'Báo giá',files:[{name:'BG.pdf'},{name:'BG2.pdf'}],bufs:[new Uint8Array(10).buffer,b2]},{pdf:true,label:'Biên bản giám định',files:[{name:'x.pdf'}],bufs:[b1]},{label:'Báo giá',bufs:[b1]}]};
+  const fn=new Function('pdfUp','pqQ','reqOf',seg('  function rvBgPdfs(','  /* Trang PDF')+'return rvBgPdfs;')(pdfUp,pqQ,reqOf);
+  assert.deepEqual(fn('S').map(x=>x.name),['BG.pdf','BG2.pdf']);
+});
+test('trang PDF thành ảnh cho AI: tối đa 10 trang, báo PDF hỏng hoặc có mật khẩu, bản app cũ chưa dựng được PDF thì báo rõ',async()=>{
+  const mk=F=>new Function('root','rvDataUrl',seg('  const RV_MAX=','  const rvIsPdf=')+'return {rvPdfPages,RV_MAX};')({TascoForms:F},async u=>'jpg:'+u);
+  const F={pdfImages:async(buf,max)=>{if(buf.byteLength===1)throw Object.assign(Error('x'),{name:'PasswordException'});if(buf.byteLength===2)throw Error('Invalid PDF');const n=buf.byteLength;return {pages:Array.from({length:Math.min(n,max)},(_,i)=>'p'+i),total:n};}};
+  const {rvPdfPages,RV_MAX}=mk(F);assert.equal(RV_MAX,10);
+  const r=await rvPdfPages([{name:'A.pdf',buf:new ArrayBuffer(14)},{name:'B.pdf',buf:new ArrayBuffer(3)}],10);
+  assert.equal(r.imgs.length,10);assert.equal(r.total,14);assert.equal(r.read,10);assert.match(r.bad.join(),/B\.pdf \(đã đủ 10 trang\)/);assert.equal(r.imgs[0],'jpg:p0');
+  const r2=await rvPdfPages([{name:'K.pdf',buf:new ArrayBuffer(1)},{name:'H.pdf',buf:new ArrayBuffer(2)},{name:'OK.pdf',buf:new ArrayBuffer(3)}],10);
+  assert.deepEqual(r2.bad,['K.pdf (có mật khẩu)','H.pdf (không mở được)']);assert.equal(r2.imgs.length,3);
+  await assert.rejects(mk({}).rvPdfPages([{name:'A.pdf',buf:new ArrayBuffer(3)}],10),/chưa đọc được PDF/);
+});

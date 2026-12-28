@@ -50,3 +50,16 @@ Chưa cho phép thì app báo ngay "Kho tạm chưa nhận tệp PDF này…" (k
   ("Đã bổ sung"); Thông báo tai nạn / Biên bản giám định theo cách đang dùng (PDF hệ thống hoặc trạng thái D).
 - Trên app iPhone, ba mục này dùng bảng chọn của hệ thống (Thư viện ảnh / Chụp ảnh / Chọn tệp) để chọn được PDF
   trong Tệp; các mục khác vẫn mở thẳng thư viện ảnh.
+
+## Làm PASC: AI đọc báo giá PDF (b389)
+
+- "Đọc báo giá bằng AI" lấy theo thứ tự: PDF báo giá đang có trên app (PDF vừa đẩy trong phiên, hoặc PDF còn
+  trong hàng đợi đẩy kể cả khi đẩy lỗi), rồi ảnh mục Báo giá của TPAX. Tổng tối đa 10 trang/ảnh.
+- "Ảnh từ máy" nhận cả ảnh và PDF. Trang PDF được dựng thành ảnh ngay trên app (`TascoForms.pdfImages`, cùng bộ
+  dựng xem PDF hệ thống) rồi gửi đúng mô hình AI đang chọn như ảnh. PDF có mật khẩu / hỏng thì bỏ qua và báo tên tệp.
+- **Chưa làm (cần extension):** lấy PDF đang nằm trong mục Báo giá trên TPAX về app. Danh sách ảnh (`photos_list`)
+  không có PDF. Đề xuất: cho lệnh `contract_pdf` nhận `documentType: 'bg'`, trả các PDF của mục `TPAX/GTTL/19`
+  theo đúng phong bì mã hoá đang dùng cho `tb`/`bb` (RSA-OAEP + AES-GCM, tối đa 6 tệp, AAD có `'bg'`).
+  App sẽ thêm `bg` vào `TascoTpaxGcn.TYPES` và bỏ kiểm tra tên tệp cho loại này khi extension có.
+  Hiện app báo: "Mục Báo giá trên TPAX đã có tệp (thường là PDF) nhưng app chưa lấy được tệp đó về…" khi TPAX ghi
+  mục Báo giá "Đã bổ sung" mà app không có ảnh/PDF nào.
