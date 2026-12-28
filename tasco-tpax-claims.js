@@ -747,6 +747,15 @@
   const stBack=so=>{const rec=recBySo[so]||(openSo===so?lastRec:null);return BACK[stCode(rec)]||null;};
   /* Nhãn trạng thái trên thẻ đầu, cùng kiểu Giám định từ xa: bước giám định/trình thì bấm được để chuyển trạng thái */
   /* b357: số tiền dự phòng ở thẻ đầu hồ sơ. du_phong = "Ước theo điểm" đọc từ TPAX; chưa đọc lần nào thì tạm lấy ước tổn thất của danh sách */
+  /* b379: màn Rà soát dự phòng (tasco-tpax-reserve.js) */
+  async function rsPhotos(so){
+    const r=await client.from('tpax_photos').select('thumb').eq('so_hs',so).eq('loai','TT').order('pos').limit(8);
+    return (r.data||[]).map(x=>String(x.thumb||'')).filter(Boolean).map(t=>t.startsWith('data:image')?t:'data:image/jpeg;base64,'+t);
+  }
+  function rsOpen(){
+    root.TascoTpaxReserve?.open({client,carName:c=>carName(rows.find(x=>x.so_hs===c.so_hs)||c)||'',gname,toast:tpToast,photos:rsPhotos,
+      fix:(so,suggest,done)=>dpSheet(so,suggest,done),openClaim:so=>openDetail(so)});
+  }
   function dpHtml(r){
     const n=Number(r?.du_phong??r?.so_tien),v=n>0?n.toLocaleString('vi-VN')+'đ':'—';
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7zm0 0 11-3v3M16 13h.01"/></svg><em>Số tiền dự phòng</em><b>'+v+'</b>';
@@ -760,7 +769,8 @@
     if(q.error)throw Error(/row-level|42501|policy/i.test(q.error.message||'')?'Chỉ tài khoản quản trị mới được thao tác lên TPAX.':(q.error.message||'Không gửi được lệnh.'));
     return phWait(q.data.id,90,1000);
   }
-  function dpSheet(so){
+  /* b379: suggest = số gợi ý từ màn rà soát (điền sẵn khi hồ sơ chỉ có một loại hình); done = báo lại sau khi lưu */
+  function dpSheet(so,suggest,done){
     const r=rows.find(x=>x.so_hs===so);if(!so||!r)return;
     if(dpBusy.has(so))return tpToast('Đang lưu dự phòng hồ sơ này, chờ một chút.');
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-pick tp-dps';
@@ -785,7 +795,8 @@
         lines=(d.r||[]).map(([lh_nv,tien,thue,ten])=>({lh_nv,from:Number(tien),to:Number(tien),thue:Number(thue),ten}));
         if(!lines.length)throw Error('Hồ sơ chưa có loại hình để lập dự phòng, hãy kiểm tra trên TPAX.');
         const row=rows.find(x=>x.so_hs===so);if(row&&Number.isFinite(d.t)){row.du_phong=d.t;tpRefreshHero(so);}
-        paint();if(!keep)say('');
+        if(suggest>0&&lines.length===1)lines[0].to=Math.round(suggest);
+        paint();if(!keep)say(suggest>0&&lines.length>1?'Gợi ý tổng từ rà soát: '+dpVnd(suggest)+'đ. Hãy chia cho từng loại hình.':'');
       }catch(e){q('[data-b]').innerHTML='';fail(e.message||String(e));}
       finally{reading=false;}
     };
@@ -796,6 +807,7 @@
         const w=await dpJob('dp_save',so,{rows:sent});if(!w.ok)throw Error(w.msg);
         let t=null;try{t=JSON.parse(w.msg).total;}catch(_){}
         const row=rows.find(x=>x.so_hs===so);if(row&&t!=null){row.du_phong=t;tpRefreshHero(so);}
+        if(t!=null)done?.(t);
         close();tpToast(t!=null?'Đã lưu dự phòng '+dpVnd(t)+'đ lên TPAX.':'Đã lưu dự phòng lên TPAX.');
       }catch(e){const m=e.message||String(e);if(bg.isConnected){lines=[];fail(m);}else tpToast('Dự phòng: '+m);}
       finally{dpBusy.delete(so);}
@@ -6314,6 +6326,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(tpCfgClick(e))return;
     const refresh=e.target.closest('[data-tp-refresh]');if(refresh)return void tpRefreshAction(refresh.dataset.tpRefresh,refresh.dataset.tpRefreshScope);
     if(e.target.closest('[data-tp-x]'))return close();
+    if(e.target.closest('[data-rs-open]'))return rsOpen();
     if(e.target.closest('[data-dclose]'))return closeDetail();
     if(rvHandle(e))return;
     {const iv=e.target.closest('[data-in-view]');if(iv){inView=iv.dataset.inView;inApply();return;}}
@@ -6386,7 +6399,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function onChange(e){if(rvInput(e)||dgInput(e))return;{const ad=e.target.closest('input[data-ttadd]');if(ad){const fs=[...ad.files];ad.value='';if(fs.length)ttAddPhotos(+ad.dataset.ttadd,fs);return;}}{const ap=e.target.closest('input[data-an-pick]');if(ap){an.pick[ap.dataset.anPick]=ap.checked;anPaint();return;}}{const dp=e.target.closest('input[data-an-dpick]');if(dp){an.dpick[dp.dataset.anDpick]=dp.checked;anPaint();return;}}{const t=e.target.closest('input[data-tpup]');if(t&&t.files.length){const fs=[...t.files],k=t.dataset.tpup;t.value='';tpUpload(k,fs);return;}}const i=e.target.closest('input[data-up]');if(i&&i.files.length){const fs=[...i.files];i.value='';uploadFiles(openSo,i.dataset.up,fs);}}
   function build(){
     ov=document.createElement('div');ov.className='tp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','tpaxTitle');
-    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span>'+tpCfgBtnHtml()+'<button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="tp-head-menu tp-cfg-menu" role="group" aria-label="Cài đặt" data-tp-cfg-menu hidden></div><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="tp-hl" data-tp-health role="alert" hidden></div><div class="dr-search tp-search-clear tp-sbar" role="search">'+I.search+'<input type="search" data-tp-q aria-label="Tìm hồ sơ TPAX" placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"><button type="button" data-tp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden>'+I.x+'</button>'+tpSyncBtnHtml()+'</div><div class="dr-filters tp-compact-filters" role="group" aria-label="Bộ lọc hồ sơ"><button type="button" class="dr-pick" data-pick="gdv" aria-label="Lọc giám định viên"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st" aria-label="Lọc trạng thái"><span></span>'+I.down+'</button><button type="button" class="tp-waiting-quick" data-tp-waiting aria-pressed="false" title="Chờ duyệt · Toàn bộ GĐV · Trừ DNTT" aria-label="Hồ sơ chờ duyệt, toàn bộ giám định viên, trừ DNTT"><span class="tp-waiting-icon" aria-hidden="true">'+svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</span><span class="tp-waiting-text"><b>Chờ duyệt</b></span><strong data-tp-wait-count>0</strong></button></div>'+tpRefreshListHtml()+'<div data-tp-body></div></div></section>';
+    ov.innerHTML='<section id="tpaxPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-tp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · HỒ SƠ TPAX</span>'+tpCfgBtnHtml()+'<button type="button" data-tp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">ĐỒNG BỘ TỪ TPAX</span><h2 id="tpaxTitle" tabindex="-1">Hồ sơ TPAX.</h2><p data-tp-lead></p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M56 52h68M56 70h68M56 88h40" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="tp-head-menu tp-cfg-menu" role="group" aria-label="Cài đặt" data-tp-cfg-menu hidden></div><div class="ws-search-panel ws-search-panel--premium rc-panel"><div class="tp-hl" data-tp-health role="alert" hidden></div><div class="dr-search tp-search-clear tp-sbar" role="search">'+I.search+'<input type="search" data-tp-q aria-label="Tìm hồ sơ TPAX" placeholder="Tìm biển số, khách hàng, số hồ sơ…" autocomplete="off" enterkeyhint="search"><button type="button" data-tp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden>'+I.x+'</button>'+tpSyncBtnHtml()+'</div><div class="dr-filters tp-compact-filters" role="group" aria-label="Bộ lọc hồ sơ"><button type="button" class="dr-pick" data-pick="gdv" aria-label="Lọc giám định viên"><span></span>'+I.down+'</button><button type="button" class="dr-pick" data-pick="st" aria-label="Lọc trạng thái"><span></span>'+I.down+'</button><button type="button" class="tp-waiting-quick" data-tp-waiting aria-pressed="false" title="Chờ duyệt · Toàn bộ GĐV · Trừ DNTT" aria-label="Hồ sơ chờ duyệt, toàn bộ giám định viên, trừ DNTT"><span class="tp-waiting-icon" aria-hidden="true">'+svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>')+'</span><span class="tp-waiting-text"><b>Chờ duyệt</b></span><strong data-tp-wait-count>0</strong></button></div><button type="button" class="rs-entry" data-rs-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7zm0 0 11-3v3M16 13h.01"/></svg><span>Rà soát dự phòng<small>Đối chiếu số dự phòng với tổn thất</small></span><i aria-hidden="true">›</i></button>'+tpRefreshListHtml()+'<div data-tp-body></div></div></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',handle);
     ov.addEventListener('change',onChange);
@@ -6395,7 +6408,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const clear=$('[data-tp-q-clear]');clear.addEventListener('pointerdown',e=>{if(document.activeElement===$('[data-tp-q]'))e.preventDefault();});clear.addEventListener('click',clearSearch);
   }
   function open(){/* Chỉ admin: nút đã ẩn với tài khoản khác, đây là lớp chặn thứ hai (dữ liệu còn bị RLS chặn ở máy chủ). */const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){try{root.toast&&root.toast('Hồ sơ TPAX chỉ dành cho quản trị viên.');}catch(_){}return;}client=getClient?getClient():null;if(!client)return;resume=null;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();root.TascoTpaxHealth?.start(ov.querySelector('[data-tp-health]'),client);if(!openSo)posSave();}
-  function close(){root.TascoTpaxHealth?.stop();closeDetail();try{localStorage.removeItem(POS_KEY);}catch(_){}Object.values(dgS).forEach(st=>{if(st.whYear){st.whYear=null;st.wh=new Map();st.whKey='';}});gcnCache?.clear();pdfPg.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
+  function close(){root.TascoTpaxReserve?.close();root.TascoTpaxHealth?.stop();closeDetail();try{localStorage.removeItem(POS_KEY);}catch(_){}Object.values(dgS).forEach(st=>{if(st.whYear){st.whYear=null;st.wh=new Map();st.whKey='';}});gcnCache?.clear();pdfPg.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
   /* ---------- b108: Đẩy hồ sơ Giám định từ xa đã xong lên hồ sơ TPAX liên kết ----------
      Dùng lại đúng đường đẩy của tab Bổ sung: ảnh giấy tờ -> kho tạm tpax-cache -> lệnh doc_upload; thông tin -> lệnh accident_edit.
      Không gọi AI: hạng mục từ xa đã mang tên theo TPAX nên ghép theo tên; thông tin lấy từ phần giấy tờ đã đọc / nhập tay của hồ sơ từ xa.
