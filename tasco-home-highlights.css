@@ -78,3 +78,10 @@
   .tasco-workspace #homeSection .wh-track>.ws-feature{--wh-pad:20px;--wh-art-size:clamp(78px,25%,106px)}
   .tasco-workspace #homeSection .wh-track>.ws-feature h2{font-size:26px}
 }
+
+/* Banner bản gọn trên trang chủ */
+.tasco-workspace #homeSection .wh-carousel{--wh-min-height:160px}
+.tasco-workspace #homeSection .wh-track>.ws-feature{--wh-pad:17px;--wh-art-size:122px}
+.tasco-workspace #homeSection .wh-track>.ws-feature h2{max-width:calc(100% - 96px);margin:8px 0 4px;font-size:clamp(21px,6.2vw,24px)}
+.tasco-workspace #homeSection .wh-track>.ws-feature p{max-width:calc(100% - var(--wh-art-size) - 6px);margin:0 0 10px;font-size:11px}
+.tasco-workspace #homeSection .wh-track>.ws-feature .ws-primary{min-height:36px;padding:7px 14px;font-size:11.5px}

@@ -1,7 +1,5 @@
 /* Trang chủ mẫu 2A */
 .tasco-workspace #homeSection .ws-home-grid{display:flex;flex-direction:column;gap:10px}
-.tasco-workspace #homeSection .hb-search{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 16px;border:1px solid var(--home-line);border-radius:18px;background:var(--ws-surface);box-shadow:var(--home-shadow);color:var(--ws-muted);font-size:13px;text-align:left}
-.tasco-workspace #homeSection .hb-search svg{width:21px;height:21px;flex:none}
 .tasco-workspace #homeSection .hb-card{padding:17px 17px 16px;border:1px solid var(--home-line);border-radius:26px;background:var(--ws-surface);box-shadow:var(--home-shadow)}
 .tasco-workspace #homeSection .hb-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tasco-workspace #homeSection .hb-head button{border:0;background:none;padding:0;color:inherit}
