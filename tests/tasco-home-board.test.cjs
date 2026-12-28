@@ -18,3 +18,8 @@ test('ngày giờ thiếu hoặc dữ liệu rỗng không làm hỏng danh sác
   assert.ok(Number.isNaN(parseVn('')));assert.equal(waitText(NaN,now),'');
   assert.deepEqual(compute(null,wait,now).mine,[]);
 });
+
+test('banner trang chủ giãn hết chiều ngang, không co theo chữ của từng thẻ', () => {
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'tasco-home-highlights.css'), 'utf8');
+  assert.match(css, /#homeSection \.wh-carousel\{[^}]*align-self:stretch;width:100%/);
+});

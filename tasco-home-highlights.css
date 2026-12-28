@@ -80,7 +80,8 @@
 }
 
 /* Banner bản gọn trên trang chủ */
-.tasco-workspace #homeSection .wh-carousel{--wh-min-height:160px}
+/* .ws-home-grid là flex dọc: thiếu stretch thì banner co theo độ dài chữ của từng thẻ */
+.tasco-workspace #homeSection .wh-carousel{--wh-min-height:160px;align-self:stretch;width:100%}
 .tasco-workspace #homeSection .wh-track>.ws-feature{--wh-pad:17px;--wh-art-size:122px}
 .tasco-workspace #homeSection .wh-track>.ws-feature h2{max-width:calc(100% - 96px);margin:8px 0 4px;font-size:clamp(21px,6.2vw,24px)}
 .tasco-workspace #homeSection .wh-track>.ws-feature p{max-width:calc(100% - var(--wh-art-size) - 6px);margin:0 0 10px;font-size:11px}
