@@ -256,7 +256,7 @@
     const add=(raw,name)=>{const url=opesUrl(raw);if(!url||seen.has(url)||seen.size>=30)return;seen.add(url);if(!g)group('');n++;g.items.push({url,name:name||'Ảnh '+n});};
     for(const line of String(m.body||'').split(/\r?\n/)){
       const text=line.trim();if(!text)continue;
-      if(/^thông tin gcn/i.test(text)){group(/hết hiệu lực/i.test(text)?'Đơn đã hết hiệu lực':'Đơn còn hiệu lực');label='';continue;}
+      if(/^thông tin gcn/i.test(text)){const year=text.match(/năm (\d{4})/i);group(/hết hiệu lực/i.test(text)?'Đơn đã hết hiệu lực'+(year?' · '+year[1]:''):'Đơn còn hiệu lực');label='';continue;}
       if(/^tình trạng thanh toán/i.test(text)){if(g)g.fee=text;label='';continue;}
       const urls=text.match(URL_RE);
       if(!urls){label=text;continue;}
@@ -269,7 +269,7 @@
   const opesLinks=m=>opesGroups(m).flatMap(x=>x.items.map(i=>i.url));
   const PIC='<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>',DOC='<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>';
   const openHtml=groups=>groups.map(g=>'<div class="tp-mv-open'+(/hết/.test(g.title)?' is-old':'')+'">'+(g.title?'<h6>'+esc(g.title)+'</h6>':'')+
-    g.items.map(i=>{const doc=i.name==='Giấy chứng nhận';return '<a'+(doc?' class="is-doc"':'')+' href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+svg(doc?DOC:PIC)+'<span>'+esc(i.name)+'</span>'+svg('<path d="M7 17 17 7M9 7h8v8"/>')+'</a>';}).join('')+
+    g.items.map(i=>{const doc=/^(Giấy chứng nhận|Hợp đồng)/.test(i.name);return '<a'+(doc?' class="is-doc"':'')+' href="'+esc(i.url)+'" target="_blank" rel="noopener noreferrer">'+svg(doc?DOC:PIC)+'<span>'+esc(i.name)+'</span>'+svg('<path d="M7 17 17 7M9 7h8v8"/>')+'</a>';}).join('')+
     (g.fee?'<p>'+esc(g.fee)+'</p>':'')+'</div>').join('');
   function replyHtml(m){
     const name=String(m.from_name||'').trim(),addr=addrOf(m.from);

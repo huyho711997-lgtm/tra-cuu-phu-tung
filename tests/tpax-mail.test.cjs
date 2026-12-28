@@ -15,5 +15,5 @@ test('link ảnh cấp đơn: chỉ lấy link https của opes.com.vn trong th�
 test('thư OPES: nút theo tên ảnh, tách đơn còn hiệu lực và đơn hết hạn',()=>{
   const u='https://url.opes.com.vn/';
   const g=M.opesGroups({from:'duong.le@opes.com.vn',body:['Thông tin GCN, ảnh cấp đơn của hợp đồng còn hiệu lực tính đến hiện tại:','Chứng nhận bảo hiểm :',u+'a.pdf','FRONT_LEFT_VIEW.png : '+u+'b','Tình trạng thanh toán phí: Paid','Thông tin GCN, ảnh cấp đơn hợp đồng cũ đã hết hiệu lực trong năm 2026','REAR_RIGHT_VIEW.png '+u+'c'].join('\n'),links:[u+'a.pdf',u+'b']});
-  assert.deepEqual(g.map(x=>[x.title,x.fee,x.items.map(i=>i.name)]),[['Đơn còn hiệu lực','Tình trạng thanh toán phí: Paid',['Giấy chứng nhận','Trước trái']],['Đơn đã hết hiệu lực','',['Sau phải']]]);
+  assert.deepEqual(g.map(x=>[x.title,x.fee,x.items.map(i=>i.name)]),[['Đơn còn hiệu lực','Tình trạng thanh toán phí: Paid',['Giấy chứng nhận','Trước trái']],['Đơn đã hết hiệu lực · 2026','',['Sau phải']]]);
 });
