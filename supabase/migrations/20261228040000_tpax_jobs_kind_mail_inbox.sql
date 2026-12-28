@@ -1,0 +1,4 @@
+-- b382: lệnh đọc hộp thư đến (mail_inbox) cho Trợ lý thư, xem docs/tpax-mail-inbox.md.
+-- Luật tpax_jobs_mail_owner đã giới hạn mọi lệnh mail_% cho tài khoản chủ hộp thư.
+alter table public.tpax_jobs drop constraint if exists tpax_jobs_kind_check;
+alter table public.tpax_jobs add constraint tpax_jobs_kind_check check (kind = any (array['accident_edit','photos_list','photos_full','doc_upload','tt_edit','tt_catalog','tt_photo','photos_cloud','doc_review','claim_approve','price_get','price_save','guarantee_send','dg_load','dg_save','dg_approve','dg_return','contract_pdf','pasc_load','pasc_save','pasc_plan_load','pasc_plan_save','pasc_submit','case_back','claim_log','claim_chat','claim_file','erp_photos','bt_load','bt_save','bt_submit','login_captcha','login_submit','mail_send','dp_load','dp_save','net_speed','mail_inbox']::text[]));

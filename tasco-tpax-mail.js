@@ -1,5 +1,7 @@
 /* b352: "Soạn từ hồ sơ" — gửi thư theo mẫu qua máy trung gian (lệnh mail_send, extension 1.35.150+).
    b353: thêm trang Hộp thư ở trang chủ để gửi ngoài hồ sơ.
+   b382: bấm thư đã gửi mở trình xem (người nhận, tiêu đề, nội dung, tệp, giờ) và phản hồi ghép theo chuỗi;
+         phản hồi đọc từ hộp thư đến bằng lệnh mail_inbox (extension 1.35.159+, đặc tả docs/tpax-mail-inbox.md).
    Chỉ tài khoản chủ hộp thư (máy chủ và extension cùng chặn). Thư chỉ đi khi người dùng bấm "Gửi thư". */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxMail=api;})(typeof self!=='undefined'?self:this,function(root){'use strict';
   const OWNER='2231f2f8-9cb9-43e5-b7f9-c782b0b45656',FROM='huy.hq@tpax.vn',SIGN='Trân trọng,\nHồ Quang Huy';
@@ -152,15 +154,130 @@
 
   async function isOwner(client){try{return (await client.auth.getSession()).data?.session?.user?.id===OWNER;}catch(_){return false;}}
 
-  const when=s=>{const d=new Date(s),p=n=>String(n).padStart(2,'0');return isNaN(d)?'':p(d.getHours())+':'+p(d.getMinutes())+' · '+p(d.getDate())+'/'+p(d.getMonth()+1);};
+  const pad=n=>String(n).padStart(2,'0');
+  const when=s=>{const d=new Date(s);return isNaN(d)?'':pad(d.getHours())+':'+pad(d.getMinutes())+' · '+pad(d.getDate())+'/'+pad(d.getMonth()+1);};
+  const whenFull=s=>{const d=new Date(s);return isNaN(d)?'':pad(d.getHours())+':'+pad(d.getMinutes())+' · '+pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();};
   const STATE={pending:'Đang chờ máy trung gian',running:'Đang gửi',done:'Đã gửi',error:'Chưa gửi được',conflict:'Chưa gửi được'};
   const busyJob=j=>j&&(j.status==='pending'||j.status==='running')&&Date.now()-Date.parse(j.created_at)<10*60000;
-  function historyHtml(list){
+  const stateOf=j=>(j.status==='pending'||j.status==='running')&&!busyJob(j)?'error':j.status;
+  const whyOf=j=>j.status==='error'?String(j.result||''):j.status==='conflict'?'Máy trung gian không nhận lệnh.':(j.status==='pending'||j.status==='running')&&!busyJob(j)?'Máy trung gian không xử lý lệnh sau 10 phút.':'';
+
+  /* b382: phản hồi của thư đã gửi. Máy trung gian đọc hộp thư đến bằng lệnh mail_inbox và ghi danh sách thư vào result
+     (JSON {v:'inbox1',checked_at,messages:[...]}); app ghép thư vào thư đã gửi: sent_job -> Message-ID -> tiêu đề + người gửi. */
+  const INBOX_MIN=159,INBOX_TTL=10*60000,INBOX_STALE=3*60000,INBOX_DAYS=30;
+  const json=t=>{if(t&&typeof t==='object')return t;try{return JSON.parse(t);}catch(_){return null;}};
+  const normSubject=v=>String(v||'').replace(/^\s*((re|fw|fwd|tl|tr|aw|sv|vs|trả lời|chuyển tiếp)\s*(\[\d+\])?\s*[:：]\s*)+/i,'').replace(/\s+/g,' ').trim().toLowerCase();
+  const addrOf=v=>{const m=String(v||'').match(/<([^>]+)>/);return (m?m[1]:String(v||'')).trim().toLowerCase();};
+  const recips=v=>String(v||'').split(/[,;]+/).map(addrOf).filter(Boolean);
+  function inboxMessages(jobs){
+    const seen=new Set(),out=[];
+    for(const j of jobs||[]){if(j.kind&&j.kind!=='mail_inbox'||j.status!=='done')continue;const r=json(j.result);
+      for(const m of Array.isArray(r?.messages)?r.messages:[]){const k=String(m?.message_id||m?.id||'');if(!m||!k||seen.has(k))continue;seen.add(k);out.push(m);}}
+    return out;
+  }
+  function repliesFor(sent,msgs){
+    if(!sent)return [];
+    const mid=String(json(sent.result)?.message_id||''),subj=normSubject(sent.changes?.subject),to=recips(sent.changes?.to),t0=Date.parse(sent.created_at);
+    return (msgs||[]).filter(m=>{
+      if(addrOf(m.from)===FROM)return false;
+      if(m.sent_job)return m.sent_job===sent.id;
+      if(mid&&(m.in_reply_to===mid||String(m.references||'').split(/\s+/).includes(mid)))return true;
+      return Boolean(subj)&&normSubject(m.subject)===subj&&to.includes(addrOf(m.from))&&!(Date.parse(m.date)<t0-60000);
+    }).sort((a,b)=>(Date.parse(a.date)||0)-(Date.parse(b.date)||0));
+  }
+  /* Trạng thái lần đọc hộp thư gần nhất: checking | stale (máy trung gian không nhận lệnh) | error | done | none */
+  function inboxState(jobs,now=Date.now()){
+    const list=(jobs||[]).filter(j=>!j.kind||j.kind==='mail_inbox'),j=list[0],last=list.find(x=>x.status==='done');
+    const at=last?(json(last.result)?.checked_at||last.done_at||last.created_at):'';
+    if(!j)return {state:'none',at};
+    if(j.status==='pending'||j.status==='running')return {state:now-Date.parse(j.created_at)<INBOX_STALE?'checking':'stale',at,job:j};
+    if(j.status==='error'||j.status==='conflict')return {state:'error',why:String(j.result||'Chưa đọc được hộp thư đến.'),at};
+    return {state:'done',at};
+  }
+  const replyCount=(list,msgs)=>{const m=new Map();for(const j of list)if(j.status==='done'){const n=repliesFor(j,msgs).length;if(n)m.set(j.id,n);}return m;};
+  const CHEV=svg('<path d="m9 6 6 6-6 6"/>');
+  function historyHtml(list,counts){
     if(!list.length)return '';
     return '<h5>Thư đã gửi từ hồ sơ này</h5><ul>'+list.map(j=>{
-      const st=(j.status==='pending'||j.status==='running')&&!busyJob(j)?'error':j.status;
-      return '<li class="is-'+esc(st)+'"><i aria-hidden="true"></i><span><b>'+esc(j.changes?.subject||'')+'</b><small>'+esc((j.changes?.to||'')+' · '+when(j.created_at))+'</small>'+(st==='error'||st==='conflict'?'<small class="why">'+esc(j.status==='error'?j.result||'':'Máy trung gian không nhận lệnh.')+'</small>':'')+'</span><em>'+(STATE[st]||'')+'</em></li>';
+      const st=stateOf(j),why=st==='error'||st==='conflict'?whyOf(j):'',n=counts?.get?.(j.id)||0;
+      return '<li class="is-'+esc(st)+'" data-mail-view="'+esc(j.id)+'" role="button" tabindex="0" aria-label="Xem thư '+esc(j.changes?.subject||'')+'"><i aria-hidden="true"></i><span><b>'+esc(j.changes?.subject||'')+'</b><small>'+esc((j.changes?.to||'')+' · '+when(j.created_at))+'</small>'+(why?'<small class="why">'+esc(why)+'</small>':'')+'</span><em>'+(STATE[st]||'')+(n?'<u>'+n+' phản hồi</u>':'')+'</em>'+CHEV+'</li>';
     }).join('')+'</ul>';
+  }
+
+  /* Hộp thư đến dùng chung cho danh sách thư đã gửi và trình xem: đọc kết quả mail_inbox, gửi lệnh đọc mới, chờ máy trung gian. */
+  function inboxStore(client,checkRelay){
+    let jobs=[],timer=0,closed=false,subs=new Set();
+    const emit=()=>subs.forEach(f=>{try{f();}catch(_){}});
+    async function load(){
+      const r=await client.from('tpax_jobs').select('id,status,result,created_at,done_at').eq('kind','mail_inbox').order('created_at',{ascending:false}).limit(6);
+      if(closed||r.error)return;jobs=r.data||[];emit();
+      clearTimeout(timer);if(inboxState(jobs).state==='checking')timer=setTimeout(()=>load().catch(()=>{}),2500);
+    }
+    /* sent = danh sách thư đã gửi (job mail_send) để máy trung gian ghép sẵn sent_job; quiet = tự kiểm tra, không báo lỗi */
+    let inflight=null;
+    function check(sent,quiet){if(!inflight)inflight=run(sent,quiet).finally(()=>{inflight=null;});return inflight;}
+    async function run(sent,quiet){
+      const s=inboxState(jobs);
+      if(s.state==='checking')return;
+      if(quiet&&s.at&&Date.now()-Date.parse(s.at)<INBOX_TTL)return;
+      if(quiet&&s.state==='stale')return;
+      await checkRelay(INBOX_MIN);
+      if(closed)return;
+      const t=Date.now()-INBOX_DAYS*864e5,items=(sent||[]).filter(j=>j.status==='done'&&Date.parse(j.created_at)>t).slice(0,30);
+      const since=new Date(Math.max(t,Math.min(...items.map(j=>Date.parse(j.created_at)),Date.now())-3600e3)).toISOString();
+      const r=await client.from('tpax_jobs').insert({kind:'mail_inbox',so_hs:'',changes:{since,sent:items.map(j=>({job:j.id,to:j.changes?.to||'',subject:j.changes?.subject||'',at:j.created_at,message_id:json(j.result)?.message_id||''}))}}).select('id,status,result,created_at,done_at').single();
+      if(r.error)throw r.error;
+      jobs=[r.data,...jobs];emit();await load();
+    }
+    return {load,check,get jobs(){return jobs;},messages:()=>inboxMessages(jobs),state:()=>inboxState(jobs),on(f){subs.add(f);return ()=>subs.delete(f);},stop(){closed=true;clearTimeout(timer);subs.clear();}};
+  }
+
+  /* b382: trình xem thư đã gửi. Nội dung lấy từ chính lệnh mail_send (changes), phản hồi từ inboxStore. */
+  const attHtml=list=>Array.isArray(list)&&list.length?'<ul class="tp-mv-att">'+list.map(a=>'<li>'+svg('<path d="m21 12-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/>')+'<span>'+esc(a?.name||'Tệp')+'</span>'+(Number(a?.size)>0?'<small>'+esc(Math.max(1,Math.round(Number(a.size)/1024)))+' KB</small>':'')+'</li>').join('')+'</ul>':'';
+  const initial=v=>(String(v||'').trim().match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase();
+  function replyHtml(m){
+    const name=String(m.from_name||'').trim(),addr=addrOf(m.from);
+    return '<article class="tp-mv-rep"><header><span class="tp-mv-av" aria-hidden="true">'+esc(initial(name||addr))+'</span><span><b>'+esc(name||addr)+'</b><small>'+esc((name?addr+' · ':'')+whenFull(m.date))+'</small></span></header>'+
+      '<div class="tp-mv-text">'+(String(m.body||'').trim()?esc(String(m.body).trim()):'<em>Thư không có nội dung</em>')+'</div>'+attHtml(m.attachments)+'</article>';
+  }
+  const NEED_EXT='Phản hồi sẽ hiện ở đây khi extension trên máy trung gian có lệnh đọc hộp thư đến (bản 1.35.'+INBOX_MIN+' trở lên).';
+  function repliesHtml(job,inbox,err){
+    if(job.status!=='done')return '';
+    const reps=repliesFor(job,inbox.messages()),s=inbox.state();
+    const line=err?'<p class="tp-mv-state is-bad">'+esc(/Cần extension/i.test(err)?NEED_EXT:err)+'</p>':s.state==='checking'?'<p class="tp-mv-state is-busy"><i aria-hidden="true"></i>Đang đọc hộp thư đến trên máy trung gian…</p>':
+      s.state==='stale'?'<p class="tp-mv-state is-bad">'+NEED_EXT+'</p>':
+      s.state==='error'?'<p class="tp-mv-state is-bad">'+esc(s.why)+'</p>':
+      s.at?'<p class="tp-mv-state">'+(reps.length?'Cập nhật':'Chưa có phản hồi · kiểm tra')+' lúc '+esc(when(s.at))+'</p>':'<p class="tp-mv-state">Chưa kiểm tra hộp thư đến.</p>';
+    return '<h5>Phản hồi'+(reps.length?' · '+reps.length:'')+'</h5>'+reps.map(replyHtml).join('')+line;
+  }
+  let shutView=null;
+  function viewSent(job,o){
+    const {inbox,sentList,checkRelay,toast,swipe}=o;if(!job||shutView)return;
+    const doc=root.document,bg=doc.createElement('div'),st=stateOf(job),why=whyOf(job),c=job.changes||{};
+    const to=String(c.to||'').split(/[,;]+/).map(x=>x.trim()).filter(Boolean);
+    bg.className='dr-sheet-bg tp-view tp-mail-sheet tp-mv-bg';
+    bg.innerHTML='<div class="dr-sheet tp-mv" role="dialog" aria-modal="true" aria-labelledby="tpMvTitle"><div class="dr-sheet-h"><h4>Thư đã gửi</h4><button type="button" data-x aria-label="Đóng">'+X+'</button></div>'+
+      '<div class="tp-mail tp-mv-body"><div class="tp-mv-head"><div class="tp-mv-top"><span class="tp-mv-st is-'+esc(st)+'"><i aria-hidden="true"></i>'+esc(STATE[st]||'')+'</span><time>'+esc(whenFull(job.created_at))+'</time></div>'+
+      '<h3 id="tpMvTitle">'+esc(c.subject||'(Không có tiêu đề)')+'</h3>'+
+      '<dl class="tp-mv-kv"><dt>Từ</dt><dd>'+FROM+'</dd><dt>Đến</dt><dd>'+to.map(x=>'<span class="tp-mv-chip">'+esc(x)+'</span>').join('')+'</dd>'+(job.so_hs?'<dt>Hồ sơ</dt><dd>'+esc(job.so_hs)+'</dd>':'')+'</dl>'+
+      (why?'<p class="tp-mv-why">'+esc(why)+'</p>':'')+'</div>'+
+      '<section class="tp-mv-sec"><h5>Nội dung</h5><div class="tp-mv-text">'+(String(c.body||'').trim()?esc(String(c.body).trim()):'<em>Thư không có nội dung</em>')+'</div></section>'+
+      '<section class="tp-mv-sec"><h5>Tệp đính kèm</h5>'+(attHtml(c.attachments)||'<p class="tp-mv-none">Không kèm tệp</p>')+'</section>'+
+      (st==='done'?'<section class="tp-mv-sec tp-mv-reps" data-reps aria-live="polite"></section>':'')+'</div>'+
+      '<div class="tp-mv-act'+(st==='done'?'':' is-one')+'"><button type="button" data-mv-copy>Sao chép</button>'+(st==='done'?'<button type="button" data-mv-check>Kiểm tra phản hồi</button>':'')+'</div></div>';
+    doc.body.appendChild(bg);
+    const q=s=>bg.querySelector(s),btn=q('[data-mv-check]');let err='';
+    const paint=()=>{const box=q('[data-reps]');if(!box)return;box.innerHTML=repliesHtml(job,inbox,err);
+      if(btn){const busy=inbox.state().state==='checking';btn.disabled=busy;btn.textContent=busy?'Đang kiểm tra…':'Kiểm tra phản hồi';}};
+    const off=inbox.on(paint);
+    async function check(quiet){err='';paint();try{await inbox.check(sentList(),quiet);}catch(e){if(!quiet||/extension/i.test(String(e?.message)))err=String(e?.message||'Chưa kiểm tra được hộp thư đến.');}paint();}
+    async function copy(){const t='Đến: '+to.join(', ')+'\nTiêu đề: '+(c.subject||'')+'\n\n'+String(c.body||'');try{await root.navigator.clipboard.writeText(t);toast?.('Đã sao chép thư.');}catch(_){toast?.('Máy này không cho sao chép.');}}
+    const shut=()=>{off();shutView=null;bg.remove();};
+    bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))return shut();if(e.target.closest('[data-mv-copy]'))return void copy();if(e.target.closest('[data-mv-check]'))return void check(false);});
+    bg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();shut();}});
+    shutView=shut;swipe?.(bg,shut);paint();q('[data-x]').focus({preventScroll:true});
+    if(st==='done')void check(true);
+    return shut;
   }
 
   const FIELDS='<label><span>Đến</span><input data-f="to" type="email" multiple inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="ten@congty.vn"></label>'+
@@ -176,6 +293,7 @@
     const {client,so,row,checkRelay,toast,first,fresh,onSent}=o,max=o.max||1500,key=o.key||'tasco-mail-draft:'+(so??'page');
     const q=s=>box.querySelector(s),f={to:q('[data-f="to"]'),subject:q('[data-f="subject"]'),body:q('[data-f="body"]')},plate=q('[data-f="plate"]');
     let tpl=first,list=[],sending=false,closed=false,timer=0;
+    const inbox=o.inbox||inboxStore(client,checkRelay),ownInbox=!o.inbox;
     const say=(t,kind)=>{const m=q('[data-msg]');m.textContent=t||'';m.hidden=!t;m.className='tp-mail-msg'+(kind?' is-'+kind:'');};
     const lock=()=>{const b=q('[data-send]'),busy=sending||list.some(busyJob);b.disabled=busy;b.textContent=busy?'Đang gửi…':'Gửi thư';};
     const fill=m=>{f.to.value=m.to;f.subject.value=m.subject;f.body.value=m.body;};
@@ -192,9 +310,14 @@
         if(j.status==='done'){say('Đã gửi thư.','ok');toast?.('Đã gửi thư: '+(j.changes?.subject||''));try{root.localStorage.removeItem(key);}catch(_){}onSent?.();}
         else if(j.status==='error')say(j.result||'Chưa gửi được thư.','bad');
       }
-      q('[data-log]').innerHTML=historyHtml(list)||(so===null?'<p class="tp-mail-empty">Chưa có thư nào gửi từ app.</p>':'');lock();
+      paintLog();lock();
       root.clearTimeout(timer);if(list.some(busyJob))timer=root.setTimeout(()=>load().catch(()=>{}),2500);
     }
+    /* b382: danh sách thư đã gửi kèm số phản hồi; vẽ lại khi hộp thư đến có kết quả mới */
+    function paintLog(){const log=q('[data-log]');if(log)log.innerHTML=historyHtml(list,replyCount(list,inbox.messages()))||(so===null?'<p class="tp-mail-empty">Chưa có thư nào gửi từ app.</p>':'');}
+    const offInbox=inbox.on(()=>{if(!closed)paintLog();});
+    const view=id=>{const j=list.find(x=>x.id===id);if(j)viewSent(j,{inbox,sentList:()=>list,checkRelay,toast,swipe:o.swipe});};
+    q('[data-log]')?.addEventListener('keydown',e=>{const li=e.target.closest?.('[data-mail-view]');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();view(li.dataset.mailView);}});
     async function send(){
       if(sending||list.some(busyJob))return;
       const c=check({to:f.to.value,subject:f.subject.value,body:f.body.value},max);
@@ -213,6 +336,7 @@
       finally{sending=false;if(!closed)lock();}
     }
     function handle(e){
+      const v=e.target.closest('[data-mail-view]');if(v){view(v.dataset.mailView);return true;}
       const t=e.target.closest('[data-tpl]');if(t){pick(t.dataset.tpl);return true;}
       if(e.target.closest('[data-draft]')){try{root.localStorage.setItem(key,JSON.stringify({tpl,plate:plate?.value||'',to:f.to.value,subject:f.subject.value,body:f.body.value}));say('Đã lưu nháp trên máy này.','ok');}catch(_){say('Máy này không lưu được nháp.','bad');}return true;}
       if(e.target.closest('[data-send]')){void send();return true;}
@@ -220,8 +344,10 @@
     }
     pick(first);
     if(fresh)fill(fresh);else try{const d=JSON.parse(root.localStorage.getItem(key)||'null');if(d){paintTpl(d.tpl);if(plate)plate.value=d.plate||'';fill(d);say('Đang mở bản nháp đã lưu.');}}catch(_){}
-    load().catch(()=>{});
-    return {handle,load,stop(){closed=true;root.clearTimeout(timer);}};
+    load().catch(()=>{});inbox.load().catch(()=>{});
+    /* Tự đọc hộp thư đến khi mở danh sách thư đã gửi (tối đa 10 phút một lần, bỏ qua lỗi) */
+    const autoInbox=()=>inbox.check(list,true).catch(()=>{});
+    return {handle,load,autoInbox,stop(){closed=true;root.clearTimeout(timer);offInbox();if(ownInbox)inbox.stop();}};
   }
 
   let shutOpen=null;
@@ -232,7 +358,7 @@
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Soạn thư từ hồ sơ"><div class="dr-sheet-h"><h4>Soạn thư · '+esc(row?.bien_xe||so)+'</h4><button type="button" data-x aria-label="Đóng">'+X+'</button></div>'+
       '<div class="tp-mail">'+chips(TPL)+FIELDS+NOTE+'<div class="tp-mail-log" data-log></div></div></div>';
     doc.body.appendChild(bg);
-    const ctl=controller(bg,{...o,first:'opes'}),shut=()=>{ctl.stop();shutOpen=null;bg.remove();};
+    const ctl=controller(bg,{...o,first:'opes'}),shut=()=>{shutView?.();ctl.stop();shutOpen=null;bg.remove();};
     bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))return shut();ctl.handle(e);});
     bg.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();shut();}});
     shutOpen=shut;swipe?.(bg,shut);
@@ -255,16 +381,16 @@
     const ctl=controller(own,{...o,so:null,row:{},first:'blank'}),tpc=reportPane(ov.querySelector('[data-pane="tpc"]'),o);
     const tab=k=>{ov.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===k;b.classList.toggle('is-on',on);b.setAttribute('aria-selected',on);});ov.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==k);};
     const nav=doc.getElementById('bottomNav'),onNav=e=>{if(e.target.closest('[data-shell-nav]'))shut();};
-    const shut=()=>{ctl.stop();tpc.stop();closePage=null;nav?.removeEventListener('click',onNav,true);ov.remove();doc.documentElement.classList.remove('tp-lock');};
+    const shut=()=>{shutView?.();ctl.stop();tpc.stop();closePage=null;nav?.removeEventListener('click',onNav,true);ov.remove();doc.documentElement.classList.remove('tp-lock');};
     nav?.addEventListener('click',onNav,true);
     ov.addEventListener('click',e=>{
       if(e.target.closest('[data-x]'))return shut();
-      const t=e.target.closest('[data-tab]');if(t){tab(t.dataset.tab);if(t.dataset.tab==='sent')ctl.load().catch(()=>{});if(t.dataset.tab==='tpc')tpc.open();return;}
+      const t=e.target.closest('[data-tab]');if(t){tab(t.dataset.tab);if(t.dataset.tab==='sent')ctl.load().then(ctl.autoInbox).catch(()=>{});if(t.dataset.tab==='tpc')tpc.open();return;}
       if(e.target.closest('[data-pane="tpc"]'))tpc.handle(e);else ctl.handle(e);
     });
     tab('new');closePage=shut;
   }
   /* Mục "Hộp thư" ở trang chủ chỉ hiện với chủ hộp thư */
   async function paintEntry(client){const on=Boolean(client)&&await isOwner(client);if(!on)closePage?.();root.document?.querySelectorAll('[data-mail-owner]').forEach(n=>{n.hidden=!on;});}
-  return {OWNER,template,check,level,reportData,reportBody,historyHtml,isOwner,open,openPage,paintEntry,close:()=>{shutOpen?.();closePage?.();}};
+  return {OWNER,template,check,level,reportData,reportBody,historyHtml,normSubject,inboxMessages,repliesFor,inboxState,replyCount,repliesHtml,inboxStore,viewSent,isOwner,open,openPage,paintEntry,close:()=>{shutView?.();shutOpen?.();closePage?.();}};
 });
