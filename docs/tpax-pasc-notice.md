@@ -11,5 +11,6 @@
 ## Soát giấy tờ trước khi báo và số tiền đang trình (b410)
 - Extension 1.35.176 trở lên: hồ sơ mới chờ duyệt LV2 (PASC, HSBT, bảo lãnh) được soát giấy tờ trước, lưu tpax_catalog k='soat:'+so_hs, rồi mới gửi danh sách cho bộ gửi. Quá 20 phút chưa soát xong vẫn báo, ghi rõ chưa soát xong.
 - Danh sách loopback có thêm buoc, tien, soat {hop_le, can_soat, xong}. Thiếu hoặc sai kiểu thì thông báo như cũ.
+- Tin đẩy: tasco-case-notice.js pascPush kèm số tiền ở cuối ô gara để điện thoại còn service worker cũ vẫn hiện (b411).
 - Chuông: ghép bước duyệt, số tiền, kết quả soát và gara vào ô garage (tối đa 110 ký tự, không đổi Firebase Rules), tasco-case-inbox.js tách lại khi hiện.
 - Màn hồ sơ, tab Duyệt: tasco-tpax-soat.js hiện kết quả để tham khảo, không chặn duyệt. Kết quả của lần trình trước không hiện.

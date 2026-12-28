@@ -28998,7 +28998,14 @@ window.TascoVersion = (function () {
   var secure = location.protocol === 'https:' || location.hostname === 'localhost';
   if (secure && 'serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function (error) { console.warn('Không đăng ký được service worker:', error); });
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        /* b411: app trên iPhone mở lại từ nền không tải lại trang, nên tự hỏi bản mới (tối đa 10 phút một lần) để thông báo không bị bản cũ dựng */
+        var last = Date.now();
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState !== 'visible' || Date.now() - last < 600000) return;
+          last = Date.now(); reg.update().catch(function () {});
+        });
+      }).catch(function (error) { console.warn('Không đăng ký được service worker:', error); });
     });
   }
 
@@ -33253,7 +33260,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-notice-handoff.js?v=1"></script>
 <script src="tasco-notice-open.js?v=3"></script>
 <link rel="stylesheet" href="tasco-case-inbox.css?v=5">
-<script src="tasco-case-notice.js?v=case-card-10"></script>
+<script src="tasco-case-notice.js?v=case-card-11"></script>
 <script src="tasco-case-inbox.js?v=8"></script>
 <link rel="stylesheet" href="tasco-notice-admin.css?v=1">
 <script src="tasco-notice-preferences.js"></script>

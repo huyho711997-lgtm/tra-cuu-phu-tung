@@ -67,6 +67,14 @@
     return {...(b?{buoc:b}:{}),...(t?{tien:t}:{}),...(s?{soat:{can:n,tong:all,xong:s.xong===true}}:{})};
   }
   const soatText=s=>!s?'':!s.tong?'Chưa soát được giấy tờ':(s.can?'Cần soát '+s.can+'/'+s.tong+' mục':s.xong?'Giấy tờ hợp lệ '+s.tong+'/'+s.tong+' mục':'')+(s.xong?'':(s.can?', ':'')+'chưa soát xong');
+  /* b411: điện thoại còn service worker cũ chỉ hiện biển số và gara, nên tin đẩy kèm số tiền ở cuối ô gara (dấu phẩy, vì garageName
+     bỏ dãy 8 số viết liền hoặc cách bằng dấu chấm). Bản mới cắt phần này rồi hiện dòng "Đang trình" riêng. */
+  const pushTien=/ · [\d,]+ đ$/;
+  function pascPush(data){
+    const t=tienOf(data?.tien);if(!t)return data;
+    const tail=' · '+dong(t).replace(/\./g,','),max=52-Array.from(tail).length,g=Array.from(data.garage||'Gara chưa rõ');
+    return {...data,garage:(g.length<=max?g.join(''):g.slice(0,max-1).join('').trimEnd()+'…')+tail};
+  }
   const pascTitle=b=>'Hồ sơ mới chờ duyệt '+(b||'PASC');
   /* Chuông: Firebase chỉ cho một ô chữ (garage, tối đa 110 ký tự) nên ghép "HSBT · 41.795.532 đ · Cần soát 5/18 mục · Gara …" và tách lại khi hiện */
   const pascPack=p=>[p.buoc||'',p.tien?dong(p.tien):'',soatText(p.soat),p.garage||''].filter(Boolean).join(' · ').slice(0,110);
@@ -99,7 +107,7 @@
   }
   function render(raw){
     if(raw?.kind==='tpax_pasc'){
-      const p=payload('tpax_pasc',raw.plate,raw.garage,raw.group);
+      const own=tienOf(raw.tien)&&typeof raw.garage==='string'?raw.garage.replace(pushTien,'').replace(/^Gara chưa rõ$/,''):raw.garage,p=payload('tpax_pasc',raw.plate,own,raw.group);
       if(!p||!p.group||!/^[a-f0-9]{32}$/.test(raw.noticeRef||''))return null;
       const b=/^(PASC|HSBT|bảo lãnh)$/.test(raw.buoc)?raw.buoc:'',t=tienOf(raw.tien),s=raw.soat&&typeof raw.soat==='object'?{can:count(raw.soat.can),tong:count(raw.soat.tong),xong:raw.soat.xong===true}:null;
       const who=[p.plate,p.garage].filter(Boolean).join(' · ');
@@ -127,7 +135,7 @@
     const body=p.kind==='received'?(p.plate?'Biển số: '+p.plate:descriptions.received):(detail||descriptions[p.kind]);
     return {title:labels[p.kind],body,tag};
   }
-  const api={pascTitle,pascPack,pascUnpack,formatPlate,garageName,payload,render,isTpax,tpaxTitles,tpaxBody,since,aiPayload,aiText,aiJob,pushPayload,pushText};
+  const api={pascPush,pascTitle,pascPack,pascUnpack,formatPlate,garageName,payload,render,isTpax,tpaxTitles,tpaxBody,since,aiPayload,aiText,aiJob,pushPayload,pushText};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.TascoCaseNotice=api;
 })(typeof self==='object'?self:globalThis);

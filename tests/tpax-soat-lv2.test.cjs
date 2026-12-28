@@ -19,6 +19,15 @@ test('dữ liệu lạ bị bỏ, thông báo vẫn đi; extension cũ vẫn nh�
   const n=show(row({buoc:'<b>x</b>',tien:'5 tỷ',soat:'x'}));assert.equal(n.title,'Hồ sơ mới chờ duyệt PASC');assert.ok(!/trình \d|<b>/.test(n.body));
   assert.equal(show({so:'TPAX/A',pending:true,plate:'47A12345',garage:'GARA MẪU'}).body,'47A-123.45 · GARA MẪU');
 });
+test('tin đẩy: service worker cũ vẫn hiện số tiền, bản mới không hiện hai lần',()=>{
+  for(const g of ['Vinfast Đắk Lắk','CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ Ô TÔ '+'Ô'.repeat(60),'']){
+    const raw={...notice.pascPush(data(row({garage:g}))),noticeRef:ref};assert.ok(Array.from(raw.garage).length<=52);
+    // bản cũ: biển số · garageName(garage)
+    const {buoc,tien,soat:_,...cu}=raw;assert.match(notice.render(cu).body,/^48A-186\.02 · Gara .* · 41,795,532 đ$/);
+    const n=notice.render(raw);assert.match(n.body,/^Đang trình 41\.795\.532 đ\n48A-186\.02/);assert.ok(!/41,795|chưa rõ/.test(n.body));
+  }
+  assert.equal(notice.pascPush({garage:'Gara A'}).garage,'Gara A');
+});
 test('chuông: ghép vừa 110 ký tự theo Firebase Rules, tách lại đủ phần',async()=>{
   for(const r of [row(),row({garage:'GARA '+'Ô'.repeat(200),tien:999999999999,soat:{hop_le:20,can_soat:79,xong:false}}),row({soat:{hop_le:18,can_soat:0,xong:true}})]){
     let w;await inbox.record({raw:async(_,o)=>{w=o.body;}},'u',data(r),ref);assert.ok([...w.garage].length<=110&&w.garage.length<=110);assert.deepEqual(Object.keys(w).sort(),['at','garage','kind','plate','ref']);
@@ -34,6 +43,6 @@ test('bảng kết quả: cần soát hiện ngay, hợp lệ thu gọn, chữ �
 test('kết quả của lần trình trước hoặc hỏng: không hiện',()=>{for(const v of [null,{},{v:1,muc:[]},'x'])assert.equal(soat.html(v,{}),'');assert.equal(soat.html(V,{trinh:'29/12/2026 08:00'}),'');});
 test('đã nạp trong app và service worker',()=>{
   const m=readFileSync('mobile.html','utf8'),s=readFileSync('sw.js','utf8');
-  for(const f of ['tasco-tpax-soat.js?v=410','tasco-case-notice.js?v=case-card-10','tasco-case-inbox.js?v=8','tasco-case-inbox.css?v=5']){assert.ok(m.includes(f),f);assert.ok(s.includes(f),f);}
+  for(const f of ['tasco-tpax-soat.js?v=410','tasco-case-notice.js?v=case-card-11','tasco-case-inbox.js?v=8','tasco-case-inbox.css?v=5']){assert.ok(m.includes(f),f);assert.ok(s.includes(f),f);}
   assert.ok(m.indexOf('tasco-case-notice.js')<m.indexOf('tasco-case-inbox.js?')&&m.indexOf('tasco-tpax-soat.js')<m.indexOf('tasco-tpax-claims.js?'));
 });

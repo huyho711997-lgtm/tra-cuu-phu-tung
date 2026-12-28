@@ -147,7 +147,7 @@ async function run(){
    // Firebase history trước, để mở lại trong chuông nếu thiết bị không có push.
    try{await inbox.record(db,uid,data,ref);}catch(_){log('Chưa lưu được lịch sử thông báo PASC.');}
    for(const fresh of freshDevices){
-     try{await push.sendNotification(fresh.sub,JSON.stringify({...data,noticeRef:ref}),{...sendOpts,TTL:1800});log('Đã gửi thông báo hồ sơ mới chờ duyệt PASC.');}
+     try{await push.sendNotification(fresh.sub,JSON.stringify({...caseNotice.pascPush(data),noticeRef:ref}),{...sendOpts,TTL:1800});log('Đã gửi thông báo hồ sơ mới chờ duyệt PASC.');}
      catch(e){if(e.statusCode!==404&&e.statusCode!==410)log('Dịch vụ Push chưa nhận thông báo PASC.');}
    }
  }});
