@@ -43,6 +43,8 @@ Ghi kết quả vào `result` (text JSON), `status = 'done'`, `done_at = now()`:
   "attachments":[{"name":"anh.jpg","size":20480,"mime":"image/jpeg"}]
 }]}
 ```
+- `links`: mảng URL `https` lấy từ `href` trong HTML của thư, **trước khi** đổi sang chữ thuần (tối đa 10). Chỉ ghi lại URL,
+  **không mở, không tải** (link ảnh của OPES bị Cloudflare chặn truy cập tự động; người dùng tự bấm mở trên app).
 - `body` là chữ thuần (bỏ HTML, bỏ khối trích dẫn "Vào … đã viết:", "From: … Sent: …"). Không chép tệp đính kèm, chỉ ghi tên/kích thước.
 - Tổng `result` nên dưới 200 KB; quá thì cắt bớt thư cũ nhất.
 - Lỗi (chưa đăng nhập hộp thư, máy chủ thư từ chối…): `status = 'error'`, `result` = một câu tiếng Việt dễ hiểu.
