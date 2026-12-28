@@ -4799,3 +4799,7 @@ html.dark .tp-zq-err{color:#ffa69d}
 .tp-ac-f .tp-pdf-mk{min-width:38px;height:26px;font-size:11px;border-radius:7px}
 html.dark .tp-pdf-mk,html.dark .tp-pdf-tile>i:not(.tp-pq-i){background:#4b2e31;color:#ffb1aa}
 html.dark .tp-pdf-tile.tp-pq.is-wait>i:not(.tp-pq-i){background:var(--ws-surface,#183056);color:var(--ws-muted,#a7c3d0)}
+/* b407: thẻ hồ sơ — tên xe, chủ xe, gara và số dự phòng cùng một cỡ chữ, chữ thường (không in hoa) */
+#tpaxPage .dr-card .dr-who :is(small.dr-xe,small.dr-kh,small.dr-gara){font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}
+#tpaxPage .dr-card .dr-dp{font-size:12px;font-weight:700;letter-spacing:0}
+#tpaxPage .dr-card .dr-dp svg{width:13px;height:13px}

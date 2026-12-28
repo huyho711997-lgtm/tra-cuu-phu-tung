@@ -141,13 +141,31 @@
     gara:'<path d="M3 20V9.5L12 4l9 5.5V20M7 20v-7h10v7M7 16.5h10"/>'
   };
   const cardLine=(k,html)=>'<span class="dr-l dr-l-'+k+'"><svg class="dr-ic" viewBox="0 0 24 24" aria-hidden="true">'+CARD_IC[k]+'</svg>'+html+'</span>';
+  /* b407: tên xe, chủ xe, gara trên thẻ hiện chữ thường viết hoa chữ cái đầu. Chỉ đổi khi TPAX trả về toàn chữ in hoa
+     (chuỗi đã có chữ thường như "THACO Trường Linh" giữ nguyên); giữ in hoa từ viết tắt (TNHH, BMW, CR-V, CX5...). */
+  const CASE_KEEP=new Set(['THACO','BYD','JAC','SYM','UAZ','GAZ','HTX','TP','MT','AT','CVT','EV','HEV','PHEV','SUV','MPV']),
+    CASE_MAP={VINFAST:'VinFast',MERCEDES:'Mercedes',LYNK:'Lynk',BAIC:'BAIC'},
+    VOWEL=/[AĂÂEÊIOÔƠUƯYÁÀẢÃẠẮẰẲẴẶẤẦẨẪẬÉÈẺẼẸẾỀỂỄỆÍÌỈĨỊÓÒỎÕỌỐỒỔỖỘỚỜỞỠỢÚÙỦŨỤỨỪỬỮỰÝỲỶỸỴ]/;
+  function cardCase(v){
+    const t=String(v??'').trim();
+    if(!t||t!==t.toLocaleUpperCase('vi')||t===t.toLocaleLowerCase('vi'))return t;
+    const word=w=>{
+      if(!w||/\d/.test(w)||CASE_KEEP.has(w)||!VOWEL.test(w))return w;
+      if(CASE_MAP[w])return CASE_MAP[w];
+      const l=w.toLocaleLowerCase('vi');return l.charAt(0).toLocaleUpperCase('vi')+l.slice(1);
+    };
+    return t.replace(/[^\s\-–—/().,&+]+(?:-[^\s\-–—/().,&+]+)*/g,tok=>{
+      const parts=tok.split('-');
+      return parts.length>1&&parts.every(x=>x.length<=2)?tok:parts.map(word).join('-');
+    }).replace(/(Công|Ô) T([yô])(?=[\s,.)]|$)/g,'$1 t$2');
+  }
   /* b337: thẻ trắng tối giản; màu trạng thái chỉ ở chấm và chữ */
   function card(r){
     const h=hue(r.trang_thai),d=capDuyet(r);
     return '<div class="dr-card"><button type="button" class="dr-main" data-detail="'+esc(r.so_hs)+'" aria-haspopup="dialog"><div class="dr-who">'
       +'<span class="dr-head">'+cardLine('bien','<b class="dr-plate">'+esc(r.bien_xe||'—')+'</b>')+'<i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i></span>'
-      +(carName(r)||dpCard(r)?'<span class="dr-xerow">'+(carName(r)?cardLine('xe','<small class="dr-xe">'+esc(carName(r))+'</small>'):'')+dpCard(r)+'</span>':'')
-      +cardLine('kh','<small class="dr-kh">'+esc(r.ten_kh||'—')+'</small>')+cardLine('gara','<small class="dr-gara">'+esc(r.gara||'Chưa chọn gara')+'</small>')
+      +(carName(r)||dpCard(r)?'<span class="dr-xerow">'+(carName(r)?cardLine('xe','<small class="dr-xe">'+esc(cardCase(carName(r)))+'</small>'):'')+dpCard(r)+'</span>':'')
+      +cardLine('kh','<small class="dr-kh">'+esc(cardCase(r.ten_kh)||'—')+'</small>')+cardLine('gara','<small class="dr-gara">'+esc(cardCase(r.gara)||'Chưa chọn gara')+'</small>')
       +(d?'<span class="dr-lvrow">'+capHtml(r)+'<small aria-hidden="true">Chờ duyệt LV'+esc(d.cho)+'</small></span>':'')
       +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small>'+(loaiHs(r)?'<small class="dr-loai'+(loaiHs(r)==='VCX'?'':' is-tnds')+'">'+loaiHs(r)+'</small>':'')+'<small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';
   }
