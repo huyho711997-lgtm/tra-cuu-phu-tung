@@ -2854,7 +2854,7 @@
   }
   function fileRow(f,mine){
     const t=TPST[f.tpax_status]||TPST.pending,img=/^image\//.test(f.mime);
-    return '<div class="tp-file"><button type="button" class="tp-th" data-open="'+esc(f.drive_file_id)+'" aria-label="Mở '+esc(f.name)+'">'+(img?'<img alt="" data-thumb="'+esc(f.drive_file_id)+'">':'<span>'+(f.mime==='application/pdf'?'PDF':'VIDEO')+'</span>')+'</button><div class="dr-who"><b>'+esc(f.name)+'</b><small>'+size(f.size)+' · '+esc(gname(f.uploaded_by_email))+' · '+new Date(f.created_at).toLocaleDateString('vi-VN')+'</small></div><i class="dr-st" style="--h:'+t[1]+'" title="'+esc(f.tpax_note||'')+'">'+t[0]+'</i>'+(mine?'<button type="button" class="tp-del" data-del="'+esc(f.drive_file_id)+'" aria-label="Xóa tệp">'+I.x+'</button>':'')+'</div>';
+    return '<div class="tp-file"><button type="button" class="tp-th" data-open="'+esc(f.drive_file_id)+'" aria-label="Mở '+esc(f.name)+'">'+(img?'<img alt="" data-thumb="'+esc(f.drive_file_id)+'">':(f.mime==='application/pdf'?'<i class="tp-pdf-mk">PDF</i>':'<span>VIDEO</span>'))+'</button><div class="dr-who"><b>'+esc(f.name)+'</b><small>'+size(f.size)+' · '+esc(gname(f.uploaded_by_email))+' · '+new Date(f.created_at).toLocaleDateString('vi-VN')+'</small></div><i class="dr-st" style="--h:'+t[1]+'" title="'+esc(f.tpax_note||'')+'">'+t[0]+'</i>'+(mine?'<button type="button" class="tp-del" data-del="'+esc(f.drive_file_id)+'" aria-label="Xóa tệp">'+I.x+'</button>':'')+'</div>';
   }
   async function paintFiles(so){
     const el=dEl();if(!el)return;
@@ -3035,7 +3035,7 @@
       const shown=shownList();
       const tabs=[['all','Tất cả'],...CATS.map(([k,l])=>[k,l])].map(([k,l])=>'<button type="button" role="tab" data-at="'+k+'" aria-selected="'+(k===tab)+'">'+esc(l)+'<em>'+(cnt[k]||0)+'</em></button>').join('');
       const cell=f=>{const img=/^image\//.test(f.mime),mine=canDel(f),id=esc(f.drive_file_id);
-        return '<div class="tp-ac'+(mine?'':' is-lock')+'" data-id="'+id+'"><button type="button" class="tp-ac-b" data-aopen="'+id+'" aria-label="'+esc(f.name)+'">'+(img?'<img alt="" draggable="false" data-t="'+id+'"'+(thumbs.has(f.drive_file_id)?' src="'+thumbs.get(f.drive_file_id)+'"':'')+'>':'<span class="tp-ac-f">'+(f.mime==='application/pdf'?'PDF':'TỆP')+'</span>')+'<small>'+esc(CATS.find(c=>c[0]===f.category)?.[1]||'')+'</small></button>'
+        return '<div class="tp-ac'+(mine?'':' is-lock')+'" data-id="'+id+'"><button type="button" class="tp-ac-b" data-aopen="'+id+'" aria-label="'+esc(f.name)+'">'+(img?'<img alt="" draggable="false" data-t="'+id+'"'+(thumbs.has(f.drive_file_id)?' src="'+thumbs.get(f.drive_file_id)+'"':'')+'>':'<span class="tp-ac-f">'+(f.mime==='application/pdf'?'<i class="tp-pdf-mk">PDF</i>':'TỆP')+'</span>')+'<small>'+esc(CATS.find(c=>c[0]===f.category)?.[1]||'')+'</small></button>'
           +(mine?'<button type="button" class="tp-ac-x" data-adel="'+id+'" aria-label="Xóa tệp">×</button><i class="tp-ac-ck" aria-hidden="true"></i>':'')+'</div>';};
       bg.innerHTML='<div class="dr-sheet tp-all"><div class="dr-sheet-h"><h4 data-at-title aria-live="polite">Tất cả ảnh trên Drive</h4><div class="tp-all-hb"><button type="button" class="tp-all-pill" data-asel hidden>Chọn</button><button type="button" class="tp-all-pill tp-all-done" data-aend>Xong</button><button type="button" class="tp-all-x" data-x aria-label="Đóng">'+I.x+'</button></div></div>'
         +'<div class="tp-vb tp-all-b"><div class="tp-all-top"><div class="tp-up-seg tp-all-seg" role="tablist">'+tabs+'</div></div>'

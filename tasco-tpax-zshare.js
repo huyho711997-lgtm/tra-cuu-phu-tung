@@ -1,7 +1,9 @@
 /* b400: Gửi nhanh ảnh/PDF trong hồ sơ qua Zalo bằng bảng chia sẻ của điện thoại.
  * Tin đi từ chính app Zalo của người dùng; app không đăng nhập, không điều khiển Zalo, không đi qua máy trung gian.
  * Hai bước: (1) chọn tệp, (2) soát lời nhắn rồi chia sẻ. Tệp được tải sẵn ở bước 2 vì iOS chỉ cho mở bảng chia sẻ
- * ngay trong lúc người dùng bấm: tải xong mới bật nút, không tải sau khi bấm. */
+ * ngay trong lúc người dùng bấm: tải xong mới bật nút, không tải sau khi bấm.
+ * b401: icon PDF dùng đúng mẫu của app (.tp-btd-pdf ở danh sách, .tp-pdf-tile ở tệp gửi kèm);
+ *       ô lời nhắn bọc trong .tp-zq-msg (giữ 16px chống phóng to iPhone, thu nhỏ bằng transform để đồng bộ cỡ chữ sheet). */
 (function(root){
   'use strict';
   const MAX=20;
@@ -12,8 +14,8 @@
     ok:sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     x:sv('<path d="M6 6l12 12M18 6L6 18"/>'),
     back:sv('<path d="M15 5l-7 7 7 7"/>'),
-    pdf:sv('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14h6M9 17h4"/>'),
-    send:sv('<path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>')
+    send:sv('<path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>'),
+    clear:sv('<circle cx="12" cy="12" r="8.5"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/>')
   };
   /* Tên tệp an toàn, không trùng nhau (hai ảnh cùng hạng mục). */
   function fileName(plate,label,ext,used){
@@ -56,18 +58,18 @@
     function paintPick(){
       const s=src(),groups=new Map();s.photos.forEach(x=>{if(!groups.has(x.group))groups.set(x.group,[]);groups.get(x.group).push(x);});
       let h='';
-      if(s.docs.length)h+='<h5>Tài liệu <em>'+s.docs.length+'</em></h5>'+s.docs.map(x=>'<button type="button" class="tp-zq-doc'+(sel.has(x.id)?' is-on':'')+'" data-zq-id="'+esc(x.id)+'" aria-pressed="'+sel.has(x.id)+'">'+IC.pdf+'<span><b>'+esc(x.label)+'</b><small>PDF · '+x.size+' KB</small></span>'+tick(sel.has(x.id))+'</button>').join('');
+      if(s.docs.length)h+='<h5>Tài liệu <em>'+s.docs.length+'</em></h5>'+s.docs.map(x=>'<button type="button" class="tp-zq-doc'+(sel.has(x.id)?' is-on':'')+'" data-zq-id="'+esc(x.id)+'" aria-pressed="'+sel.has(x.id)+'"><i class="tp-btd-pdf" aria-hidden="true">PDF</i><span><b>'+esc(x.label)+'</b><small>PDF · '+x.size+' KB</small></span>'+tick(sel.has(x.id))+'</button>').join('');
       if(s.busy)h+='<p class="tp-zq-note">'+esc(s.busy)+'</p>';
       for(const [g,arr] of groups)h+='<h5>'+esc(g)+' <em>'+arr.length+'</em></h5><div class="tp-zq-g">'+arr.map(x=>'<button type="button" class="tp-zq-t'+(sel.has(x.id)?' is-on':'')+'" data-zq-id="'+esc(x.id)+'" aria-pressed="'+sel.has(x.id)+'" aria-label="'+esc(x.label)+'"><img loading="lazy" alt="" src="'+esc(x.thumb)+'"><b>'+esc(x.label)+'</b>'+tick(sel.has(x.id))+'</button>').join('')+'</div>';
       if(!s.docs.length&&!s.photos.length&&!s.busy)h+='<p class="tp-zq-note">Hồ sơ chưa có ảnh hoặc tài liệu trên app.</p>';
       const b=q('.tp-zq-b'),top=b.scrollTop;b.innerHTML=h;b.scrollTop=top;
       const n=chosen().length;
-      q('.tp-zq-f').innerHTML='<button type="button" class="dt-btn tp-zq-clear" data-zq-clear'+(n?'':' disabled')+'>Bỏ chọn</button><button type="button" class="dt-btn is-main" data-zq-next'+(n?'':' disabled')+'>'+IC.chat+'Gửi Zalo'+(n?' ('+n+')':'')+'</button>';
+      q('.tp-zq-f').innerHTML='<button type="button" class="dt-btn tp-zq-clear" data-zq-clear'+(n?'':' disabled')+'>'+IC.clear+'Bỏ chọn</button><button type="button" class="dt-btn is-main" data-zq-next'+(n?'':' disabled')+'>'+IC.chat+'Gửi Zalo'+(n?' ('+n+')':'')+'</button>';
     }
     function paintConfirm(){
       const list=chosen();
-      q('.tp-zq-b').innerHTML='<p class="tp-zq-lab">Tệp gửi kèm <span>'+list.length+' tệp</span></p><div class="tp-zq-chips">'+list.map(x=>x.thumb?'<i><img alt="" src="'+esc(x.thumb)+'"></i>':'<i class="is-doc">'+IC.pdf+'PDF</i>').join('')+'</div>'+
-        '<label class="tp-zq-lab">Lời nhắn <span>Sửa được</span></label><textarea class="tp-in" rows="5" maxlength="2000" aria-label="Lời nhắn">'+esc(msg)+'</textarea>'+
+      q('.tp-zq-b').innerHTML='<p class="tp-zq-lab">Tệp gửi kèm <span>'+list.length+' tệp</span></p><div class="tp-zq-chips">'+list.map(x=>x.thumb?'<i><img alt="" src="'+esc(x.thumb)+'"></i>':'<span class="tp-pdf-tile tp-zq-pdf" title="'+esc(x.label)+'"><i>PDF</i><small>'+esc(x.label)+'</small></span>').join('')+'</div>'+
+        '<label class="tp-zq-lab" for="tpZqMsg">Lời nhắn <span>Sửa được</span></label><div class="tp-zq-msg"><textarea id="tpZqMsg" rows="5" maxlength="2000" aria-label="Lời nhắn">'+esc(msg)+'</textarea></div>'+
         '<p class="tp-zq-note">Lời nhắn được sao chép khi bạn bấm gửi. Chọn người nhận trong Zalo rồi dán vào khung chat.</p>';
       paintFoot();
     }
