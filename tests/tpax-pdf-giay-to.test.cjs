@@ -112,3 +112,28 @@ test('trang PDF thành ảnh cho AI: tối đa 10 trang, báo PDF hỏng hoặc 
   assert.deepEqual(r2.bad,['K.pdf (có mật khẩu)','H.pdf (không mở được)']);assert.equal(r2.imgs.length,3);
   await assert.rejects(mk({}).rvPdfPages([{name:'A.pdf',buf:new ArrayBuffer(3)}],10),/chưa đọc được PDF/);
 });
+
+// b390: lấy luôn PDF đang có trong mục Báo giá trên TPAX (contract_pdf loại 'bg', extension 1.35.166+) để AI đọc
+const G=require('../tasco-tpax-gcn.js'),Relay=require('../tools/tpax-gcn-pdf/contract-pdf-relay.js');
+test('loại bg: giải mã PDF mục Báo giá với tên tệp tuỳ ý, ràng buộc đúng loại; báo được tổng số PDF trong mục',async()=>{
+  assert.equal(G.TYPES.bg,'Báo giá');
+  const keys=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['encrypt','decrypt']);
+  const pub=await crypto.subtle.exportKey('jwk',keys.publicKey),so='TPAX/XCG-01/2026/0009827',id='job-bg',req={so,id,type:'bg',key:keys.privateKey,at:Date.now()};
+  const docs=[{name:'BG Thuan Phuc 47B10197.pdf',data:btoa('%PDF-1.7\nbao-gia')}];
+  const env={...await Relay.seal(pub,docs,so,id,'bg'),total:8};
+  const out=await G.decrypt(req,env);assert.equal(out[0].name,'BG Thuan Phuc 47B10197.pdf');
+  await assert.rejects(G.decrypt({...req,type:'tb'},env),/loại/);   // không nhận nhầm sang loại khác
+  let n=0;const client={from(){return {select(f){this.f=f;return this;},update(){return this;},eq(){return this;},then(r){r({});},maybeSingle:async function(){return {data:this.f==='status,result'?{status:++n>1?'done':'running'}:{changes:{envelope:env}}};}};}};
+  const r=await G.poll(client,req,{tries:4,interval:0});assert.equal(r.docs.length,1);assert.equal(r.total,8);assert.equal(r.docs.total,8,'tổng đi theo mảng để bộ nhớ đệm giữ được');
+});
+test('Làm PASC: gửi lệnh bg khi TPAX ghi mục Báo giá đã bổ sung hoặc app chưa có nguồn nào; gộp và bỏ trùng theo nội dung; báo mới lấy N/M',()=>{
+  const f=seg('  async function rvAi(','  /* b377:');
+  assert.match(f,/askTpax=!files&&\(docFiled\(so,'bg'\)\|\|!photos\.length&&!pdfs\.length\)/);
+  assert.match(f,/rvTpaxPdfs\(so,say\)/);assert.match(f,/rvPdfUniq\(pdfs\)/);assert.match(f,/mới lấy '\+t\.docs\.length/);
+  assert.match(seg('  async function rvTpaxPdfs(','  /* Bỏ PDF trùng'),/gcnCache\.load\(client,owner,so,'bg'/);
+});
+test('bỏ PDF trùng theo nội dung, kể cả khi khác tên',async()=>{
+  const uniq=new Function('crypto',seg('  async function rvPdfUniq(','  const rvIsPdf=')+'return rvPdfUniq;')(globalThis.crypto);
+  const a=new TextEncoder().encode('%PDF-1 a').buffer,a2=new TextEncoder().encode('%PDF-1 a').buffer,b=new TextEncoder().encode('%PDF-1 b').buffer;
+  assert.deepEqual((await uniq([{name:'A.pdf',buf:a},{name:'Bao gia.pdf',buf:a2},{name:'B.pdf',buf:b}])).map(x=>x.name),['A.pdf','B.pdf']);
+});

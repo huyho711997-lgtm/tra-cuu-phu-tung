@@ -4659,19 +4659,55 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     }
     return {imgs,total,read,bad};
   }
+  /* b390: PDF đang nằm trong mục Báo giá trên TPAX, lấy qua kênh mã hoá contract_pdf loại 'bg' (extension 1.35.166+), cùng
+     bộ nhớ đệm 5 phút với PDF hệ thống. Trả {docs:[{name,buf}], total} hoặc ném lỗi có câu dễ hiểu. */
+  async function rvTpaxPdfs(so,onStatus){
+    const G=root.TascoTpaxGcn;if(!G?.TYPES?.bg)throw Error('Bản app này chưa lấy được PDF báo giá trên TPAX. Hãy tải lại app.');
+    const active=()=>openSo===so,owner=await gcnSession(so,active);
+    if(!active())return {docs:[],total:0,closed:true};if(!owner)throw Error('Phiên đăng nhập đã hết, hãy đăng nhập lại.');
+    const r=await gcnCache.load(client,owner,so,'bg',{onStatus});
+    if(r.closed)return {docs:[],total:0,closed:true};
+    if(!r.docs)throw Error(r.message||'Máy trung gian chưa trả PDF báo giá.');
+    return {docs:r.docs.map(d=>({name:String(d.name||'Báo giá.pdf'),buf:d.buffer})),total:r.total||r.docs.total||r.docs.length};
+  }
+  /* Bỏ PDF trùng theo nội dung (cùng tệp có thể vừa ở hàng đợi, vừa trên TPAX với tên khác) */
+  async function rvPdfUniq(list){
+    const out=[],seen=new Set();
+    for(const p of list){
+      if(!(p.buf instanceof ArrayBuffer)){out.push(p);continue;}
+      let key;try{key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',p.buf)),b=>b.toString(16).padStart(2,'0')).join('');}catch(_){key=p.buf.byteLength+'|'+p.name;}
+      if(seen.has(key))continue;seen.add(key);out.push(p);
+    }
+    return out;
+  }
   const rvIsPdf=f=>f?.type==='application/pdf'||(!f?.type||f.type==='application/octet-stream')&&/\.pdf$/i.test(f?.name||'');
   async function rvAi(files){
     const so=openSo,st=rvGet(so),rec=recBySo[so],R=RV();if(!rec||st.busy)return;
     if(!window.TascoAsk?.readVision||(root.tascoAiAllowed&&!root.tascoAiAllowed()))return tpToast('AI đọc báo giá chỉ dành cho quản trị viên đã đăng nhập AI nghiệp vụ.');
     const photos=files?files.filter(f=>!rvIsPdf(f)):rvBgPhotos();
     const pdfs=files?await Promise.all(files.filter(rvIsPdf).map(async f=>({name:String(f.name||'Báo giá.pdf'),buf:await f.arrayBuffer().catch(()=>null)}))):rvBgPdfs(so);
-    if(!photos.length&&!pdfs.length)return tpToast(files?'Chỉ đọc được ảnh hoặc tệp PDF báo giá.':typeof docFiled==='function'&&docFiled(so,'bg')
-      ?'Mục Báo giá trên TPAX đã có tệp (thường là PDF) nhưng app chưa lấy được tệp đó về. Bấm "Ảnh từ máy" để chọn ảnh hoặc PDF báo giá trong máy.'
-      :'Hồ sơ chưa có ảnh hay PDF báo giá trên app. Bấm "Ảnh từ máy" để chọn ảnh hoặc PDF báo giá trong máy.');
+    if(files&&!photos.length&&!pdfs.length)return tpToast('Chỉ đọc được ảnh hoặc tệp PDF báo giá.');
+    /* Lấy PDF trên TPAX khi TPAX ghi mục Báo giá đã bổ sung, hoặc khi app chưa có nguồn nào khác (gara có thể vừa tải lên) */
+    const askTpax=!files&&(docFiled(so,'bg')||!photos.length&&!pdfs.length);
     if(st.s&&st.s.lines.length&&!await askDel({title:'Đọc lại báo giá?',text:'PASC hiện có '+st.s.lines.length+' dòng sẽ được thay bằng kết quả AI đọc mới.',ok:'Đọc lại'}))return;
     st.busy='ai';st.msg='AI đang đọc báo giá…';st.mk='wait';rvPaint();
     try{
-      const imgs=[];
+      const imgs=[];let tpNote='';
+      if(askTpax){
+        const say=s=>{if(openSo!==so)return;st.msg=s==='running'?'Máy trung gian đang lấy PDF báo giá trên TPAX…':s==='done'?'Đang mở PDF báo giá từ TPAX…':'Đang chờ máy trung gian lấy PDF báo giá trên TPAX…';rvPaint();};
+        say('pending');
+        try{
+          const t=await rvTpaxPdfs(so,say);if(t.closed){st.busy='';st.msg='';return;}
+          pdfs.push(...t.docs);
+          if(t.total>t.docs.length)tpNote=' Mục Báo giá trên TPAX có '+t.total+' PDF, mới lấy '+t.docs.length+' (giới hạn 6 tệp, 6 MB).';
+        }catch(e){
+          const m=String(e?.message||e).replace(/[.\s]*$/,'');
+          if(!photos.length&&!pdfs.length)throw Error((docFiled(so,'bg')?'Mục Báo giá trên TPAX đã có tệp nhưng chưa lấy được PDF về: ':'Hồ sơ chưa có ảnh hay PDF báo giá trên app, và chưa lấy được PDF trên TPAX: ')+m+'. Bạn có thể bấm "Ảnh từ máy" để chọn ảnh hoặc PDF báo giá trong máy.');
+          tpNote=' Chưa lấy được PDF báo giá trên TPAX ('+m+'), AI đọc từ nguồn đang có trên app.';
+        }
+      }
+      if(!photos.length&&!pdfs.length)throw Error('Mục Báo giá trên TPAX chưa có ảnh hay PDF nào. Bấm "Ảnh từ máy" để chọn ảnh hoặc PDF báo giá trong máy.');
+      const uniq=await rvPdfUniq(pdfs);pdfs.length=0;pdfs.push(...uniq);
       /* PDF đi trước: báo giá PDF thường là bản đầy đủ của gara; ảnh chụp thêm xếp sau, tổng tối đa RV_MAX trang */
       if(pdfs.length){st.msg='Đang chuyển '+pdfs.length+' tệp PDF báo giá thành trang ảnh…';rvPaint();}
       const pg=await rvPdfPages(pdfs.filter(p=>p.buf),RV_MAX);imgs.push(...pg.imgs);
@@ -4685,7 +4721,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const read=R.parseAi(res.text);
       st.s=R.build(read,rec,{ai:true,src:'AI',canon:root.TascoTpaxItems?.canon});st.s.gg=0;st.ref=new Map();st.pushed='';
       const saved=await rvStore(so);
-      st.busy='';if(saved){st.msg='✓ AI đọc được '+st.s.lines.length+' dòng báo giá ('+(res.engine||'AI')+'). Hãy đối chiếu ảnh rồi chỉnh giá đề xuất.'+cut+skip;st.mk='ok';rvAiMap(so);}
+      st.busy='';if(saved){st.msg='✓ AI đọc được '+st.s.lines.length+' dòng báo giá ('+(res.engine||'AI')+'). Hãy đối chiếu ảnh rồi chỉnh giá đề xuất.'+cut+skip+tpNote;st.mk='ok';rvAiMap(so);}
     }catch(e){st.busy='';st.msg='⚠ '+(e?.message||e);st.mk='err';}
     if(openSo===so){rvPaint();rvRefAll(so);}
   }
@@ -4776,10 +4812,11 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     }
     const early=sg.k==='draft'?rvNote('info',DGI.lock,'Mới lập nháp được','Hồ sơ đang "'+sg.t+'". Kết thúc giám định xong mới đẩy và trình PASC lên TPAX.'):'';
     const file='<input type="file" accept="image/*,application/pdf,.pdf" multiple data-rv-file data-pdf hidden>';
-    const srcN=[bg?bg+' ảnh':'',bgPdf?bgPdf+' PDF':''].filter(Boolean).join(', ');
+    const tpBg=!bgPdf&&typeof docFiled==='function'&&docFiled(openSo,'bg');   // b390: PDF còn nằm trên TPAX, AI lấy về khi bấm đọc
+    const srcN=[bg?bg+' ảnh':'',bgPdf?bgPdf+' PDF':'',tpBg?'PDF trên TPAX':''].filter(Boolean).join(', ');
     const aiLabel=st.busy==='ai'?'AI đang đọc…':(n?'Đọc lại bằng AI':'Đọc báo giá bằng AI')+(srcN?' ('+srcN+')':'');
     if(!n)return hero+(msg||early?'<section class="tp-dg-notices">'+early+msg+'</section>':'')+
-      '<section class="tp-pasc-empty-card"><span class="tp-pasc-empty-ic">'+(RVI.cam||'')+'</span><b>Chưa có dòng báo giá</b><p>'+(srcN?'Hồ sơ có '+srcN+' báo giá trên app. AI đọc thành từng dòng để bạn chỉnh giá đề xuất.':'Chọn ảnh hoặc PDF báo giá của gara để AI đọc, hoặc nhập từng dòng.')+'</p>'+
+      '<section class="tp-pasc-empty-card"><span class="tp-pasc-empty-ic">'+(RVI.cam||'')+'</span><b>Chưa có dòng báo giá</b><p>'+(srcN?'Hồ sơ có báo giá ('+srcN+'). AI đọc thành từng dòng để bạn chỉnh giá đề xuất.':'Chọn ảnh hoặc PDF báo giá của gara để AI đọc, hoặc nhập từng dòng.')+'</p>'+
       '<button type="button" class="dt-btn is-main" data-rv-ai'+dis+'>'+(RVI.ai||'')+aiLabel+'</button><div class="tp-pasc-empty-2"><button type="button" class="dt-btn" data-rv-pick'+dis+'>'+(RVI.cam||'')+'Ảnh từ máy</button><button type="button" class="dt-btn" data-rv-add'+dis+'>+ Nhập tay</button></div>'+file+'</section>';
     const issues=p.issues,notes=p.notes,ul=a=>'<ul class="tp-dg-conf-items">'+a.slice(0,4).map(x=>'<li>'+esc(x)+'</li>').join('')+(a.length>4?'<li class="is-more">+'+(a.length-4)+' điểm khác</li>':'')+'</ul>';
     const notice=msg||early||issues.length||notes.length?'<section class="tp-dg-notices">'+early+msg+(issues.length?'<div class="tp-dg-conflict">'+rvNote('wait',RVI.warn,issues.length+' điểm cần sửa trước khi ghi','Bấm vào dòng có viền cam để sửa')+ul(issues)+'</div>':'')+(notes.length?'<div class="tp-dg-conflict tp-pasc-notes">'+rvNote('info',RVI.ok,notes.length+' điểm cần xác nhận','Đối chiếu khi xem trước TPAX')+ul(notes)+'</div>':'')+'</section>':'';

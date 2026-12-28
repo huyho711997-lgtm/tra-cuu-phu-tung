@@ -3,7 +3,7 @@
   const KIND='contract_pdf',TTL=10*60000,MAX=6*1024*1024;
   const bytes=s=>{if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(s);const raw=atob(s),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;};
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  const TYPES={gcn:'Giấy chứng nhận bảo hiểm',tb:'Thông báo tai nạn',bb:'Biên bản giám định',pasc:'Tờ trình phương án',pascbt:'Tờ trình bồi thường',btdocs:'Tài liệu bồi thường'};
+  const TYPES={gcn:'Giấy chứng nhận bảo hiểm',tb:'Thông báo tai nạn',bb:'Biên bản giám định',pasc:'Tờ trình phương án',pascbt:'Tờ trình bồi thường',btdocs:'Tài liệu bồi thường',bg:'Báo giá'};
   const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
   /* b279: "Tài liệu bồi thường" của TPAX (sinh ra sau khi duyệt). Một lệnh contract_pdf loại btdocs trả tối đa 6 PDF; app xếp vào đúng ô theo tên.
      Mẫu cụ thể xét trước, GCN xét sau cùng để không nuốt tên mẫu khác. */
@@ -19,6 +19,8 @@
   function btSlots(docs){return BT_DOCS.map(x=>({k:x.k,label:x.label,doc:(Array.isArray(docs)?docs:[]).find(d=>d&&btSlot(d.name)===x.k)||null}));}
   function matches(kind,name){
     const n=norm(name);
+    /* b390: bg = các PDF trong mục Báo giá (máy trung gian chọn theo mã mục TPAX/GTTL/19). Tên tệp do gara đặt tuỳ ý nên không lọc theo tên. */
+    if(kind==='bg')return true;
     return kind==='tb'?/\bthong bao tai nan\b/.test(n):kind==='bb'?/\bbien ban giam dinh\b/.test(n)&&!/\bhien truong\b/.test(n):kind==='pasc'?/^to trinh phuong an$/.test(n):kind==='pascbt'?/^to trinh boi thuong$/.test(n):kind==='btdocs'?!!btSlot(name):kind==='gcn'?/\bgiay chung nhan\b|\bgcn\b/.test(n):false;
   }
   // TPAX's own "Đã bổ sung" status (D), not a fabricated photo count or a judgment of validity.
@@ -62,12 +64,14 @@
       if(row.status==='done'){
         const f=await query(client,req,'status,changes');if(f.error)throw Error('Chưa đọc được dữ liệu PDF.');
         if(active&&!active())return {closed:true};
-        let docs;
-        try{docs=await decrypt(req,f.data?.changes?.envelope);}
+        let docs;const env=f.data?.changes?.envelope;
+        try{docs=await decrypt(req,env);}
         catch(_){return {failed:true,message:'Bản PDF đã hết hạn hoặc không xác thực được. Hãy lấy lại tài liệu.'};}
         // The relay also expires old ciphertext. Do not block the viewer on this acknowledgement.
         Promise.resolve(client.from('tpax_jobs').update({changes:{}}).eq('id',req.id).eq('kind',KIND).eq('so_hs',req.so).eq('status','done')).catch(()=>{});
-        return {docs};
+        /* b390: envelope.total = số PDF trong mục (có thể nhiều hơn số tệp gửi về do giới hạn 6 tệp / 6 MB); gắn vào mảng để bộ nhớ đệm giữ cùng */
+        const total=Math.max(docs.length,Number(env?.total)||0);Object.defineProperty(docs,'total',{value:total});
+        return {docs,total};
       }
       if(['error','conflict'].includes(row.status))return {failed:true,message:row.result||'Máy trung gian chưa lấy được PDF.'};
       await wait(interval);

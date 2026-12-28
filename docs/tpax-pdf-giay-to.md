@@ -57,9 +57,11 @@ Chưa cho phép thì app báo ngay "Kho tạm chưa nhận tệp PDF này…" (k
   trong hàng đợi đẩy kể cả khi đẩy lỗi), rồi ảnh mục Báo giá của TPAX. Tổng tối đa 10 trang/ảnh.
 - "Ảnh từ máy" nhận cả ảnh và PDF. Trang PDF được dựng thành ảnh ngay trên app (`TascoForms.pdfImages`, cùng bộ
   dựng xem PDF hệ thống) rồi gửi đúng mô hình AI đang chọn như ảnh. PDF có mật khẩu / hỏng thì bỏ qua và báo tên tệp.
-- **Chưa làm (cần extension):** lấy PDF đang nằm trong mục Báo giá trên TPAX về app. Danh sách ảnh (`photos_list`)
-  không có PDF. Đề xuất: cho lệnh `contract_pdf` nhận `documentType: 'bg'`, trả các PDF của mục `TPAX/GTTL/19`
-  theo đúng phong bì mã hoá đang dùng cho `tb`/`bb` (RSA-OAEP + AES-GCM, tối đa 6 tệp, AAD có `'bg'`).
-  App sẽ thêm `bg` vào `TascoTpaxGcn.TYPES` và bỏ kiểm tra tên tệp cho loại này khi extension có.
-  Hiện app báo: "Mục Báo giá trên TPAX đã có tệp (thường là PDF) nhưng app chưa lấy được tệp đó về…" khi TPAX ghi
-  mục Báo giá "Đã bổ sung" mà app không có ảnh/PDF nào.
+- **Đã nối (b390):** khi TPAX ghi mục Báo giá "Đã bổ sung", hoặc app chưa có ảnh/PDF nào, nút AI gửi `contract_pdf`
+  `documentType: 'bg'` (extension 1.35.166+: lấy PDF theo mã mục `TPAX/GTTL/19`, không có mã thì theo tên nhóm "Báo giá",
+  tối đa 6 tệp / 6 MB, mã hoá như `tb`/`bb`, AAD có `'bg'`, `envelope.total` = số PDF trong mục). App: `TascoTpaxGcn.TYPES.bg`,
+  không lọc theo tên tệp cho `bg`, `poll` trả `total` (gắn vào mảng `docs` để bộ nhớ đệm 5 phút giữ cùng), gộp với PDF trên app,
+  bỏ trùng theo SHA-256 nội dung, báo "Mục Báo giá trên TPAX có M PDF, mới lấy N" khi M > N.
+- Lỗi lấy PDF trên TPAX: còn nguồn khác thì AI đọc tiếp và ghi chú lý do; không còn nguồn thì báo lỗi kèm lý do máy trung gian trả.
+- Bản sao `tools/tpax-gcn-pdf/contract-pdf-relay.js` trong repo vẫn là bản cũ (chưa có `bg`, chưa có `total`); bản mới nằm trên
+  máy trung gian, chưa chép về được.
