@@ -25240,6 +25240,16 @@ html.dark .tasco-workspace .ws-update-pill{background:linear-gradient(160deg,#a6
   .tasco-workspace #homeSection *{animation:none!important}
   ::view-transition-old(root),::view-transition-new(root){animation:none!important}
 }
+/* b397: lề trang chủ đồng bộ với màn Hồ sơ TPAX (thẻ cách mép 12px, chữ đầu trang cách mép 20px) */
+@media(max-width:767px){
+  .tasco-workspace{--ws-home-edge:12px;--ws-home-text:8px}
+  .tasco-workspace #mainApp[data-shell][data-page="home"]{padding-left:var(--ws-home-edge)!important;padding-right:var(--ws-home-edge)!important}
+  .tasco-workspace #mainApp[data-page="home"]>#mainHeader.ws-topbar,
+  .tasco-workspace #mainApp[data-page="home"] #homeSection .ws-greeting,
+  .tasco-workspace #mainApp[data-page="home"] #homeSection .ws-section-heading{padding-left:var(--ws-home-text);padding-right:var(--ws-home-text)}
+  .tasco-workspace #mainApp[data-page="home"] #homeSection .ws-tools-head{margin-left:calc(var(--ws-home-text) + 6px);margin-right:calc(var(--ws-home-text) + 6px)}
+}
+@media(max-width:350px){.tasco-workspace{--ws-home-edge:9px;--ws-home-text:7px}}
 </style>
 <style id="tascoBottomBars">
 /* Thanh điều hướng và thanh chọn ảnh dùng chung hệ màu, kích thước và safe area. */
@@ -33241,6 +33251,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <link rel="stylesheet" href="tasco-tpax-claims.css?v=394-anh-opes">
 <link rel="stylesheet" href="tasco-tpax-reserve.css?v=380-kho">
 <link rel="stylesheet" href="tasco-weather.css?v=370">
+<link rel="stylesheet" href="tasco-nav-autohide.css?v=397">
+<script src="tasco-nav-autohide.js?v=397"></script>
 <script src="tasco-remote-push.js?v=384-dm-gara"></script>
 <script src="tasco-tpax-review.js?v=378-chon-hm"></script>
 <script src="tasco-tpax-plan.js?v=8-dong-bo"></script>

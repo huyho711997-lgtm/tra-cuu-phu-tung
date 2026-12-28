@@ -1,0 +1,31 @@
+/* b397: hiệu ứng ẩn/hiện thanh điều hướng dưới khi cuộn (trạng thái do tasco-nav-autohide.js đặt).
+ * Ẩn: trượt xuống dưới mép màn hình (tính cả vùng an toàn iPhone), thu nhẹ và mờ dần, nhịp nhanh, dứt khoát.
+ * Hiện: trượt lên với đường cong lò xo nảy rất nhẹ, độ mờ về trước để thanh "đáp" xuống mềm.
+ * Lặp ID để thắng các quy tắc gốc của #bottomNav; không dùng !important để bàn phím (kb-open) và thanh chọn ảnh Cloud vẫn ưu tiên.
+ */
+.tasco-workspace #bottomNav#bottomNav.ws-bottom-nav[data-autohide]{
+  will-change:transform,opacity;
+  transition:
+    transform 560ms cubic-bezier(.2,1.18,.32,1),
+    opacity 260ms cubic-bezier(.2,.8,.2,1),
+    box-shadow 420ms ease;
+}
+.tasco-workspace #bottomNav#bottomNav.ws-bottom-nav[data-autohide=hidden]{
+  transform:translate(-50%,calc(100% + 26px + env(safe-area-inset-bottom,0px))) scale(.94);
+  opacity:0;
+  pointer-events:none;
+  box-shadow:0 0 0 .5px transparent,0 6px 14px -10px rgba(14,35,60,0);
+  transition:
+    transform 380ms cubic-bezier(.4,0,.7,.2),
+    opacity 300ms cubic-bezier(.4,0,1,1) 60ms,
+    box-shadow 220ms ease;
+}
+/* Ánh sáng chân thanh cùng tắt theo, không để quầng sáng nằm lại đáy màn hình. */
+.tasco-workspace #bottomNav#bottomNav[data-autohide=hidden] .ws-nav-glow{opacity:0;transition:opacity 200ms ease}
+.tasco-workspace #bottomNav#bottomNav[data-autohide=shown] .ws-nav-glow{opacity:1;transition:opacity 420ms ease 160ms}
+@media(prefers-reduced-motion:reduce){
+  .tasco-workspace #bottomNav#bottomNav.ws-bottom-nav[data-autohide],
+  .tasco-workspace #bottomNav#bottomNav.ws-bottom-nav[data-autohide=hidden]{transition:opacity 160ms linear!important}
+  /* Giảm chuyển động: chỉ mờ dần tại chỗ, không trượt. */
+  .tasco-workspace #bottomNav#bottomNav.ws-bottom-nav[data-autohide=hidden]{transform:translateX(-50%)}
+}
