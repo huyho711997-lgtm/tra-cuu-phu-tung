@@ -1257,6 +1257,12 @@
   /* Nút đọc lại: ảnh đã đọc được lấy lại từ bộ nhớ đệm ngay, nên chỉ những ảnh lỗi thật sự gọi AI lại */
   const anRunBtn=()=>an.failN?'<button type="button" class="dt-btn" data-an-run'+(an.busy?' disabled':'')+'>Đọc lại '+an.failN+' ảnh lỗi</button>'
     :'<button type="button" class="dt-btn" data-an-run="fresh"'+(an.busy?' disabled':'')+'>Đọc lại</button>';
+  /* b385: tên tệp ảnh Drive có khi rất dài và không có khoảng trắng (dãy số nối bằng dấu _). Cắt ở giữa: phần đầu co lại có dấu …,
+     12 ký tự cuối (gồm đuôi tệp) luôn hiện, nên dài đến đâu vẫn nằm gọn một dòng mà vẫn nhận ra tệp. Tên đủ nằm trong title. */
+  function anMidName(name){
+    const s=String(name||''),cut=s.length>18?s.length-12:0;
+    return '<span class="n" title="'+esc(s)+'"><span class="n-a">'+esc(cut?s.slice(0,cut):s)+'</span>'+(cut?'<span class="n-b">'+esc(s.slice(cut))+'</span>':'')+'</span>';
+  }
   function anBar0(){
     const miss=an.miss.filter(k=>AN_LBL[k]);
     const st=an.so===openSo?an.st:'idle';
@@ -1267,7 +1273,7 @@
     const head='<div class="tp-an" data-an><div class="tp-an-h"><span class="tp-an-ic" aria-hidden="true">'+BS_ICON.spark+'</span><div><b>Bổ sung từ ảnh trên Drive</b>';
     if(st==='running'){
       const IC={wait:'○',load:'⇣',read:'◔',ok:'✓',skip:'–',err:'✕'},now=Date.now();
-      const rowsH=an.items.map(it=>'<li class="is-'+it.st+'"><b aria-hidden="true">'+IC[it.st]+'</b><span class="n">'+esc(it.name)+'</span><em>'+esc(it.txt)+((it.st==='read'||it.st==='load')&&it.t0?' · '+Math.round((now-it.t0)/1000)+'s':'')+'</em></li>').join('');
+      const rowsH=an.items.map(it=>'<li class="is-'+it.st+'"><b aria-hidden="true">'+IC[it.st]+'</b>'+anMidName(it.name)+'<em>'+esc(it.txt)+((it.st==='read'||it.st==='load')&&it.t0?' · '+Math.round((now-it.t0)/1000)+'s':'')+'</em></li>').join('');
       return head+'<p>'+esc(an.msg||'AI đang đọc ảnh giấy tờ…')+'</p></div></div>'+(!an.bg&&bgOff?'<p class="tp-an-w">⚠ '+esc(bgOff)+'</p>':'')+(rowsH?'<ul class="tp-an-p">'+rowsH+'</ul>':'')+'<div class="tp-an-bar"><i></i></div></div>';
     }
     if(st==='done'&&an.res){
