@@ -654,6 +654,23 @@
     if(out[f[0]]&&out[f[1]]&&anKey(out[f[1]])<=anKey(out[f[0]])){warn.push('Ngày hết hạn AI đọc ('+out[f[1]]+') trước ngày cấp nên không điền.');delete out[f[1]];}
     return {fields:out,warn:[...new Set(warn)]};
   }
+  /* b387: ô còn trống trên form mà AI không đọc ra (vd. Số đăng kiểm trên giấy mẫu mới): ghi chú ngay ô đó và không báo "khớp, không có gì cần sửa" */
+  function ocrMissing(kind,m,box){
+    const out=[];
+    for(const key of Object.values(OCR[kind].map)){
+      if(m.fields[key])continue;const w=box.querySelector('[data-fk="'+key+'"]'),c=w?.querySelector('[data-tp-pk],input,textarea');if(!c)continue;
+      if(String(c.dataset.tpPk?c.dataset.val:c.value||'').trim())continue;
+      w.querySelector('.tp-ocr-n')?.remove();const s=document.createElement('small');s.className='tp-ocr-n';s.textContent='AI chưa đọc được';w.appendChild(s);out.push(key);
+    }
+    return out;
+  }
+  function ocrSummary(ch,n,miss,warn){
+    const ml=miss.map(k=>AN_LBL[k]+(k==='dangkiem_so'?' (số seri tem KĐ)':''));
+    const head=ch?'AI điền '+ch+' mục từ '+n+' ảnh.'+(ml.length?' Chưa đọc được '+ml.join(', ')+', hãy nhập tay hoặc chọn ảnh rõ hơn.':'')+' Soát lại rồi bấm Lưu.'
+      :ml.length?'AI chưa đọc được '+ml.join(', ')+' trên ảnh, hãy nhập tay hoặc chọn ảnh rõ hơn. Các mục còn lại khớp với hồ sơ.'
+      :'Thông tin trên ảnh khớp với hồ sơ, không có gì cần sửa.';
+    return head+(warn.length?' Lưu ý: '+warn.join(' '):'');
+  }
   /* Điền vào form của khối (mở form nếu chưa mở), đánh dấu ô AI vừa đổi kèm giá trị cũ */
   function ocrFill(kind,m,n){
     const si=TN.findIndex(x=>x[0]===OCR[kind].sec);if(edSec!==si){edSec=si;edPaint();}
@@ -665,7 +682,7 @@
       w.classList.toggle('is-ai',!same);
       const s=document.createElement('small');s.className='tp-ocr-n';s.textContent=same?'Khớp với ảnh':old?'AI đọc · cũ: '+(pk==='gplx'?gplxText(old):old):'AI đọc';w.appendChild(s);
     }
-    edMsg((ch?'AI điền '+ch+' mục từ '+n+' ảnh. Soát lại rồi bấm Lưu.':'Thông tin trên ảnh khớp với hồ sơ, không có gì cần sửa.')+(m.warn.length?' Lưu ý: '+m.warn.join(' '):''),'notice');
+    edMsg(ocrSummary(ch,n,ocrMissing(kind,m,box),m.warn),'notice');
     box.scrollIntoView({block:'start',behavior:'smooth'});
   }
   async function ocrOpen(kind){
@@ -703,6 +720,8 @@
           const ask=opt=>anLimit(sg=>{const c=new AbortController(),ab=()=>c.abort();[sg,ctl.signal].forEach(s=>s?.addEventListener('abort',ab,{once:true}));if(ctl.signal.aborted)ab();return root.TascoAsk.readDocument(file,{...opt,signal:c.signal});},AN_T.read,'AI đọc ảnh',' (máy trung gian AI đang bận)');
           const r=await ask({});
           if(kind==='dk'&&r?.type==='inspection'&&(!r.fields?.dkTu||!r.fields?.dkDen)&&alive()){try{const d=await ask({focus:'dkDates'});for(const k of ['dkTu','dkDen'])if(!r.fields[k]&&d?.fields?.[k])r.fields[k]=d.fields[k];}catch(e){if(AN_FATAL.test(anMsg(e)))throw e;}}
+          /* b387: không ra số seri tem (hoặc AI lấy nhầm số chứng nhận / số phiếu) thì hỏi riêng số seri một lần */
+          if(kind==='dk'&&r?.type==='inspection'&&!anSeri(r.fields?.dkSo)&&alive()){try{const d=await ask({focus:'dkSerial'}),v=anSeri(d?.fields?.dkSo);if(v)r.fields={...r.fields,dkSo:v};}catch(e){if(AN_FATAL.test(anMsg(e)))throw e;}}
           return r;
         }catch(e){err=err||anMsg(e);return null;}
         finally{done++;if(alive())say('AI đang đọc, xong '+done+'/'+pick.length+' ảnh…','wait');}
@@ -1311,13 +1330,21 @@
   const anPlate=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   const anDate=v=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(v||'').trim());if(!m)return '';const d=new Date(+m[3],+m[2]-1,+m[1]);return d.getFullYear()===+m[3]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[1]?m[0]:'';};
   const anKey=d=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d||'');return m?+(m[3]+m[2]+m[1]):0;};
+  /* b387: "Số đăng kiểm" trên TPAX = số seri tem kiểm định (XB-0034815, VB-2646014, VA 4076673), không phải số chứng nhận
+     (26KĐG/006549/4702D), số phiếu (08516/26) hay số quản lý (4702D - 16016). Giấy mẫu mới (cả xe điện) in đủ các số này nên AI hay lấy nhầm.
+     Có số seri trong chuỗi (kể cả kèm nhãn "Số seri tem KĐ:") thì lấy đúng số đó, giữ dấu gạch như trên giấy; chuỗi có "/" hay chữ Đ là số khác thì bỏ. */
+  function anSeri(raw){
+    const v=String(raw||'').replace(/\s+/g,'').toUpperCase();if(!v)return '';
+    const m=/(?<![\p{L}\p{N}])([A-Z]{2})(-?)(\d{6,8})(?!\d)/u.exec(v);if(m)return m[1]+m[2]+m[3];
+    return /^[A-Z]{1,3}-?[A-Z0-9]{3,12}$/.test(v)?v:'';   // số seri kiểu khác vẫn bắt đầu bằng chữ; số quản lý 4702D-16016 bắt đầu bằng số thì bỏ
+  }
   /* Chuẩn hoá một giá trị AI đọc được theo ô TPAX; không hợp lệ thì trả rỗng */
   function anNorm(key,raw){
     let v=String(raw||'').trim();if(!v)return '';
     if(key==='gplx_so'){v=v.toUpperCase().replace(/[^A-Z0-9]/g,'');return /^[A-Z0-9]{6,15}$/.test(v)?v:'';}
     if(key==='gplx_hang'){v=v.toUpperCase().replace(/\s+/g,'');return anHang.test(v)?v:'';}
     if(/gplx_(hieu_luc|het_han)|dangkiem_(hieu_luc|het_han)/.test(key))return anDate(v);
-    if(key==='dangkiem_so'){v=v.replace(/\s+/g,'').toUpperCase();return /^[A-Z0-9\-\/]{4,20}$/.test(v)?v:'';}
+    if(key==='dangkiem_so')return anSeri(v);
     return v;
   }
   const anSame=(key,a,b)=>{const n=x=>/hieu_luc|het_han/.test(key)?anKey(anDate(String(x||'').trim().slice(0,10))):String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return !!n(b)&&n(a)===n(b);};
@@ -1483,7 +1510,7 @@
           reads.push({r,f});
           const n=Object.keys(r.fields||{}).filter(k=>AN_MAP[k]).length;
           it.st='ok';it.t0=0;const kk=anDocKey(r,f),ql=REQ.find(q=>q.k===kk);it.txt=(r.type==='cls'?(ql?ql.l+(r.side==='back'?' (mặt sau)':''):'Không phải giấy tờ cần tìm'):(AN_TYPE[r.type]||'Giấy tờ'))+(n?' · đọc được '+n+' mục':'')+(cached?' (đã đọc trước đó)':cacheOnly&&need.includes(f)?' (máy trung gian)':'')
-          if(r.type==='inspection'){const ms=[['dkTu','ngày cấp'],['dkDen','ngày hết hạn']].filter(([k])=>!r.fields?.[k]&&want.includes(AN_MAP[k])).map(x=>x[1]);if(ms.length)it.txt+=' · chưa thấy '+ms.join(', ');}
+          if(r.type==='inspection'){const ms=[['dkSo','số seri tem'],['dkTu','ngày cấp'],['dkDen','ngày hết hạn']].filter(([k])=>!(k==='dkSo'?anSeri(r.fields?.dkSo):r.fields?.[k])&&want.includes(AN_MAP[k])).map(x=>x[1]);if(ms.length)it.txt+=' · chưa thấy '+ms.join(', ');}
           if(!wantDocs.length&&anHave(reads,want)){stop=true;an.items.forEach(x=>{if(x.st==='wait'){x.st='skip';x.txt='Bỏ qua vì đã đủ thông tin';}});}
         }catch(e){
           const m=anMsg(e);it.t0=0;
