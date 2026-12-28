@@ -56,13 +56,37 @@
     const chars=Array.from(name);
     return chars.length<=52?name:chars.slice(0,51).join('').trimEnd()+'…';
   }
+  /* b410: hồ sơ mới chờ duyệt LV2, máy trung gian đã soát giấy tờ. x={buoc:'Chờ duyệt HSBT',tien:41795532,soat:{hop_le,can_soat,xong}}.
+     Bộ gửi cũ không có x thì vẫn như trước (chỉ biển số, gara). */
+  const buocOf=v=>{const m=/^chờ duyệt (pasc|hsbt|bảo lãnh)$/i.exec(typeof v==='string'?v.normalize('NFC').trim().replace(/\s+/g,' '):'');return m?(m[1].length===4?m[1].toUpperCase():'bảo lãnh'):'';};
+  const tienOf=v=>Number.isSafeInteger(v)&&v>0&&v<1e12?v:0;
+  const dong=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' đ';
+  function pascExtra(x){
+    if(!x||typeof x!=='object')return {};
+    const b=buocOf(x.buoc),t=tienOf(x.tien),s=x.soat&&typeof x.soat==='object'?x.soat:null,n=count(s?.can_soat),all=n+count(s?.hop_le);
+    return {...(b?{buoc:b}:{}),...(t?{tien:t}:{}),...(s?{soat:{can:n,tong:all,xong:s.xong===true}}:{})};
+  }
+  const soatText=s=>!s?'':!s.tong?'Chưa soát được giấy tờ':(s.can?'Cần soát '+s.can+'/'+s.tong+' mục':s.xong?'Giấy tờ hợp lệ '+s.tong+'/'+s.tong+' mục':'')+(s.xong?'':(s.can?', ':'')+'chưa soát xong');
+  const pascTitle=b=>'Hồ sơ mới chờ duyệt '+(b||'PASC');
+  /* Chuông: Firebase chỉ cho một ô chữ (garage, tối đa 110 ký tự) nên ghép "HSBT · 41.795.532 đ · Cần soát 5/18 mục · Gara …" và tách lại khi hiện */
+  const pascPack=p=>[p.buoc||'',p.tien?dong(p.tien):'',soatText(p.soat),p.garage||''].filter(Boolean).join(' · ').slice(0,110);
+  function pascUnpack(text){
+    const out={buoc:'',tien:'',soat:'',garage:''},left=[];
+    for(const t of String(text||'').split(' · ')){
+      if(!left.length&&!out.buoc&&/^(PASC|HSBT|bảo lãnh)$/.test(t))out.buoc=t;
+      else if(!left.length&&!out.tien&&/^\d{1,3}(\.\d{3})* đ$/.test(t))out.tien=t;
+      else if(!left.length&&!out.soat&&/^(Cần soát \d|Giấy tờ hợp lệ \d|[Cc]hưa soát)/.test(t))out.soat=t;
+      else left.push(t);
+    }
+    out.garage=left.join(' · ');return out;
+  }
   function payload(kind,plate,garage,group,at){
     if(!kinds.has(kind))return null;
     if(kind==='tpax_ai')return aiPayload(plate,garage,group&&typeof group==='object'?group:{});
     if(kind==='tpax_push')return pushPayload(plate,garage,group&&typeof group==='object'?group:{});
     if(isTpax(kind)){const s=since(at);return {kind,...(s?{since:s}:{})};}
     const p=formatPlate(plate),g=garageName(garage);
-    return {kind,...(p?{plate:p}:{}),...(g?{garage:g}:{}),...(/^[a-f0-9]{24}$/.test(group||'')?{group}:{})};
+    return {kind,...(p?{plate:p}:{}),...(g?{garage:g}:{}),...(/^[a-f0-9]{24}$/.test(group||'')?{group}:{}),...(kind==='tpax_pasc'?pascExtra(at):{})};
   }
   // iOS controls layout: the event is the bold title; the plate leads the detail line.
   const labels={received:'Hoàn thành giám định từ xa',returned:'Hồ sơ đã trả lại',photos:'Đã đủ ảnh giám định',ocr:'AI đã đọc giấy tờ'};
@@ -77,7 +101,9 @@
     if(raw?.kind==='tpax_pasc'){
       const p=payload('tpax_pasc',raw.plate,raw.garage,raw.group);
       if(!p||!p.group||!/^[a-f0-9]{32}$/.test(raw.noticeRef||''))return null;
-      return {title:'Hồ sơ mới chờ duyệt PASC',body:[p.plate,p.garage].filter(Boolean).join(' · ')||'Có hồ sơ mới cần duyệt.',tag:'tasco-pasc-'+p.group,pasc:raw.noticeRef};
+      const b=/^(PASC|HSBT|bảo lãnh)$/.test(raw.buoc)?raw.buoc:'',t=tienOf(raw.tien),s=raw.soat&&typeof raw.soat==='object'?{can:count(raw.soat.can),tong:count(raw.soat.tong),xong:raw.soat.xong===true}:null;
+      const who=[p.plate,p.garage].filter(Boolean).join(' · ');
+      return {title:pascTitle(b),body:[t?'Đang trình '+dong(t):'',who,soatText(s)].filter(Boolean).join('\n')||'Có hồ sơ mới cần duyệt.',tag:'tasco-pasc-'+p.group,pasc:raw.noticeRef};
     }
     if(raw?.kind==='tpax_push'){
       const a=pushPayload(raw.plate,raw.job,raw);if(!a)return null;
@@ -101,7 +127,7 @@
     const body=p.kind==='received'?(p.plate?'Biển số: '+p.plate:descriptions.received):(detail||descriptions[p.kind]);
     return {title:labels[p.kind],body,tag};
   }
-  const api={formatPlate,garageName,payload,render,isTpax,tpaxTitles,tpaxBody,since,aiPayload,aiText,aiJob,pushPayload,pushText};
+  const api={pascTitle,pascPack,pascUnpack,formatPlate,garageName,payload,render,isTpax,tpaxTitles,tpaxBody,since,aiPayload,aiText,aiJob,pushPayload,pushText};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.TascoCaseNotice=api;
 })(typeof self==='object'?self:globalThis);

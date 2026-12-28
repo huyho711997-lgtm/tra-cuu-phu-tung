@@ -9,7 +9,7 @@ async function record(db,uid,data,ref,clock=Date.now){
  const at=clock();
  const id=String(at).padStart(13,'0')+'_'+randomBytes(8).toString('hex');
  await db.raw('/caseNoticeInbox/'+encodeURIComponent(uid)+'/items/'+id,{method:'PUT',body:{
-   kind:data.kind,plate:notice.isTpax(data.kind)?'':ai?(data.plate||''):notice.formatPlate(data.plate),garage:ai?so:notice.isTpax(data.kind)?(data.since||''):notice.garageName(data.garage),ref,at:{'.sv':'timestamp'}
+   kind:data.kind,plate:notice.isTpax(data.kind)?'':ai?(data.plate||''):notice.formatPlate(data.plate),garage:ai?so:notice.isTpax(data.kind)?(data.since||''):data.kind==='tpax_pasc'?notice.pascPack({...data,garage:notice.garageName(data.garage)}):notice.garageName(data.garage),ref,at:{'.sv':'timestamp'}
  }});
  return true;
 }

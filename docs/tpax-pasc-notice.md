@@ -8,3 +8,8 @@
 1. Với luật Firebase sản xuất đã duyệt, chạy `node server/case-web-push/windows/tpax-pasc-rules.cjs rules.json > rules.new.json`, kiểm tra diff chỉ thêm enum `tpax_pasc` tại `caseNoticeInbox/$uid/items/$id/kind/.validate`. Không đổi quyền đọc/ghi. Chỉ áp dụng sau khi chủ tài khoản đồng ý.
 2. Cập nhật bộ gửi hiện có và cài extension trên máy trung gian bằng `tools/tpax-pasc/install.ps1 -Extension <thư mục extension 1.35.98>`. Bản sao lưu tự tạo; khóa được tạo tại Windows LocalAppData, không đưa lên GitHub.
 3. Khởi động lại tác vụ TASCO Web Push (Spark); reload extension. Kiểm tra log "Đang chờ trạng thái PASC từ extension", đợi đồng bộ bình thường để lấy mốc. Không tạo hồ sơ giả trên TPAX, không sửa trạng thái hồ sơ thật để kiểm thử.
+## Soát giấy tờ trước khi báo và số tiền đang trình (b410)
+- Extension 1.35.176 trở lên: hồ sơ mới chờ duyệt LV2 (PASC, HSBT, bảo lãnh) được soát giấy tờ trước, lưu tpax_catalog k='soat:'+so_hs, rồi mới gửi danh sách cho bộ gửi. Quá 20 phút chưa soát xong vẫn báo, ghi rõ chưa soát xong.
+- Danh sách loopback có thêm buoc, tien, soat {hop_le, can_soat, xong}. Thiếu hoặc sai kiểu thì thông báo như cũ.
+- Chuông: ghép bước duyệt, số tiền, kết quả soát và gara vào ô garage (tối đa 110 ký tự, không đổi Firebase Rules), tasco-case-inbox.js tách lại khi hiện.
+- Màn hồ sơ, tab Duyệt: tasco-tpax-soat.js hiện kết quả để tham khảo, không chặn duyệt. Kết quả của lần trình trước không hiện.

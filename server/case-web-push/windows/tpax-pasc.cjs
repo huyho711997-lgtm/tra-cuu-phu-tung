@@ -10,6 +10,14 @@ const PORT=48766, PATH='/tpax-pasc/v1', MAX=1024*1024, TTL=30*60000;
 const SO=/^[A-Za-z0-9][A-Za-z0-9/_.-]{2,59}$/;
 const keyOk=k=>typeof k==='string'&&/^[a-f0-9]{64}$/.test(k);
 const hash=s=>createHash('sha256').update(s).digest('hex');
+// b410: bước duyệt, số tiền đang trình và kết quả soát giấy tờ của extension. Sai kiểu thì bỏ, không từ chối cả danh sách.
+function extra(row){
+  const x={},s=row.soat;
+  if(typeof row.buoc==='string'&&row.buoc.length<=40)x.buoc=row.buoc;
+  if(Number.isSafeInteger(row.tien)&&row.tien>0)x.tien=row.tien;
+  if(s&&typeof s==='object')x.soat={hop_le:Number(s.hop_le)||0,can_soat:Number(s.can_soat)||0,xong:s.xong===true};
+  return Object.keys(x).length?{x}:{};
+}
 const isPasc=s=>String(s??'').normalize('NFC').trim().replace(/\s+/g,' ').toLowerCase()==='chờ duyệt pasc';
 function snapshot(raw,now=Date.now()){
   if(!raw||typeof raw.scope!=='string'||raw.scope.length>100||!Array.isArray(raw.rows)||raw.rows.length>10000||
@@ -17,7 +25,7 @@ function snapshot(raw,now=Date.now()){
   const rows=new Map();
   for(const row of raw.rows){
     if(!row||!SO.test(row.so)||typeof row.pending!=='boolean'||rows.has(row.so))return null;
-    rows.set(row.so,{so:row.so,pending:row.pending,plate:notice.formatPlate(row.plate),garage:notice.garageName(row.garage)});
+    rows.set(row.so,{so:row.so,pending:row.pending,plate:notice.formatPlate(row.plate),garage:notice.garageName(row.garage),...extra(row)});
   }
   return {scope:raw.scope,at:raw.at,rows};
 }
@@ -30,7 +38,7 @@ function advance(prev,snap,now=Date.now()){
   for(const row of snap.rows.values()){
     const id=hash(row.so),old=seen[id];
     if(!baseline&&row.pending&&(!old||!old.pending)){
-      pending[id]={so:row.so,plate:row.plate,garage:row.garage,at:snap.at};
+      pending[id]={so:row.so,plate:row.plate,garage:row.garage,...(row.x?{x:row.x}:{}),at:snap.at};
     }
     if(!row.pending)delete pending[id];
     seen[id]={pending:row.pending,at:snap.at};

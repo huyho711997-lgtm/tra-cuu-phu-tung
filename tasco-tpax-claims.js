@@ -5383,6 +5383,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         client.from('tpax_jobs').select('id,created_at').eq('so_hs',so).in('kind',['pasc_submit','case_back']).eq('status','done').order('created_at',{ascending:false}).limit(1)]);
       st.docs=(g&&g.data&&g.data.v&&g.data.v.marks)||{};
       if(typeof hsOn==='function'&&!st.hsai)client.from('tpax_catalog').select('v').eq('k','hsai:'+so).maybeSingle().then(x=>{if(x&&x.data&&!st.hsai){st.hsai=x.data.v;if(openSo===so)dgPaint();}},()=>{});
+      /* b410: kết quả soát giấy tờ của máy trung gian (tasco-tpax-soat.js), lỗi thì không hiện */
+      client.from('tpax_catalog').select('v').eq('k','soat:'+so).maybeSingle().then(x=>{if(x&&x.data){st.soat=x.data.v;if(openSo===so)dgPaint();}},()=>{});
       st.v=a.data?a.data.v:null;
       /* b224: hủy trình / trình lại thì tờ trình trên TPAX có mã khác. Bản đọc trước đó là bản cũ, phải đọc lại mới được duyệt */
       {const x=j&&j.data&&j.data[0];st.stale=x&&st.v&&Date.parse(x.created_at)>Date.parse(st.v.at)?x.id:'';if(st.retry&&(st.stale||String(st.retry.payload.bt)!==String(st.v?.bt)))st.retry=null;}
@@ -6077,6 +6079,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const a=document.activeElement,keepSwitch=!!(a&&box.contains(a)&&a.matches('[data-dg-onlych]'));if(a&&box.contains(a)&&a.matches('input')&&!keepSwitch)return;
     const rec=recBySo[openSo]||null,body=dEl().querySelector('.rb-body'),sc=body?.scrollTop;
     box.innerHTML=dgHtml(rec);
+    {const sv=openSo&&root.TascoTpaxSoat&&dgGet(openSo),sh=sv&&sv.loaded&&dgStage(openSo).k==='wait'?root.TascoTpaxSoat.html(sv.soat,{trinh:rows.find(x=>x.so_hs===openSo)?.duyet?.trinh,open:sv.soatAll,icons:{ok:DGI.ok,chev:I.chev}}):'';if(sh){const at=box.querySelector('.tp-dg-view');if(at)at.insertAdjacentHTML('afterend',sh);else box.insertAdjacentHTML('afterbegin',sh);}}
     const head=dEl().querySelector('[data-dg-top]');
     if(head){const card=box.querySelector('.tp-dg-approved');head.replaceChildren(...(card?[card]:[]));head.hidden=dvTab!=='duyet'||!card;}
     const dock=dEl().querySelector('[data-dg-dock]'),actions=box.querySelector('.tp-dg-dock');
@@ -6560,7 +6563,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     {const v=e.target.closest('[data-dg-view]');if(v){dgGet(openSo).view=v.dataset.dgView;dgPaint();if(typeof posSave==='function')posSave();if(v.dataset.dgView==='giay')gcnPrefetch(openSo);return true;}}
     {const m=e.target.closest('[data-dgd-m]');if(m){const st=dgGet(openSo),[k,val]=m.dataset.dgdM.split('|');if(typeof docRo==='function'?docRo(openSo):dgRo(openSo))return true;if(val==='bad'){dgDocReason(k);return true;}if(val==='ok'){st.docs=DG().setDocMark(st.docs,k,val);dgDocDirty(openSo);dgPaint();}return true;}}
     {const b=e.target.closest('[data-dgd-edit]');if(b){dgDocReason(b.dataset.dgdEdit);return true;}}
-    {const st=dgGet(openSo);if(e.target.closest('[data-hs-all]')){st.hsAll=!st.hsAll;dgPaint();return true;}const hf=e.target.closest('[data-hs-f]');if(hf){st.hsF=hf.dataset.hsF;dgPaint();return true;}if(e.target.closest('[data-chk-all]')){chkAll(openSo);return true;}{const o=e.target.closest('[data-chk-open]');if(o){const k=o.dataset.chkOpen;docOpenGroup(openSo,{k,a:docRows(openSo,k)});return true;}}if(e.target.closest('[data-hs-go]')){hsApprove();return true;}}
+    {const st=dgGet(openSo);if(e.target.closest('[data-soat-all]')){st.soatAll=!st.soatAll;dgPaint();return true;}if(e.target.closest('[data-hs-all]')){st.hsAll=!st.hsAll;dgPaint();return true;}const hf=e.target.closest('[data-hs-f]');if(hf){st.hsF=hf.dataset.hsF;dgPaint();return true;}if(e.target.closest('[data-chk-all]')){chkAll(openSo);return true;}{const o=e.target.closest('[data-chk-open]');if(o){const k=o.dataset.chkOpen;docOpenGroup(openSo,{k,a:docRows(openSo,k)});return true;}}if(e.target.closest('[data-hs-go]')){hsApprove();return true;}}
     const cf=e.target.closest('[data-dg-conf]');if(cf){dgConflict(cf.dataset.dgConf==='keep');return true;}
     const op=e.target.closest('[data-dg-open]');if(op){dgOpen(op.dataset.dgOpen);return true;}
     const f=e.target.closest('[data-dg-f]');if(f){dgGet(openSo).f=f.dataset.dgF;dgPaint();return true;}

@@ -140,7 +140,7 @@ async function run(){
  tpaxPasc.start({log,notify:async p=>{
    const ref=await handoff.reference(uid,p.so,webcrypto);
    const group=createHmac('sha256',cfg.privateKey).update('pasc:'+p.so+':'+p.at).digest('hex').slice(0,24);
-   const data=caseNotice.payload('tpax_pasc',p.plate,p.garage,group);
+   const data=caseNotice.payload('tpax_pasc',p.plate,p.garage,group,p.x);
    const devices=eligible(await db.raw(base+'/devices',{query:{orderBy:'"$key"',limitToLast:20}}));
    const freshDevices=[];
    for(const d of devices){const fresh=eligible({[d.id]:await db.raw(base+'/devices/'+d.id)})[0];if(fresh&&fresh.at===d.at&&fresh.sub.endpoint===d.sub.endpoint)freshDevices.push(fresh);}

@@ -4822,3 +4822,6 @@ html.dark .tp-pdf-tile.tp-pq.is-wait>i:not(.tp-pq-i){background:var(--ws-surface
 .tp-bs .tp-an-cta{min-height:40px;margin-top:11px;gap:7px;border-radius:13px;font-size:12.5px}
 .tp-bs .tp-an-cta span{width:18px;height:18px}
 .tp-bs .tp-an-cta span svg{width:16px;height:16px}
+
+/* b410: kết quả soát giấy tờ trước khi báo hồ sơ mới, dùng chung thẻ kết luận .tp-kl */
+.tp-soat .tp-kl-ok small{display:block;margin-top:1px;font-size:11px;font-weight:500;line-height:1.45;color:var(--ws-muted,#6a8093)}

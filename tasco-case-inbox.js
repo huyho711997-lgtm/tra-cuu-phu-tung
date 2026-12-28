@@ -101,13 +101,17 @@
   function row(item){
     const li=el('li','ci-row'),btn=el('button',item.read?'ci-item':'ci-item ci-unread');btn.type='button';li.dataset.id=item.id;
     const visual=el('span','ci-dot');visual.setAttribute('aria-hidden','true');
-    const copy=el('span','ci-copy');copy.append(el('strong','',titles[item.kind]));
+    /* b410: hồ sơ mới chờ duyệt: số tiền đang trình và kết quả soát tách riêng (tasco-case-notice.js pascPack) */
+    const N=window.TascoCaseNotice,pasc=item.kind==='tpax_pasc'&&N?.pascUnpack?N.pascUnpack(item.garage):null,title=pasc?N.pascTitle(pasc.buoc):titles[item.kind];
+    const copy=el('span','ci-copy');copy.append(el('strong','',title));
+    if(pasc?.tien)copy.append(el('b','ci-money',pasc.tien));
     // Đồng bộ TPAX: ô garage chứa giờ cập nhật được gần nhất (HH:MM dd/mm), không có biển số.
     // AI đọc xong (máy trung gian): ô garage chứa số hồ sơ TPAX, chỉ dùng để mở đúng hồ sơ, không hiện ra.
-    const detail=item.kind==='tpax_pasc'?[item.plate,item.garage].filter(Boolean).join(' · '):item.kind==='tpax_ai'?[item.plate,'Mở để duyệt kết quả'].filter(Boolean).join(' · '):isTpax(item.kind)?(item.garage?(item.kind==='tpax_ok'?'Cập nhật lại lúc ':'Cập nhật được gần nhất lúc ')+item.garage:''):[item.plate,item.kind==='received'?'':item.garage].filter(Boolean).join(' · ');
+    const detail=item.kind==='tpax_pasc'?[item.plate,pasc?pasc.garage:item.garage].filter(Boolean).join(' · '):item.kind==='tpax_ai'?[item.plate,'Mở để duyệt kết quả'].filter(Boolean).join(' · '):isTpax(item.kind)?(item.garage?(item.kind==='tpax_ok'?'Cập nhật lại lúc ':'Cập nhật được gần nhất lúc ')+item.garage:''):[item.plate,item.kind==='received'?'':item.garage].filter(Boolean).join(' · ');
     if(detail)copy.append(el('small','',detail));
+    if(pasc?.soat)copy.append(el('span','ci-tag '+(/^Giấy tờ hợp lệ/.test(pasc.soat)?'is-ok':'is-warn'),pasc.soat));
     const time=el('time','ci-time',stamp.format(item.at));time.dateTime=new Date(item.at).toISOString();
-    btn.setAttribute('aria-label',[titles[item.kind],detail,item.read?'Đã đọc':'Chưa đọc',time.textContent].filter(Boolean).join(', '));
+    btn.setAttribute('aria-label',[title,pasc?.tien,detail,pasc?.soat,item.read?'Đã đọc':'Chưa đọc',time.textContent].filter(Boolean).join(', '));
     btn.setAttribute('aria-description','Vuốt sang trái hoặc nhấn Delete để xoá');btn.setAttribute('aria-keyshortcuts','Delete');
     btn.append(visual,copy,time);
     btn.insertAdjacentHTML('beforeend',symbol('m9 18 6-6-6-6','ci-next'));
