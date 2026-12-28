@@ -4676,3 +4676,9 @@ html.dark .tp-pasc-list .tp-pasc-clear{background:#3a1f22;border-color:#6d3a38;c
 .tp-sp-f p b.is-weak,.tp-sp-f p .is-bad{color:#ffd9a3}
 .tp-sp-f button{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:99px;background:#fff;color:#14304f;font:800 12.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tp-sp-f button[disabled]{background:rgba(255,255,255,.14);color:rgba(255,255,255,.7)}
+/* b382: lưu gara lên TPAX */
+.tp-rp-pr-when{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.tp-rp-pr-when label{min-width:0}
+.tp-rp-pr-when input{width:100%;min-width:0;box-sizing:border-box}
+.tp-rp-pr-choices{display:grid;gap:8px}
+.tp-rp-pr-choices .dt-btn{height:auto;min-height:44px;white-space:normal;text-align:left;padding:8px 12px}

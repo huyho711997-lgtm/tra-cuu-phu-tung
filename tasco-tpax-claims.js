@@ -6466,8 +6466,12 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       if(!x.status||!x.round)form+='<p class="tp-rp-pr-tip">Trên TPAX, tạo/chọn lần giám định chi tiết và chuyển đúng trạng thái. Không tự đổi trạng thái hồ sơ.</p>';
       /* b276: chọn gara từ danh mục trong hệ thống (gara trên hồ sơ TPAX đã đồng bộ + Quản lý gara), gợi ý sẵn gara của hồ sơ nguồn.
          Việc chọn trên form Phân công giám định của TPAX vẫn do người dùng làm. */
-      if(!x.garage){const g=String(draft.garage||'').trim();
-        form+='<div class="tp-rp-pr-form"><b>Gara giám định</b><button type="button" class="tp-rp-gsel'+(g?' is-set':'')+'" data-rp-gara aria-haspopup="dialog"><span class="tp-rp-gsel-i" aria-hidden="true">'+RP_GARA_I+'</span><span class="tp-rp-gsel-t"><small>Gara cần chọn trên TPAX</small><b>'+esc(g||(m.garaBusy?'Đang tải danh mục gara…':'Chọn gara trong hệ thống'))+'</b>'+(g&&m.prGaraAuto?'<em>Gợi ý theo hồ sơ nguồn</em>':'')+'</span>'+I.chev+'</button><p class="tp-rp-n">Chọn đúng gara này và xác nhận địa điểm giám định tại form Phân công giám định của TPAX.</p><button class="dt-btn" type="button" data-rp-pr-copy'+(g?'':' disabled')+'>Sao chép tên gara</button></div>';}
+      if(!x.garage){const g=String(draft.garage||'').trim(),can=x.status&&x.round,choices=Array.isArray(m.garaChoices)?m.garaChoices:[];
+        form+='<div class="tp-rp-pr-form"><b>Gara giám định</b><button type="button" class="tp-rp-gsel'+(g?' is-set':'')+'" data-rp-gara aria-haspopup="dialog"><span class="tp-rp-gsel-i" aria-hidden="true">'+RP_GARA_I+'</span><span class="tp-rp-gsel-t"><small>Gara giám định</small><b>'+esc(g||(m.garaBusy?'Đang tải danh mục gara…':'Chọn gara trong hệ thống'))+'</b>'+(g&&m.prGaraAuto?'<em>Gợi ý theo hồ sơ nguồn</em>':'')+'</span>'+I.chev+'</button>'
+          +(choices.length?'<span class="tp-rp-n">Chọn đúng gara trong danh mục TPAX:</span><div class="tp-rp-pr-choices">'+choices.map((c,i)=>'<button type="button" class="dt-btn'+(draft.garageMa===c.ma?' is-main':'')+'" data-rp-gara-pick="'+i+'">'+esc(c.ten)+'</button>').join('')+'</div>':'')
+          +(can?'<div class="tp-rp-pr-when">'+fld('gdNgay','Ngày giám định','date',10)+fld('gdGio','Giờ giám định','time',5)+'</div><p class="tp-rp-n">Ngày giờ chỉ được ghi khi TPAX đang để trống. Địa điểm giám định sẽ theo địa chỉ gara.</p>':'')
+          +(can&&x.person&&conflict?'<label class="tp-rp-pr-confirm"><input type="checkbox" data-rp-pr-confirm'+(m.overrideConfirmed?' checked':'')+'> Xác nhận đúng hồ sơ nhận '+esc(m.so)+'</label>':'')
+          +(can?'<button class="dt-btn is-main" type="button" data-rp-gara-save'+(g?'':' disabled')+'>Lưu gara lên TPAX</button>':'')+'</div>';}
       if(x.status&&x.round&&!x.person){
         const roles=Array.isArray(x.roles)?x.roles:[];
         form+='<div class="tp-rp-pr-form"><b>Thêm đại diện tham gia giám định chi tiết</b><span class="tp-rp-n">Lần giám định '+esc(x.round)+'</span><div class="tp-rp-pr-roles">'+roles.map(r=>'<button type="button" data-rp-pr-role="'+esc(r.k)+'" class="dt-btn'+(draft.role===r.k?' is-main':'')+'">'+esc(r.l)+'</button>').join('')+'</div>'
@@ -6478,6 +6482,26 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       form+='<p class="tp-rp-pr-tip">Sau khi lưu dữ liệu trên TPAX, chọn Kiểm tra lại. App chỉ mở nút đẩy khi cả ba điều kiện được xác minh.</p><div class="tp-rp-pr-actions"><button type="button" class="dt-btn" data-rp-pr-case>Sao chép số hồ sơ</button><a class="dt-btn" href="https://claim.tpax.vn/CarClaim/CarInvestigation" target="_blank" rel="noopener noreferrer">Mở phân công TPAX</a></div>';
     }
     return '<section class="tp-rp-pr"><div class="tp-rp-pr-head"><h5>Điều kiện đẩy hồ sơ</h5><span class="'+(ok?'is-ok':'is-no')+'">'+(ok?'3/3 Đủ điều kiện':x?[x.status,x.person,x.garage].filter(Boolean).length+'/3 Chưa đủ':'Chưa xác minh')+'</span></div>'+checks+(m.prError?'<p class="tp-rp-pr-tip" role="alert">'+esc(m.prError)+'</p>':'')+form+'</section>';
+  }
+  async function rpSaveGara(m){
+    if(m.st!=='prereq'||!m.prereq?.status||!m.prereq.round||m.prereq.garage||!m.target)return;
+    const d=m.prDraft||{},name=String(d.garage||'').trim();
+    if(!name)return tpToast('Chọn gara giám định.');
+    if((m.target.conflict||m.otherDone?.length)&&!m.overrideConfirmed)return tpToast('Xác nhận đúng hồ sơ nhận trước khi lưu.');
+    const round=m.prereq.round;
+    m.st='load';m.fx='person';m.step='check';m.msg='Đang đối chiếu hồ sơ trước khi lưu…';m.prError='';rpPaint(m);
+    if(!await rpCheckTarget(m)){rpClearTarget(m);m.st='err';m.err='Hồ sơ nhận đã thay đổi. Chọn lại hồ sơ.';return rpPaint(m);}
+    m.step='save';m.msg='Đang lưu gara lên TPAX…';rpPaint(m);
+    try{
+      const changes={tpax_garage:'save',garage:name,ma:d.garageMa||'',ngay_gd:String(d.gdNgay||'').replace(/-/g,''),gio_gd:d.gdGio||'',round,src:'remote:'+m.src.id,target:{...m.target,confirmed:true,override:Boolean(m.overrideConfirmed)}};
+      const r=await client.from('tpax_jobs').insert({kind:'photos_list',so_hs:m.so,changes}).select('id').single();
+      if(r.error)throw r.error;
+      const w=await phWait(r.data.id,100,1500);if(!w.ok)throw Error(w.msg);
+      let x;try{x=JSON.parse(w.msg);}catch(_){throw Error('Máy trung gian chưa hỗ trợ lưu gara.');}
+      if(x.v===1&&Array.isArray(x.choices)){m.garaChoices=x.choices;m.st='prereq';m.prError='Chưa lưu. Tên gara chưa khớp danh mục TPAX, chọn một gara bên dưới rồi lưu lại.';return rpPaint(m);}
+      if(x.v!==1||x.saved!==true)throw Error('TPAX chưa xác nhận đã lưu. Kiểm tra trên TPAX.');
+      m.garaChoices=null;tpToast('Đã lưu gara trên TPAX.');await rpPrepare(m);
+    }catch(e){m.st='prereq';m.prError=anMsg(e).slice(0,220);rpPaint(m);}
   }
   async function rpSavePerson(m){
     if(m.st!=='prereq'||!m.prereq?.status||!m.prereq.round||m.prereq.person||!m.target)return;
@@ -7139,7 +7163,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       }
     };
     const close=()=>{stopFit();bg.remove();};
-    const pick=b=>{const g=clean(b.dataset.gara).slice(0,120);if(!g)return;m.prDraft={...(m.prDraft||{}),garage:g};m.prGaraAuto=false;close();rpPaint(m);};
+    const pick=b=>{const g=clean(b.dataset.gara).slice(0,120);if(!g)return;m.prDraft={...(m.prDraft||{}),garage:g,garageMa:''};m.prGaraAuto=false;m.garaChoices=null;close();rpPaint(m);};
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
       if(e.target.closest('[data-clear]')){inp.value='';draw();inp.focus();return;}
@@ -7176,8 +7200,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const role=e.target.closest('[data-rp-pr-role]');if(role){m.prDraft={...(m.prDraft||{}),role:role.dataset.rpPrRole};rpPaint(m);return;}
       if(e.target.closest('[data-rp-pr-case]'))return void soCopy(m.so);
       if(e.target.closest('[data-rp-gara]'))return void rpPickGarage(m);
-      if(e.target.closest('[data-rp-pr-copy]')){const t=String(m.prDraft?.garage||'').trim();if(!t)return tpToast('Chọn gara cần chọn trên TPAX.');navigator.clipboard.writeText(t).then(()=>tpToast('Đã sao chép tên gara.')).catch(()=>tpToast('Không sao chép được tên gara.'));return;}
       if(e.target.closest('[data-rp-pr-save]'))return void rpSavePerson(m);
+      const gp=e.target.closest('[data-rp-gara-pick]');if(gp){const c=m.garaChoices?.[Number(gp.dataset.rpGaraPick)];if(c){m.prDraft={...(m.prDraft||{}),garage:c.ten,garageMa:c.ma};m.prGaraAuto=false;m.prError='';rpPaint(m);}return;}
+      if(e.target.closest('[data-rp-gara-save]'))return void rpSaveGara(m);
       if(e.target.closest('[data-rp-go]'))return void rpGo(m);
       const pk=e.target.closest('[data-rp-pk]');if(pk)return void rpPickItem(m,+pk.dataset.rpPk);
       const us=e.target.closest('[data-rp-use]');if(us){const i=+us.dataset.rpUse,h=m.plan?.losses?.[i]?.hint;if(h){m.sel['lc:'+i]={code:h.code,ten:h.ten};delete m.sel['l:'+i];rpPaint(m);}return;}

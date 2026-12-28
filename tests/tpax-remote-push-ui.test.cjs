@@ -51,12 +51,14 @@ test('màn đẩy dùng thẻ chờ mới, không còn vòng xoay mảnh trên n
   assert.match(css,/\.tp-rp-live\.is-send\.tp-rp-livecard\{[^}]*linear-gradient\(145deg,#21496e,#10243d 80%\)/);
 });
 
-test('gara giám định: ô chọn mở danh mục có tìm kiếm, điền sẵn gợi ý, sao chép tên đã chọn',()=>{
+test('gara giám định: ô chọn mở danh mục có tìm kiếm, điền sẵn gợi ý, lưu lên TPAX',()=>{
   const card=part('  function rpPrereqCard(m){','  async function rpSavePerson(m){');
   assert.ok(!card.includes("fld('garage'"),'không còn ô gõ trống');
   assert.match(card,/class="tp-rp-gsel'\+\(g\?' is-set':''\)\+'" data-rp-gara aria-haspopup="dialog"/);
   assert.match(card,/Gợi ý theo hồ sơ nguồn/);
-  assert.match(card,/data-rp-pr-copy'\+\(g\?'':' disabled'\)/);
+  assert.match(card,/data-rp-gara-save'\+\(g\?'':' disabled'\)/);
+  assert.ok(card.includes("fld('gdNgay'")&&card.includes("fld('gdGio'"),'nhập ngày giờ khi TPAX đang trống');
+  assert.ok(js.includes("tpax_garage:'save'")&&js.includes('data-rp-gara-pick'),'lưu gara và chọn đúng tên trong danh mục');
   const pk=part('  function rpPickGarage(m){','  /* src = {id, kase');
   for(const s of ['Gợi ý theo hồ sơ',"'Gara trên hồ sơ TPAX'","grp('Quản lý gara',L.manage)",'Dùng tên “','rpPickerViewport(bg)','swipeClose(bg,close',"m.prGaraAuto=false"])assert.ok(pk.includes(s),s);
   const ld=part('  function rpGaraLoad(){','  function rpPickGarage(m){');
