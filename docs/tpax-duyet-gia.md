@@ -303,3 +303,12 @@ xem trong app, chia sẻ hoặc tải về, tự lấy sau khi duyệt và có n
 ## b286: cấp LV2 được sửa giá
 
 Người dùng xác nhận cấp LV2 (`ls_duyet.stt = 2`) được sửa giá trên tờ trình phương án, kể cả khi `phe_duyet` là "Phối hợp/kiểm tra". Quy tắc này thay cho điều kiện chỉ "Duyệt chính". Extension không được chặn theo `phe_duyet` khi `stt = 2`.
+
+## b396: chờ cấp duyệt khác thì chỉ xem
+
+TPAX duyệt nhiều cấp. `tpax_claims.duyet` (máy trung gian đọc luồng duyệt) có `cap: [{c, ai, ok, luc}]` và `cho` = cấp đang chờ.
+Cấp của mình lấy từ tờ trình (`ls_duyet.stt`, thường là 2), thiếu thì so tên người duyệt (`ls_duyet.nsd_duyet_ten`).
+Khi `cho` khác cấp của mình (đã duyệt LV2 nay chờ LV4, hoặc chưa tới lượt): tab Duyệt giá và màn Duyệt hồ sơ bồi thường chỉ xem, thẻ khóa ghi
+"Bạn đã duyệt LV2 lúc …, đang chờ LV4 duyệt" kèm từng cấp ai duyệt lúc nào. `dgGuard` đọc lại `duyet` trước mọi lệnh dg_save / dg_approve / dg_return và không gửi nếu không đúng lượt.
+Nguyên nhân lỗi cũ: chỉ xét tờ trình trên app (`ls_duyet.ngay_duyet`), mà bản lưu ở app có thể cũ (64H00907 lưu lúc 25/12, chưa ghi ngày duyệt) dù TPAX đã ghi LV2 duyệt 28/12.
+Không biết cấp của mình thì không khóa (giữ như trước).

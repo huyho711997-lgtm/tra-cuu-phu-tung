@@ -5526,18 +5526,37 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const k=n&&+n<=5?'early':n==='06'||n==='08'||(n!=='12'&&isWaitingApproval(t))?'wait':'view';
     return {k,t,pasc:n==='05'};
   }
-  const dgRo=so=>(typeof hsOn==='function'&&hsOn(so))||!!dgGet(so).c?.approved||!!dgGet(so).stale||dgStage(so).k!=='wait';
+  /* b396: TPAX duyệt nhiều cấp (tpax_claims.duyet: cap [{c, ai, ok, luc}], cho = cấp đang chờ). Cấp của mình lấy từ tờ trình (ls_duyet.stt),
+     thiếu thì so tên người duyệt. Hồ sơ đang chờ cấp khác (mình đã duyệt LV2, đang chờ LV4; hoặc chưa tới lượt) thì chỉ xem.
+     Tờ trình trên app có thể cũ (chưa ghi ngày duyệt) nên tin nhật ký cấp duyệt mới đồng bộ hơn. */
+  function dgTurn(so,row=typeof rows!=='undefined'?rows.find(x=>x.so_hs===so):null){
+    const lv=typeof capDuyet==='function'?capDuyet(row):null;if(!lv)return null;
+    const c=dgGet(so).c||{},my=Number(c.cap)||0,me=plain(c.nsd_duyet||''),cho=Number(lv.cho);
+    const mine=lv.cap.find(x=>my?Number(x.c)===my:!!me&&!!x.ai&&plain(x.ai)===me);
+    if(!mine||Number(mine.c)===cho)return null;
+    const at=mine.luc?' lúc '+mine.luc:'',done=!!mine.ok;
+    return {cho,mine:Number(mine.c),done,cap:lv.cap,
+      t:done?'Bạn đã duyệt LV'+mine.c+at+', đang chờ LV'+cho+' duyệt':'Đang chờ LV'+cho+' duyệt, chưa tới lượt LV'+mine.c,
+      s:lv.cap.map(x=>'LV'+x.c+(x.ok?' '+(x.ai||'')+(x.luc?' '+String(x.luc).replace(/^\d{2}\/\d{2}\/\d{4}\s*/,''):''):Number(x.c)===cho?' đang chờ':' chưa tới lượt')).join(' · ')};
+  }
+  function dgTurnHtml(so){
+    const w=dgTurn(so);if(!w)return '';
+    return '<div class="tp-dg-note is-'+(w.done?'ok':'info')+' tp-dg-turn"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+esc(w.t)+'</b><small>'+esc(w.s)+'</small></div><span class="tp-dg-note-tag">Chỉ xem</span></div>';
+  }
+  const dgRo=so=>(typeof hsOn==='function'&&hsOn(so))||!!dgGet(so).c?.approved||!!dgGet(so).stale||dgStage(so).k!=='wait'||!!dgTurn(so);
   /* b271/b273: chỉ người duyệt PASC mới ghi phương án lên TPAX (TascoTpaxDg.writeMode). Tờ trình phương án, kể cả kèm bồi thường / bảo lãnh, được ghi; tờ trình chỉ bồi thường, bảo lãnh
      hoặc Phối hợp/kiểm tra ngoài cấp LV2: khóa sửa giá, Hoàn tất chỉ duyệt. Chưa chắc: vẫn cho sửa nhưng mặc định không ghi, người dùng tự bật khi Hoàn tất. */
   const dgWrite=so=>{const st=dgGet(so),rec=recBySo[so];return DG().writeMode(rec,st.c,stCode(rec));};
   const dgPriceRo=so=>{if(dgRo(so))return true;const w=dgWrite(so);return !w.write&&w.sure;};
   /* Trước lệnh ghi (lưu giá, duyệt, trả hồ sơ): đọc lại trạng thái mới nhất, không còn chờ duyệt thì dừng */
   async function dgGuard(so,kind){
-    const r=await client.from('tpax_claims').select('ma:data->>ma_trang_thai,trang_thai').eq('so_hs',so).maybeSingle();
+    const r=await client.from('tpax_claims').select('ma:data->>ma_trang_thai,trang_thai,duyet').eq('so_hs',so).maybeSingle();
     if(r.error||!r.data)throw Error('Chưa kiểm tra được trạng thái hồ sơ nên chưa gửi lệnh. Hãy thử lại.');
     const rec={data:{ma_trang_thai:r.data.ma,trang_thai:r.data.trang_thai}},row=rows.find(x=>x.so_hs===so),t=clean(r.data.trang_thai);
-    if(row)row.trang_thai=t;if(recBySo[so]?.data)recBySo[so].data.ma_trang_thai=r.data.ma;stPaint(so);
+    if(row){row.trang_thai=t;if(r.data.duyet!==undefined)row.duyet=r.data.duyet;}
+    if(recBySo[so]?.data)recBySo[so].data.ma_trang_thai=r.data.ma;stPaint(so);
     if(dgStage(so,rec).k!=='wait')throw Error('Hồ sơ đang "'+t+'", không ở bước chờ duyệt.');
+    const turn=dgTurn(so,{trang_thai:t,duyet:r.data.duyet});if(turn)throw Error(turn.t+'. Không gửi lệnh lên TPAX.');   // b396: đã qua cấp của mình / chưa tới lượt
     if(kind==='dg_save'&&!/\/06$/.test(String(r.data.ma||'')))throw Error('Hồ sơ đang "'+t+'", không ở bước Chờ duyệt PASC nên không ghi phương án lên TPAX.');
   }
   function dgHtml(rec){
@@ -5564,7 +5583,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const approvedMeta=[c.ngay_duyet,c.nsd_duyet].filter(Boolean).map(esc).join(' · ');
     /* b318: cái được duyệt tùy bước hồ sơ: 07/08 mới duyệt phương án sửa chữa, 09-11 mới là hồ sơ bồi thường */
     const sn=Number((/^TPAX\/TTHS\/(\d+)$/.exec(stCode(recBySo[so]))||[])[1]||0),what=sn===7||sn===8?'Phương án sửa chữa đã được duyệt':sn>=9&&sn<=11?'Hồ sơ bồi thường đã được duyệt':'Tờ trình đã được duyệt';
-    const lock=ro?'<div class="tp-dg-note is-'+(c.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(c.approved?what:'Hồ sơ không ở bước chờ duyệt')+'</b>'+(c.approved?(approvedMeta?'<small>'+approvedMeta+'</small>':''):'<small>'+esc(stage.t||'Chưa rõ trạng thái, hãy đồng bộ lại hồ sơ')+'</small>')+'</div><span class="tp-dg-note-tag">Chỉ xem</span></div>':'';
+    const turn=!c.approved&&stage.k==='wait'?dgTurnHtml(so):'';
+    const lock=turn?turn:ro?'<div class="tp-dg-note is-'+(c.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(c.approved?what:'Hồ sơ không ở bước chờ duyệt')+'</b>'+(c.approved?(approvedMeta?'<small>'+approvedMeta+'</small>':''):'<small>'+esc(stage.t||'Chưa rõ trạng thái, hãy đồng bộ lại hồ sơ')+'</small>')+'</div><span class="tp-dg-note-tag">Chỉ xem</span></div>':'';
     const conf=!ro&&st.conf.length?'<div class="tp-dg-conflict"><div class="tp-dg-note is-wait"><span class="tp-dg-note-icon">'+DGI.warn+'</span><div class="tp-dg-note-copy"><b>TPAX đã đổi '+st.conf.length+' hạng mục</b><small>Trùng với hạng mục bạn đã sửa</small></div></div><ul class="tp-dg-conf-items">'+st.conf.slice(0,6).map(x=>'<li>'+esc(x.name)+'</li>').join('')+(st.conf.length>6?'<li class="is-more">+'+(st.conf.length-6)+' hạng mục khác</li>':'')+'</ul><div class="tp-dg-conf-actions"><button type="button" data-dg-conf="new">'+DGI.sync+'Lấy giá mới</button><button type="button" class="is-main" data-dg-conf="keep">'+DGI.lock+'Giữ giá của tôi</button></div></div>':'';
     const wnote=!ro&&!wm.write?'<div class="tp-dg-note is-'+(wm.sure?'info':'wait')+' tp-dg-nowrite"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(wm.sure?'Không ghi phương án lên TPAX':'Chưa rõ có được ghi phương án không')+'</b><small>'+esc(wm.why+(wm.sure?' Giá chỉ để xem.':' Giá sửa ở đây chỉ ghi khi bạn bật ở bước Hoàn tất.'))+'</small></div><span class="tp-dg-note-tag">'+(wm.sure?'Chỉ duyệt':'Kiểm tra')+'</span></div>':'';
     // Thẻ "đã được duyệt" tách riêng để dgPaint đưa lên trên khối Tài liệu cấp đơn
@@ -5903,7 +5923,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   const hsNeedRead=so=>{const st=dgGet(so);return dgStage(so).k==='wait'&&(!st.v||!!st.stale||HS().needRead(st.v,stCode(recBySo[so])));};
   const hsReady=so=>{const st=dgGet(so);return dgStage(so).k==='wait'&&!hsNeedRead(so)&&!!st.c&&!hsDone(so);};
   /* Vừa duyệt xong mà TPAX chưa đồng bộ trạng thái: không cho duyệt hay trả lần nữa đúng tờ trình đó */
-  const hsDone=so=>{const st=dgGet(so);return !!st.c&&(st.c.approved||(!!st.afterBt&&st.afterBt===st.c.bt));};
+  const hsDone=so=>{const st=dgGet(so);return !!dgTurn(so)||!!st.c&&(st.c.approved||(!!st.afterBt&&st.afterBt===st.c.bt));};   // b396: đang chờ cấp khác thì như đã xong phần mình
   /* b235: đánh giá chứng từ chỉ lưu trên app nên còn chờ duyệt là còn đánh dấu được, kể cả khi mình đã duyệt cấp của mình */
   const hsDocRo=so=>dgStage(so).k!=='wait';
   const docRo=so=>typeof hsOn==='function'&&hsOn(so)?hsDocRo(so):dgRo(so);
@@ -5924,7 +5944,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const seg='<div class="tp-dg-view" role="tablist" aria-label="Phần duyệt"><button type="button" role="tab" data-dg-view="giay" aria-selected="'+(tab==='giay')+'"><i aria-hidden="true">'+TI.ho_so+'</i><span>Chứng từ</span><em class="'+HS_ST[vd.st][0]+'">'+nd2+'/'+tot+'</em></button><button type="button" role="tab" data-dg-view="gia" aria-selected="'+(tab==='gia')+'"'+(nPrice?'':' disabled')+'><i aria-hidden="true">'+TI.duyet+'</i><span>Phương án</span><em class="is-n">'+(nPrice||'–')+'</em></button></div>';
     /* TPAX duyệt nhiều cấp: người phối hợp / kiểm tra duyệt xong thì hồ sơ vẫn chờ cấp phê duyệt */
     const half=stage.k==='wait'&&!!st.c?.approved&&/phối hợp|kiểm tra/i.test(st.c.vai_tro||''),lv0=capDuyet(rows.find(x=>x.so_hs===so)),lv=lv0?.cap.some(x=>x.ok)?lv0:null;
-    const lock=stage.k!=='wait'||(!s.need&&st.c?.approved)?'<div class="tp-dg-note is-'+(st.c?.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(!(v&&st.c?.approved)?'Hồ sơ không ở bước chờ duyệt':half?(lv?'Đã duyệt LV'+esc(Math.max(...lv.cap.filter(x=>x.ok).map(x=>x.c)))+', đang chờ LV'+esc(lv.cho):'Đã duyệt bước '+esc(st.c.vai_tro.toLowerCase())):'Hồ sơ bồi thường đã được duyệt')+'</b><small>'+esc(v&&st.c?.approved?[st.c.ngay_duyet,st.c.nsd_duyet,half?'TPAX vẫn ghi "'+stage.t+'"':''].filter(Boolean).join(' · '):stage.t)+'</small></div><span class="tp-dg-note-tag">'+(s.ro?'Chỉ xem':'Đã duyệt')+'</span></div>':'';
+    const turn=stage.k==='wait'&&!st.c?.approved?dgTurnHtml(so):'';
+    const lock=turn?turn:stage.k!=='wait'||(!s.need&&st.c?.approved)?'<div class="tp-dg-note is-'+(st.c?.approved?'ok':'info')+'"><span class="tp-dg-note-icon">'+DGI.lock+'</span><div class="tp-dg-note-copy"><b>'+(!(v&&st.c?.approved)?'Hồ sơ không ở bước chờ duyệt':half?(lv?'Đã duyệt LV'+esc(Math.max(...lv.cap.filter(x=>x.ok).map(x=>x.c)))+', đang chờ LV'+esc(lv.cho):'Đã duyệt bước '+esc(st.c.vai_tro.toLowerCase())):'Hồ sơ bồi thường đã được duyệt')+'</b><small>'+esc(v&&st.c?.approved?[st.c.ngay_duyet,st.c.nsd_duyet,half?'TPAX vẫn ghi "'+stage.t+'"':''].filter(Boolean).join(' · '):stage.t)+'</small></div><span class="tp-dg-note-tag">'+(s.ro?'Chỉ xem':'Đã duyệt')+'</span></div>':'';
     const need=s.need&&st.busy!=='load'?'<div class="tp-dg-note is-wait"><span class="tp-dg-note-icon">'+DGI.sync+'</span><div class="tp-dg-note-copy"><b>Chưa đọc tờ trình bồi thường</b><small>Vẫn soát được chứng từ. Đọc xong mới duyệt hoặc trả được.</small></div><button type="button" class="tp-sy-btn" data-dg-fetch'+dis+'>'+DGI.sync+'Đọc</button></div>':'';
     const head=lock&&st.c?.approved&&stage.k!=='wait'?'<section class="tp-dg-notices tp-dg-approved" aria-label="Kết quả duyệt">'+lock+'</section>':'',rest=(head?'':lock)+need+notices;
     const top=head+(rest?'<section class="tp-dg-notices" aria-label="Trạng thái tờ trình">'+rest+'</section>':'');
