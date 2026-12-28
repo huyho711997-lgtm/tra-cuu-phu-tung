@@ -3,7 +3,7 @@
    - Mục được lưu trong máy (IndexedDB) tới khi xong, nên tắt app giữa chừng thì mở lại chạy tiếp, lỗi thì đẩy lại không cần chọn lại ảnh.
    - Mã lệnh do app đặt sẵn và lưu trước khi gửi: gửi lại sau khi mất mạng không sinh lệnh thứ hai. Máy trung gian không tự chạy lại lệnh.
    - Lệnh tạo hạng mục (create) phải xong rồi mới gửi các lô ảnh tiếp theo của hạng mục đó.
-   b387: mục có mime khác JPEG (PDF) gửi tệp nguyên bản: đuôi và contentType đúng loại, tên tệp đi kèm trong changes.files
+   b388: mục có mime khác JPEG (PDF) gửi tệp nguyên bản: đuôi và contentType đúng loại, tên tệp đi kèm trong changes.files
    ({path,name,mime}); changes.paths để rỗng để extension cũ (chỉ hiểu ảnh) không tải nhầm PDF thành ảnh .jpg.
    e.expect: máy trung gian báo xong mà kết quả không khớp (extension cũ bỏ qua files) thì coi là lỗi, không báo xong giả. */
 (function(root){'use strict';
