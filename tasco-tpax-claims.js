@@ -6648,7 +6648,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const clear=$('[data-tp-q-clear]');clear.addEventListener('pointerdown',e=>{if(document.activeElement===$('[data-tp-q]'))e.preventDefault();});clear.addEventListener('click',clearSearch);
   }
   function open(){/* Chỉ admin: nút đã ẩn với tài khoản khác, đây là lớp chặn thứ hai (dữ liệu còn bị RLS chặn ở máy chủ). */const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){try{root.toast&&root.toast('Hồ sơ TPAX chỉ dành cho quản trị viên.');}catch(_){}return;}client=getClient?getClient():null;if(!client)return;resume=null;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();load(!!rows.length);subscribe();root.TascoTpaxHealth?.start(ov.querySelector('[data-tp-health]'),client);if(!openSo)posSave();}
-  function close(){root.TascoTpaxReserve?.close();root.TascoTpaxHealth?.stop();closeDetail();try{localStorage.removeItem(POS_KEY);}catch(_){}Object.values(dgS).forEach(st=>{if(st.whYear){st.whYear=null;st.wh=new Map();st.whKey='';}});gcnCache?.clear();pdfPg.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();}
+  function close(){root.TascoTpaxReserve?.close();root.TascoTpaxHealth?.stop();closeDetail();try{localStorage.removeItem(POS_KEY);}catch(_){}Object.values(dgS).forEach(st=>{if(st.whYear){st.whYear=null;st.wh=new Map();st.whKey='';}});gcnCache?.clear();pdfPg.clear();gcnAuth?.unsubscribe();gcnAuth=null;gcnOwner='';clearBlobs();if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');unsubscribe();try{root.dispatchEvent(new root.Event('tasco:tpax-closed'));}catch(_){}}
   /* ---------- b108: Đẩy hồ sơ Giám định từ xa đã xong lên hồ sơ TPAX liên kết ----------
      Dùng lại đúng đường đẩy của tab Bổ sung: ảnh giấy tờ -> kho tạm tpax-cache -> lệnh doc_upload; thông tin -> lệnh accident_edit.
      Không gọi AI: hạng mục từ xa đã mang tên theo TPAX nên ghép theo tên; thông tin lấy từ phần giấy tờ đã đọc / nhập tay của hồ sơ từ xa.
@@ -7566,5 +7566,23 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     ['tasco:cloud-access','tasco:features','tasco:notice-view'].forEach(ev=>root.addEventListener(ev,()=>setTimeout(noticePump,0)));
     const iv=setInterval(()=>{if(noticeWant)noticePump();else if(resume)noticePump();else if(Date.now()-boot>6*60000)clearInterval(iv);},1500),boot=Date.now();
   }catch(_){}
-  root.TascoTpaxClaims={configure(o){if(typeof o?.client==='function')getClient=o.client;mailAccess();noticePump();bgBoot();pqBoot();},open,close,openMail,mailAccess,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
+  /* b401: số liệu cho trang chủ (chỉ đọc) và mở danh sách đã lọc sẵn */
+  async function homeRows(){
+    const cl=getClient?getClient():null;if(!cl)return null;
+    const all=[];
+    for(let s=0;;s+=1000){
+      const r=await cl.from('tpax_claims').select('so_hs,bien_xe,gara,trang_thai,duyet').eq('in_zone',true).order('so_hs',{ascending:false}).range(s,s+999);
+      if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;
+    }
+    all.forEach(r=>{r.trang_thai=clean(r.trang_thai);});
+    return all;
+  }
+  function openList({names,find}={}){
+    open();if(!ov||ov.hidden)return;
+    if(openSo)closeDetail();
+    pendingOnly=false;sts=new Set(names||[]);gdv='';q=find||'';gdvInit=true;shown=60;
+    const input=$('[data-tp-q]');if(input)input.value=q;
+    paint();
+  }
+  root.TascoTpaxClaims={homeRows,openList,isWaiting:isWaitingApproval,configure(o){if(typeof o?.client==='function')getClient=o.client;mailAccess();noticePump();bgBoot();pqBoot();},open,close,openMail,mailAccess,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
 })(window);
