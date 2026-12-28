@@ -27956,7 +27956,7 @@ html.dark .as-actions .as-zalo{background:var(--ws-accent-text);border-color:var
     var cats = [];
     try { (c.categories() || []).concat(window.TascoCategories && TascoCategories.recent ? TascoCategories.recent() : []).forEach(function (n) { n = String(n || '').trim(); if (n && cats.indexOf(n) < 0) cats.push(n); }); } catch (_) {}
     var title = 'TASCO DLK'; try { if (typeof cameraAppearance !== 'undefined' && cameraAppearance.title) title = String(cameraAppearance.title); } catch (_) {}
-    var data = { v: 1, email: mail, ownerId: c.userIdNow ? c.userIdNow() : '', title: title, albums: c.albumsNow ? c.albumsNow() : [], categories: cats.slice(0, 80), at: Date.now() };
+    var data = { v: 1, email: mail, ownerId: c.userIdNow ? c.userIdNow() : '', title: title, albums: c.albumsNow ? c.albumsNow() : [], categories: cats.slice(0, 80), theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light', at: Date.now() };   // theme: trang offline.html vẽ sáng/tối theo app
     var text = JSON.stringify(data); if (text.replace(/"at":\d+/, '') === lastMeta) return;
     try { await FS.writeFile({ path: META, data: text, directory: DIR, encoding: 'utf8', recursive: true }); lastMeta = text.replace(/"at":\d+/, ''); } catch (_) {}
   }

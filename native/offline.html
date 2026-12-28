@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>TASCO DLK</title>
+<script>
+/* Chọn sáng/tối trước khi vẽ để không chớp màn: theo app nếu biết (localStorage cùng origin), không thì theo máy.
+   Sau khi đọc offline-meta.json, theme do app ghi sẽ được áp lại (applyTheme bên dưới). */
+(function () { var t = null; try { t = localStorage.getItem('theme'); } catch (_) {}
+  if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', t); })();
+</script>
 <style>
   :root{--navy:#0b1b30;--navy2:#183056;--teal:#84bfc7;--teal2:#63adb6;--ink:#edf5f7;--muted:#a7c3d0}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -12,18 +19,57 @@
   html.cam,html.cam body{background:transparent!important}
   button{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none}
   button:disabled{opacity:.4}
-  /* Màn hình chính khi chưa vào được app */
-  #home{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:max(32px,env(safe-area-inset-top)) 26px max(32px,env(safe-area-inset-bottom))}
-  #home h1{margin:0 0 8px;font-size:22px;font-weight:650}
-  #home p{margin:0 0 22px;color:var(--muted);font-size:14px;max-width:320px}
-  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:320px;min-height:52px;padding:0 24px;border-radius:15px;font-weight:650}
-  .btn.primary{background:var(--teal2);color:#071423}
-  .btn.ghost{margin-top:12px;border:1px solid rgba(132,191,199,.4);color:var(--ink)}
-  .btn svg{width:22px;height:22px}
-  #queueNote{margin:18px 0 0;min-height:20px;font-size:13px;color:var(--teal)}
-  #netBanner{display:none;margin:0 0 18px;padding:12px 16px;border-radius:14px;background:rgba(99,173,182,.18);border:1px solid rgba(132,191,199,.5);font-size:14px}
-  #netBanner b{display:block;margin-bottom:2px}
-  #netBanner button{margin-top:8px;min-height:40px;padding:0 18px;border-radius:12px;background:var(--teal2);color:#071423;font-weight:650}
+  /* ---- Màn hình chính khi chưa vào được app: cùng ngôn ngữ thiết kế với app (thẻ đầu xanh đậm, thẻ trắng nổi, nút viên) ----
+     Màu lấy đúng bộ --ws-* của mobile.html; sáng là mặc định như app, tối khi app đang để tối (hoặc máy để tối nếu chưa biết). */
+  :root{--o-bg:#edf5f7;--o-surface:#fff;--o-text:#183056;--o-muted:#526c81;--o-line:#c7dde3;--o-accent:#daecf0;--o-accent-text:#39747e;--o-hero:#183056;--o-btn:#183056;--o-btn-text:#fff;--o-ring:rgba(57,116,126,.35);--o-shadow:0 18px 40px -24px rgba(24,48,86,.35),0 2px 8px rgba(24,48,86,.04)}
+  :root[data-theme=dark]{--o-bg:#0b1b30;--o-surface:#183056;--o-text:#edf5f7;--o-muted:#a7c3d0;--o-line:#335b76;--o-accent:#244861;--o-accent-text:#84bfc7;--o-hero:#122743;--o-btn:#63adb6;--o-btn-text:#0b1b30;--o-ring:rgba(132,191,199,.45);--o-shadow:0 18px 40px -22px rgba(0,0,0,.6)}
+  html,body{background:var(--o-bg)}
+  #home{min-height:100%;display:flex;flex-direction:column;color:var(--o-text);padding-bottom:max(24px,env(safe-area-inset-bottom))}
+  .o-hero{position:relative;isolation:isolate;overflow:hidden;min-height:268px;padding:calc(18px + env(safe-area-inset-top,0px)) 24px 64px;border-radius:0 0 32px 32px;background:var(--o-hero);color:#fff}
+  .o-hero::before{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 90% 55%,rgba(99,173,182,.18),transparent 65%)}
+  .o-hero::after{content:'';position:absolute;inset:64px 10px 25px 25%;z-index:-1;opacity:.11;background-image:radial-gradient(#daecf0 1px,transparent 1px);background-size:9px 9px;-webkit-mask-image:linear-gradient(90deg,transparent,#000);mask-image:linear-gradient(90deg,transparent,#000);pointer-events:none}
+  .o-top{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:30px;color:#daecf0;font-size:9px;font-weight:650;letter-spacing:.15em}
+  .o-mark{display:grid;place-items:center;width:35px;height:35px;border-radius:12px;border:1px solid rgba(218,236,240,.18);background:rgba(255,255,255,.035);color:#daecf0}
+  .o-mark svg{width:17px;height:17px}
+  .o-top span{flex:1;text-align:center;margin-right:45px}
+  .o-heading{position:relative;z-index:1;max-width:74%}
+  .o-eyebrow{display:inline-flex;align-items:center;gap:7px;margin-bottom:10px;color:#84bfc7;font-size:9px;font-weight:650;letter-spacing:.13em}
+  .o-eyebrow::before{content:'';width:5px;height:5px;border-radius:50%;background:#f2b84b;box-shadow:0 0 0 3px rgba(242,184,75,.18)}
+  html.online .o-eyebrow::before{background:#7fd8a2;box-shadow:0 0 0 3px rgba(127,216,162,.2)}
+  .o-eyebrow .on{display:none}html.online .o-eyebrow .on{display:inline}html.online .o-eyebrow .off{display:none}
+  .o-heading h1{margin:0;font-size:33px;font-weight:650;letter-spacing:-1.3px;line-height:1.1}
+  .o-heading p{margin:12px 0 0;color:#daecf0;font-size:12px;line-height:1.65;max-width:250px}
+  .o-art{position:absolute;right:-18px;bottom:40px;width:150px;height:128px;color:#84bfc7;opacity:.72;transform:rotate(-12deg);pointer-events:none}
+  .o-panel{position:relative;z-index:2;margin:-38px 14px 0;padding:20px 18px 18px;border:1px solid var(--o-line);border-radius:23px;background:var(--o-surface);box-shadow:var(--o-shadow)}
+  /* Thẻ "Đã có mạng trở lại" nằm đầu thẻ trắng, chỉ hiện khi máy có mạng */
+  #netBanner{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:center;margin:0 0 18px;padding:14px;border-radius:18px;background:var(--o-accent);border:1px solid color-mix(in srgb,var(--o-accent-text) 28%,transparent)}
+  #netBanner[hidden]{display:none}
+  #netBanner .ic{grid-row:span 2;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--o-surface);color:var(--o-accent-text)}
+  #netBanner .ic svg{width:20px;height:20px}
+  #netBanner b{font-size:14px;font-weight:700;line-height:1.3}
+  #netBanner small{font-size:12px;line-height:1.45;color:var(--o-muted)}
+  #netBanner button{grid-column:1/-1;margin-top:10px;min-height:44px;border-radius:99px;background:var(--o-btn);color:var(--o-btn-text);font-size:14px;font-weight:650}
+  .o-label{margin:0 2px 10px;color:var(--o-accent-text);font-size:9px;font-weight:700;letter-spacing:.14em}
+  .o-list{margin:0 0 18px;padding:0;list-style:none;border:1px solid var(--o-line);border-radius:16px;overflow:hidden}
+  .o-list li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;align-items:center;padding:11px 12px}
+  .o-list li+li{border-top:1px solid var(--o-line)}
+  .o-list .ic{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--o-accent);color:var(--o-accent-text)}
+  .o-list .ic svg{width:18px;height:18px}
+  .o-list b{display:block;font-size:13px;font-weight:650;line-height:1.3}
+  .o-list small{display:block;margin-top:1px;font-size:11.5px;line-height:1.4;color:var(--o-muted)}
+  .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:50px;padding:0 22px;border-radius:99px;font-size:15px;font-weight:650;transition:transform .12s,background .2s,color .2s}
+  .btn:active,#netBanner button:active{transform:scale(.98)}
+  .btn.primary{background:var(--o-btn);color:var(--o-btn-text);box-shadow:0 10px 22px -14px var(--o-ring)}
+  .btn.ghost{margin-top:10px;border:1px solid var(--o-line);color:var(--o-text)}
+  .btn svg{width:20px;height:20px}
+  /* Có mạng thì "Mở app ngay" là việc chính, nút chụp offline lùi xuống thành nút viền */
+  html.online .btn.primary{background:transparent;color:var(--o-text);border:1px solid var(--o-line);box-shadow:none}
+  button:focus-visible{outline:2px solid var(--o-accent-text);outline-offset:2px}
+  #queueNote{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#f2b84b 14%,transparent);color:var(--o-text);font-size:12.5px;font-weight:600;line-height:1.4}
+  #queueNote:empty{display:none}
+  #queueNote::before{content:'';flex:none;width:8px;height:8px;border-radius:50%;background:#f2b84b}
+  .o-note{margin:16px 26px 0;color:var(--o-muted);font-size:11px;line-height:1.6;text-align:center}
+  @media (min-width:600px){.o-hero{padding-left:40px;padding-right:40px}.o-panel{width:100%;max-width:520px;margin-left:auto;margin-right:auto}}
   /* Màn hình camera (camera thật của iPhone chạy phía sau trang) */
   #cam{position:fixed;inset:0;display:none}
   html.cam #home{display:none}
@@ -79,12 +125,29 @@
 </head>
 <body>
 <main id="home">
-  <div id="netBanner"><b>Đã có mạng trở lại</b>Mở app để đồng bộ ảnh và tiếp tục như bình thường.<br><button type="button" id="openApp">Mở app ngay</button></div>
-  <h1>Chưa kết nối được</h1>
-  <p>TASCO DLK cần mạng để tải phiên bản mới nhất. Bạn vẫn chụp được ảnh hiện trường: ảnh được lưu trên máy, có ngày giờ và tọa độ GPS, lần sau mở app có mạng sẽ tự đưa lên Cloud.</p>
-  <button type="button" class="btn primary" id="startCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.6"/></svg>Chụp ảnh offline</button>
-  <button type="button" class="btn ghost" id="retry">Thử lại kết nối</button>
-  <div id="queueNote" role="status"></div>
+  <header class="o-hero">
+    <div class="o-top"><span class="o-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0M5.2 12.2a10 10 0 0 1 13.6 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r=".6" fill="currentColor"/></svg></span><span>TASCO DLK · CHẾ ĐỘ OFFLINE</span></div>
+    <div class="o-heading">
+      <span class="o-eyebrow"><span class="off">KHÔNG CÓ MẠNG</span><span class="on">ĐÃ CÓ MẠNG</span></span>
+      <h1>Chưa kết nối<br>được.</h1>
+      <p>TASCO DLK cần mạng để tải phiên bản mới nhất. Bạn vẫn chụp được ảnh hiện trường ngay bây giờ.</p>
+    </div>
+    <svg class="o-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><path d="M52 104h78a26 26 0 0 0 3-51.8A36 36 0 0 0 64 46a29 29 0 0 0-12 58Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M40 22 140 122" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>
+  </header>
+
+  <section class="o-panel" aria-label="Chụp ảnh khi không có mạng">
+    <div id="netBanner" role="status" hidden><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 20 0M5.2 12.2a10 10 0 0 1 13.6 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r=".6" fill="currentColor"/></svg></span><b>Đã có mạng trở lại</b><small>Mở app để đồng bộ ảnh và tiếp tục như bình thường.</small><button type="button" id="openApp">Mở app ngay</button></div>
+    <p class="o-label">CHỤP OFFLINE VẪN ĐỦ THÔNG TIN</p>
+    <ul class="o-list">
+      <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span><b>Ngày giờ và tọa độ GPS</b><small>Đóng dấu lên ảnh, GPS chạy không cần mạng</small></span></li>
+      <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span><span><b>Lưu trên máy</b><small>Ảnh và video nằm trong bộ nhớ điện thoại</small></span></li>
+      <li><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.5-1.5A4.8 4.8 0 0 0 7 18Z"/><path d="M12 15v-5m-2.2 2.2L12 10l2.2 2.2"/></svg></span><span><b>Tự đưa lên Cloud</b><small>Lần sau mở app có mạng</small></span></li>
+    </ul>
+    <div id="queueNote" role="status"></div>
+    <button type="button" class="btn primary" id="startCam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.6"/></svg>Chụp ảnh offline</button>
+    <button type="button" class="btn ghost" id="retry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8m0-4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16m0 4v-4h-4"/></svg>Thử lại kết nối</button>
+  </section>
+  <p class="o-note">Cần mở app có mạng ít nhất một lần để app ghi nhớ album và hạng mục cho chế độ offline.</p>
 </main>
 
 <section id="cam" aria-label="Chụp ảnh offline">
@@ -129,7 +192,7 @@
   var CP = plugin('CameraPreview'), FS = plugin('Filesystem'), GEO = plugin('Geolocation'), SO = plugin('ScreenOrientation');
   var $ = function (id) { return document.getElementById(id); };
   var root = document.documentElement;
-  var meta = { email: '', ownerId: '', title: 'TASCO DLK', albums: [], categories: [] };
+  var meta = { email: '', ownerId: '', title: 'TASCO DLK', albums: [], categories: [], theme: '' };
   var sel = { albumId: '', category: '' };
   var counts = {};            // số ảnh chụp offline trong phiên theo hạng mục
   var total = 0, pending = 0, busy = false, running = false, zoomLevel = 1, flashOn = false;
@@ -160,6 +223,7 @@
         meta.title = String(data.title || 'TASCO DLK').slice(0, 64);
         meta.albums = Array.isArray(data.albums) ? data.albums.filter(function (a) { return a && a.id && a.name; }).slice(0, 60) : [];
         meta.categories = Array.isArray(data.categories) ? data.categories.map(String).filter(Boolean).slice(0, 80) : [];
+        meta.theme = data.theme === 'dark' || data.theme === 'light' ? data.theme : '';
       }
     } catch (_) {}
     sel.albumId = store('off_album') || ''; sel.category = store('off_category') || '';
@@ -395,9 +459,12 @@
   $('startCam').onclick = openCam;
   $('retry').onclick = function () { location.replace(APP_URL); };
   $('openApp').onclick = function () { location.replace(APP_URL); };
-  function net() { $('netBanner').style.display = navigator.onLine ? 'block' : 'none'; }
+  /* Có mạng: hiện thẻ "Đã có mạng trở lại" + đổi nhãn đầu trang; nút chụp offline lùi thành nút viền (CSS html.online). */
+  function net() { var on = navigator.onLine !== false; $('netBanner').hidden = !on; root.classList.toggle('online', on); }
+  /* App chính ghi theme (sáng/tối) vào offline-meta.json; có thì theo app cho đồng bộ, chưa có thì giữ theo máy. */
+  function applyTheme() { if (meta.theme === 'dark' || meta.theme === 'light') root.setAttribute('data-theme', meta.theme); }
   window.addEventListener('online', net); window.addEventListener('offline', net); net();
-  readMeta().then(function () { renderLabels(); countPending(); });
+  readMeta().then(function () { applyTheme(); renderLabels(); countPending(); });
 })();
 </script>
 </body>
