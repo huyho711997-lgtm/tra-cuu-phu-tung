@@ -36,7 +36,7 @@ test('hồ sơ đã duyệt: tự lấy một lần bằng lệnh btdocs, hiện
 test('extension chưa có btdocs: lấy tạm GCN và Tờ trình bồi thường, các mẫu khác ghi cần cập nhật extension',async()=>{
   const {ctx,SO,calls}=setup({loads:{btdocs:{failed:true,message:'Loại PDF không hợp lệ.'},gcn:{docs:[doc('Giấy chứng nhận điện tử')]},pascbt:{docs:[doc('Tờ trình bồi thường')]}}});
   await ctx.btdLoad(SO,true);
-  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs','gcn','pascbt','tb','bb']);
+  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs','tb','bb','gcn','pascbt']);   // b392: tb, bb gửi ngay cùng btdocs
   const h=ctx.btdHtml(SO);
   assert.match(h,/2\/8 tài liệu/);assert.match(h,/BM\.TPAX\.XCG\.01\.10 Tờ trình bồi thường<\/b><small>PDF gốc/);
   assert.doesNotMatch(h,/Cần cập nhật extension|docs\//);assert.match(h,/chưa lấy được các mẫu 01\.07, 01\.08, 01\.13, 01\.14/);
@@ -51,7 +51,7 @@ test('b289: trạng thái "'+status+'" vẫn mở được; không tự lấy n�
   const {ctx,SO,calls}=setup({status,loads:{btdocs:none,gcn:{docs:[doc('GCN điện tử 123.pdf')]},tb:{docs:[doc('Thông báo tai nạn')]},bb:{docs:[doc('Biên bản giám định')]}}});
   assert.match(ctx.btdHtml(SO),/Tài liệu bồi thường/);ctx.btdKick(SO);await flush();assert.equal(calls.length,0);   // chỉ vẽ / chuyển tab thì không gọi máy trung gian
   await ctx.btdOpened(SO);
-  assert.deepEqual(calls.map(c=>c[1]),['btdocs','gcn','tb','bb']);
+  assert.deepEqual(calls.map(c=>c[1]),['btdocs','tb','bb','gcn']);
   const h=ctx.btdHtml(SO);
   assert.match(h,/3\/8 tài liệu/);assert.equal((h.match(/<li /g)||[]).length,3);assert.doesNotMatch(h,/Chưa có trên TPAX|is-none|01\.07/);assert.match(h,/Hồ sơ chưa duyệt xong: 5 mẫu chưa có trên TPAX/);assert.doesNotMatch(h,/Chưa lấy được|tp-btd-msg/);
   ctx.btdOpen('gcn');assert.deepEqual(calls.at(-1),['open','Giấy chứng nhận bảo hiểm',SO+'|btd-gcn']);
@@ -90,4 +90,20 @@ test('b391: mẫu chưa có trên TPAX bị ẩn khỏi danh sách, chỉ còn m
   assert.match(h,/<p class="tp-btd-note">4 mẫu chưa có trên TPAX\.<\/p>/);
   const all=setup({loads:{btdocs:{docs:NAMES.map(doc)},tb:{docs:[doc('Thông báo tai nạn')]},bb:{docs:[doc('Biên bản giám định')]}}});
   await all.ctx.btdLoad(all.SO);assert.doesNotMatch(all.ctx.btdHtml(all.SO),/tp-btd-note/);
+});
+
+test('b392: gửi btdocs, tb, bb cùng lúc (không đợi lệnh trước xong), tệp về trước hiện trước',async()=>{
+  const gate={},open=t=>new Promise(r=>{gate[t]=r;});
+  const {ctx,SO,calls}=setup({loads:{btdocs:()=>open('btdocs'),tb:()=>open('tb'),bb:()=>open('bb')}});
+  const p=ctx.btdLoad(SO);await flush();
+  assert.deepEqual(calls.filter(c=>c[0]==='load').map(c=>c[1]),['btdocs','tb','bb']);   // cả 3 lệnh đã tạo trước khi lệnh nào xong
+  gate.tb({docs:[doc('Thông báo tai nạn')]});await flush();
+  let h=ctx.btdHtml(SO);assert.match(h,/Đã về 1 tài liệu, đang lấy tiếp/);assert.match(h,/Thông báo tai nạn<\/b><small>PDF gốc/);assert.match(h,/data-btd-share="tb"/);
+  gate.btdocs({docs:NAMES.map(doc)});await flush();assert.match(ctx.btdHtml(SO),/Đã về 7 tài liệu/);
+  gate.bb({failed:true,message:'Máy trung gian chưa mở TPAX.'});await p;
+  h=ctx.btdHtml(SO);assert.match(h,/7\/8 tài liệu/);assert.match(h,/Biên bản giám định<\/b><small>Máy trung gian chưa mở TPAX\./);
+});
+test('b392: hỏi trạng thái lệnh PDF dày lúc đầu (0,6 giây), thưa dần (1,5 giây)',()=>{
+  const g=fs.readFileSync(require.resolve('../tasco-tpax-gcn.js'),'utf8');
+  assert.match(g,/POLL_FAST=600,POLL_SLOW=1500/);assert.match(g,/await wait\(interval\?\?\(i<POLL_FAST_N\?POLL_FAST:POLL_SLOW\)\);/);
 });

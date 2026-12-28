@@ -39,3 +39,34 @@ Mở bằng nút tài liệu trên đầu hồ sơ (cạnh Lịch sử), không 
 Sau khi lấy xong, mẫu nào TPAX chưa có (không có PDF, không lỗi) không hiện thành dòng nữa; cuối bảng chỉ còn một dòng đếm,
 ví dụ "5 mẫu chưa có trên TPAX." (hồ sơ chưa duyệt xong thì thêm "sẽ có khi TPAX sinh ra ở bước duyệt tương ứng").
 Dòng lấy lỗi (có lý do, ví dụ máy trung gian chưa mở TPAX) vẫn hiện để biết mà bấm Lấy lại. Trong lúc đang lấy, các dòng vẫn hiện "Đang lấy…".
+
+## b392: lấy nhanh hơn
+
+### Số đo (tpax_jobs, hồ sơ 47B39582 / 0011457, 28/12 13:38)
+Bảng lấy 3 lệnh **nối tiếp**: btdocs tạo 13:38:29 (chờ 1,1 s + chạy 3,1 s) → app mất 1,7 s (chờ vòng hỏi 1,5 s + tạo lệnh) → tb (1,0 + 2,3 s) → 2,6 s → bb (1,0 + 2,0 s).
+Tổng **~15,1 s**, trong đó ~4,3 s là khoảng trống phía app giữa các lệnh và ~3 s là thời gian lệnh nằm chờ máy trung gian nhận.
+
+Thống kê 3 ngày (contract_pdf, trung vị / 90%):
+| Kết quả | Số lệnh | Chờ nhận | Chạy |
+|---|---|---|---|
+| "Không thấy PDF hệ thống" (tb/bb không có) | 96 | 1,3 / 18,8 s | **16,7 / 18,1 s** |
+| btdocs | 43 | 1,1 / 3,5 s | 3,4 / 6,6 s |
+| tb, bb in từ mẫu | 53 | 1,1 / 3,6 s | 1,9 / 2,8 s |
+| gcn | 52 | 1,1 / 3,2 s | 1,9 / 2,3 s |
+
+Máy trung gian xử lý **một lệnh một lúc** (27/12 14:38:37 gcn và btdocs tạo cùng giây, btdocs chỉ bắt đầu khi gcn xong).
+Nên một lệnh "không thấy" làm mọi lệnh sau đó chờ thêm ~17 s.
+
+### Đã sửa ở app
+- Gửi btdocs, tb, bb **cùng lúc** (btdocs tạo trước). Máy trung gian làm nối tiếp không nghỉ; app không còn khoảng trống giữa các lệnh. Ước tính ~8-9 s cho ca trên.
+- **Hiện dần**: tệp nào về trước hiện và mở/chia sẻ được ngay; đầu bảng ghi "Đã về N tài liệu, đang lấy tiếp…". Mẫu chính (GCN, 01.07…) về sau ~4-5 s.
+- Vòng hỏi trạng thái 0,6 s trong 15 s đầu (trước 1,5 s), sau đó 1,5 s.
+- Nhớ câu trả lời "Không thấy PDF hệ thống" / "chưa có tài liệu bồi thường" theo hồ sơ + loại trong 10 phút (chỉ trong bộ nhớ phiên). Mở lại bảng không bắt máy trung gian chờ 17 s nữa; **Lấy lại** thì hỏi lại.
+
+### Đề xuất cho extension (chưa làm, không sửa máy trung gian từ app)
+Theo thứ tự lợi ích. Phiên Claude Code trên máy trung gian làm, giữ nguyên `gia-han-phien.js` và dòng đăng ký của nó trong manifest.
+1. **Báo "không thấy" nhanh**: nhánh tb/bb hiện chờ ~16-17 s trước khi báo "Không thấy PDF hệ thống". Đọc danh sách giấy tờ của hồ sơ (`ho_so_giay_to`) trước: mục không có tệp PDF đã bổ sung thì báo ngay (< 1 s); vòng chờ tệp (nếu cần) giới hạn ~4 s.
+2. **Gộp vào btdocs**: thêm "Thông báo tai nạn" và "Biên bản giám định" vào kết quả btdocs (giới hạn tăng lên 8 PDF / 8 MB; app đã nhận tên theo `matches('tb'|'bb')` qua ô extra nếu gửi kèm, cần bổ sung nhận trong `btSlot` khi làm). Một lệnh thay ba: bớt 2 lần nhận lệnh (~1 s mỗi lần) và 2 lần mở hồ sơ trên TPAX.
+3. **In song song trong một lệnh**: các mẫu của btdocs in bằng `Promise.all` (tối đa 3 cùng lúc) thay vì lần lượt.
+4. **Nhận lệnh ngay**: lệnh mới đang chờ trung vị ~1,1 s, có lúc 99 s (27/12 18:53, máy trung gian không chạy). Dùng Supabase Realtime (INSERT trên tpax_jobs) để nhận tức thì, giữ vòng hỏi hiện có làm dự phòng.
+5. (Tùy chọn) Chạy 2 lệnh `contract_pdf` cùng lúc cho **cùng một hồ sơ** khi chỉ đọc.

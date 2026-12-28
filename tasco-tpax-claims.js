@@ -574,12 +574,17 @@
       const owner=await gcnSession(so,()=>openSo===so);
       if(!owner)return set({state:'error',docs:[],msg:'Phiên đăng nhập đã hết, hãy đăng nhập lại để lấy tài liệu.',extra:{}});
       root.TascoForms?.preparePrivatePdf?.();
-      const res=await btdMain(owner,so,refresh);if(!res)return btdS.delete(so);
-      for(const [t] of BTD_EXTRA){
-        set({...res,state:'busy',extra});
-        const x=await gcnCache.load(client,owner,so,t,{refresh});if(x.closed)return btdS.delete(so);
-        extra[t]=x.docs?{docs:x.docs}:{docs:[],msg:x.message||'Chưa lấy được'};
-      }
+      /* b392: gửi cả 3 lệnh (btdocs, tb, bb) cùng lúc thay vì đợi xong lệnh này mới tạo lệnh kia: máy trung gian xử lý nối tiếp
+         không nghỉ, app không mất khoảng hỏi + tạo lệnh giữa các mẫu (đo 28/12: 15,1 giây -> ~8-9 giây). Tệp nào về trước hiện trước. */
+      let main=null,closed=false;
+      const mainP=btdMain(owner,so,refresh);   // tạo lệnh btdocs trước để máy trung gian làm mẫu chính trước
+      const show=()=>{if(!closed)set({...(main||{docs:cur?.docs||[],partial:!!cur?.partial,msg:''}),state:'busy',extra:{...extra}});};
+      const ex=BTD_EXTRA.map(([t])=>gcnCache.load(client,owner,so,t,{refresh}).then(x=>{
+        if(x.closed){closed=true;return;}
+        extra[t]=x.docs?{docs:x.docs}:{docs:[],msg:x.message||'Chưa lấy được'};show();
+      },e=>{extra[t]={docs:[],msg:String(e?.message||'Chưa lấy được')};show();}));
+      const res=await mainP;if(!res||closed)return btdS.delete(so);
+      main=res;show();await Promise.all(ex);if(closed)return btdS.delete(so);
       set({...res,extra,at:Date.now(),early:!btdDone(so)});
     }catch(e){set({state:'error',docs:[],partial:false,msg:String(e?.message||e||'Chưa lấy được tài liệu.'),extra});}
   }
@@ -598,7 +603,7 @@
     const st=btdS.get(so);if(!st)btdKick(so);
     const busy=st?.state==='busy',slots=btdSlots(st),n=slots.filter(x=>x.doc).length;
     const hm=st?.at?new Date(st.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
-    const sub=busy?'Đang lấy PDF gốc từ TPAX…':st?.state==='done'?n+'/'+slots.length+' tài liệu'+(hm?' · lấy lúc '+hm:''):st?.state==='error'?'Chưa lấy được':'PDF gốc từ TPAX';
+    const sub=busy?(n?'Đã về '+n+' tài liệu, đang lấy tiếp…':'Đang lấy PDF gốc từ TPAX…'):st?.state==='done'?n+'/'+slots.length+' tài liệu'+(hm?' · lấy lúc '+hm:''):st?.state==='error'?'Chưa lấy được':'PDF gốc từ TPAX';
     /* b391: mẫu "Chưa có trên TPAX" không bày thành dòng mờ, chỉ đếm gọn ở ghi chú cuối. Dòng lỗi lấy (có lý do) vẫn hiện để biết mà Lấy lại. */
     const gone=x=>!x.doc&&!busy&&st?.state==='done'&&!(x.extra&&st.extra?.[x.extra]?.msg)&&!(st.partial&&!x.extra&&x.k!=='gcn');
     const miss=slots.filter(gone).length,bmMiss=slots.some(x=>gone(x)&&!x.extra&&x.k!=='gcn');

@@ -144,3 +144,14 @@ test('GCN đọc thẳng không mở tab; TB của hồ sơ chưa trình chuyể
   out={error:'TPAX chưa có PDF Biên bản giám định của hồ sơ này.'};await assert.rejects(run('bb'),/chưa có PDF Biên bản/);assert.equal(live.size,0);
  }finally{delete global.chrome;}
 });
+test('b392: nhớ câu "Không thấy PDF hệ thống" 10 phút theo hồ sơ + loại; Lấy lại thì hỏi lại; lỗi khác không nhớ',async()=>{
+ let inserts=0,msg='Không thấy PDF hệ thống: Thông báo tai nạn.';
+ const client={from(){return {insert(){inserts++;return this;},select(f){this.f=f;return this;},eq(){return this;},update(){return this;},async single(){return {data:{id:'x'+inserts}};},async maybeSingle(){return {data:{status:'error',result:msg}};}};}};
+ let now=Date.now();const cache=G.sessionCache({now:()=>now});
+ assert.equal((await cache.load(client,'u',code,'tb')).failed,true);assert.equal(inserts,1);
+ const again=await cache.load(client,'u',code,'tb');assert.equal(again.cached,true);assert.match(again.message,/Không thấy PDF/);assert.equal(inserts,1);
+ assert.equal((await cache.load(client,'u',code,'bb')).failed,true);assert.equal(inserts,2);   // loại khác hỏi riêng
+ await cache.load(client,'u',code,'tb',{refresh:true});assert.equal(inserts,3);
+ now+=10*60000;await cache.load(client,'u',code,'tb');assert.equal(inserts,4);
+ msg='Máy trung gian chưa mở TPAX.';await cache.load(client,'u',code,'gcn');await cache.load(client,'u',code,'gcn');assert.equal(inserts,6);
+});

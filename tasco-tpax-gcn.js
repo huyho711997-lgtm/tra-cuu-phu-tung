@@ -54,7 +54,9 @@
     return out;
   }
   const query=(client,req,fields)=>client.from('tpax_jobs').select(fields).eq('id',req.id).eq('kind',KIND).eq('so_hs',req.so).maybeSingle();
-  async function poll(client,req,{active,onStatus=()=>{},tries=80,interval=1500}={}){
+  /* b392: máy trung gian trả một lệnh PDF trong 2-4 giây, nên 15 giây đầu hỏi mỗi 0,6 giây (trước 1,5 giây làm trễ trung bình 0,75 giây/lệnh), sau đó thưa lại */
+  const POLL_FAST=600,POLL_SLOW=1500,POLL_FAST_N=25;
+  async function poll(client,req,{active,onStatus=()=>{},tries=90,interval=null}={}){
     for(let i=0;i<tries;i++){
       if(active&&!active())return {closed:true};
       if(Date.now()-req.at>TTL)return {failed:true,message:'Yêu cầu đã hết hạn, hãy lấy PDF lại.'};
@@ -74,14 +76,17 @@
         return {docs,total};
       }
       if(['error','conflict'].includes(row.status))return {failed:true,message:row.result||'Máy trung gian chưa lấy được PDF.'};
-      await wait(interval);
+      await wait(interval??(i<POLL_FAST_N?POLL_FAST:POLL_SLOW));
     }
     return {waiting:true,message:'Máy trung gian chưa trả PDF. Kiểm tra lại yêu cầu này, không tạo lệnh trùng.'};
   }
   // A short, bounded RAM cache belongs to this signed-in user, keyed by exact claim and document type.
   // Leaving a detail cancels only its own pending read jobs; completed PDFs remain reusable for 5 minutes.
   function sessionCache({now=Date.now,ttl=5*60000,maxBytes=12*1024*1024}={}){
-    let ownerScope='',currentSo='',generation=0,totalBytes=0;const entries=new Map(),jobs=new Map(),requests=new Map();
+    let ownerScope='',currentSo='',generation=0,totalBytes=0;const entries=new Map(),jobs=new Map(),requests=new Map(),misses=new Map();
+    /* b392: máy trung gian mất ~17 giây mới báo "Không thấy PDF hệ thống" và trong lúc đó các lệnh khác phải xếp hàng (96 lần / 3 ngày).
+       Nhớ câu trả lời "không có" theo hồ sơ + loại trong 10 phút; Lấy lại (refresh) thì hỏi lại. */
+    const MISS_TTL=10*60000,MISS_RX=/Không thấy PDF hệ thống|chưa có tài liệu bồi thường/i;
     const keyOf=type=>currentSo+'|'+type;
     function drop(key){const v=entries.get(key);if(v){clearTimeout(v.timer);totalBytes-=v.size;entries.delete(key);}}
     function cancel(client,req){
@@ -90,12 +95,13 @@
       try{Promise.resolve(client.from('tpax_jobs').update({status:'error',changes:{},result:'Đã đóng hồ sơ trước khi đọc PDF.',done_at:new Date().toISOString()}).eq('id',req.id).eq('kind',KIND).eq('so_hs',req.so).eq('status','pending')).catch(()=>{});}catch(_){}
     }
     function leave(){generation++;for(const v of requests.values())cancel(v.client,v.req);jobs.clear();requests.clear();currentSo='';}
-    function clear(){leave();for(const key of entries.keys())drop(key);ownerScope='';}
+    function clear(){leave();for(const key of entries.keys())drop(key);misses.clear();ownerScope='';}
     function select(owner,so){if(ownerScope!==owner){clear();ownerScope=owner;}if(currentSo!==so){leave();currentSo=so;}return generation;}
     function get(type){const key=keyOf(type),v=entries.get(key);if(!v)return null;if(now()-v.at>=ttl){drop(key);return null;}return v.docs;}
     function load(client,owner,so,type,{onStatus=()=>{},refresh=false}={}){
-      const gen=select(owner,so),key=keyOf(type);if(refresh)drop(key);
+      const gen=select(owner,so),key=keyOf(type);if(refresh){drop(key);misses.delete(key);}
       const cached=get(type);if(cached)return Promise.resolve({docs:cached,cached:true});
+      const miss=misses.get(key);if(miss&&now()-miss.at<MISS_TTL)return Promise.resolve({failed:true,message:miss.message,cached:true});
       const existing=jobs.get(type);if(existing){existing.listeners.add(onStatus);onStatus(existing.status);return existing.promise;}
       const state={status:'pending',listeners:new Set([onStatus]),promise:null};
       const active=()=>generation===gen;
@@ -106,6 +112,7 @@
         const result=await poll(client,req,{active,onStatus:publish});
         if(!active())return {closed:true};
         if(result.failed||result.docs)requests.delete(type);
+        if(result.failed&&MISS_RX.test(result.message||''))misses.set(key,{message:result.message,at:now()});else if(result.docs)misses.delete(key);
         if(result.docs){
           const size=result.docs.reduce((n,d)=>n+d.buffer.byteLength,0);
           drop(key);while(entries.size&&(totalBytes+size>maxBytes||entries.size>=6))drop(entries.keys().next().value);
