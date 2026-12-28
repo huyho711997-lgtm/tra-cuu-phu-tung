@@ -22,7 +22,7 @@ test('danh sách ảnh đang đọc dùng tên cắt giữa',()=>{
   assert.ok(!src.includes('<span class="n">\'+esc(it.name)'));
 });
 test('các lưới trong tab Bổ sung có cột co được, không bị nội dung dài đẩy rộng',()=>{
-  for(const sel of ['.tp-bs','.tp-an-p','.tp-an-l','.tp-an-cs'])assert.match(rule(sel),/grid-template-columns:minmax\(0,1fr\)/,sel);
+  for(const sel of ['.tp-bs','.tp-an-p','.tp-an-l','.tp-an-cs','.tp-an-ct','.tp-an-fs'])assert.match(rule(sel),/grid-template-columns:minmax\(0,1fr\)/,sel);
   assert.match(rule('.tp-bs>*'),/min-width:0/);
   assert.match(rule('.tp-an-h>div'),/min-width:0/);
   assert.match(rule('.tp-an-p li'),/min-width:0/);
@@ -33,10 +33,11 @@ test('tên tệp: phần đầu có dấu …, phần đuôi luôn hiện',()=>{
   assert.match(a,/text-overflow:ellipsis/);assert.match(a,/min-width:0/);
   assert.match(b,/flex:none/);
   assert.match(rule('.tp-an-h p'),/overflow-wrap:anywhere/);
+  assert.match(rule('.tp-an-ct b,.tp-an-fs .tp-an-k'),/overflow-wrap:anywhere/);
 });
 test('mobile.html nạp bản CSS/JS mới, service worker đổi bản cache',()=>{
   const html=fs.readFileSync('mobile.html','utf8'),sw=fs.readFileSync('sw.js','utf8');
   const v=re=>+((re.exec(html)||[])[1]||0);
-  assert.ok(v(/tasco-tpax-claims\.css\?v=(\d+)/)>=385&&v(/tasco-tpax-claims\.js\?v=(\d+)/)>=385);
-  assert.ok(+((/const CACHE_VERSION = 'v(\d+)';/.exec(sw)||[])[1])>=440);
+  assert.ok(v(/tasco-tpax-claims\.css\?v=(\d+)/)>=386&&v(/tasco-tpax-claims\.js\?v=(\d+)/)>=386);
+  assert.ok(+((/const CACHE_VERSION = 'v(\d+)';/.exec(sw)||[])[1])>=441);
 });
