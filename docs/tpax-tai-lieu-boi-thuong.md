@@ -33,3 +33,9 @@ của mỗi mẫu bằng `getfiles`. Hồ sơ không lưu GCN thì lấy GCN the
 Mở bằng nút tài liệu trên đầu hồ sơ (cạnh Lịch sử), không còn nằm trong tab Duyệt. Thêm **Thông báo tai nạn** (`tb`) và **Biên bản giám định** (`bb`), lấy bằng hai lệnh `contract_pdf` loại `tb`, `bb` sau lệnh `btdocs`.
 
 **1.35.135:** TB tai nạn và biên bản giám định không được TPAX lưu trong hồ sơ. Lệnh `tb`/`bb` lấy PDF đã lưu nếu có, không có thì in mẫu `ESCS_TBTN_YCBT` (BM.01.01) / `ESCS_BBGD_XAC_DINH_THIET_HAI_XCG` (BM.01.04) bằng `printForm` (chỉ đọc).
+
+## b391: ẩn mẫu chưa có
+
+Sau khi lấy xong, mẫu nào TPAX chưa có (không có PDF, không lỗi) không hiện thành dòng nữa; cuối bảng chỉ còn một dòng đếm,
+ví dụ "5 mẫu chưa có trên TPAX." (hồ sơ chưa duyệt xong thì thêm "sẽ có khi TPAX sinh ra ở bước duyệt tương ứng").
+Dòng lấy lỗi (có lý do, ví dụ máy trung gian chưa mở TPAX) vẫn hiện để biết mà bấm Lấy lại. Trong lúc đang lấy, các dòng vẫn hiện "Đang lấy…".

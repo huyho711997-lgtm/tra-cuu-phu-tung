@@ -599,13 +599,16 @@
     const busy=st?.state==='busy',slots=btdSlots(st),n=slots.filter(x=>x.doc).length;
     const hm=st?.at?new Date(st.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'';
     const sub=busy?'Đang lấy PDF gốc từ TPAX…':st?.state==='done'?n+'/'+slots.length+' tài liệu'+(hm?' · lấy lúc '+hm:''):st?.state==='error'?'Chưa lấy được':'PDF gốc từ TPAX';
-    const note=!btdDone(so)&&st?.state==='done'&&!st.partial&&slots.some(x=>!x.doc&&!x.extra)?'<p class="tp-btd-note">Hồ sơ chưa duyệt xong: mẫu BM.TPAX.XCG còn thiếu sẽ có khi TPAX sinh ra ở bước duyệt tương ứng.</p>':'';
+    /* b391: mẫu "Chưa có trên TPAX" không bày thành dòng mờ, chỉ đếm gọn ở ghi chú cuối. Dòng lỗi lấy (có lý do) vẫn hiện để biết mà Lấy lại. */
+    const gone=x=>!x.doc&&!busy&&st?.state==='done'&&!(x.extra&&st.extra?.[x.extra]?.msg)&&!(st.partial&&!x.extra&&x.k!=='gcn');
+    const miss=slots.filter(gone).length,bmMiss=slots.some(x=>gone(x)&&!x.extra&&x.k!=='gcn');
+    const note=miss?'<p class="tp-btd-note">'+(!btdDone(so)&&bmMiss?'Hồ sơ chưa duyệt xong: '+miss+' mẫu chưa có trên TPAX, sẽ có khi TPAX sinh ra ở bước duyệt tương ứng.':miss+' mẫu chưa có trên TPAX.')+'</p>':'';
     const share=svg('<path d="M12 16V3m0 0L8 7m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>');
     const why=x=>busy?'Đang lấy…':x.extra&&st?.extra?.[x.extra]?.msg?st.extra[x.extra].msg:st?.state==='done'?'Chưa có trên TPAX':st?.state==='error'?'Chưa lấy được':'Chưa lấy';
     return '<section class="tp-btd'+(busy?' is-busy':'')+'" aria-label="Tài liệu bồi thường"><div class="tp-btd-h"><span class="tp-btd-ic" aria-hidden="true">'+TI.hop_dong+'</span><div><b>Tài liệu bồi thường</b><small>'+esc(sub)+'</small></div>'+
       '<button type="button" class="tp-btd-re" data-btd-refresh'+(busy?' disabled':'')+'>'+DGI.sync+'<span>'+(st?'Lấy lại':'Lấy')+'</span></button></div><ul>'+
       /* extension chưa có lệnh đủ: không bày dòng mờ, chỉ ghi gọn mẫu còn thiếu */
-      slots.filter(x=>x.doc||!st?.partial||x.extra).map(x=>'<li class="'+(x.doc?'is-has':busy?'is-wait':'is-none')+'"><button type="button" class="tp-btd-row" data-btd-open="'+x.k+'"'+(x.doc?'':' disabled')+'><i class="tp-btd-pdf" aria-hidden="true">PDF</i><span><b>'+esc(x.label)+'</b><small>'+esc(x.doc?'PDF gốc · '+Math.max(1,Math.ceil(x.doc.buffer.byteLength/1024))+' KB':why(x))+'</small></span>'+(x.doc?I.chev:'')+'</button>'+
+      slots.filter(x=>(x.doc||!st?.partial||x.extra)&&!gone(x)).map(x=>'<li class="'+(x.doc?'is-has':busy?'is-wait':'is-none')+'"><button type="button" class="tp-btd-row" data-btd-open="'+x.k+'"'+(x.doc?'':' disabled')+'><i class="tp-btd-pdf" aria-hidden="true">PDF</i><span><b>'+esc(x.label)+'</b><small>'+esc(x.doc?'PDF gốc · '+Math.max(1,Math.ceil(x.doc.buffer.byteLength/1024))+' KB':why(x))+'</small></span>'+(x.doc?I.chev:'')+'</button>'+
         (x.doc?'<button type="button" class="tp-btd-share" data-btd-share="'+x.k+'" aria-label="Chia sẻ hoặc tải '+esc(x.label)+'">'+share+'</button>':'')+'</li>').join('')+'</ul>'+
       note+(st?.partial?'<p class="tp-btd-msg">'+DGI.warn+'<span>App chưa lấy được các mẫu '+slots.filter(x=>!x.doc&&x.k!=='gcn'&&!x.extra).map(x=>x.k.slice(0,2)+'.'+x.k.slice(2)).join(', ')+'. Cần xem thì mở tab Tài liệu bồi thường trên TPAX.'+(st.msg?' '+esc(st.msg):'')+'</span></p>':st?.msg?'<p class="tp-btd-msg">'+DGI.warn+'<span>'+esc(st.msg)+'</span></p>':'')+'</section>';
   }

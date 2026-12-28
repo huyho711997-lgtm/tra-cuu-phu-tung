@@ -53,7 +53,7 @@ test('b289: trạng thái "'+status+'" vẫn mở được; không tự lấy n�
   await ctx.btdOpened(SO);
   assert.deepEqual(calls.map(c=>c[1]),['btdocs','gcn','tb','bb']);
   const h=ctx.btdHtml(SO);
-  assert.match(h,/3\/8 tài liệu/);assert.match(h,/Chưa có trên TPAX/);assert.match(h,/Hồ sơ chưa duyệt xong/);assert.doesNotMatch(h,/Chưa lấy được|tp-btd-msg/);
+  assert.match(h,/3\/8 tài liệu/);assert.equal((h.match(/<li /g)||[]).length,3);assert.doesNotMatch(h,/Chưa có trên TPAX|is-none|01\.07/);assert.match(h,/Hồ sơ chưa duyệt xong: 5 mẫu chưa có trên TPAX/);assert.doesNotMatch(h,/Chưa lấy được|tp-btd-msg/);
   ctx.btdOpen('gcn');assert.deepEqual(calls.at(-1),['open','Giấy chứng nhận bảo hiểm',SO+'|btd-gcn']);
   const n=calls.length;await ctx.btdOpened(SO);assert.equal(calls.length,n);   // mở lại ngay: dùng bản vừa lấy
 });
@@ -80,4 +80,14 @@ test('b282: thông báo tai nạn và biên bản giám định nằm trong bả
   await ctx.btdLoad(SO);const h=ctx.btdHtml(SO);
   assert.equal((h.match(/data-btd-share=/g)||[]).length,8);assert.match(h,/8\/8 tài liệu/);
   ctx.btdOpen('bb');assert.deepEqual(calls.at(-1),['open','Biên bản giám định',SO+'|btd-bb']);
+});
+
+test('b391: mẫu chưa có trên TPAX bị ẩn khỏi danh sách, chỉ còn một dòng ghi chú đếm; dòng lỗi lấy vẫn hiện',async()=>{
+  const {ctx,SO}=setup({loads:{btdocs:{docs:[doc(NAMES[0]),doc(NAMES[5])]},tb:{docs:[doc('Thông báo tai nạn')]},bb:{failed:true,message:'Máy trung gian chưa mở TPAX.'}}});
+  await ctx.btdLoad(SO);const h=ctx.btdHtml(SO);
+  assert.equal((h.match(/class="is-has"/g)||[]).length,3);assert.doesNotMatch(h,/01\.07|01\.08|01\.13|01\.14|Chưa có trên TPAX/);
+  assert.match(h,/Biên bản giám định<\/b><small>Máy trung gian chưa mở TPAX\./);
+  assert.match(h,/<p class="tp-btd-note">4 mẫu chưa có trên TPAX\.<\/p>/);
+  const all=setup({loads:{btdocs:{docs:NAMES.map(doc)},tb:{docs:[doc('Thông báo tai nạn')]},bb:{docs:[doc('Biên bản giám định')]}}});
+  await all.ctx.btdLoad(all.SO);assert.doesNotMatch(all.ctx.btdHtml(all.SO),/tp-btd-note/);
 });
