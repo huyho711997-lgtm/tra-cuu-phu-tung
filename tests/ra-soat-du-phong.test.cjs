@@ -39,3 +39,19 @@ test('b379 app nạp module rà soát và có nút vào',()=>{
   assert.match(fs.readFileSync(p+'/mobile.html','utf8'),/tasco-tpax-reserve\.js\?v=.*\n<script src="tasco-tpax-claims\.js/);
   assert.match(fs.readFileSync(p+'/tasco-tpax-claims.js','utf8'),/data-rs-open/);
 });
+test('b380 Kho giá là mức sàn: thấp hơn là thiếu; khớp đa số và không quá gấp đôi là phù hợp',()=>{
+  const c={du_phong:5e6,so_tien:5e6,ho_so:{hang_xe_ten:'Mazda',hieu_xe_ten:'3',nam_sx:'2017'},ton_that:[{ten:'Cản trước',thay_the_sc:'T',so_luong:'2'},{ten:'Bộ Pin',thay_the_sc:'T'},{ten:'Cốp sau',thay_the_sc:'S'}]};
+  assert.deepEqual(R.khoQuery(c),{p_hang:'MAZDA',p_hieu:'3',p_nam:2017,p_names:['cản trước','bộ pin']});
+  const k=R.khoSum(c,[{name:'cản trước',price:10e6}]);assert.equal(k.sum,20e6);assert.equal(k.matched,1);assert.deepEqual(k.major,['Bộ Pin']);
+  const r=R.classify(c,{kho:k});assert.equal(r.state,'thieu');assert.equal(r.basis,'kho');assert.equal(r.suggest,20e6);
+  const full={sum:127e6,thay:49,matched:35};
+  assert.equal(R.classify({du_phong:2e8,so_tien:6e6},{kho:full}).state,'ok');
+  assert.equal(R.classify({du_phong:2e8,so_tien:6e6},{kho:{sum:1e6,thay:4,matched:1}}).state,'chua');
+  assert.equal(R.classify({du_phong:2e8,so_tien:6e6},{kho:full,ai:{val:5e6,conf:'vừa'}}).basis,'kho');
+  assert.match(R.aiText(c,'',k),/Cản trước thay thế x2 \(kho: 10000000\)/);
+});
+test('b380 còn thay cụm lớn chưa có giá thì không cảnh báo dự phòng cao',()=>{
+  const r=R.classify({du_phong:2e8,so_tien:3e6,ton_that:[{ten:'Bộ Pin',thay_the_sc:'T'}]});
+  assert.equal(r.state,'chua');assert.deepEqual(r.big,['Bộ Pin']);
+  assert.equal(R.classify({du_phong:2e8,so_tien:3e6,ton_that:[{ten:'Nắp che động cơ',thay_the_sc:'T'}]}).state,'cao');
+});
