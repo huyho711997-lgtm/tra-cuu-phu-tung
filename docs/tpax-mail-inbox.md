@@ -4,6 +4,13 @@ App đã có trình xem thư đã gửi và phần **Phản hồi** ghép theo c
 extension trên máy trung gian đọc được hộp thư đến của `huy.hq@tpax.vn`. Đặc tả này dành cho phiên Claude Code chạy
 trên máy trung gian (DESKTOP-C297LUE, thư mục `D:\TPAX-Tro-ly-extension-v1.35.72`).
 
+## Đã làm (28/12/2026, extension 1.35.173): `extension\mail-inbox.js`
+- Đọc qua giao diện Outlook web trong một cửa sổ riêng (tab ẩn thì danh sách thư không dựng), tìm, mở tối đa 2 chuỗi thư mỗi thư đã gửi, xong đóng cửa sổ.
+- OPES không trả lời vào chuỗi: nhân viên `@opes.com.vn` gửi thư mới "Thông tin tra cứu Biển số xe <biển số>". Ghép theo biển số, tên miền người gửi và giờ sau giờ gửi.
+- Mở thư thì Outlook đánh dấu đã đọc (khác yêu cầu "không đánh dấu đã đọc" bên dưới).
+- `kho-gia-cloud.js`: lệnh này ghi `result` đầy đủ, không qua `finish` (bị cắt 500 ký tự). Kết quả có thêm `diag` để chẩn đoán.
+- Chưa làm: `message_id` cho `mail_send` (mail2), tên tệp đính kèm.
+
 ## Hiện trạng (28/12/2026)
 - App chỉ gửi lệnh `mail_send` (`changes = {to, subject, body}`, `to` cách nhau bằng `; `).
 - Extension 1.35.158 gửi được thư, ghi `result = {"v":"mail1"}`. Chưa ghi Message-ID của thư đã gửi, chưa có lệnh đọc thư đến.
