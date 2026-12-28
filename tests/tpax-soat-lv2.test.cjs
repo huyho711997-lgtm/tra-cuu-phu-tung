@@ -23,17 +23,26 @@ test('tin đẩy: service worker cũ vẫn hiện số tiền, bản mới khôn
   for(const g of ['Vinfast Đắk Lắk','CÔNG TY TNHH THƯƠNG MẠI DỊCH VỤ Ô TÔ '+'Ô'.repeat(60),'']){
     const raw={...notice.pascPush(data(row({garage:g}))),noticeRef:ref};assert.ok(Array.from(raw.garage).length<=52);
     // bản cũ: biển số · garageName(garage)
-    const {buoc,tien,soat:_,...cu}=raw;assert.match(notice.render(cu).body,/^48A-186\.02 · Gara .* · 41,795,532 đ$/);
+    const {buoc,tien,soat:_,gara,...cu}=raw;assert.match(notice.render(cu).body,/^48A-186\.02 · Gara .* · 41,795,532 đ$/);
     const n=notice.render(raw);assert.match(n.body,/^Đang trình 41\.795\.532 đ\n48A-186\.02/);assert.ok(!/41,795|chưa rõ/.test(n.body));
   }
   assert.equal(notice.pascPush({garage:'Gara A'}).garage,'Gara A');
+});
+test('người trình: có trong tin đẩy, chuông, bảng kết quả; tên lạ thì bỏ',async()=>{
+  const r=row({nguoi:'Huỳnh Văn Phúc',garage:'Vinfast Đắk Lắk'}),d=data(r),raw={...notice.pascPush(d),noticeRef:ref};
+  assert.equal(notice.render(raw).body,'Đang trình 41.795.532 đ\nNgười trình: Huỳnh Văn Phúc\n48A-186.02 · Gara Vinfast Đắk Lắk\nCần soát 5/18 mục');
+  const {buoc,tien,soat:_,nguoi,gara,...cu}=raw;assert.equal(notice.render(cu).body,'48A-186.02 · Gara Vinfast Đắk Lắk · Huỳnh Văn Phúc · 41,795,532 đ');
+  const dai=notice.pascPush(data(row({nguoi:'Nguyễn Hoàng Phương Khánh Linh Đan',garage:'CÔNG TY TNHH '+'Ô'.repeat(80),tien:999999999999})));assert.ok(Array.from(dai.garage).length<=52);
+  let w;await inbox.record({raw:async(_,o)=>{w=o.body;}},'u',d,ref);const u=notice.pascUnpack(w.garage);assert.equal(u.nguoi,'Huỳnh Văn Phúc');assert.equal(u.garage,'Gara Vinfast Đắk Lắk');
+  for(const x of ['<b>x</b>','a@b.vn','0912345678',5])assert.equal('nguoi' in data(row({nguoi:x})),false);
+  assert.match(soat.html(V,{nguoi:'A <b>'}),/Người trình: A &lt;b&gt;/);
 });
 test('chuông: ghép vừa 110 ký tự theo Firebase Rules, tách lại đủ phần',async()=>{
   for(const r of [row(),row({garage:'GARA '+'Ô'.repeat(200),tien:999999999999,soat:{hop_le:20,can_soat:79,xong:false}}),row({soat:{hop_le:18,can_soat:0,xong:true}})]){
     let w;await inbox.record({raw:async(_,o)=>{w=o.body;}},'u',data(r),ref);assert.ok([...w.garage].length<=110&&w.garage.length<=110);assert.deepEqual(Object.keys(w).sort(),['at','garage','kind','plate','ref']);
     const u=notice.pascUnpack(w.garage);assert.equal(u.buoc,'HSBT');assert.match(u.tien,/ đ$/);assert.ok(u.soat);assert.match(u.garage,/^G/i);
   }
-  assert.deepEqual(notice.pascUnpack('Gara A · B'),{buoc:'',tien:'',soat:'',garage:'Gara A · B'});
+  assert.deepEqual(notice.pascUnpack('Gara A · B'),{buoc:'',tien:'',soat:'',nguoi:'',garage:'Gara A · B'});
 });
 const V={v:1,trinh:'28/12/2026 12:02',at:'2026-12-28T16:05:00Z',du:true,muc:[{k:'phi',t:'Phí',st:'ok',ly_do:'Đã đóng'},{k:'x',t:'Cà vẹt <b>',st:'soat',ly_do:'Lệch "tên"'}]};
 test('bảng kết quả: cần soát hiện ngay, hợp lệ thu gọn, chữ được mã hóa',()=>{
@@ -43,6 +52,6 @@ test('bảng kết quả: cần soát hiện ngay, hợp lệ thu gọn, chữ �
 test('kết quả của lần trình trước hoặc hỏng: không hiện',()=>{for(const v of [null,{},{v:1,muc:[]},'x'])assert.equal(soat.html(v,{}),'');assert.equal(soat.html(V,{trinh:'29/12/2026 08:00'}),'');});
 test('đã nạp trong app và service worker',()=>{
   const m=readFileSync('mobile.html','utf8'),s=readFileSync('sw.js','utf8');
-  for(const f of ['tasco-tpax-soat.js?v=410','tasco-case-notice.js?v=case-card-11','tasco-case-inbox.js?v=8','tasco-case-inbox.css?v=5']){assert.ok(m.includes(f),f);assert.ok(s.includes(f),f);}
+  for(const f of ['tasco-tpax-soat.js?v=412','tasco-case-notice.js?v=case-card-12','tasco-case-inbox.js?v=9','tasco-case-inbox.css?v=6']){assert.ok(m.includes(f),f);assert.ok(s.includes(f),f);}
   assert.ok(m.indexOf('tasco-case-notice.js')<m.indexOf('tasco-case-inbox.js?')&&m.indexOf('tasco-tpax-soat.js')<m.indexOf('tasco-tpax-claims.js?'));
 });

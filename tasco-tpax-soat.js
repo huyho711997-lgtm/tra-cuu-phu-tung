@@ -15,7 +15,7 @@
   function html(v,o){
     const r=of(v,o?.trinh);if(!r)return '';
     const n=r.soat.length,I=o?.icons||{},t=gio(r.at);
-    return '<section class="tp-kl tp-soat '+(n?'is-wait':'is-ok')+'" aria-label="Kết quả soát giấy tờ"><header><div><small>Soát giấy tờ'+(t?' lúc '+esc(t):'')+'</small><strong>'+(n?n+' mục cần soát':'Tất cả hợp lệ')+'</strong>'+(r.du?'':'<small>Chưa soát trọn vẹn, có giấy tờ chưa đọc được</small>')+'</div><em>'+r.ok.length+'/'+r.muc.length+' hợp lệ</em></header>'+
+    return '<section class="tp-kl tp-soat '+(n?'is-wait':'is-ok')+'" aria-label="Kết quả soát giấy tờ"><header><div><small>Soát giấy tờ'+(t?' lúc '+esc(t):'')+'</small><strong>'+(n?n+' mục cần soát':'Tất cả hợp lệ')+'</strong>'+(o?.nguoi?'<small>Người trình: '+esc(o.nguoi)+'</small>':'')+(r.du?'':'<small>Chưa soát trọn vẹn, có giấy tờ chưa đọc được</small>')+'</div><em>'+r.ok.length+'/'+r.muc.length+' hợp lệ</em></header>'+
       (n?'<ul class="tp-kl-is">'+r.soat.map(x=>'<li class="is-warn"><i aria-hidden="true"></i><span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></span></li>').join('')+'</ul>':'')+
       (r.ok.length?'<button type="button" class="tp-kl-more" data-soat-all aria-expanded="'+!!o?.open+'">'+(I.ok||'')+'<span>'+r.ok.length+' mục hợp lệ</span><b>'+(o?.open?'Thu gọn':'Xem')+'</b>'+(I.chev||'')+'</button>'+
         (o?.open?'<ul class="tp-kl-ok">'+r.ok.map(x=>'<li>'+(I.ok||'')+'<span>'+esc(x.t)+'<small>'+esc(x.s)+'</small></span></li>').join('')+'</ul>':''):'')+'</section>';

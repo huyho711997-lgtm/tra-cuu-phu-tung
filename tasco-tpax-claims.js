@@ -6079,7 +6079,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const a=document.activeElement,keepSwitch=!!(a&&box.contains(a)&&a.matches('[data-dg-onlych]'));if(a&&box.contains(a)&&a.matches('input')&&!keepSwitch)return;
     const rec=recBySo[openSo]||null,body=dEl().querySelector('.rb-body'),sc=body?.scrollTop;
     box.innerHTML=dgHtml(rec);
-    {const sv=openSo&&root.TascoTpaxSoat&&dgGet(openSo),sh=sv&&sv.loaded&&dgStage(openSo).k==='wait'?root.TascoTpaxSoat.html(sv.soat,{trinh:rows.find(x=>x.so_hs===openSo)?.duyet?.trinh,open:sv.soatAll,icons:{ok:DGI.ok,chev:I.chev}}):'';if(sh){const at=box.querySelector('.tp-dg-view');if(at)at.insertAdjacentHTML('afterend',sh);else box.insertAdjacentHTML('afterbegin',sh);}}
+    {const sv=openSo&&root.TascoTpaxSoat&&dgGet(openSo),sh=sv&&sv.loaded&&dgStage(openSo).k==='wait'?root.TascoTpaxSoat.html(sv.soat,{trinh:rows.find(x=>x.so_hs===openSo)?.duyet?.trinh,nguoi:rows.find(x=>x.so_hs===openSo)?.duyet?.nguoi,open:sv.soatAll,icons:{ok:DGI.ok,chev:I.chev}}):'';if(sh){const at=box.querySelector('.tp-dg-view');if(at)at.insertAdjacentHTML('afterend',sh);else box.insertAdjacentHTML('afterbegin',sh);}}
     const head=dEl().querySelector('[data-dg-top]');
     if(head){const card=box.querySelector('.tp-dg-approved');head.replaceChildren(...(card?[card]:[]));head.hidden=dvTab!=='duyet'||!card;}
     const dock=dEl().querySelector('[data-dg-dock]'),actions=box.querySelector('.tp-dg-dock');

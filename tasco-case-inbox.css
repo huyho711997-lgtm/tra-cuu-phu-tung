@@ -129,3 +129,4 @@ html.dark .ci-confirm-icon{background:#e5484d24;color:#ff8a8f}
 .ci-copy .ci-tag{display:inline-block;margin-top:6px;padding:3px 8px;border-radius:20px;font-size:10.5px;line-height:1.35;font-weight:700;background:#fff2d8;color:#855b10}
 .ci-copy .ci-tag.is-ok{background:#dff3e8;color:#21764f}
 html.dark .ci-copy .ci-tag{background:#4a3924;color:#efca80}html.dark .ci-copy .ci-tag.is-ok{background:#234137;color:#9ad9b5}
+.ci-copy .ci-by{color:var(--ws-text)}

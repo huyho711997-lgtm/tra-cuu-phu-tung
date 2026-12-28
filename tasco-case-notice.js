@@ -60,30 +60,34 @@
      Bộ gửi cũ không có x thì vẫn như trước (chỉ biển số, gara). */
   const buocOf=v=>{const m=/^chờ duyệt (pasc|hsbt|bảo lãnh)$/i.exec(typeof v==='string'?v.normalize('NFC').trim().replace(/\s+/g,' '):'');return m?(m[1].length===4?m[1].toUpperCase():'bảo lãnh'):'';};
   const tienOf=v=>Number.isSafeInteger(v)&&v>0&&v<1e12?v:0;
+  /* b412: người trình hồ sơ, chỉ nhận chữ cái, tối đa 40 ký tự */
+  const nguoiOf=v=>{const s=typeof v==='string'?v.normalize('NFC').trim().replace(/\s+/g,' '):'';return /^\p{L}[\p{L}\p{M} .'’-]{1,39}$/u.test(s)?s:'';};
   const dong=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' đ';
   function pascExtra(x){
     if(!x||typeof x!=='object')return {};
-    const b=buocOf(x.buoc),t=tienOf(x.tien),s=x.soat&&typeof x.soat==='object'?x.soat:null,n=count(s?.can_soat),all=n+count(s?.hop_le);
-    return {...(b?{buoc:b}:{}),...(t?{tien:t}:{}),...(s?{soat:{can:n,tong:all,xong:s.xong===true}}:{})};
+    const b=buocOf(x.buoc),t=tienOf(x.tien),a=nguoiOf(x.nguoi),s=x.soat&&typeof x.soat==='object'?x.soat:null,n=count(s?.can_soat),all=n+count(s?.hop_le);
+    return {...(b?{buoc:b}:{}),...(t?{tien:t}:{}),...(a?{nguoi:a}:{}),...(s?{soat:{can:n,tong:all,xong:s.xong===true}}:{})};
   }
   const soatText=s=>!s?'':!s.tong?'Chưa soát được giấy tờ':(s.can?'Cần soát '+s.can+'/'+s.tong+' mục':s.xong?'Giấy tờ hợp lệ '+s.tong+'/'+s.tong+' mục':'')+(s.xong?'':(s.can?', ':'')+'chưa soát xong');
   /* b411: điện thoại còn service worker cũ chỉ hiện biển số và gara, nên tin đẩy kèm số tiền ở cuối ô gara (dấu phẩy, vì garageName
      bỏ dãy 8 số viết liền hoặc cách bằng dấu chấm). Bản mới cắt phần này rồi hiện dòng "Đang trình" riêng. */
   const pushTien=/ · [\d,]+ đ$/;
   function pascPush(data){
-    const t=tienOf(data?.tien);if(!t)return data;
-    const tail=' · '+dong(t).replace(/\./g,','),max=52-Array.from(tail).length,g=Array.from(data.garage||'Gara chưa rõ');
-    return {...data,garage:(g.length<=max?g.join(''):g.slice(0,max-1).join('').trimEnd()+'…')+tail};
+    /* b412: thêm người trình trước số tiền; ô gara nguyên vẹn gửi riêng ở gara cho bản mới */
+    const t=tienOf(data?.tien),a=nguoiOf(data?.nguoi),short=Array.from(a).length>24?Array.from(a).slice(0,23).join('').trimEnd()+'…':a;if(!t&&!a)return data;
+    const tail=(a?' · '+short:'')+(t?' · '+dong(t).replace(/\./g,','):''),max=52-Array.from(tail).length,g=Array.from(data.garage||'Gara chưa rõ');
+    return {...data,gara:data.garage||'',garage:(g.length<=max?g.join(''):g.slice(0,max-1).join('').trimEnd()+'…')+tail};
   }
   const pascTitle=b=>'Hồ sơ mới chờ duyệt '+(b||'PASC');
   /* Chuông: Firebase chỉ cho một ô chữ (garage, tối đa 110 ký tự) nên ghép "HSBT · 41.795.532 đ · Cần soát 5/18 mục · Gara …" và tách lại khi hiện */
-  const pascPack=p=>[p.buoc||'',p.tien?dong(p.tien):'',soatText(p.soat),p.garage||''].filter(Boolean).join(' · ').slice(0,110);
+  const pascPack=p=>[p.buoc||'',p.tien?dong(p.tien):'',soatText(p.soat),p.nguoi?'Trình: '+p.nguoi:'',p.garage||''].filter(Boolean).join(' · ').slice(0,110);
   function pascUnpack(text){
-    const out={buoc:'',tien:'',soat:'',garage:''},left=[];
+    const out={buoc:'',tien:'',soat:'',nguoi:'',garage:''},left=[];
     for(const t of String(text||'').split(' · ')){
       if(!left.length&&!out.buoc&&/^(PASC|HSBT|bảo lãnh)$/.test(t))out.buoc=t;
       else if(!left.length&&!out.tien&&/^\d{1,3}(\.\d{3})* đ$/.test(t))out.tien=t;
       else if(!left.length&&!out.soat&&/^(Cần soát \d|Giấy tờ hợp lệ \d|[Cc]hưa soát)/.test(t))out.soat=t;
+      else if(!left.length&&!out.nguoi&&t.startsWith('Trình: ')&&nguoiOf(t.slice(7)))out.nguoi=nguoiOf(t.slice(7));
       else left.push(t);
     }
     out.garage=left.join(' · ');return out;
@@ -107,11 +111,11 @@
   }
   function render(raw){
     if(raw?.kind==='tpax_pasc'){
-      const own=tienOf(raw.tien)&&typeof raw.garage==='string'?raw.garage.replace(pushTien,'').replace(/^Gara chưa rõ$/,''):raw.garage,p=payload('tpax_pasc',raw.plate,own,raw.group);
+      const own=typeof raw.gara==='string'?raw.gara:tienOf(raw.tien)&&typeof raw.garage==='string'?raw.garage.replace(pushTien,'').replace(/^Gara chưa rõ$/,''):raw.garage,p=payload('tpax_pasc',raw.plate,own,raw.group);
       if(!p||!p.group||!/^[a-f0-9]{32}$/.test(raw.noticeRef||''))return null;
       const b=/^(PASC|HSBT|bảo lãnh)$/.test(raw.buoc)?raw.buoc:'',t=tienOf(raw.tien),s=raw.soat&&typeof raw.soat==='object'?{can:count(raw.soat.can),tong:count(raw.soat.tong),xong:raw.soat.xong===true}:null;
       const who=[p.plate,p.garage].filter(Boolean).join(' · ');
-      return {title:pascTitle(b),body:[t?'Đang trình '+dong(t):'',who,soatText(s)].filter(Boolean).join('\n')||'Có hồ sơ mới cần duyệt.',tag:'tasco-pasc-'+p.group,pasc:raw.noticeRef};
+      return {title:pascTitle(b),body:[t?'Đang trình '+dong(t):'',nguoiOf(raw.nguoi)?'Người trình: '+nguoiOf(raw.nguoi):'',who,soatText(s)].filter(Boolean).join('\n')||'Có hồ sơ mới cần duyệt.',tag:'tasco-pasc-'+p.group,pasc:raw.noticeRef};
     }
     if(raw?.kind==='tpax_push'){
       const a=pushPayload(raw.plate,raw.job,raw);if(!a)return null;

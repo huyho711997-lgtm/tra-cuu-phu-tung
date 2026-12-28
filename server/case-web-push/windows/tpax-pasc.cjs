@@ -15,6 +15,7 @@ function extra(row){
   const x={},s=row.soat;
   if(typeof row.buoc==='string'&&row.buoc.length<=40)x.buoc=row.buoc;
   if(Number.isSafeInteger(row.tien)&&row.tien>0)x.tien=row.tien;
+  if(typeof row.nguoi==='string'&&row.nguoi.length<=60)x.nguoi=row.nguoi;
   if(s&&typeof s==='object')x.soat={hop_le:Number(s.hop_le)||0,can_soat:Number(s.can_soat)||0,xong:s.xong===true};
   return Object.keys(x).length?{x}:{};
 }
