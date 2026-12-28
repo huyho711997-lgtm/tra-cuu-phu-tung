@@ -88,8 +88,8 @@ test('phiên bản b277: bộ nhớ đệm và tham số tệp',()=>{
   const sw=fs.readFileSync(__dirname+'/../sw.js','utf8');
   /* b278: bản sau tăng tiếp, chỉ yêu cầu không thấp hơn b277 / v331 */
   const v=re=>+((re.exec(html)||[])[1]);
-  assert.ok(v(/tasco-tpax-claims\.css\?v=(\d+)/)>=277&&v(/tasco-tpax-claims\.js\?v=(\d+)/)>=277&&html.includes('tasco-remote-push.js?v=12-gara-tpax'));
-  assert.ok(+((/const CACHE_VERSION = 'v(\d+)';/.exec(sw)||[])[1])>=331&&sw.includes("./tasco-remote-push.js?v=12-gara-tpax"));
+  assert.ok(v(/tasco-tpax-claims\.css\?v=(\d+)/)>=277&&v(/tasco-tpax-claims\.js\?v=(\d+)/)>=277&&html.includes('tasco-remote-push.js?v=384-dm-gara'));
+  assert.ok(+((/const CACHE_VERSION = 'v(\d+)';/.exec(sw)||[])[1])>=331&&sw.includes("./tasco-remote-push.js?v=384-dm-gara"));
 });
 
 test('b277: danh mục gara TPAX liên kết / chưa liên kết đứng trước, giữ mã và địa chỉ, gợi ý ưu tiên danh mục',()=>{
@@ -101,8 +101,8 @@ test('b277: danh mục gara TPAX liên kết / chưa liên kết đứng trướ
   assert.deepEqual(L.lk.map(x=>[x.name,x.ma,x.dia_chi,x.n]),[['CÔNG TY TNHH CARPLA ĐẮK LẮK','G1','Buôn Ma Thuột',2]],'tên theo danh mục TPAX, vẫn đếm số hồ sơ');
   assert.deepEqual(L.nlk.map(x=>x.name),['Gara Minh Phát']);
   assert.deepEqual(L.cat.map(x=>x.name),['Gara Hoà Bình']);
-  assert.deepEqual(L.tpax.map(x=>x.name),['Toyota Đắk Lắk'],'gara hồ sơ đã có trong danh mục thì không lặp');
-  assert.deepEqual(L.manage.map(x=>x.name),['Honda Đắk Lắk']);
+  assert.deepEqual(L.tpax,[],'có danh mục TPAX thì không trộn tên lấy từ hồ sơ');
+  assert.deepEqual(L.manage,[]);
   assert.deepEqual(L.sug.map(x=>x.kind),['lk']);
   assert.equal(P.garageList({tpax:['Toyota']}).hasCatalog,false);
 });
@@ -112,7 +112,7 @@ test('b277: ô chọn đọc danh mục gara_giam_dinh, chia nhóm Liên kết /
   assert.ok(ld.includes("client.from('tpax_catalog').select('v').eq('k','gara_giam_dinh').maybeSingle()"));
   assert.ok(ld.includes('catalog:cat'));
   const pk=part('  function rpPickGarage(m){','  /* src = {id, kase');
-  for(const s of ["grp('Gara liên kết',L.lk)","grp('Gara chưa liên kết',L.nlk)",'class="tp-rp-gnote"','chưa đồng bộ về app','<small class="is-lk">Liên kết</small>','<small class="is-nlk">Chưa liên kết</small>','tp-rp-gaddr',"L.lk.concat(L.nlk,L.cat,L.tpax,L.manage)"])assert.ok(pk.includes(s),s);
+  for(const s of ["grp('Gara liên kết',L.lk)","grp('Gara chưa liên kết',L.nlk)",'class="tp-rp-gnote"','Đang lấy danh mục gara từ TPAX','<small class="is-lk">Liên kết</small>','<small class="is-nlk">Chưa liên kết</small>','tp-rp-gaddr',"L.lk.concat(L.nlk,L.cat,L.tpax,L.manage)"])assert.ok(pk.includes(s),s);
   assert.match(css,/\.tp-rp-gnote\{/);
   assert.ok(fs.existsSync(__dirname+'/../docs/tpax-gara-catalog.md'));
 });

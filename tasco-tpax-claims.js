@@ -7120,6 +7120,18 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     rpGaraP=p;p.catch(()=>{if(rpGaraP===p)rpGaraP=null;});
     return p;
   }
+  /* b383: danh mục chưa có hoặc cũ hơn 24 giờ thì nhờ máy trung gian lấy lại từ TPAX (chỉ đọc) */
+  const rpGaraStale=d=>!d?.catalog?.items?.length||!(Date.now()-new Date(d.catalog.at).getTime()<864e5);
+  let rpGaraSyncP=null;
+  function rpGaraSync(so){
+    if(!rpGaraSyncP)rpGaraSyncP=(async()=>{
+      const r=await client.from('tpax_jobs').insert({kind:'photos_list',so_hs:so,changes:{tpax_garage:'catalog'}}).select('id').single();
+      if(r.error)throw r.error;
+      const w=await phWait(r.data.id,100,1500);if(!w.ok)throw Error(w.msg);
+      rpGaraP=null;return rpGaraLoad();
+    })().finally(()=>{rpGaraSyncP=null;});
+    return rpGaraSyncP;
+  }
   const rpGaraHints=m=>[m.rec?.gara,m.row?.gara,m.src?.kase?.tenGara].map(clean).filter(Boolean);
   /* chưa có tên gara thì điền sẵn gợi ý khớp nhất với gara của hồ sơ (ưu tiên tên trên TPAX), không có thì lấy tên gara hồ sơ nguồn */
   function rpGaraKick(m){
@@ -7127,7 +7139,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     m.garaBusy=true;
     rpGaraLoad().then(d=>{
       if(m.dead)return;m.garaBusy=false;
-      if(!String(m.prDraft?.garage||'').trim()){const L=RP().garageList({...d,hints:rpGaraHints(m)}),g=L.sug[0]?.name||rpGaraHints(m)[0]||'';if(g){m.prDraft={...(m.prDraft||{}),garage:g};m.prGaraAuto=true;}}
+      if(!String(m.prDraft?.garage||'').trim()){const L=RP().garageList({...d,hints:rpGaraHints(m)}),one=L.hasCatalog&&L.sug.length===1?L.sug[0]:null,g=(L.hasCatalog?one?.name:L.sug[0]?.name)||rpGaraHints(m)[0]||'';if(g){m.prDraft={...(m.prDraft||{}),garage:g,garageMa:one?.ma||''};m.prGaraAuto=true;}}
       if(m.st==='prereq')rpPaint(m);
     }).catch(()=>{if(m.dead)return;m.garaBusy=false;const g=rpGaraHints(m)[0];if(g&&!String(m.prDraft?.garage||'').trim()){m.prDraft={...(m.prDraft||{}),garage:g};m.prGaraAuto=true;}if(m.st==='prereq')rpPaint(m);});
   }
@@ -7140,7 +7152,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     let L=null,fail='';
     /* b277: nhãn theo nguồn: Liên kết / Chưa liên kết (danh mục TPAX), số hồ sơ TPAX, Quản lý gara; địa chỉ dưới tên nếu danh mục có */
     const tag=v=>v.kind==='lk'?'<small class="is-lk">Liên kết</small>':v.kind==='nlk'?'<small class="is-nlk">Chưa liên kết</small>':v.kind==='tpax'?'<small>'+v.n+' hồ sơ TPAX</small>':v.kind==='manage'?'<small>Quản lý gara</small>':'';
-    const row=(v,toks,em)=>'<button type="button" role="option" data-gara="'+esc(v.name)+'" aria-selected="'+(cur&&P.garaKey(cur)===P.garaKey(v.name))+'"><span>'+(toks.length?hlName(v.name,toks):esc(v.name))+(v.dia_chi?'<i class="tp-rp-gaddr">'+esc(v.dia_chi)+'</i>':'')+'</span>'+tag(v)+(em?'<em>'+em+'</em>':'')+(cur&&P.garaKey(cur)===P.garaKey(v.name)?I.check:I.chev)+'</button>';
+    const isCur=v=>m.prDraft?.garageMa?v.ma===m.prDraft.garageMa:!!cur&&P.garaKey(cur)===P.garaKey(v.name);
+    const row=(v,toks,em)=>'<button type="button" role="option" data-gara="'+esc(v.name)+'" data-ma="'+esc(v.ma||'')+'" aria-selected="'+isCur(v)+'"><span>'+(toks.length?hlName(v.name,toks):esc(v.name))+(v.dia_chi||v.code?'<i class="tp-rp-gaddr">'+esc(v.dia_chi||'Mã '+v.code)+'</i>':'')+'</span>'+tag(v)+(em?'<em>'+em+'</em>':'')+(isCur(v)?I.check:I.chev)+'</button>';
     const hlName=(t,toks)=>{const plainCh=[...t].map(c=>rpPlainName(c)||' '),flat=plainCh.join(''),mark=new Array(t.length).fill(false);
       toks.forEach(tk=>{let j=flat.indexOf(tk);while(j>=0){for(let z=j;z<j+tk.length;z++)mark[z]=true;j=flat.indexOf(tk,j+tk.length);}});
       let out='',on=false;[...t].forEach((c,j)=>{if(mark[j]!==on){out+=on?'</mark>':'<mark>';on=mark[j];}out+=esc(c);});return out+(on?'</mark>':'');};
@@ -7155,7 +7168,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         list.innerHTML=(hit.length?'<p class="tp-rp-pg">'+hit.length+(hit.length>=80?'+':'')+' gara</p>'+hit.map(v=>row(v,toks,L.sug.includes(v)?'Gợi ý':'')).join(''):'<div class="tp-rp-pe">'+I.search+'<b>Không thấy “'+esc(raw)+'”</b><small>Thử từ ngắn hơn, hoặc dùng đúng tên vừa gõ.</small></div>')+(exact?'':own);
       }else{
         const grp=(title,arr)=>{const r=arr.filter(v=>!L.sug.includes(v)).slice(0,200);return r.length?'<p class="tp-rp-pg">'+title+' · '+arr.length+'</p>'+r.map(v=>row(v,[],'')).join(''):'';};
-        list.innerHTML=(L.hasCatalog?'':'<p class="tp-rp-gnote">'+RP_GARA_I+'<span>Danh mục gara liên kết / chưa liên kết của TPAX chưa đồng bộ về app. Đang hiện gara trên các hồ sơ TPAX đã đồng bộ và Quản lý gara.</span></p>')
+        list.innerHTML=(L.hasCatalog?'':'<p class="tp-rp-gnote">'+RP_GARA_I+'<span>Đang lấy danh mục gara từ TPAX. Trong lúc chờ, hiện tạm gara trên các hồ sơ TPAX đã đồng bộ và Quản lý gara.</span></p>')
           +(L.sug.length?'<p class="tp-rp-pg">Gợi ý theo hồ sơ</p>'+L.sug.map(v=>row(v,[],'Gợi ý')).join(''):'')
           +grp('Gara liên kết',L.lk)+grp('Gara chưa liên kết',L.nlk)+grp('Gara trong danh mục TPAX',L.cat)
           +grp(L.hasCatalog?'Gara khác trên hồ sơ TPAX':'Gara trên hồ sơ TPAX',L.tpax)+grp('Quản lý gara',L.manage)
@@ -7163,7 +7176,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       }
     };
     const close=()=>{stopFit();bg.remove();};
-    const pick=b=>{const g=clean(b.dataset.gara).slice(0,120);if(!g)return;m.prDraft={...(m.prDraft||{}),garage:g,garageMa:''};m.prGaraAuto=false;m.garaChoices=null;close();rpPaint(m);};
+    const pick=b=>{const g=clean(b.dataset.gara).slice(0,120);if(!g)return;m.prDraft={...(m.prDraft||{}),garage:g,garageMa:b.dataset.ma||''};m.prGaraAuto=false;m.garaChoices=null;close();rpPaint(m);};
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
       if(e.target.closest('[data-clear]')){inp.value='';draw();inp.focus();return;}
@@ -7173,7 +7186,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=list.querySelector('[data-gara]');if(b&&inp.value.trim())pick(b);else inp.blur();}});
     document.body.appendChild(bg);const stopFit=rpPickerViewport(bg);draw();
     swipeClose(bg,close,()=>!bg.classList.contains('is-keyboard'));
-    rpGaraLoad().then(d=>{L=P.garageList({...d,hints:rpGaraHints(m)});if(bg.isConnected)draw();}).catch(e=>{fail=anMsg(e).slice(0,120);if(bg.isConnected)draw();});
+    const fill=d=>{L=P.garageList({...d,hints:rpGaraHints(m)});if(bg.isConnected)draw();};
+    rpGaraLoad().then(d=>{fill(d);if(rpGaraStale(d))rpGaraSync(m.so).then(fill).catch(e=>{if(!L.hasCatalog&&bg.isConnected)tpToast('Chưa lấy được danh mục TPAX: '+anMsg(e).slice(0,120));});}).catch(e=>{fail=anMsg(e).slice(0,120);if(bg.isConnected)draw();});
   }
   /* src = {id, kase, vals(key), photo(url) -> Promise<Blob>, onDone()} do màn Giám định từ xa đưa sang */
   function pushRemote(src){

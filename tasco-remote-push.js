@@ -335,6 +335,20 @@
   }
   function garageList({tpax,manage,hints,catalog}={}){
     const by=new Map(),src=v=>Array.isArray(v)?v:[];
+    /* b383: đã có danh mục TPAX thì chỉ hiện đúng danh mục đó, mỗi mã một dòng (không gộp theo tên, không trộn tên trên hồ sơ) */
+    const full=garaCatalog(catalog);
+    if(full.length){
+      const used=new Map();src(tpax).forEach(x=>{const k=garaKey(x);used.set(k,(used.get(k)||0)+1);});
+      const all=full.map(x=>({name:x.ten,k:garaKey(x.ten),kind:x.lk===true?'lk':x.lk===false?'nlk':'cat',n:used.get(garaKey(x.ten))||0,ma:x.ma,...(x.dia_chi?{dia_chi:x.dia_chi}:{})}));
+      /* TPAX có nhiều gara trùng tên: hiện mã để phân biệt */
+      const same=new Map();all.forEach(e=>{const k=e.name.toLowerCase();same.set(k,(same.get(k)||0)+1);});
+      all.forEach(e=>{if(same.get(e.name.toLowerCase())>1&&e.ma)e.code=e.ma;});
+      const cmp=(a,b)=>(b.n-a.n)||a.name.localeCompare(b.name,'vi'),sug=[];
+      for(const h of src(hints)){const hk=garaKey(h);if(hk.length<3)continue;const toks=hk.split(' ');
+        all.filter(e=>{const w=e.k.split(' ');return toks.every(t=>w.includes(t));}).sort((a,b)=>Number(b.k===hk)-Number(a.k===hk)||cmp(a,b)).slice(0,4).forEach(e=>{if(!sug.includes(e))sug.push(e);});}
+      const of=k=>all.filter(e=>e.kind===k).sort(cmp);
+      return {sug,lk:of('lk'),nlk:of('nlk'),cat:of('cat'),tpax:[],manage:[],hasCatalog:true,key:garaKey};
+    }
     /* cùng một gara có thể ghi nhiều kiểu (hoa/thường, "Công ty TNHH ..."): gộp theo garaKey. Tên hiện: theo danh mục TPAX nếu có,
        không thì cách ghi gặp nhiều nhất trên hồ sơ TPAX */
     const put=(raw,kind,extra)=>{const name=clip(raw,160),k=garaKey(name);if(!name||k.length<2)return;let e=by.get(k);
@@ -342,7 +356,6 @@
       else if(RANK[kind]>RANK[e.kind]){e.kind=kind;e.raw.clear();if(extra)Object.assign(e,extra);}
       if(kind==='tpax')e.n++;
       if(kind===e.kind)e.raw.set(name,(e.raw.get(name)||0)+(RANK[kind]===3?1000:1));};
-    garaCatalog(catalog).forEach(x=>put(x.ten,x.lk===true?'lk':x.lk===false?'nlk':'cat',{ma:x.ma,dia_chi:x.dia_chi}));
     src(tpax).forEach(x=>put(x,'tpax'));src(manage).forEach(x=>put(x,'manage'));
     const all=[...by.values()].map(e=>{const top=[...e.raw.entries()].sort((a,b)=>b[1]-a[1])[0];return {name:top?top[0]:e.name,k:e.k,kind:e.kind,n:e.n,...(e.ma?{ma:e.ma}:{}),...(e.dia_chi?{dia_chi:e.dia_chi}:{})};});
     const cmp=(a,b)=>(b.n-a.n)||a.name.localeCompare(b.name,'vi');
