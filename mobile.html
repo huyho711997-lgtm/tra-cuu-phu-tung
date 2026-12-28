@@ -3824,9 +3824,11 @@ window.TascoBootSplash = (() => {
   <div class="ws-home-grid">
     <button type="button" class="hb-search" onclick="tascoGo('lookup')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Tra phụ tùng theo hãng, dòng xe…</button>
     <section class="hb-card" data-hb data-admin-only hidden aria-label="Hồ sơ TPAX chờ duyệt">
-      <div class="hb-head"><button type="button" class="hb-num" data-hb-n data-hb-retry aria-label="Số hồ sơ chờ duyệt, chạm để tải lại">–</button><div class="hb-label">hồ sơ chờ bạn<br>duyệt ở LV2<small data-hb-note></small></div><button type="button" class="hb-go" data-hb-go disabled>Duyệt ngay →</button></div>
-      <div class="hb-cap"><span>Zone đang xử lý</span><button type="button" onclick="window.TascoTpaxClaims&amp;&amp;TascoTpaxClaims.openList({})">Tất cả hồ sơ</button></div>
-      <div class="hb-seg"><button type="button" data-hb-stage="gd" disabled><i></i><b>–</b><small>Giám định</small></button><button type="button" data-hb-stage="pa" disabled><i></i><b>–</b><small>Phương án</small></button><button type="button" data-hb-stage="bt" disabled><i></i><b>–</b><small>Bồi thường</small></button></div>
+      <div class="hb-head"><button type="button" class="hb-title" data-hb-mine><i aria-hidden="true"></i><span data-hb-title>Hồ sơ chờ bạn duyệt</span></button><button type="button" class="hb-all" data-hb-all>Tất cả ›</button></div>
+      <div class="hb-next"><div class="hb-info"><b data-hb-plate>–</b><small data-hb-sub>Đang tải…</small></div><button type="button" class="hb-go" data-hb-go hidden>Duyệt<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span></button></div>
+      <small class="hb-note" data-hb-note></small>
+      <div class="hb-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="hb-seg"><button type="button" data-hb-stage="gd" disabled><b>–</b><small>Giám định</small></button><button type="button" data-hb-stage="pa" disabled><b>–</b><small>Phương án</small></button><button type="button" data-hb-stage="bt" disabled><b>–</b><small>Bồi thường</small></button></div>
     </section>
     <div class="ws-shortcuts">
       <button type="button" class="ws-shortcut" data-t="1" onclick="tascoGo('lookup')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="i-fill" cx="11" cy="11" r="6.5"/><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span><strong>Phụ tùng</strong></span></button>
@@ -3866,7 +3868,6 @@ window.TascoBootSplash = (() => {
       <button aria-label="Biểu mẫu dùng chung" type="button" class="ws-shortcut ws-shortcut--wide" data-feature="forms" onclick="tascoGo('forms')"><svg class="ws-icon tasco-di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-fill" d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z"/><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z"/><path d="M14 3.5V8h4.5M8.8 12.4h6.4M8.8 15.9h4.2"/></svg><span><strong>Biểu mẫu</strong><small>Word &amp; PDF xem ngay trong ứng dụng.</small></span><svg class="ws-icon ws-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       </div></div>
     </div>
-    <div class="hb-todo" data-admin-only hidden><div data-hb-todo hidden><div class="hb-todo-h"><span>Cần xử lý trước</span><button type="button" data-hb-all>Xem tất cả</button></div><div class="hb-list" data-hb-list></div></div></div>
   </div>
 </section>
 <section id="accountSection" data-shell-page="account" class="ws-journey ws-account-page" hidden aria-labelledby="accountPageTitle">
@@ -33256,8 +33257,8 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <link rel="stylesheet" href="tasco-notice-admin.css?v=1">
 <script src="tasco-notice-preferences.js"></script>
 <script src="tasco-notice-admin.js"></script>
-<link rel="stylesheet" href="tasco-home-board.css?v=402-trang-chu">
-<script defer src="tasco-home-board.js?v=402-trang-chu"></script>
+<link rel="stylesheet" href="tasco-home-board.css?v=403-trang-chu">
+<script defer src="tasco-home-board.js?v=403-trang-chu"></script>
 <link rel="stylesheet" href="tasco-tpax-claims.css?v=401-gui-zalo-gon">
 <link rel="stylesheet" href="tasco-tpax-reserve.css?v=380-kho">
 <link rel="stylesheet" href="tasco-weather.css?v=370">
@@ -33283,7 +33284,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-speed.js?v=381-toc-do"></script>
 <script src="tasco-tpax-zshare.js?v=401-gui-zalo-gon"></script>
 <script src="tasco-tpax-reserve.js?v=380-kho"></script>
-<script src="tasco-tpax-claims.js?v=402-trang-chu"></script>
+<script src="tasco-tpax-claims.js?v=403-trang-chu"></script>
 <script src="tasco-weather.js?v=370"></script>
 </body>
 </html>
