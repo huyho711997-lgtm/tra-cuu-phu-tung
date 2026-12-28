@@ -4803,3 +4803,12 @@ html.dark .tp-pdf-tile.tp-pq.is-wait>i:not(.tp-pq-i){background:var(--ws-surface
 #tpaxPage .dr-card .dr-who :is(small.dr-xe,small.dr-kh,small.dr-gara){font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}
 #tpaxPage .dr-card .dr-dp{font-size:12px;font-weight:700;letter-spacing:0}
 #tpaxPage .dr-card .dr-dp svg{width:13px;height:13px}
+/* b408: màn chi tiết — giảm cỡ chữ thẻ đầu (tên gara, viên Số HS, dự phòng) và khối Số tiền bồi thường cho cân với phần còn lại */
+.tp-hero .rm-dv-ht .rm-gname{font-size:15px;font-weight:750;letter-spacing:-.01em}
+.tp-hero .rm-dv-ht .tp-hero-id>.tp-hero-so,.tp-hero .rm-dv-ht .tp-hero-dp{min-height:24px;font-size:10.5px}
+.tp-hero .rm-dv-ht .tp-hero-so b{font-weight:650}
+.tp-hero .rm-dv-ht .tp-hero-dp{font-weight:700}
+.tp-hero .rm-dv-ht :is(.tp-hero-so,.tp-hero-dp) svg{width:12px;height:12px}
+.tp-kl>header{padding:11px 14px 10px}
+.tp-kl header strong{font-size:18px;letter-spacing:-.3px;line-height:1.3}
+.tp-kl header u{font-size:12px}
