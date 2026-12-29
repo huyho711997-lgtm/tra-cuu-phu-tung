@@ -27,5 +27,5 @@ test('b298: quá 12 giờ thì không khôi phục; đang chờ khôi phục th�
   const a=make({at:Date.now(),so:'S1',email:'a@x.vn'}),before=a.store.tasco_tpax_pos;a.env.ov.hidden=false;a.posSave();assert.equal(a.store.tasco_tpax_pos,before);
 });
 test('b298: người dùng đóng màn Hồ sơ TPAX thì xóa; thông báo được ưu tiên hơn khôi phục',()=>{
-  assert.ok(src.includes('localStorage.removeItem(POS_KEY)'));assert.ok(src.includes('function noticeOpen(so){noticeSeq++;resume=null;'));
+  assert.ok(src.includes('localStorage.removeItem(POS_KEY)'));assert.ok(src.includes('function noticeOpen(so,tab){noticeSeq++;resume=null;'));
 });

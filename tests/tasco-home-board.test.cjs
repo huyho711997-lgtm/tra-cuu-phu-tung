@@ -23,3 +23,22 @@ test('banner trang chủ giãn hết chiều ngang, không co theo chữ của t
   const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'tasco-home-highlights.css'), 'utf8');
   assert.match(css, /#homeSection \.wh-carousel\{[^}]*align-self:stretch;width:100%/);
 });
+/* b415: nút Duyệt trên thẻ "Hồ sơ chờ bạn duyệt" phải mở tab Duyệt giá, không phải tab Bổ sung */
+test('nút Duyệt ở trang chủ mở thẳng tab Duyệt giá của hồ sơ',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const board=fs.readFileSync(path.join(__dirname,'..','tasco-home-board.js'),'utf8');
+  const js=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  assert.match(board,/openReview\(so\)/);
+  assert.match(js,/function openReview\(so\)\{noticeOpen\(so,'duyet'\);\}/);
+  assert.match(js,/openCase:so=>noticeOpen\(so\),openReview,/);
+  /* chạy thật goCase với stub: tab truyền vào phải tới setTab; mặc định vẫn là Bổ sung */
+  const src=js.slice(js.indexOf('function goCase('),js.indexOf('async function goPasc('));
+  const run=tab=>{
+    const log=[];
+    const goCase=new Function('ov','rows','openSo','openDetail','setTab','anBannerOff','loading','tpToast','setTimeout',src+';return goCase;')(
+      {hidden:false},[{so_hs:'TPAX/1'}],'',so=>log.push('open:'+so),t=>log.push('tab:'+t),()=>log.push('banner'),false,()=>{},()=>{});
+    tab===undefined?goCase('TPAX/1'):goCase('TPAX/1',tab);return log;
+  };
+  assert.deepEqual(run('duyet'),['open:TPAX/1','tab:duyet']);
+  assert.deepEqual(run(),['open:TPAX/1','tab:bo_sung','banner']);
+});

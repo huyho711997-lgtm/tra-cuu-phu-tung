@@ -7489,7 +7489,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   /* ---------- mở từ thông báo "Đồng bộ TPAX bị lỗi / đã chạy lại" ----------
    * Thông báo đẩy mở mobile?tpax-sync=1 (hoặc gửi TASCO_OPEN_TPAX nếu app đang mở). Chờ app sẵn sàng
    * (đã mở khoá, đã đăng nhập, đã biết quyền) rồi mới mở; open() vẫn tự chặn tài khoản không phải admin. */
-  let noticeWant=0,noticeSo='',noticeRef='',noticeSeq=0;
+  let noticeWant=0,noticeSo='',noticeRef='',noticeSeq=0,noticeTab='bo_sung';
   /* b298: nhớ chỗ đang đứng (màn Hồ sơ TPAX, hồ sơ, tab, bộ lọc, vị trí cuộn). iOS đóng app chạy nền rồi mở lại thì quay về đúng chỗ (tối đa 12 giờ).
      Chỉ lưu trên máy này; người dùng tự bấm đóng màn Hồ sơ TPAX thì xóa. */
   const POS_KEY='tasco_tpax_pos',POS_TTL=12*3600000;
@@ -7537,17 +7537,18 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(Date.now()-noticeWant>5*60000){noticeWant=0;return;} // quá lâu chưa sẵn sàng (chưa đăng nhập...) thì thôi
     if(!noticeReady())return;
     noticeWant=0;try{root.updateView&&root.TascoAppShell.page!=='home'&&root.updateView('home');}catch(_){}
-    const so=noticeSo,ref=noticeRef,seq=noticeSeq;noticeSo='';noticeRef='';
+    /* b415: noticeTab = tab cần mở (mặc định Bổ sung; nút Duyệt ở trang chủ xin tab Duyệt giá) */
+    const so=noticeSo,ref=noticeRef,seq=noticeSeq,tab=noticeTab;noticeSo='';noticeRef='';noticeTab='bo_sung';
     if(ref){if(root.TascoFeatures?.known?.()&&!root.TascoFeatures.isAdmin())return;open();void goPasc(ref,seq);return;}
-    if(so&&openSo===so&&dEl()&&ov&&!ov.hidden)return setTab('bo_sung');
-    open();if(so)goCase(so);
+    if(so&&openSo===so&&dEl()&&ov&&!ov.hidden)return setTab(tab);
+    open();if(so)goCase(so,tab);
   }
-  /* Mở đúng hồ sơ (tab Bổ sung) sau khi danh sách tải xong; quá 20 giây chưa thấy hồ sơ thì báo */
-  function goCase(so){
+  /* Mở đúng hồ sơ (mặc định tab Bổ sung) sau khi danh sách tải xong; quá 20 giây chưa thấy hồ sơ thì báo */
+  function goCase(so,tab='bo_sung'){
     const t0=Date.now();
     const tick=()=>{
       if(ov?.hidden)return;
-      if(rows.some(r=>r.so_hs===so)){if(openSo!==so)openDetail(so);setTab('bo_sung');anBannerOff(so);return;}
+      if(rows.some(r=>r.so_hs===so)){if(openSo!==so)openDetail(so);setTab(tab);if(tab==='bo_sung')anBannerOff(so);return;}
       if(Date.now()-t0>20000||(!loading&&rows.length&&Date.now()-t0>4000)){tpToast('Không tìm thấy hồ sơ '+so+' trong danh sách TPAX.');return;}
       setTimeout(tick,300);
     };
@@ -7571,7 +7572,9 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(seq===noticeSeq&&!ov?.hidden)tpToast('Không tìm thấy hồ sơ từ thông báo. Kiểm tra danh sách TPAX.');
   }
   function openPasc(ref){if(!/^[a-f0-9]{32}$/.test(ref||''))return;noticeSeq++;resume=null;noticeRef=ref;noticeSo='';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
-  function noticeOpen(so){noticeSeq++;resume=null;noticeRef='';noticeSo=typeof so==='string'&&anSoOk(so)?so:'';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
+  function noticeOpen(so,tab){noticeSeq++;resume=null;noticeRef='';noticeSo=typeof so==='string'&&anSoOk(so)?so:'';noticeTab=noticeSo&&tab==='duyet'?'duyet':'bo_sung';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
+  /* b415: mở thẳng tab Duyệt giá của hồ sơ (nút Duyệt trên thẻ "Hồ sơ chờ bạn duyệt" ở trang chủ). Chỉ mở, không ghi gì lên TPAX */
+  function openReview(so){noticeOpen(so,'duyet');}
   try{
     const u=new URL(location.href);
     if(u.searchParams.get('tpax-sync')==='1'){u.searchParams.delete('tpax-sync');history.replaceState(history.state,'',u);noticeOpen();}
@@ -7605,5 +7608,5 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const input=$('[data-tp-q]');if(input)input.value=q;
     paint();
   }
-  root.TascoTpaxClaims={homeRows,openList,isWaiting:isWaitingApproval,configure(o){if(typeof o?.client==='function')getClient=o.client;mailAccess();noticePump();bgBoot();pqBoot();},open,close,openMail,mailAccess,openFromNotice:noticeOpen,openCase:so=>noticeOpen(so),openPasc,pushRemote,remotePushed};
+  root.TascoTpaxClaims={homeRows,openList,isWaiting:isWaitingApproval,configure(o){if(typeof o?.client==='function')getClient=o.client;mailAccess();noticePump();bgBoot();pqBoot();},open,close,openMail,mailAccess,openFromNotice:()=>noticeOpen(),openCase:so=>noticeOpen(so),openReview,openPasc,pushRemote,remotePushed};
 })(window);

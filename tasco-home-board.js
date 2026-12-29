@@ -96,8 +96,9 @@
     if(t.dataset.hbStage){const g=data?.stages.find(x=>x.k===t.dataset.hbStage);if(g&&g.n)list({names:g.names});return;}
     if(t.matches('[data-hb-all]'))return void list({});
     if(t.matches('[data-hb-mine]')){if(data?.mine.length)list({find:'chờ lv'+MY_LEVEL});return;}
-    /* nút Duyệt hoặc cả khối navy: chỉ mở hồ sơ, không ghi gì lên TPAX */
-    if(data?.mine[0])return void api()?.openCase(data.mine[0].so_hs);
+    /* nút Duyệt hoặc cả khối navy: mở thẳng tab Duyệt giá của hồ sơ (b415), chỉ mở, không ghi gì lên TPAX.
+       App bản cũ chưa có openReview thì quay về mở hồ sơ như trước */
+    if(data?.mine[0]){const a=api(),so=data.mine[0].so_hs;return void(a?.openReview?a.openReview(so):a?.openCase(so));}
     if(failed)refresh(true);
   });
   /* đổi tài khoản / mất quyền: xoá số liệu cũ ngay */
