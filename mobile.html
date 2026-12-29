@@ -18817,7 +18817,8 @@ window.TascoCloud = (() => {
     /* Trang album: gắn cờ để CSS thu gọn phần đầu, và tóm tắt album trên một dòng */
     const shell=root.querySelector('.personal-cloud');if(shell)shell.dataset.albumView=album?'open':'home';
     const meta=root.querySelector('[data-cloud-hero-meta]');
-    if(meta&&!album){meta.hidden=false;meta.innerHTML='<span><b>'+state.albums.length+'</b>&nbsp;album</span><span class="is-synced">Ảnh tự lưu lên Cloud</span>';}
+    const albumCount=root.querySelector('[data-cloud-album-count]');if(albumCount){albumCount.hidden=!state.albums.length;albumCount.textContent=state.albums.length+' album';}
+    if(meta&&!album){meta.hidden=true;meta.textContent='';}   // b417: số album + tự lưu đã nằm trong khu dung lượng
     else if(meta){meta.hidden=!album;if(album){const synced=state.albumMode==='cloud';meta.innerHTML='<span><b>'+album.photo_ids.length+'</b>&nbsp;ảnh</span><span class="'+(synced?'is-synced':'is-local')+'">'+(synced?'Đã đồng bộ Cloud':'Chỉ trên máy này')+'</span><span>Tạo '+esc(new Date(album.created_at).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}))+'</span>';}}
     state.allAlbumsSheet?.refresh();   // bảng "Tất cả album" đang mở: cập nhật sau khi đổi tên / xoá
   }
@@ -19109,21 +19110,28 @@ window.TascoCloud = (() => {
     const searchField=`<label class="cloud-search">${icon('search')}<input type="search" data-cloud-search placeholder="${state.config.mode==='mobile'?'Tìm nội dung, địa điểm…':'Tìm theo nội dung hoặc địa điểm…'}" aria-label="Tìm ảnh"></label>`;
     const dateField='<div class="cloud-date"><span>Ngày chụp</span><button type="button" data-cloud-date data-action="date" class="cloud-date-trigger" aria-label="Chọn ngày và giờ chụp"><span data-cloud-date-label>Tất cả ngày</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg></button></div>';
     const reloadButton=`<button class="cloud-button" type="button" data-action="refresh" aria-label="Tải lại thư viện" title="Tải lại thư viện">${icon('refresh')}</button>`;
+    /* b417: nút tải lại trong ô tìm giống danh sách hồ sơ TPAX: hai mũi tên trượt ngược chiều khi đang tải, xong thì vẽ dấu ✓; vệt sáng chạy quanh ô tìm */
+    const syncArrow=(c,d)=>'<svg class="'+c+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path '+d+'/></svg>';
+    const syncButton='<button class="cloud-sync" type="button" data-action="refresh" aria-label="Tải lại thư viện" title="Tải lại thư viện">'+syncArrow('cs-a1','d="M4 9h15l-4-4"')+syncArrow('cs-a2','d="M20 15H5l4 4"')+syncArrow('cs-ck','pathLength="1" d="m5 12.5 4.5 4.5L19 7.5"')+'</button>';
+    const ringRect=(cls,len)=>'<rect class="'+cls+'" width="100%" height="100%" rx="15" pathLength="100"'+(len?' style="stroke-dasharray:'+len+' '+(100-len)+';animation-delay:'+((len-100)*.022).toFixed(3)+'s"':'')+'/>';
+    const syncRing='<svg class="cloud-ring" aria-hidden="true">'+ringRect('rt')+Array.from({length:16},(_,i)=>ringRect('rc',40-2.5*i)).join('')+ringRect('rh',.6)+ringRect('rf')+'</svg>';
     const mobileHeader=`<header class="cloud-hero" aria-labelledby="cloudPageTitle">
   <div class="cloud-journey-top"><button type="button" data-action="album-back" aria-label="Quay lại Cloud hoặc trang chủ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · THƯ VIỆN CÁ NHÂN</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div>
   <div class="cloud-hero-copy"><span class="cloud-eyebrow" data-cloud-eyebrow>KHÔNG GIAN LƯU TRỮ CỦA BẠN</span><div class="cloud-album-title"><h1 id="cloudPageTitle" tabindex="-1">Cloud của tôi</h1><button type="button" class="cloud-album-rename-button" data-action="rename-active-album" aria-label="Quản lý album" title="Quản lý album" aria-haspopup="dialog" hidden disabled>${moreIcon}</button><button type="button" class="cloud-album-refresh" data-action="refresh" aria-label="Làm mới album" title="Làm mới album">${icon('refresh')}</button></div><div class="cloud-hero-meta" data-cloud-hero-meta hidden></div><p data-cloud-intro>Tạo album theo hồ sơ, mở album rồi bắt đầu chụp.</p></div>
   <div class="cloud-hero-icon" aria-hidden="true">${icon('cloud')}</div>
   <section class="cloud-vault" data-cloud-usage aria-label="Dung lượng thư viện ảnh" aria-busy="true" data-limit="none" title="Tính theo ảnh đã lưu trong ứng dụng">
-    <div class="cv-ring" data-cloud-usage-track data-unknown="true" aria-label="Dung lượng đã sử dụng" aria-valuemin="0" aria-valuemax="100" style="--p:0"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="cv-ring-bg" cx="24" cy="24" r="20" pathLength="100"/><circle class="cv-ring-fg" cx="24" cy="24" r="20" pathLength="100"/></svg><b class="cv-pct" data-cloud-usage-percent></b><span class="cv-ico" aria-hidden="true">${icon('cloud')}</span></div>
     <div class="cv-info" aria-live="polite"><small class="cv-label">Đã dùng</small><div class="cv-top"><strong class="cv-used" data-cloud-used data-empty="true">Đang tính…</strong><em data-cloud-cap></em></div><div class="cv-left"><span>Còn lại</span><b data-cloud-remaining data-empty="true">Chưa có hạn mức</b></div></div>
     <button type="button" class="cv-limit" data-action="storage-capacity" aria-haspopup="dialog" aria-label="Thiết lập tổng dung lượng thư viện" disabled><span>Thiết lập tổng dung lượng</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 16 16.5 3.5a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Z"/></svg></button>
+    <!-- b417: dải dung lượng mảnh thay vòng tròn; số album và trạng thái tự lưu gộp vào đây (bỏ dòng riêng dưới tiêu đề) -->
+    <div class="cv-bar" data-cloud-usage-track data-unknown="true" aria-label="Dung lượng đã sử dụng" aria-valuemin="0" aria-valuemax="100" style="--p:0"><i></i></div>
+    <div class="cv-meta"><span class="cv-sync"><i aria-hidden="true"></i>Ảnh tự lưu lên Cloud</span><span class="cv-albums" data-cloud-album-count hidden></span><span class="cv-pct-t">Đã dùng <b data-cloud-usage-percent></b></span></div>
     <p class="cv-note" data-cloud-usage-note>Tính theo ảnh đã lưu trong ứng dụng.</p>
   </section>
   <div class="cloud-hero-actions"><button type="button" class="cloud-button cloud-primary" data-action="capture" disabled>${icon('camera')}<span data-cloud-capture-label>Đang kết nối…</span><svg class="cloud-capture-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button><button type="button" class="cloud-button cloud-upload-button" data-action="upload-photos" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/></svg><span>Tải ảnh lên</span></button></div>
 </header>`;
     root.innerHTML=`<section class="personal-cloud" data-cloud-theme="${state.config.mode}">
       ${state.config.mode==='mobile'?mobileHeader:`<header class="cloud-hero"><div class="cloud-hero-icon">${icon('cloud')}</div><div class="cloud-hero-copy"><span class="cloud-eyebrow">TASCO DLK · THƯ VIỆN CÁ NHÂN</span><h1>Cloud của tôi</h1><p>${state.config.mode==='mobile'?'Lưu ảnh có ngày giờ và địa điểm. Quản lý mọi ảnh trong một nơi.':'Ảnh chụp có ngày giờ và địa điểm, lưu trên Cloudinary của bạn.'}</p></div><div class="cloud-hero-actions">${state.config.mode==='mobile'?`<button type="button" class="cloud-button cloud-primary" data-action="capture" disabled>${icon('camera')}Chụp ảnh</button>`:`<a class="cloud-button cloud-primary" href="mobile.html" target="_blank" rel="noopener">${icon('camera')}Mở camera mobile</a>`}</div></header>`}
-      ${state.config.mode==='mobile'?`<div class="cloud-control-panel"><div class="cloud-panel-heading"><h2>Tìm ảnh đã lưu</h2><button type="button" class="cloud-clear-filters" data-action="clear-filters" hidden>${icon('close')}Xóa lọc</button></div><div class="cloud-toolbar">${searchField}</div><div class="cloud-details-row">${dateField}${reloadButton}</div></div>`:`<div class="cloud-toolbar">${searchField}${dateField}${reloadButton}</div>`}
+      ${state.config.mode==='mobile'?`<div class="cloud-control-panel"><div class="cloud-panel-heading"><h2>Tìm ảnh đã lưu</h2><button type="button" class="cloud-clear-filters" data-action="clear-filters" hidden>${icon('close')}Xóa lọc</button></div><div class="cloud-sbar" role="search">${searchField}${dateField}${syncButton}${syncRing}</div><button type="button" class="cloud-date-chip" data-action="date" data-cloud-date-chip hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><span data-cloud-date-chip-label></span></button></div>`:`<div class="cloud-toolbar">${searchField}${dateField}${reloadButton}</div>`}
       <div class="cloud-account-line"${state.config.mode==='mobile'?' hidden':''}><span data-cloud-account>Đang kết nối tài khoản…</span><span data-cloud-target></span></div>
       <div class="cloud-login" hidden></div>
       <div class="cloud-feedback" role="status" aria-live="polite" hidden></div>
@@ -19420,6 +19428,18 @@ window.TascoCloud = (() => {
       return `<section class="cloud-day-group" aria-label="${esc(label)}"><header class="cloud-day-heading"><div><h3>${esc(label)}</h3>${key===dayKey(today)||key===dayKey(yesterday)?`<time>${esc(group.date.toLocaleDateString('vi-VN',{day:'numeric',month:'long',year:'numeric'}))}</time>`:''}</div><span>${group.rows.length} ảnh</span></header><div class="cloud-day-grid">${group.rows.map(row=>card(row)).join('')}</div></section>`;
     }).join('');
   }
+  /* b417: lớp cl-syncing khi đang tải thư viện; lúc tải xong không lỗi thì cl-synced 2,2 giây (dấu ✓ xanh, viền sáng chạy kín) */
+  function paintSyncState(root){
+    const shell=root.querySelector('.personal-cloud');if(!shell)return;
+    const was=shell.classList.contains('cl-syncing');shell.classList.toggle('cl-syncing',Boolean(state.busy));
+    if(state.busy){clearTimeout(state.syncedTimer);shell.classList.remove('cl-synced');return;}
+    if(was&&!state.error){shell.classList.add('cl-synced');clearTimeout(state.syncedTimer);state.syncedTimer=setTimeout(()=>shell.classList.remove('cl-synced'),2200);}
+  }
+  /* b417: đang lọc theo ngày thì hiện chip ngày dưới ô tìm (nút lịch trong ô tìm chỉ còn biểu tượng) */
+  function paintDateChip(root){
+    const chip=root.querySelector('[data-cloud-date-chip]'),label=root.querySelector('[data-cloud-date-label]');if(!chip||!label)return;
+    chip.hidden=!state.date;chip.querySelector('[data-cloud-date-chip-label]').textContent=state.date?[...label.childNodes].map(n=>n.textContent.trim()).filter(Boolean).join(' · '):'';
+  }
   function paint() {
     const root=state.root;if(!visible())return;
     root.querySelector('[data-cloud-account]').textContent=state.user?state.user.email+' · '+state.count+' ảnh'+(state.pending.length?' · '+state.pending.length+' chờ đồng bộ':''):state.busy?state.stage:'Chưa kết nối Cloud';
@@ -19428,6 +19448,7 @@ window.TascoCloud = (() => {
     const feedback=root.querySelector('.cloud-feedback');feedback.textContent=state.error||(state.busy?state.stage:state.config.mode==='mobile'?'':state.storageWarning);feedback.hidden=!feedback.textContent;feedback.dataset.error=Boolean(state.error);
     const clear=root.querySelector('[data-action="clear-filters"]');if(clear)clear.hidden=!Boolean(state.query.trim()||state.date);paintCategories();
     root.querySelectorAll('[data-action="refresh"]').forEach(reload=>{reload.disabled=state.busy;reload.setAttribute('aria-busy',String(state.busy));});
+    paintSyncState(root);paintDateChip(root);
     const capture=root.querySelector('[data-action="capture"]');if(capture){capture.disabled=!cloudReady()&&(state.busy||!state.error);const label=capture.querySelector('[data-cloud-capture-label]');if(label)label.textContent=cloudReady()?(activeAlbum()?'Chụp vào album':'Chọn album để chụp'):state.busy?'Đang kết nối…':state.error?'Thử kết nối lại':'Kết nối để chụp';}
     applyGalleryPreferences();
     const grid=root.querySelector('.personal-cloud>.cloud-grid'),html=gallery(state.rows);if(grid._html!==html){grid.innerHTML=html;grid._html=html;}
@@ -25148,6 +25169,97 @@ html.dark .cloud-albums-sheet .cas-sort button[aria-pressed=true]{border-color:#
 .cloud-albums-sheet .cas-new svg{width:18px;height:18px}
 .cloud-albums-sheet .cas-new:active{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){.cloud-albums-sheet,.cloud-albums-sheet .cas-panel{transition:none}}
+/* b417: đầu trang "Cloud của tôi" gọn lại.
+   - Khu dung lượng: bỏ khung thẻ và vòng tròn, thay bằng dải mảnh; số album + "Ảnh tự lưu lên Cloud" gộp vào dòng dưới dải (bỏ dòng riêng dưới tiêu đề, hết bị đè chữ).
+   - Nút "Chọn album để chụp"/Tải lên thấp hơn (44px).
+   - Ô tìm làm theo danh sách hồ sơ TPAX: một thanh duy nhất có nút lịch và nút tải lại; khi tải thư viện có vệt sáng chạy quanh ô, mũi tên trượt, xong vẽ dấu ✓ xanh; thẻ album có quầng sáng lướt qua. */
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault{grid-template-columns:minmax(0,1fr) 28px;grid-template-areas:'info limit' 'bar bar' 'meta meta' 'note note';column-gap:10px;row-gap:0;align-items:center;margin:12px 0 0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-info{grid-area:info;display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-top{flex-wrap:nowrap;min-width:0}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-used{font-size:17px;line-height:1.2}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-used small{font-size:10.5px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-top em{font-size:11px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-left{flex-wrap:nowrap;font-size:11px;white-space:nowrap}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-limit{grid-area:limit;width:28px;height:28px;border-radius:9px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-limit svg{width:13px;height:13px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-note{grid-area:note;margin-top:6px}
+.cloud-vault .cv-bar{grid-area:bar;position:relative;height:5px;margin:7px 0 6px;border-radius:99px;background:rgba(218,236,240,.14);overflow:hidden}
+.cloud-vault .cv-bar>i{position:absolute;inset:0 auto 0 0;width:calc(var(--p,0) * 1%);border-radius:inherit;background:linear-gradient(90deg,#65b4bd,#a8dce0);box-shadow:0 0 8px rgba(132,191,199,.6);transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.cloud-vault .cv-bar[data-unknown=true]{background:repeating-linear-gradient(90deg,rgba(157,207,214,.34) 0 3px,transparent 3px 7px)}
+.cloud-vault .cv-bar[data-unknown=true]>i{opacity:0}
+.cloud-vault .cv-bar[data-full=true]>i{background:linear-gradient(90deg,#e9a86a,#f3c48d);box-shadow:0 0 8px rgba(243,196,141,.55)}
+.cloud-vault .cv-meta{grid-area:meta;display:flex;align-items:center;min-width:0;margin-left:-3px;padding-left:3px;font-size:11px;line-height:1.4;color:#b8dce2;white-space:nowrap;overflow:hidden}
+.cloud-vault .cv-meta [hidden]{display:none!important}
+.cloud-vault .cv-sync{display:inline-flex;align-items:center;min-width:0;color:#9dcfd6}
+.cloud-vault .cv-sync>i{flex:0 0 6px;width:6px;height:6px;margin-right:6px;border-radius:50%;background:#84bfc7;box-shadow:0 0 0 3px rgba(132,191,199,.22)}
+.cloud-vault .cv-albums{display:inline-flex;align-items:center}
+.cloud-vault .cv-albums::before{content:'';flex:0 0 3px;width:3px;height:3px;margin:0 7px;border-radius:50%;background:rgba(184,220,226,.55)}
+.cloud-vault .cv-pct-t{margin-left:auto;padding-left:10px;color:#9dcfd6}
+.cloud-vault .cv-pct-t b{font-weight:650;color:#fff;font-variant-numeric:tabular-nums}
+.cloud-vault .cv-pct-t:has(b:empty){display:none}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile][data-album-view=home] .cloud-hero-actions{display:flex!important;gap:8px;margin-top:10px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile][data-album-view=home] .cloud-hero-actions .cloud-primary{min-height:44px;padding:9px 16px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile][data-album-view=home] .cloud-hero-actions .cloud-upload-button{flex:0 0 44px;width:44px;min-width:44px;min-height:44px}
+/* Ô tìm một thanh */
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-control-panel{display:block!important}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar{position:relative;display:flex;align-items:center;gap:6px;height:50px;padding:0 7px 0 14px;border:1px solid var(--ws-line,#d9e5ea);border-radius:16px;background:var(--ws-surface,#fff);box-shadow:0 10px 22px -16px rgba(20,48,79,.55);transition:border-color .2s}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar:focus-within{border-color:var(--app-teal,#387c89)}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-search{flex:1;display:flex;align-items:center;gap:9px;min-width:0;height:100%;min-height:0;margin:0;padding:0;border:0!important;border-radius:0;background:transparent!important;box-shadow:none!important}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-search>svg{position:static;flex:none;width:17px;height:17px;transform:none;color:var(--ws-muted,#587484)}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-search input{flex:1;min-width:0;height:100%;margin:0;padding:0;border:0;outline:0;border-radius:0;background:transparent;box-shadow:none;font-size:16px;-webkit-appearance:none;appearance:none}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-search input::placeholder{font-size:13px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-date{flex:none;display:block;min-width:0}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-date>span{display:none}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-date-trigger{position:relative;display:grid!important;place-items:center;width:34px!important;height:34px!important;min-height:34px!important;margin:0!important;padding:0!important;border:0!important;border-radius:11px;background:var(--ws-soft,#edf4f6)!important;color:var(--ws-accent-text,#2b6a73)!important;box-shadow:none!important}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-date-trigger [data-cloud-date-label]{display:none!important}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-date-trigger>svg{width:17px;height:17px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sbar .cloud-date-trigger[data-value]:not([data-value=""])::after{content:'';position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#2fae92;box-shadow:0 0 0 2px var(--ws-soft,#edf4f6)}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sync{position:relative;flex:none;width:34px;height:34px;min-height:34px;padding:0;overflow:hidden;border:0;border-radius:11px;background:#1b3858;color:#fff;cursor:pointer;transition:transform .18s ease,background-color .3s}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sync:disabled{opacity:1;cursor:default}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sync:active:not(:disabled){transform:scale(.94)}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sync:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:2px}
+.cloud-sync svg{position:absolute;left:9px;width:16px;height:16px;color:#fff}
+.cloud-sync .cs-a1{top:6px}.cloud-sync .cs-a2{top:12px}
+.cloud-sync .cs-ck{top:9px;opacity:0;stroke-dasharray:1;stroke-dashoffset:1}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile][data-album-view=open] .cloud-sync{display:none}
+.cloud-sbar>.cloud-ring{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible;pointer-events:none}
+.cloud-ring rect{fill:none;stroke-width:2;opacity:0}
+.cloud-ring .rt{stroke:#38a294;stroke-width:1.5}
+.cloud-ring .rc{stroke:#24a392}
+.cloud-ring .rh{stroke:#35bfa9;stroke-width:2.6;stroke-linecap:round}
+.cloud-ring .rf{stroke:#2fae92;stroke-dasharray:100 100}
+.personal-cloud.cl-syncing .cloud-sbar>.cloud-ring{filter:drop-shadow(0 0 3px rgba(46,186,165,.45))}
+.personal-cloud.cl-syncing .cloud-ring .rt{opacity:.16}
+.personal-cloud.cl-syncing .cloud-ring .rc{opacity:.12}
+.personal-cloud.cl-syncing .cloud-ring .rh{opacity:1}
+.personal-cloud.cl-syncing .cloud-ring :is(.rc,.rh){animation:cl-comet 2.2s linear infinite}
+.personal-cloud.cl-syncing .cloud-sync .cs-a1{animation:cl-arrow-r .85s cubic-bezier(.65,0,.35,1) infinite}
+.personal-cloud.cl-syncing .cloud-sync .cs-a2{animation:cl-arrow-l .85s cubic-bezier(.65,0,.35,1) infinite}
+.tasco-workspace #personalCloudSection .personal-cloud.cl-synced .cloud-sync{background:#1f9d78;animation:cl-pop .5s ease}
+.personal-cloud.cl-synced .cloud-sync :is(.cs-a1,.cs-a2){opacity:0}
+.personal-cloud.cl-synced .cloud-sync .cs-ck{opacity:1;animation:cl-check .45s .12s ease-out both}
+.personal-cloud.cl-synced .cloud-ring .rf{animation:cl-ring-full 2.2s ease both}
+.tasco-workspace #personalCloudSection .personal-cloud:is(.cl-syncing,.cl-synced) .cloud-album-card{position:relative;overflow:hidden}
+.personal-cloud:is(.cl-syncing,.cl-synced) .cloud-album-card::after{content:"";position:absolute;top:0;bottom:0;left:0;width:75%;z-index:2;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(56,162,148,.03) 22%,rgba(56,162,148,.08) 40%,rgba(56,162,148,.12) 50%,rgba(56,162,148,.08) 60%,rgba(56,162,148,.03) 78%,transparent);transform:translateX(-100%);animation:cl-glide 2.2s cubic-bezier(.45,0,.25,1) infinite}
+.personal-cloud.cl-synced .cloud-album-card::after{animation-duration:1.1s;animation-iteration-count:1;animation-fill-mode:both}
+.personal-cloud.cl-syncing .cloud-album-card:nth-child(2)::after{animation-delay:.09s}
+.personal-cloud.cl-syncing .cloud-album-card:nth-child(3)::after{animation-delay:.18s}
+.personal-cloud.cl-syncing .cloud-album-card:nth-child(n+4)::after{animation-delay:.27s}
+@keyframes cl-comet{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
+@keyframes cl-arrow-r{0%{transform:translateX(0)}49%{transform:translateX(32px)}50%{transform:translateX(-32px)}100%{transform:translateX(0)}}
+@keyframes cl-arrow-l{0%{transform:translateX(0)}49%{transform:translateX(-32px)}50%{transform:translateX(32px)}100%{transform:translateX(0)}}
+@keyframes cl-ring-full{0%{stroke-dashoffset:100;opacity:1}25%{stroke-dashoffset:0;opacity:1}65%{opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes cl-check{to{stroke-dashoffset:0}}
+@keyframes cl-pop{45%{transform:scale(1.12)}}
+@keyframes cl-glide{0%{transform:translateX(-100%)}72%,100%{transform:translateX(140%)}}
+/* Chip ngày đang lọc, nằm dưới ô tìm */
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-date-chip{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;margin:8px 0 0;padding:8px 12px;border:1px solid var(--app-teal,#387c89);border-radius:12px;background:var(--ws-soft,#edf4f6);color:var(--ws-text,#173155);font:inherit;font-size:12.5px;font-weight:600;text-align:left;cursor:pointer}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-date-chip[hidden]{display:none}
+.cloud-date-chip>svg{flex:none;width:16px;height:16px;color:var(--ws-accent-text,#2b6a73)}
+.cloud-date-chip>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.dark .tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-sync{background:#2b6a73}
+html.dark .tasco-workspace #personalCloudSection .personal-cloud.cl-synced .cloud-sync{background:#1f9d78}
+@media(prefers-reduced-motion:reduce){.cloud-vault .cv-bar>i{transition:none}.personal-cloud.cl-syncing .cloud-ring :is(.rc,.rh),.personal-cloud:is(.cl-syncing,.cl-synced) .cloud-album-card::after,.personal-cloud.cl-syncing .cloud-sync svg{animation:none}.personal-cloud.cl-syncing .cloud-ring .rh{opacity:0}.personal-cloud.cl-syncing .cloud-ring .rt{opacity:.5}}
 </style>
 <script id="tascoPageTransitions">
 /* Chuyển trang có hiệu ứng trượt + mờ (View Transitions, iOS 18+). Chỉ dùng cho thao tác chạm của người dùng;
