@@ -2010,6 +2010,14 @@
   /* ---------- tab Tổn thất: bảng "Đánh giá thiệt hại chi tiết" (extension đồng bộ vào cột ton_that) ---------- */
   // Frontend projection is separate from the persisted TPAX mirror. A rename never discards photos.
   const ttRenameTasks=new Map(),ttRenameWatchers=new Set();
+  /* b426: lỗi "Trang TPAX chưa nạp chức năng đổi tên" (48A22178, 29/12/2026). Hàm đổi tên của TPAX chỉ có khi tab đang ở màn
+     Hồ sơ giám định. Từ extension 1.35.115, lệnh thêm hạng mục (tt_photo) tự mở tab đó rồi tự đóng khi xong, còn lệnh đổi tên
+     (tt_edit rename) chỉ tìm trong các tab đang mở, không tự mở, nên báo lỗi trước khi ghi. TPAX chưa nhận gì, tên trả về như cũ.
+     Phần tự mở tab cho lệnh đổi tên nằm ở extension (docs/tpax-rename-tu-mo-tab.md); app báo rõ cách xử lý, giữ lâu cho đọc kịp. */
+  const TT_RENAME_TAB_ERR=/chưa nạp chức năng đổi tên|không chạy được đổi tên trong tab tpax/i;
+  const ttRenameMsg=(m,so)=>{m=String(m||'').trim();
+    if(TT_RENAME_TAB_ERR.test(m))return 'Chưa đổi tên, TPAX chưa ghi gì nên tên vẫn như cũ. Máy trung gian đang không mở màn Hồ sơ giám định của hồ sơ '+(so||'này')+'. Mở màn đó trên claim.tpax.vn ở máy trung gian rồi đổi tên lại.';
+    return m||'Chưa đồng bộ được tên hạng mục. Hãy kiểm tra lại, không tự lưu lại.';};
   const ttRenameKey=(so,x)=>[so,String(x.bt),String(x.object_id??x.so_id_doi_tuong),String(x.lh_nv)].join('|');
   const ttRenameMatch=(h,x)=>Boolean(x.object_id&&x.lh_nv&&String(h.so_id_doi_tuong)===String(x.object_id)&&String(h.lh_nv)===String(x.lh_nv));
   const ttRenameUnique=(rec,p,code)=>Array.isArray(rec?.ton_that)&&rec.ton_that.filter(h=>ttRenameMatch(h,p)&&String(h.hang_muc)===String(code)).length===1;
@@ -2064,7 +2072,7 @@
       ttRenamePaint(so);
       if(task.state==='confirmed')await phLoad(so,true);
     }else if(!committed)task.state='failed';
-    if(job.status!=='done')tpToast(job.result||'Chưa đồng bộ được tên hạng mục. Hãy kiểm tra lại, không tự lưu lại.');
+    if(job.status!=='done'){const t=ttRenameMsg(job.result,so);tpToast(t,TT_RENAME_TAB_ERR.test(String(job.result||''))?9000:0);}
   }
   async function ttRenameWatch(task){
     const id=task.id;if(!id||ttRenameWatchers.has(id))return;
@@ -3021,7 +3029,8 @@
     finally{picking=false;}
   }
   document.addEventListener('click',pickClick,true);
-  function tpToast(t){if(root.toast){try{return root.toast(t);}catch(_){}}const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),3800);}
+  /* ms: giữ thông báo lâu hơn cho câu hướng dẫn dài (cùng kiểu al-toast của app) */
+  function tpToast(t,ms){if(root.toast&&!ms){try{return root.toast(t);}catch(_){}}const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms||3800);}
   /* Hộp xác nhận xoá theo kiểu bottom sheet của app (thay confirm() gốc của trình duyệt). Trả về true khi bấm nút xoá. */
   function askDel({title,text,ok,icon,go}){
     return new Promise(res=>{

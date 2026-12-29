@@ -62,3 +62,16 @@ test('catalog search caches unicode normalization and caps results without losin
  for(let i=0;i<20;i++)assert.equal(c.ttRenameSearch(list,'op can').length,60);
  assert.equal(calls-initial,20);
 });
+test('b426: tab TPAX chưa ở màn Hồ sơ giám định trả tên cũ, báo rõ cách xử lý và giữ thông báo lâu',async()=>{
+ const so='TPAX/XCG-01/2026/0010317',rec={ton_that:[{bt:9,hang_muc:'A',ten:'Old',loai:'TT',so_id_doi_tuong:'10',lh_nv:'VCX_MAIN'}]},notices=[];
+ const c={openSo:so,lastRec:rec,recBySo:{[so]:rec},dEl:()=>null,tpToast:(t,ms)=>notices.push({t,ms}),tpRefreshRelay:async()=>{},loadExtra:async()=>true,phLoad:async()=>true,
+  client:{from:()=>({insert:()=>({select:()=>({single:async()=>({data:{id:'J'}})})}),select:()=>({eq:()=>({maybeSingle:async()=>({data:{status:'error',result:'Trang TPAX chưa nạp chức năng đổi tên.'}})})})})},phWait:async()=>({ok:false,msg:'x'})};
+ vm.runInNewContext(src.slice(src.indexOf('  const ttRenameTasks='),src.indexOf('  function tonThatHtml(rec)'))+';this.ttRenameMsg=ttRenameMsg;',c);
+ c.ttRenameStart(so,{dry:false,from:'A',to:'B',name:'New',bt:9,object_id:'10',lh_nv:'VCX_MAIN',patch:{}});
+ await new Promise(setImmediate);await new Promise(setImmediate);
+ assert.equal(c.ttRenameRows(rec,so)[0].ten,'Old');
+ assert.equal(notices.length,1);assert.match(notices[0].t,/Chưa đổi tên, TPAX chưa ghi gì/);assert.match(notices[0].t,/Hồ sơ giám định/);assert.ok(notices[0].t.includes(so));assert.equal(notices[0].ms,9000);
+ assert.equal(c.ttRenameMsg('Không chạy được đổi tên trong tab TPAX.',so),c.ttRenameMsg('Trang TPAX chưa nạp chức năng đổi tên.',so));
+ assert.equal(c.ttRenameMsg('Tên mới đã có trên cùng xe. Không gộp hai hạng mục.',so),'Tên mới đã có trên cùng xe. Không gộp hai hạng mục.');
+ assert.match(src,/function tpToast\(t,ms\)\{if\(root\.toast&&!ms\)/);
+});
