@@ -3749,6 +3749,13 @@
     if(!out.size){const o=rpObject(rec);if(o.so_id_doi_tuong&&o.lh_nv)out.set('0',{dt:o.so_id_doi_tuong,lh:o.lh_nv,ten:''});}
     return [...out.values()].sort((a,b)=>Number(b.lh.startsWith('VCX'))-Number(a.lh.startsWith('VCX')));
   }
+  /* b427: mức độ tổn thất ở "Thêm hạng mục" chọn bằng danh sách thả xuống: 8 mức độ hay dùng lên đầu, còn lại giữ thứ tự danh mục TPAX. */
+  const TT_MD_HOT=['TPAX/MĐTT/04','TPAX/MĐTT/05','TPAX/MĐTT/06','TPAX/MĐTT/07','TPAX/MĐTT/08','TPAX/MĐTT/09','TPAX/MĐTT/10','TPAX/MĐTT/11'];
+  function ttMdGroups(list){
+    const all=Array.isArray(list)?list.filter(x=>Array.isArray(x)&&x[0]):[];
+    const hot=TT_MD_HOT.map(c=>all.find(x=>x[0]===c)).filter(Boolean);
+    return {hot,rest:all.filter(x=>!TT_MD_HOT.includes(x[0]))};
+  }
   async function ttNew(){
     const so=openSo;let rec=lastRec;if(!so||!rec||backBusy||document.querySelector('.tp-tte-sheet,.tp-docup-bg'))return;
     const g=ttNewStage(rec);
@@ -3758,9 +3765,30 @@
       if(!ok||openSo!==so||document.querySelector('.tp-tte-sheet,.tp-docup-bg'))return;rec=lastRec;
     }else if(g.k!=='open')return tpToast('Hồ sơ đang ở trạng thái không thêm được hạng mục.');
     const objs=ttObjects(rec);if(!objs.length)return tpToast('Chưa xác định được xe của hồ sơ. Hãy đồng bộ lại hồ sơ từ TPAX.');
-    let pick=null,obj=objs[0],md='',pa='',busy=false,closed=false;const pics=[];
+    let pick=null,obj=objs[0],md='',pa='',busy=false,closed=false,mdOpen=false,mdQ='';const pics=[];
     const bg=document.createElement('div');bg.className='dr-sheet-bg tp-view tp-tte-sheet tp-ttn';
     const levels=()=>ttCat.list||TT_MD;
+    const mdName=c=>(levels().find(x=>x[0]===c)||TT_MD.find(x=>x[0]===c)||[0,String(c).split('/').pop()])[1];
+    /* Cùng kiểu danh sách thả xuống .sc-dd của bảng "Bên tham gia giám định": một dòng, mở danh sách bên dưới, chọn xong tự đóng */
+    /* Gõ để lọc theo tên, không phân biệt dấu: "chay" ra Cháy, "mat cap" ra hai mục Mất cắp */
+    const mdFold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase().replace(/\s+/g,' ').trim();
+    const mdList=()=>{const g=ttMdGroups(levels()),k=mdFold(mdQ);return g.hot.concat(g.rest).filter(([c,l])=>!k||mdFold(l).includes(k));};
+    const mdOpts=()=>{const m=mdList();return m.length?m.map(([c,l])=>'<li><button type="button" role="option" class="sc-dd-opt'+(md===c?' on':'')+'" data-nmdv="'+esc(c)+'" aria-selected="'+(md===c)+'"><span>'+esc(l)+'</span>'+I.check+'</button></li>').join(''):'<li class="tp-ttn-mdno">Không có mức độ nào khớp “'+esc(mdQ)+'”.</li>';};
+    const mdField=()=>{
+      return '<div class="tp-tte-f"><label>Mức độ tổn thất</label><div class="sc-dd tp-ttn-md"><button type="button" class="sc-dd-btn'+(md?' has-v':'')+'" data-nmdo aria-haspopup="listbox" aria-expanded="'+mdOpen+'"><b>'+esc(md?mdName(md):'Chọn mức độ tổn thất')+'</b>'+I.down+'</button>'+
+        (mdOpen?'<div class="sc-dd-menu"><div class="tp-ttn-mdq" role="search">'+I.search+'<input type="search" data-nmdq value="'+esc(mdQ)+'" placeholder="Gõ để tìm mức độ" aria-label="Tìm mức độ tổn thất" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" data-nmdqx aria-label="Xoá chữ đã gõ"'+(mdQ?'':' hidden')+'>'+I.x+'</button></div><ul class="tp-ttn-mdo" role="listbox" aria-label="Mức độ tổn thất theo TPAX">'+mdOpts()+'</ul></div>':'')+
+        '</div></div>';
+    };
+    /* Danh sách nổi đè lên các phần bên dưới, bảng giữ nguyên chiều cao. Đặt theo vị trí ô chọn trong khung nhìn
+       (cả khi bàn phím đang mở), dưới không đủ chỗ thì bật lên trên. */
+    const mdFloat=()=>{
+      const m=q('.tp-ttn-md .sc-dd-menu'),btn=q('[data-nmdo]');if(!m||!btn)return;
+      const vv=root.visualViewport,vh=vv?vv.height:root.innerHeight,vt=vv?vv.offsetTop:0,r=btn.getBoundingClientRect(),gap=6,edge=10;
+      const below=vt+vh-r.bottom-gap-edge,above=r.top-vt-gap-edge,full=Math.min(360,m.scrollHeight+2),up=below<Math.min(full,240)&&above>below;
+      const h=Math.max(120,Math.min(full,up?above:below));
+      Object.assign(m.style,{left:r.left+'px',width:r.width+'px',maxHeight:h+'px',top:(up?r.top-gap-Math.min(h,m.scrollHeight+2):r.bottom+gap)+'px'});
+      m.classList.toggle('up',up);m.classList.add('is-on');
+    };
     const seg=(k,opts,cur)=>'<div class="tp-tte-seg" role="radiogroup">'+opts.map(([v,l])=>'<button type="button" role="radio" aria-checked="'+(cur===v)+'" data-nk="'+k+'" data-nv="'+esc(v)+'">'+esc(l)+'</button>').join('')+'</div>';
     bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Thêm hạng mục"><div class="dr-sheet-h"><h4>Thêm hạng mục</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="tp-vb tp-tte" data-nb></div><footer class="tp-ttn-foot"><p data-nmiss></p><button type="button" class="tp-tte-save" data-nsave></button></footer></div>';
     const q=s=>bg.querySelector(s);
@@ -3768,16 +3796,16 @@
       if(closed)return;const y=q('[data-nb]').scrollTop;
       q('[data-nb]').innerHTML='<div class="tp-tte-f"><label>Tên hạng mục <span class="tp-tte-source-tag">Danh mục TPAX</span></label><button type="button" data-npick class="tp-tte-name"><span><b>'+esc(pick?.ten||'Chọn hạng mục')+'</b><small>'+esc(pick?(pick.phu?'Hạng mục phụ':'Hạng mục chính')+' · '+pick.ma:'Tìm theo tên hoặc mã')+'</small></span>'+I.search+'</button></div>'+
         (objs.length>1?'<div class="tp-tte-f"><label>Thuộc</label><div class="tp-ttn-objs" role="radiogroup">'+objs.map((o,i)=>'<button type="button" role="radio" aria-checked="'+(o===obj)+'" data-nobj="'+i+'"><b>'+esc(o.ten)+'</b><small>'+esc(o.lh)+'</small></button>').join('')+'</div></div>':'')+
-        '<div class="tp-tte-f"><label>Mức độ tổn thất</label><div class="tp-tte-chips">'+levels().map(([c,l])=>'<button type="button" data-nmd="'+esc(c)+'" aria-pressed="'+(md===c)+'">'+esc(l)+'</button>').join('')+'</div></div>'+
+        mdField()+
         '<div class="tp-tte-f"><label>Phương án</label>'+seg('pa',[['S','Sửa chữa'],['T','Thay thế']],pa)+'</div>'+
         '<div class="tp-tte-f"><label>Ảnh tổn thất'+(pics.length?' · '+pics.length:'')+'</label><div class="tp-ttn-pics">'+pics.map((p,i)=>'<div><img alt="Ảnh '+(i+1)+'" src="'+esc(p.url)+'"><button type="button" data-ndel="'+i+'" aria-label="Bỏ ảnh '+(i+1)+'">'+I.x+'</button></div>').join('')+(pics.length<TT_ADD_MAX?'<label class="tp-ttn-addpic'+(busy?' is-busy':'')+'">'+I.addph+'<span>'+(busy?'Đang xử lý':'Thêm ảnh')+'</span><input type="file" accept="image/*" multiple data-nfile'+(busy?' disabled':'')+'></label>':'')+'</div></div>';
-      q('[data-nb]').scrollTop=y;
+      q('[data-nb]').scrollTop=y;if(mdOpen)mdFloat();
       const miss=[!pick&&'tên hạng mục',!md&&'mức độ',!pa&&'phương án',!pics.length&&'ít nhất 1 ảnh'].filter(Boolean);
       q('[data-nmiss]').textContent=miss.length?'Còn thiếu: '+miss.join(', ')+'.':'Hạng mục sẽ được tạo ngay trên TPAX. Muốn xóa phải vào TPAX.';
       const sv=q('[data-nsave]');sv.disabled=miss.length>0||busy;sv.textContent='Tạo hạng mục'+(pics.length?' · '+pics.length+' ảnh':'');
     };
     const release=()=>pics.forEach(p=>URL.revokeObjectURL(p.url));
-    const close=()=>{if(closed)return;closed=true;stop();release();ttCloseEdit(bg);};
+    const close=()=>{if(closed)return;closed=true;stop();release();root.removeEventListener('resize',mdRe);root.visualViewport?.removeEventListener('resize',mdRe);root.visualViewport?.removeEventListener('scroll',mdRe);ttCloseEdit(bg);};
     /* Đã nhập dở thì hỏi trước khi bỏ */
     const leave=async()=>{if(!busy&&(pics.length||pick)&&!await askDel({title:'Bỏ hạng mục đang nhập?',text:'Thông tin và ảnh vừa chọn sẽ mất.',ok:'Bỏ'}))return;close();};
     bg.addEventListener('change',async e=>{
@@ -3788,9 +3816,14 @@
     });
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return leave();
+      /* Bấm ra ngoài danh sách thì đóng lại (vẫn xử lý tiếp thao tác vừa bấm) */
+      if(mdOpen&&!e.target.closest('.tp-ttn-md')){mdOpen=false;mdQ='';paint();}
       if(e.target.closest('[data-npick]'))return ttNamePicker(bg,{hang_muc:'',so_id_doi_tuong:obj.dt},Array.isArray(lastRec?.ton_that)?lastRec.ton_that:[],x=>{pick=x;if(x.phu){md=md||'TPAX/MĐTT/16';pa=pa||'S';}paint();});
       const ob=e.target.closest('[data-nobj]');if(ob){obj=objs[+ob.dataset.nobj];if(pick&&(lastRec?.ton_that||[]).some(h=>String(h.so_id_doi_tuong)===obj.dt&&h.hang_muc===pick.ma)){pick=null;tpToast('Hạng mục vừa chọn đã có ở đối tượng này, hãy chọn lại.');}return paint();}
-      const m=e.target.closest('[data-nmd]');if(m){md=md===m.dataset.nmd?'':m.dataset.nmd;return paint();}
+      if(e.target.closest('[data-nmdo]')){mdOpen=!mdOpen;mdQ='';paint();return;}
+      if(e.target.closest('[data-nmdqx]')){mdQ='';mdRefilter();q('[data-nmdq]')?.focus({preventScroll:true});return;}
+      if(e.target.closest('[data-nmdq]'))return;
+      const m=e.target.closest('[data-nmdv]');if(m){md=m.dataset.nmdv;mdOpen=false;mdQ='';paint();q('[data-nmdo]')?.focus({preventScroll:true});return;}
       const k=e.target.closest('[data-nk]');if(k){pa=k.dataset.nv;return paint();}
       const d=e.target.closest('[data-ndel]');if(d){const [x]=pics.splice(+d.dataset.ndel,1);if(x)URL.revokeObjectURL(x.url);return paint();}
       if(e.target.closest('[data-nsave]')&&pick&&md&&pa&&pics.length&&!busy){
@@ -3799,6 +3832,18 @@
           changes:(paths,sent)=>({hang_muc:x.ma,ten:x.ten,so_id_doi_tuong:o.dt,lh_nv:o.lh,muc_do:m0,thay_the_sc:p0,create:!sent,...(sent?{append:true}:{}),paths})});
       }
     });
+    /* Chỉ vẽ lại danh sách khi gõ, để ô tìm giữ nguyên bàn phím và con trỏ */
+    const mdRefilter=()=>{const u=q('.tp-ttn-mdo'),x=q('[data-nmdqx]'),i=q('[data-nmdq]');if(i&&i.value!==mdQ)i.value=mdQ;if(x)x.hidden=!mdQ;if(u){u.innerHTML=mdOpts();u.closest('.sc-dd-menu').scrollTop=0;mdFloat();}};
+    bg.addEventListener('input',e=>{const t=e.target.closest('[data-nmdq]');if(!t)return;mdQ=t.value;if(!e.isComposing)mdRefilter();});
+    bg.addEventListener('compositionend',e=>{if(e.target.closest('[data-nmdq]')){mdQ=e.target.value;mdRefilter();}});
+    bg.addEventListener('keydown',e=>{
+      if(!mdOpen)return;
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();mdOpen=false;mdQ='';paint();q('[data-nmdo]')?.focus({preventScroll:true});}
+      else if(e.key==='Enter'&&e.target.closest('[data-nmdq]')){e.preventDefault();const m=mdList();if(m.length===1||(m.length&&mdQ)){md=m[0][0];mdOpen=false;mdQ='';paint();}}
+    });
+    /* Cuộn bảng, xoay máy, bật/tắt bàn phím: đặt lại danh sách theo ô chọn */
+    const mdRe=()=>{if(mdOpen)root.requestAnimationFrame(mdFloat);};
+    bg.addEventListener('scroll',mdRe,true);root.addEventListener('resize',mdRe);root.visualViewport?.addEventListener('resize',mdRe);root.visualViewport?.addEventListener('scroll',mdRe);
     document.body.appendChild(bg);const stop=rpPickerViewport(bg);paint();
     swipeClose(bg,()=>{leave();return false;});
     if(!ttCat.list)ttCatLoad().then(ok=>{if(ok)paint();});
@@ -4577,7 +4622,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(!st.loading){st.loading=true;dgLoad(so).finally(()=>{st.loading=false;});}
     const t=setInterval(()=>{if(ov.isConnected&&!st.loaded)return;clearInterval(t);if(ov.isConnected)ov.dispatchEvent(new Event('tp-docrefresh'));},300);
   }
-  /* b425: xoá MỘT ảnh hồ sơ trên TPAX từ trình xem ảnh (lệnh photo_del, extension 1.35.186). Luôn hỏi xác nhận; chạy nền, lỗi thì báo. */
+  /* b427: xoá MỘT ảnh hồ sơ trên TPAX từ trình xem ảnh (lệnh photo_del, extension 1.35.186). Luôn hỏi xác nhận; chạy nền, lỗi thì báo. */
   const phDelBusy=new Set();
   async function phRemove(so,id){
     const bt=/^tpax-(\d+)$/.exec(id||'')?.[1],x=bt&&openSo===so&&ph.list.find(r=>String(r.bt)===bt);

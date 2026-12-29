@@ -2810,6 +2810,24 @@ html.dark .tp-ttn .tp-tte-chips button[aria-pressed=true]{background:#2f7f86;bor
 html.dark .tp-ttn-objs button[aria-checked=true]{background:rgba(30,130,108,.18);border-color:#2f9a83}
 html.dark .tp-ttn .tp-tte-save:not(:disabled){background:#2f7f86;color:#fff}
 html.dark .tp-ttn .tp-tte-seg button[aria-checked=false]{color:#b9cfdb}
+/* b427: Mức độ tổn thất ở "Thêm hạng mục" dùng chung kiểu .sc-dd với bảng Bên tham gia giám định (tasco-tpax-bentg.css); ở đây chỉ chỉnh riêng */
+.tp-ttn .sc-dd.tp-ttn-md{margin:0}
+.tp-ttn .tp-ttn-md .sc-dd-btn:not(.has-v) b{color:var(--ws-muted);font-weight:600}
+.tp-ttn .tp-ttn-md .sc-dd-menu{position:fixed;top:0;left:0;right:auto;bottom:auto;z-index:30;visibility:hidden;max-height:360px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;animation:rmMdpIn .14s ease-out}
+.tp-ttn .tp-ttn-md .sc-dd-menu.is-on{visibility:visible}
+.tp-ttn .tp-ttn-md .sc-dd-menu.up{box-shadow:0 -18px 36px -12px rgba(20,48,79,.45)}
+.tp-ttn .tp-ttn-md .sc-dd-menu{display:block;padding:0 5px 5px}
+.tp-ttn-mdo{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.tp-ttn-mdo li{list-style:none}
+.tp-ttn-mdq{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;margin:0 -5px 4px;padding:7px 9px 7px 12px;background:var(--ws-surface);border-bottom:1px solid var(--ws-line);color:var(--ws-muted)}
+.tp-ttn-mdq>svg{width:17px;height:17px;flex:none;color:var(--ws-accent-text)}
+.tp-ttn .tp-ttn-mdq input,.tp-ttn .tp-ttn-mdq input:focus,.tp-ttn .tp-ttn-mdq input:focus-visible{flex:1;min-width:0;height:34px;padding:0;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;color:var(--ws-text);font:600 16px/34px 'Plus Jakarta Sans',sans-serif;-webkit-appearance:none;appearance:none}
+.tp-ttn-mdq input::placeholder{color:var(--ws-muted);font-weight:500;opacity:.85}
+.tp-ttn-mdq input::-webkit-search-cancel-button{display:none}
+.tp-ttn-mdq button{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:0;border-radius:9px;background:var(--ws-soft);color:var(--ws-muted)}
+.tp-ttn-mdq button[hidden]{display:none}
+.tp-ttn-mdq button svg{width:15px;height:15px}
+.tp-ttn-mdno{padding:14px 12px;font-size:12.5px;font-weight:600;color:var(--ws-muted);text-align:center}
 html.dark .tp-cf-sheet .tp-cf h4{color:#eef6fa}
 
 /* b205: phương án & trình duyệt */
@@ -4825,7 +4843,7 @@ html.dark .tp-pdf-tile.tp-pq.is-wait>i:not(.tp-pq-i){background:var(--ws-surface
 
 /* b410: kết quả soát giấy tờ trước khi báo hồ sơ mới, dùng chung thẻ kết luận .tp-kl */
 .tp-soat .tp-kl-ok small{display:block;margin-top:1px;font-size:11px;font-weight:500;line-height:1.45;color:var(--ws-muted,#6a8093)}
-/* b425: nút Xoá ảnh (đỏ) trong trình xem ảnh hồ sơ; bảng xác nhận nằm trên trình xem */
+/* b427: nút Xoá ảnh (đỏ) trong trình xem ảnh hồ sơ; bảng xác nhận nằm trên trình xem */
 .cloud-photo-viewer .viewer-tool[data-viewer-action=delete]{color:#ffacb9}
 .cloud-photo-viewer .viewer-tool[data-viewer-action=delete] svg{border-color:rgba(255,128,148,.45);background:rgba(255,96,120,.14);color:#ffacb9}
 .cloud-photo-viewer~.tp-cf-sheet{z-index:2147483000}
