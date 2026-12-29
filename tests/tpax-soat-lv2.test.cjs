@@ -52,6 +52,40 @@ test('bảng kết quả: cần soát hiện ngay, hợp lệ thu gọn, chữ �
 test('kết quả của lần trình trước hoặc hỏng: không hiện',()=>{for(const v of [null,{},{v:1,muc:[]},'x'])assert.equal(soat.html(v,{}),'');assert.equal(soat.html(V,{trinh:'29/12/2026 08:00'}),'');});
 test('đã nạp trong app và service worker',()=>{
   const m=readFileSync('mobile.html','utf8'),s=readFileSync('sw.js','utf8');
-  for(const f of ['tasco-tpax-soat.js?v=412','tasco-case-notice.js?v=case-card-12','tasco-case-inbox.js?v=9','tasco-case-inbox.css?v=6']){assert.ok(m.includes(f),f);assert.ok(s.includes(f),f);}
+  for(const f of ['tasco-tpax-soat.js?v=430-chua-lay-anh','tasco-case-notice.js?v=case-card-12','tasco-case-inbox.js?v=9','tasco-case-inbox.css?v=6']){assert.ok(m.includes(f),f);assert.ok(s.includes(f),f);}
   assert.ok(m.indexOf('tasco-case-notice.js')<m.indexOf('tasco-case-inbox.js?')&&m.indexOf('tasco-tpax-soat.js')<m.indexOf('tasco-tpax-claims.js?'));
+});
+// b430: kho "lấy trước" đầy nên máy trung gian không có ảnh nào, extension ghi "Hồ sơ chưa có ảnh X" dù TPAX có đủ (49B20165, 29/12/2026).
+const RONG={dk:{anh:0,doc:0},dkx:{anh:0,doc:0},gcn:{anh:0,doc:0},lop:{anh:0,doc:0},gplx:{anh:0,doc:0}};
+const M49=[{k:'phi',t:'Phí bảo hiểm',st:'ok',ly_do:'Đã đóng phí.'},{k:'gplx_anh',t:'Đối chiếu ảnh GPLX',st:'soat',ly_do:'Hồ sơ chưa có ảnh GPLX.'},
+  {k:'dk_xe',t:'Đăng kiểm đúng xe',st:'soat',ly_do:'Hồ sơ chưa có ảnh đăng kiểm.'},{k:'lop',t:'Cỡ lốp so với đăng kiểm',st:'soat',ly_do:'Hồ sơ chưa có ảnh thông số lốp, số máy hoặc tổng thể.'},
+  {k:'cavet',t:'Cà vẹt: chủ xe',st:'soat',ly_do:'Hồ sơ chưa có ảnh đăng ký xe.'},
+  {k:'mdsd',t:'Mục đích sử dụng',st:'soat',ly_do:'Đơn ghi không kinh doanh, chưa đối chiếu được với đăng kiểm (hồ sơ chưa có ảnh đăng kiểm).'},
+  {k:'gplx_han',t:'Hạn GPLX',st:'soat',ly_do:'GPLX hết hạn ngày 01/01/2026.'}];
+const V49={v:1,at:'2026-12-29T10:15:35.993Z',du:false,loi:['chưa lấy đủ ảnh giấy tờ'],anh:RONG,muc:M49};
+test('kho lấy trước đầy: "chưa có ảnh" thành "chưa lấy được ảnh", lý do khác giữ nguyên',()=>{
+  const r=soat.of(V49),by=k=>r.muc[M49.findIndex(x=>x.k===k)].s;
+  assert.equal(by('gplx_anh'),'Chưa lấy được ảnh GPLX.');assert.equal(by('dk_xe'),'Chưa lấy được ảnh đăng kiểm.');
+  assert.equal(by('lop'),'Chưa lấy được ảnh thông số lốp, số máy hoặc tổng thể.');assert.equal(by('cavet'),'Chưa lấy được ảnh đăng ký xe.');
+  assert.equal(by('mdsd'),'Đơn ghi không kinh doanh, chưa đối chiếu được với đăng kiểm (chưa lấy được ảnh đăng kiểm).');
+  assert.equal(by('gplx_han'),'GPLX hết hạn ngày 01/01/2026.');assert.equal(r.hut,5);assert.equal(r.soat.length,6,'vẫn là mục cần soát, không tự cho qua');
+  const h=soat.html(V49);assert.match(h,/máy trung gian chưa lấy được ảnh giấy tờ của 5 mục/);assert.ok(!/Hồ sơ chưa có ảnh/.test(h));assert.match(h,/6 mục cần soát/);
+});
+test('app thấy ảnh ở tab Giấy tờ: ghi số ảnh đang có; app thấy thiếu và extension lấy đủ: giữ "Hồ sơ chưa có"',()=>{
+  const docs={gplx:4,dk:1,dkx:1,gcn:1,lop:2};
+  const r=soat.of({...V49,loi:[],du:true},null,docs);
+  assert.equal(r.muc[1].s,'Chưa lấy được ảnh GPLX. Trên hồ sơ có 4 ảnh, xem ở tab Giấy tờ.');assert.equal(r.muc[4].s,'Chưa lấy được ảnh đăng ký xe. Trên hồ sơ có 1 ảnh, xem ở tab Giấy tờ.');
+  // Hồ sơ thật sự thiếu: extension lấy đủ kho (không có loi) và app cũng không thấy ảnh nhóm đó
+  const that={...V49,loi:[],du:true,anh:{...RONG,gplx:{anh:0,doc:0},dk:{anh:2,doc:2}}};
+  assert.equal(soat.of(that,null,{gplx:0,dk:2,dkx:1,gcn:1,lop:2}).muc[1].s,'Hồ sơ chưa có ảnh GPLX.');assert.equal(soat.of(that).muc[1].s,'Hồ sơ chưa có ảnh GPLX.');
+  assert.match(soat.html(that),/Hồ sơ chưa có ảnh GPLX/);
+  // Extension báo chưa lấy đủ nhưng nhóm đó kho đã có ảnh: lý do là kết luận thật, giữ nguyên
+  assert.equal(soat.of({...V49,anh:{...RONG,gplx:{anh:3,doc:3}}}).muc[1].s,'Hồ sơ chưa có ảnh GPLX.');
+  // Bản soát cũ không có trường anh: không đoán
+  const {anh:_,...cu}=V49;assert.equal(soat.of(cu).muc[1].s,'Hồ sơ chưa có ảnh GPLX.');
+});
+test('app gửi số ảnh giấy tờ theo nhóm cho bản soát và vẽ lại khi ảnh về',()=>{
+  const c=readFileSync('tasco-tpax-claims.js','utf8');
+  assert.match(c,/TascoTpaxSoat\.html\(sv\.soat,\{docs:soatDocs\(openSo\)/);assert.match(c,/const soatDocs=so=>\{if\(ph\.so!==so\|\|!ph\.list\.length\)return null;/);
+  assert.match(c,/function phPaint\(\)\{[^\n]*soatRe\(\);\}/);
 });

@@ -486,6 +486,9 @@
     return pdfRender(so,k,r.docs);
   }
   const docRows=(so,k)=>ph.list.filter(x=>isDocPh(x)&&reqOf(x)?.k===k);
+  /* b430: số ảnh giấy tờ app đang thấy theo nhóm mà bản soát LV2 dùng (lop = thông số lốp, số máy, ảnh tổng thể). Chưa tải ảnh thì null. */
+  const soatDocs=so=>{if(ph.so!==so||!ph.list.length)return null;const d={gplx:0,dk:0,dkx:0,gcn:0,lop:0};
+    for(const x of ph.list){if(!isDocPh(x))continue;const q=docOf(x),k=q&&(q.k==='tc'?'lop':q.k);if(k&&k in d)d[k]++;}return d;};
   function gcnOpen(type='gcn'){
     const so=openSo,G=root.TascoTpaxGcn,F=root.TascoForms;if(!so||document.querySelector('.tp-gcn-bg'))return;
     if(!G||!F?.openPrivatePdf)return tpToast('Hãy cập nhật app để xem PDF hệ thống.');
@@ -4082,7 +4085,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(n){if(pb.firstChild)pb.replaceChildren();return;}
     pb.innerHTML=(ph.msg?'<span class="tp-ph-m">'+esc(ph.msg)+'</span> ':'')+'<button type="button" class="dt-btn" data-ph-load>Tải ảnh các hạng mục</button>'+(sh.so===ph.so&&(sh.err||(cl.so===ph.so&&cl.err))?'<span class="tp-ph-m">⚠ Chưa làm nét được ảnh: '+esc((cl.so===ph.so&&cl.err)||sh.err)+'</span>':'');
   }
-  function phPaint(){document.querySelector('.tp-pasc-editor')?._photos?.();if(ttEditing()){ttDeferredPhoto=true;return;}phAttach();phGrid();phCommit();if(zqUi&&zqUi.so===ph.so)zqUi.paint();}
+  function phPaint(){document.querySelector('.tp-pasc-editor')?._photos?.();if(ttEditing()){ttDeferredPhoto=true;return;}phAttach();phGrid();phCommit();if(zqUi&&zqUi.so===ph.so)zqUi.paint();soatRe();}
+  /* b430: ảnh hồ sơ về sau bản soát thì vẽ lại bản soát một lần để đối chiếu số ảnh giấy tờ (chỉ khi số ảnh theo nhóm đổi) */
+  let soatSig='';
+  function soatRe(){if(dvTab!=='duyet'||!openSo||!dgS[openSo]?.soat)return;const d=soatDocs(openSo),k=openSo+'|'+JSON.stringify(d);if(!d||k===soatSig)return;soatSig=k;dgPaint();}
   function phGrid(){
     const b=phBox();if(!b)return;
     const cell=(x,i)=>phBtn(x,i,'i');
@@ -6171,7 +6177,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const a=document.activeElement,keepSwitch=!!(a&&box.contains(a)&&a.matches('[data-dg-onlych]'));if(a&&box.contains(a)&&a.matches('input')&&!keepSwitch)return;
     const rec=recBySo[openSo]||null,body=dEl().querySelector('.rb-body'),sc=body?.scrollTop;
     box.innerHTML=dgHtml(rec);
-    {const sv=openSo&&root.TascoTpaxSoat&&dgGet(openSo),sh=sv&&sv.loaded&&dgStage(openSo).k==='wait'?root.TascoTpaxSoat.html(sv.soat,{trinh:rows.find(x=>x.so_hs===openSo)?.duyet?.trinh,nguoi:rows.find(x=>x.so_hs===openSo)?.duyet?.nguoi,open:sv.soatAll,icons:{ok:DGI.ok,chev:I.chev}}):'';if(sh){const at=box.querySelector('.tp-dg-view');if(at)at.insertAdjacentHTML('afterend',sh);else box.insertAdjacentHTML('afterbegin',sh);}}
+    {const sv=openSo&&root.TascoTpaxSoat&&dgGet(openSo),sh=sv&&sv.loaded&&dgStage(openSo).k==='wait'?root.TascoTpaxSoat.html(sv.soat,{docs:soatDocs(openSo),trinh:rows.find(x=>x.so_hs===openSo)?.duyet?.trinh,nguoi:rows.find(x=>x.so_hs===openSo)?.duyet?.nguoi,open:sv.soatAll,icons:{ok:DGI.ok,chev:I.chev}}):'';if(sh){const at=box.querySelector('.tp-dg-view');if(at)at.insertAdjacentHTML('afterend',sh);else box.insertAdjacentHTML('afterbegin',sh);}}
     const head=dEl().querySelector('[data-dg-top]');
     if(head){const card=box.querySelector('.tp-dg-approved');head.replaceChildren(...(card?[card]:[]));head.hidden=dvTab!=='duyet'||!card;}
     const dock=dEl().querySelector('[data-dg-dock]'),actions=box.querySelector('.tp-dg-dock');
