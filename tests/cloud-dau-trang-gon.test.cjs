@@ -5,7 +5,7 @@ const header=html.slice(html.indexOf('const mobileHeader=`'),html.indexOf('</hea
 test('khu dung lượng dùng dải mảnh thay vòng tròn, vẫn giữ các điểm JS cần',()=>{
   assert.ok(!header.includes('cv-ring'),'không còn vòng tròn');
   assert.match(header,/class="cv-bar" data-cloud-usage-track/);
-  for(const k of ['data-cloud-used','data-cloud-cap','data-cloud-remaining','data-cloud-usage-percent','data-cloud-usage-note','data-action="storage-capacity"','data-cloud-album-count'])assert.ok(header.includes(k),k);
+  for(const k of ['data-cloud-used','data-cloud-cap','data-cloud-remaining','data-cloud-usage-percent','data-cloud-usage-note','data-cloud-album-count'])assert.ok(header.includes(k),k);
   assert.match(header,/Ảnh tự lưu lên Cloud/);
 });
 test('trang chính không còn dòng meta riêng; trang album vẫn dùng',()=>{

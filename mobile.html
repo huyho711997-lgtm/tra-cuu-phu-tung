@@ -18947,15 +18947,19 @@ window.TascoCloud = (() => {
     return new Intl.NumberFormat('vi-VN',{maximumFractionDigits:index?2:0}).format(bytes/1000**index)+' '+units[index];
   }
   const capacityKey=owner=>'tasco-cloud-capacity-v1:'+owner;
-  /* b418: Hạn mức: tự lấy từ Cloudinary (Edge Function tasco-cloudinary-usage) > bạn tự nhập (chỉ dùng khi API chưa trả được hạn mức) > cấu hình mặc định. */
+  /* b420: Hạn mức chỉ lấy tự động từ Cloudinary (Edge Function tasco-cloudinary-usage) > cấu hình mặc định. Bỏ hẳn nhập tay (nút bút chì). */
   function cloudinaryUsage(){const c=state.cloudinaryUsage;return c&&c.ownerId===state.user?.id&&c.available?c:null;}
+  /* b420: API trả về nhưng không có số: lý do dễ hiểu để hiện dưới dải dung lượng */
+  function cloudinaryMissReason(){
+    const c=state.cloudinaryUsage;if(!c||c.ownerId!==state.user?.id||c.available)return '';
+    return {not_configured:'Máy chủ chưa cài khoá Cloudinary.',other_account:'Tài khoản lưu trữ của bạn khác Cloudinary của hệ thống.',bad_credentials:'Khoá Cloudinary trên máy chủ không đúng.',network:'Cloudinary chưa phản hồi, thử tải lại sau.',upstream:'Cloudinary chưa phản hồi, thử tải lại sau.'}[c.reason]||'Chưa lấy được hạn mức từ Cloudinary.';
+  }
   function storageCapacityInfo(){
     if(!state.user)return {bytes:null,source:''};
     const auto=cloudinaryUsage();if(auto&&auto.limitBytes>0)return {bytes:auto.limitBytes,source:auto.limitIsCredits?'credits':'cloudinary'};
-    try{const saved=storageBytes(localStorage.getItem(capacityKey(state.user.id)));if(saved>0)return {bytes:saved,source:'manual'};}catch(_){}
+    try{localStorage.removeItem(capacityKey(state.user.id));}catch(_){}   // dọn số nhập tay cũ (bản trước b420)
     const configured=storageBytes(state.config?.storageLimitBytes);return configured>0?{bytes:configured,source:'config'}:{bytes:null,source:''};
   }
-  function storageCapacity(){return storageCapacityInfo().bytes;}
   const CLD_FN='https://yxwmcpoklxpzlikxojez.supabase.co/functions/v1/tasco-cloudinary-usage',CLD_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl4d21jcG9rbHhwemxpa3hvamV6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1Njk0MDEsImV4cCI6MjA5NjE0NTQwMX0.dmyjtDDo_KTlUFyxQgoCGqEt5Bsq2krEEYg2BCyXeFc';
   async function refreshCloudinaryUsage(owner,force){
     const prev=state.cloudinaryUsage;
@@ -18968,7 +18972,7 @@ window.TascoCloud = (() => {
       if(session?.access_token){
         const res=await fetch(CLD_FN,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',apikey:CLD_ANON,Authorization:'Bearer '+session.access_token},body:'{}',signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined});
         const data=await res.json().catch(()=>null);
-        if(res.ok&&data&&typeof data.available==='boolean'){transient=false;if(data.available===true)result=data;}
+        if(res.ok&&data&&typeof data.available==='boolean'){transient=false;result=data.available===true?data:{available:false,reason:typeof data.reason==='string'?data.reason:''};}
       }
     }catch(_){}
     if(state.cldPending===owner.id)state.cldPending=null;
@@ -19025,9 +19029,6 @@ window.TascoCloud = (() => {
     track.dataset.unknown=String(percent===null);track.dataset.full=String(percent!==null&&usage.usedBytes>=limit);track.dataset.zero=String(!percent);track.style.setProperty('--p',String(percent??0));
     if(percent===null){track.removeAttribute('role');track.removeAttribute('aria-valuenow');track.removeAttribute('aria-valuetext');}
     else{track.setAttribute('role','progressbar');track.setAttribute('aria-valuenow',String(percent));track.setAttribute('aria-valuetext',formatStorageBytes(usage.usedBytes)+' trên '+formatStorageBytes(limit));}
-    const capAuto=capInfo.source==='cloudinary'||capInfo.source==='credits';
-    const setting=card.querySelector('[data-action="storage-capacity"]');setting.disabled=!state.user||capAuto;setting.hidden=capAuto;setting.querySelector('span').textContent=limit===null?'Thiết lập tổng dung lượng':'Tổng: '+formatStorageBytes(limit);
-    const settingLabel=limit===null?'Thiết lập tổng dung lượng':'Tổng dung lượng: '+formatStorageBytes(limit)+'. Nhấn để chỉnh sửa';setting.title=settingLabel;setting.setAttribute('aria-label',settingLabel);
     card.querySelector('[data-cloud-usage-percent]').textContent=percent===null?'':percent>0&&percent<1?'<1%':Math.round(percent)+'%';
     const note=card.querySelector('[data-cloud-usage-note]');note.dataset.warning=String(Boolean(usage?.error||known&&!exact||known&&limit!==null&&usage.usedBytes>limit));
     note.textContent=usage?.error?'Chưa tải được dung lượng. Nhấn tải lại thư viện để thử lại.':known&&!exact?'Một số ảnh thiếu kích thước; chưa tính được phần còn lại.':known&&limit!==null&&usage.usedBytes>limit?(fromCloudinary?'Dung lượng đã dùng vượt hạn mức đang áp dụng.':'Ảnh đã lưu trong ứng dụng vượt tổng dung lượng đã thiết lập.'):'Tính theo ảnh đã lưu trong ứng dụng.';
@@ -19048,31 +19049,14 @@ window.TascoCloud = (() => {
       card.querySelector('[data-cloud-usage-percent]').textContent=cp===null?'':cp>0&&cp<1?'<1%':Math.round(cp)+'%';
       note.dataset.warning=String(cp!==null&&cp>=100);note.textContent='Đã dùng hết credit tháng này của gói Cloudinary.';
     }else{remaining.removeAttribute('title');}
+    /* b420: chưa có hạn mức (API lỗi/không trả): chỉ hiện "Đã lưu X GB", ẩn Còn lại và dải; ghi lý do ngắn */
+    if(limit===null){
+      card.dataset.mode='stored';if(srcLabel)srcLabel.textContent='Đã lưu';if(cap){cap.textContent='';cap.title='';}
+      const why=cloudinaryMissReason();if(why&&!usage?.error){note.dataset.warning='true';note.textContent=why;}
+    }
     card.setAttribute('aria-busy',String(Boolean(usage?.loading)));
   }
-  function showStorageCapacity(){
-    if(!state.user||state.albumDialog||state.deleteDialog)return;
-    {const src=storageCapacityInfo().source;if(src==='cloudinary'||src==='credits')return;}   // b418: hạn mức đã lấy tự động từ Cloudinary
-    const owner=state.user.id,focus=document.activeElement,overflow=document.body.style.overflow,overlay=document.createElement('div'),controller=new AbortController();let closed=false;
-    overlay.className='storage-overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','cloudCapacityTitle');
-    overlay.innerHTML=`<section class="storage-panel"><header class="storage-header"><span class="storage-symbol">${icon('cloud')}</span><div><small>DUNG LƯỢNG THƯ VIỆN</small><h2 id="cloudCapacityTitle">Tổng dung lượng</h2></div><button type="button" class="storage-icon-button" data-capacity-close aria-label="Đóng">${icon('close')}</button></header><form class="storage-body"><p class="storage-lead">Nhập tổng dung lượng dành cho thư viện ảnh để tính dung lượng còn lại.</p><label class="cloud-capacity-label" for="cloudCapacityInput">Tổng dung lượng (GB)</label><input id="cloudCapacityInput" class="cloud-capacity-input" name="capacity" type="text" inputmode="decimal" autocomplete="off" maxlength="16" required placeholder="Ví dụ: 25" aria-describedby="cloudCapacityHint"><p id="cloudCapacityHint" class="storage-footnote">Thiết lập lưu trên trình duyệt này cho tài khoản của bạn. Số liệu chỉ tính ảnh đã lưu trong ứng dụng.</p><p class="storage-error" data-capacity-error role="alert" hidden></p><footer class="storage-footer"><button type="submit" class="storage-primary">Lưu dung lượng</button><button type="button" class="storage-icon-button" data-capacity-close>Hủy</button></footer></form></section>`;
-    const form=overlay.querySelector('form'),input=form.elements.capacity,limit=storageCapacity();input.value=limit===null?'':String(limit/1e9).replace('.',',');
-    function close(){if(closed)return;closed=true;controller.abort();overlay.remove();document.body.style.overflow=overflow;if(state.albumDialog?.cancel===close)state.albumDialog=null;if(focus?.isConnected)focus.focus({preventScroll:true});}
-    state.albumDialog={cancel:close};
-    form.onsubmit=event=>{
-      event.preventDefault();const text=input.value.trim().replace(',','.'),gb=/^\d+(?:\.\d+)?$/.test(text)?Number(text):NaN,bytes=Math.round(gb*1e9),error=overlay.querySelector('[data-capacity-error]');
-      if(state.user?.id!==owner){close();return;}
-      if(!Number.isFinite(gb)||gb<=0||!Number.isSafeInteger(bytes)||bytes<1){error.textContent='Nhập dung lượng lớn hơn 0, ví dụ 25 hoặc 2,5 GB.';error.hidden=false;input.focus();return;}
-      try{localStorage.setItem(capacityKey(owner),String(bytes));}catch(_){error.textContent='Chưa lưu được thiết lập. Kiểm tra quyền lưu trữ của trình duyệt rồi thử lại.';error.hidden=false;return;}
-      close();paintStorageUsage();
-    };
-    overlay.addEventListener('click',event=>{if(event.target===overlay||event.target.closest('[data-capacity-close]'))close();},{signal:controller.signal});
-    document.addEventListener('keydown',event=>{
-      if(event.key==='Escape'){event.preventDefault();close();}
-      if(event.key==='Tab'){const nodes=[...overlay.querySelectorAll('button,input')];if(event.shiftKey&&(document.activeElement===nodes[0]||!overlay.contains(document.activeElement))){event.preventDefault();nodes.at(-1).focus();}else if(!event.shiftKey&&(document.activeElement===nodes.at(-1)||!overlay.contains(document.activeElement))){event.preventDefault();nodes[0].focus();}}
-    },{capture:true,signal:controller.signal});
-    document.body.append(overlay);document.body.style.overflow='hidden';input.focus({preventScroll:true});input.select();
-  }
+
 
   function paintStorage(){
     if(!visible()||state.config.mode!=='mobile')return;
@@ -19140,7 +19124,6 @@ window.TascoCloud = (() => {
   <div class="cloud-hero-icon" aria-hidden="true">${icon('cloud')}</div>
   <section class="cloud-vault" data-cloud-usage aria-label="Dung lượng thư viện ảnh" aria-busy="true" data-limit="none" title="Tính theo ảnh đã lưu trong ứng dụng">
     <div class="cv-info" aria-live="polite"><div class="cv-top"><small class="cv-label">Đã dùng</small><strong class="cv-used" data-cloud-used data-empty="true">Đang tính…</strong><em data-cloud-cap></em></div><div class="cv-left"><span data-cloud-left-label>Còn lại</span><b data-cloud-remaining data-empty="true">Chưa có hạn mức</b></div></div>
-    <button type="button" class="cv-limit" data-action="storage-capacity" aria-haspopup="dialog" aria-label="Thiết lập tổng dung lượng thư viện" disabled><span>Thiết lập tổng dung lượng</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 16 16.5 3.5a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5Z"/></svg></button>
     <!-- b417: dải dung lượng mảnh thay vòng tròn; số album và trạng thái tự lưu gộp vào đây (bỏ dòng riêng dưới tiêu đề) -->
     <div class="cv-bar" data-cloud-usage-track data-unknown="true" aria-label="Dung lượng đã sử dụng" aria-valuemin="0" aria-valuemax="100" style="--p:0"><i></i></div>
     <div class="cv-meta"><span class="cv-sync"><i aria-hidden="true"></i>Ảnh tự lưu lên Cloud</span><span class="cv-albums" data-cloud-album-count hidden></span><span class="cv-pct-t">Đã dùng <b data-cloud-usage-percent></b></span></div>
@@ -19175,7 +19158,6 @@ window.TascoCloud = (() => {
       if(action==='capture')captureAlbum();
       if(action==='plan'){const c=captureContext();if(window.tascoEditPlan)window.tascoEditPlan(c);}
       if(action==='upload-photos')importPhotos();
-      if(action==='storage-capacity')showStorageCapacity();
       if(action==='gallery-settings')showGalleryPreferences();
       if(action==='storage-settings'){const row=button.dataset.id?state.pending.find(item=>item.id===button.dataset.id):null;storageSettings(row?presetUploadIssue({message:row.error,code:row.upload_error_code},row.cloud):null);}
       if(action==='adopt-storage')adoptPendingStorage().catch(error=>notify(message(error)));
@@ -25202,7 +25184,9 @@ html.dark .cloud-albums-sheet .cas-sort button[aria-pressed=true]{border-color:#
 .tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-limit{grid-area:limit;width:28px;height:28px;margin-left:10px;border-radius:9px}
 .tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-limit[hidden]{display:none}
 /* b419: gói credit: hiện nhãn "Đã lưu" trước số dung lượng */
-.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault[data-mode=credits] .cv-label{position:static;width:auto;height:auto;margin:0 -2px 0 0;padding:0;overflow:visible;clip-path:none;font-size:11px;font-weight:550;line-height:1.2;color:#9dcfd6;white-space:nowrap}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault[data-mode=stored] :is(.cv-left,.cv-bar){display:none}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault[data-mode=stored] .cv-meta{margin-top:6px}
+.tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault:is([data-mode=credits],[data-mode=stored]) .cv-label{position:static;width:auto;height:auto;margin:0 -2px 0 0;padding:0;overflow:visible;clip-path:none;font-size:11px;font-weight:550;line-height:1.2;color:#9dcfd6;white-space:nowrap}
 .tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-limit svg{width:13px;height:13px}
 .tasco-workspace #personalCloudSection .personal-cloud[data-cloud-theme=mobile] .cloud-vault .cv-note{grid-area:note;margin-top:6px}
 .cloud-vault .cv-bar{grid-area:bar;position:relative;height:5px;margin:7px 0 6px;border-radius:99px;background:rgba(218,236,240,.14);overflow:hidden}
