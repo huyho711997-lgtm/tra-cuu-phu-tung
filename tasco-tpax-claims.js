@@ -941,17 +941,21 @@
   async function caseBack(o){
     const so=openSo,rec=lastRec,h=rec?.detail?.ho_so||{},from=stCode(rec),b=BACK[from];if(!so||!b||backBusy)return;
     let text=o?.d||b.d;
-    if(b.step==='ket_thuc'){const n=(Array.isArray(rec?.ton_that)?rec.ton_that:[]).filter(x=>!x.muc_do_ten).length;if(n)text='Còn '+n+' hạng mục chưa đánh giá mức độ. '+text;}
-    if(!o?.sure&&!await askDel({title:o?.q||b.q,text,ok:b.b,icon:ST_IC[b.ic],go:b.go})||openSo!==so||backBusy)return;
+    let note='';
+    if(b.step==='ket_thuc'){const n=(Array.isArray(rec?.ton_that)?rec.ton_that:[]).filter(x=>!x.muc_do_ten).length;if(n){note='Còn '+n+' hạng mục chưa đánh giá mức độ.';text=note+' '+text;}}
+    /* b423: TPAX không cho kết thúc khi còn lần giám định chưa có người tham gia (BEN_TG_GD): chọn ngay trên app, bảng này thay cho hộp hỏi lại */
+    const BT=typeof window!=='undefined'?window.TascoTpaxBenTg:null;let benTg=null;
+    if(b.step==='ket_thuc'&&!o?.sure&&BT?.missing(rec.detail).length){benTg=await BT.open(rec.detail,{note});if(!benTg||openSo!==so||backBusy)return;}
+    else if(!o?.sure&&!await askDel({title:o?.q||b.q,text,ok:b.b,icon:ST_IC[b.ic],go:b.go})||openSo!==so||backBusy)return;
     backBusy=so;edMsg('','');stPaint(so);let w;
-    try{w=await dgJob('case_back',{step:b.step,from},120);if(!w.ok&&/chưa có lệnh Duyệt giá này|Bước lùi trạng thái không hợp lệ/.test(w.msg))w.msg='Extension trên máy trung gian là bản cũ. Cần bản '+(b.step==='ket_thuc'?'1.35.121':'1.35.120')+'. Chưa đổi gì.';}
+    try{w=await dgJob('case_back',{step:b.step,from,...(benTg?{ben_tg:benTg}:{})},120);if(benTg&&!w.ok&&/BEN_TG/.test(w.msg)&&!/Đã lưu bên tham gia/.test(w.msg))w.msg='Chưa lưu được người tham gia: extension trên máy trung gian cần bản 1.35.183. Chưa đổi gì.';if(!w.ok&&/chưa có lệnh Duyệt giá này|Bước lùi trạng thái không hợp lệ/.test(w.msg))w.msg='Extension trên máy trung gian là bản cũ. Cần bản '+(b.step==='ket_thuc'?'1.35.121':'1.35.120')+'. Chưa đổi gì.';}
     catch(e){w={ok:false,msg:String(e?.message||e)};}
     backBusy='';backMsg=w.msg||'';
     if(w.ok){h.ma_trang_thai=b.to;if(rec.data)rec.data.ma_trang_thai=b.to;h.trang_thai=/về "([^"]+)"/.exec(w.msg)?.[1]||b.toTen;const r=rows.find(x=>x.so_hs===so);if(r){r.ma_trang_thai=b.to;r.trang_thai=h.trang_thai;}}
     if(openSo!==so)return tpToast(w.msg);
     stPaint(so);tpToast(w.msg);
     if(w.ok){dgGet(so).loaded=false;dgPaint();if(typeof rvPaint==='function')rvPaint();setTimeout(()=>{if(openSo===so)loadExtra(so,true,true);},9000);}
-    else edMsg(w.msg,'err');
+    else{edMsg(w.msg,'err');if(benTg&&typeof loadExtra==='function')loadExtra(so,true,true);}
     if(edSec<0)edPaint();
     if(typeof ttNewBtnPaint==='function')ttNewBtnPaint();
     return !!w.ok;
