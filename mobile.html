@@ -10033,6 +10033,7 @@ window.TascoAsk=(()=>{
   async function setDocModel(id){
     const r=await docModels();if(id&&!r.entries.some(e=>e.id===id))throw new Error('Mô hình không còn trong danh sách hoặc không hỗ trợ đọc ảnh.');
     try{if(id)localStorage.setItem(docKey(),id);else localStorage.removeItem(docKey());}catch(_){throw new Error('Không lưu được lựa chọn trên thiết bị này.');}
+    window.dispatchEvent?.(new Event('tasco:doc-model'));   /* b421: máy trung gian soát LV2 dùng cùng mô hình */
   }
   /* b368: "Lấy lại" trong Cài đặt AI & máy trung gian (Hồ sơ TPAX). Nạp lại cấu hình AI đã lưu (có thể vừa đổi ở AI nghiệp vụ hoặc tab khác)
      rồi hỏi lại CLIProxyAPI trên máy trung gian danh sách mô hình Antigravity (cùng cách nút "Lấy danh sách" của AI nghiệp vụ).
@@ -33412,7 +33413,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-zshare.js?v=401-gui-zalo-gon"></script>
 <script src="tasco-tpax-soat.js?v=412"></script>
 <script src="tasco-tpax-reserve.js?v=380-kho"></script>
-<script src="tasco-tpax-claims.js?v=415-duyet-gia"></script>
+<script src="tasco-tpax-claims.js?v=421-model-soat"></script>
 <script src="tasco-weather.js?v=370"></script>
 </body>
 </html>

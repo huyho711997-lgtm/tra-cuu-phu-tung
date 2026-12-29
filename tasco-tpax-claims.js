@@ -59,7 +59,18 @@
   }
 
   /* ---------- dữ liệu ---------- */
-  let loadWait=null;
+  let loadWait=null,modelSeeded=false;
+  /* b421: ghi mô hình đọc giấy tờ đang chọn để extension trên máy trung gian soát hồ sơ chờ LV2 bằng cùng mô hình.
+     Chọn mô hình thì ghi đè; lúc mở danh sách chỉ ghi khi chưa có bản nào (máy khác không tự đè lựa chọn). */
+  async function publishDocModel(chosen){
+    if(!client||!root.TascoAsk?.docJobSpec)return;
+    try{
+      if(!chosen){const cur=await client.from('tpax_catalog').select('k').eq('k','ai:doc-model').maybeSingle();if(cur.error||cur.data)return;}
+      const s=await root.TascoAsk.docJobSpec();if(!s?.model)return;
+      await client.from('tpax_catalog').upsert({k:'ai:doc-model',v:{provider:s.provider,model:s.model},updated_at:new Date().toISOString()},{onConflict:'k'});
+    }catch(_){/* chưa đăng nhập AI nghiệp vụ hoặc không phải quản trị: extension giữ cài đặt riêng */}
+  }
+  root.addEventListener?.('tasco:doc-model',()=>publishDocModel(true));
   async function load(quiet,fresh=false){
     if(!client)return false;
     if(loading){if(!fresh)return false;await loadWait;return load(quiet,true);}
@@ -77,6 +88,7 @@
       rows=all;
       const s=await client.from('tpax_sync_status').select('*').eq('key','claims').maybeSingle();
       status=s.data||null;
+      if(!modelSeeded){modelSeeded=true;publishDocModel(false);}
     }catch(e){err=/permission|policy|42501|JWT/i.test(e?.message||'')?'Bạn chưa được cấp quyền xem mục này.':(e?.message||'Không tải được hồ sơ.');}
     loading=false;finish();loadWait=null;paint();return !err;
   }
