@@ -11064,6 +11064,11 @@ html.dark .ak-note.is-error :is(b,.ak-note-ico){color:#f0a08a}
 /* ô nhập nổi */
 .ak-comp-wrap{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;box-sizing:border-box;width:min(100%,600px);margin:0 auto;padding:22px 14px 4px;background:linear-gradient(to top,var(--ws-bg) 58%,transparent);pointer-events:none}
 .ak-comp-wrap>*{pointer-events:auto}
+/* b428: nền chặn kéo dài từ chân khung nhập xuống tận đáy màn hình. Trước đây khung nhập đặt cách đáy 84px (chừa chỗ thanh điều hướng)
+   nhưng phần dưới đó trong suốt, nên tin nhắn cuộn ngang qua lộ ra giữa ô nhập và thanh dưới, và lộ quanh/dưới thanh nổi.
+   Cao bằng đúng khoảng chừa (84px + vùng an toàn) nên vẫn che kín cả khi thanh tự ẩn và khung hạ xuống 76px (b399). */
+.ak-comp-wrap::after{content:"";position:absolute;left:0;right:0;top:100%;height:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ws-bg);pointer-events:none}
+html.kb-open .ak-comp-wrap::after{display:none}
 #askSection .ak-root{padding-bottom:calc(var(--ak-comp-h,128px) + 12px)}
 .ak-comp{display:flex;flex-direction:column;gap:2px;padding:10px 10px 8px 16px;border:1px solid var(--ws-line);border-radius:26px;background:var(--ws-surface);box-shadow:0 14px 34px rgba(24,48,86,.18)}
 html.dark .ak-comp{box-shadow:0 14px 34px rgba(0,0,0,.4)}
@@ -23792,13 +23797,19 @@ window.TascoNavigationMotion = (() => {
     const navRect = nav.getBoundingClientRect();
     // Viên kính nằm dưới icon của mục đang chọn (b344).
     const target = selected?.getBoundingClientRect();
-    if (!target?.width || !navRect.width || selected.hidden || nav.style.display === 'none') {
+    // b428: getBoundingClientRect tính cả transform của thanh. Khi thanh đang ẩn/hiện (b397: scale .94 + trượt, có nảy lò xo)
+    // mà iPhone bắn resize (thanh địa chỉ co giãn lúc cuộn), toạ độ đo bị co theo => viên kính lệch khỏi icon sau khi thanh hiện lại.
+    // Quy đổi về hệ toạ độ chưa transform của thanh (chia cho tỉ lệ đang co) để kết quả luôn như lúc thanh đứng yên.
+    const sx = nav.offsetWidth ? navRect.width / nav.offsetWidth : 1;
+    const sy = nav.offsetHeight ? navRect.height / nav.offsetHeight : 1;
+    if (!target?.width || !navRect.width || !sx || !sy || selected.hidden || nav.style.display === 'none') {
       nav.dataset.indicatorVisible = 'false';
       if (nav.style.display === 'none') positioned = false;
       return;
     }
-    const width = Math.min(Math.max(target.width, 54), 64);
-    const geometry = [target.left - navRect.left - nav.clientLeft + (target.width - width) / 2,target.top - navRect.top - nav.clientTop + (target.height - 46) / 2,width,46];
+    const tw = target.width / sx, th = target.height / sy;
+    const width = Math.min(Math.max(tw, 54), 64);
+    const geometry = [(target.left - navRect.left) / sx - nav.clientLeft + (tw - width) / 2,(target.top - navRect.top) / sy - nav.clientTop + (th - 46) / 2,width,46];
     // A keyboard/observer resize with unchanged tab bounds must not interrupt a slide.
     if (positioned && nav.dataset.indicatorVisible === 'true' && lastGeometry && geometry.every((value,index) => Math.abs(value - lastGeometry[index]) < .25)) return;
     const smooth = positioned && animate && !motionPreference?.matches && typeof indicator.animate === 'function';
@@ -23817,7 +23828,7 @@ window.TascoNavigationMotion = (() => {
       glow.style.transition = smooth ? '' : 'none';
       glow.style.setProperty('--nav-glow-x',(geometry[0] + geometry[2] / 2) + 'px');
     }
-    if (now?.width) lensAnimation = slide(now.left - navRect.left - nav.clientLeft,now.width,geometry);
+    if (now?.width) lensAnimation = slide((now.left - navRect.left) / sx - nav.clientLeft,now.width / sx,geometry);
     positioned = true;
   }
   // Mép đi trước chạy nhanh, mép sau đuổi theo => viên kính giãn ra rồi thu lại.
@@ -23858,6 +23869,8 @@ window.TascoNavigationMotion = (() => {
     animatePage(view,previous);
   }
   window.addEventListener('resize', () => schedule(false), {passive:true});
+  // b428: thanh vừa ẩn/hiện xong (hết trượt + nảy) thì đo lại một lần cho chắc; cùng vị trí thì position() bỏ qua.
+  nav.addEventListener('transitionend', e => { if (e.target === nav && e.propertyName === 'transform') schedule(false); });
   window.addEventListener('pageshow', () => schedule(false));
   document.fonts?.ready?.then(() => schedule(false));
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => schedule(false)).observe(nav);
