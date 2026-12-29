@@ -26,3 +26,34 @@ test('hạn mức từ API thì ẩn và khoá nút bút chì, không mở khung
   assert.match(html,/function showStorageCapacity\(\)\{\n.*\n    \{const src=storageCapacityInfo\(\)\.source;if\(src==='cloudinary'\|\|src==='credits'\)return;\}/);
   assert.match(html,/\.cloud-vault \.cv-limit\[hidden\]\{display:none\}/);
 });
+// b419: gói credit hiện "Đã lưu X GB" + credit đã dùng trong tháng; gói có hạn mức lưu trữ giữ "Còn lại"
+function paintWith(cld,saved){
+  const fnSrc=grab('  function storageBytes(value){','  function showStorageCapacity(){');
+  const el=()=>{const o={dataset:{},attrs:{},style:{setProperty(k,v){o.style[k]=v;}},textContent:'',hidden:false,disabled:false,title:'',
+    setAttribute(k,v){o.attrs[k]=v;},removeAttribute(k){delete o.attrs[k];},replaceChildren(...n){o.textContent=n.map(x=>typeof x==='string'?x:x.textContent).join('');},querySelector:()=>el()};return o;};
+  const nodes={};const card=el();card.querySelector=sel=>nodes[sel]||(nodes[sel]=el());
+  const state={user:{id:'u1'},config:{},root:{querySelector:()=>card},storageUsage:null,cloudinaryUsage:cld?{ownerId:'u1',available:true,...cld}:null};
+  const doc={createElement:()=>({textContent:''})};
+  new Function('state','localStorage','document',fnSrc+';paintStorageUsage();')(state,{getItem:()=>saved==null?null:String(saved)},doc);
+  return {card,n:s=>nodes[s]};
+}
+test('gói credit: số đã dùng là lưu trữ, dải và % theo credit tháng, không quy credit ra GB',()=>{
+  const {card,n}=paintWith({storageBytes:4.19e9,limitBytes:25e9,limitIsCredits:true,creditsUsed:6.2,creditsLimit:25,creditsPercent:24.8,plan:'Free'},15e9);
+  assert.equal(card.dataset.mode,'credits');
+  assert.equal(n('.cv-label').textContent,'Đã lưu');
+  assert.match(n('[data-cloud-used]').textContent,/^4,19GB$/);
+  assert.equal(n('[data-cloud-cap]').textContent,'');
+  assert.equal(n('[data-cloud-left-label]').textContent,'Credit tháng');
+  assert.equal(n('[data-cloud-remaining]').textContent,'6,2 / 25');
+  assert.equal(n('[data-cloud-usage-percent]').textContent,'25%');
+  assert.equal(n('[data-cloud-usage-track]').style['--p'],'24.8');
+  assert.equal(n('[data-action="storage-capacity"]').hidden,true);
+});
+test('gói có hạn mức lưu trữ riêng: giữ "Còn lại" theo GB',()=>{
+  const {card,n}=paintWith({storageBytes:4.19e9,limitBytes:10e9,limitIsCredits:false,creditsUsed:null,creditsLimit:null},null);
+  assert.equal(card.dataset.mode,'storage');
+  assert.equal(n('[data-cloud-left-label]').textContent,'Còn lại');
+  assert.match(n('[data-cloud-remaining]').textContent,/^5,81GB$/);
+  assert.equal(n('[data-cloud-cap]').textContent,'/ 10 GB');
+  assert.equal(n('[data-cloud-usage-percent]').textContent,'42%');
+});
