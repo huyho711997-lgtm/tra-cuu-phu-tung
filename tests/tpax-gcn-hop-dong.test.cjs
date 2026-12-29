@@ -43,7 +43,7 @@ test('lỗi: nút Lấy lại kèm lý do; bản đã lấy quá 20 phút không
   assert.equal(load({gcn:'GCN-1',verified:{n:1,at:Date.now()-21*60000}}).sysPdfStatus(code,'gcn').present,false);
 });
 test('tự lấy GCN khi đang xem giấy tờ, hồ sơ có hợp đồng và chưa có ảnh GCN; tab Giấy tờ hiện trạng thái',()=>{
-  assert.match(js,/ph\.pdfAbsent=at\?\['tb','bb','gcn'\]/);
+  assert.match(js,/ph\.pdfAbsent=at\?PDF_K\.filter/);assert.match(js,/const PDF_K=\['tb','bb','gcn','bg'\]/);
   assert.match(js,/k==='gcn'\?reviewing&&hasContract\(\)/);
   assert.match(js,/'Có · PDF hợp đồng'/);
   assert.match(js,/for\(const k of \['tb','bb','gcn'\]\)if\(sysPdfStatus/);

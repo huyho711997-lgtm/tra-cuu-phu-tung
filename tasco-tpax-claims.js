@@ -439,8 +439,9 @@
     if(!reviewing&&(!ph.listAt||Date.now()-ph.listAt>AN_DOC_AGE))return;
     // b220: GCN không nằm trong hồ sơ giấy tờ mà theo hợp đồng: tự lấy khi đang xem giấy tờ, hồ sơ có số GCN/hợp đồng và chưa có ảnh GCN.
     const hasContract=()=>{const c=contractGcn(so);return !!(c.gcn||c.hd);};
-    for(const k of ['tb','bb','gcn']){const old=pdfVerified.get(so+'|'+k);if(old&&Date.now()-old.at>=20*60000){pdfVerified.delete(so+'|'+k);gcnPreloads.delete(k);}}
-    const types=['tb','bb','gcn'].filter(k=>(k==='gcn'?reviewing&&hasContract():G.supplemented(rec,k))&&(k!=='gcn'||ph.pdfAbsent.includes(k))&&!gcnPreloads.has(k)&&!(k==='gcn'&&sysPdfStatus(so,'gcn').n));if(!types.length)return;
+    for(const k of PDF_K){const old=pdfVerified.get(so+'|'+k);if(old&&Date.now()-old.at>=20*60000){pdfVerified.delete(so+'|'+k);gcnPreloads.delete(k);}}
+    /* b424: thêm Báo giá: mục TPAX/GTTL/19 đã bổ sung (D) mà không có ảnh báo giá thì tệp trong mục là PDF, lấy sẵn để hiện ô PDF như TB/BB */
+    const types=PDF_K.filter(k=>(k==='gcn'?reviewing&&hasContract():k==='bg'?docFiled(so,k):G.supplemented(rec,k))&&(!['gcn','bg'].includes(k)||ph.pdfAbsent.includes(k))&&!gcnPreloads.has(k)&&!(k==='gcn'&&sysPdfStatus(so,'gcn').n));if(!types.length)return;
     for(const k of types)gcnPreloads.add(k);
     if(types.includes('gcn')){gcnPull.set(so,{state:'busy'});ckPaint();}
     const pullEnd=v=>{if(!types.includes('gcn'))return;if(v)gcnPull.set(so,v);else gcnPull.delete(so);if(openSo===so)ckPaint();};
@@ -458,7 +459,7 @@
     }catch(e){if(types.includes('gcn')){pullEnd({state:'error',msg:String(e?.message||'Chưa lấy được GCN từ hợp đồng.')});}}
   }
   /* b296: PDF hệ thống (TB tai nạn, BB giám định, GCN hợp đồng) xem trong trình xem ảnh: mỗi trang là một "ảnh" */
-  const PDF_K=['tb','bb','gcn'],pdfPg=new Map();
+  const PDF_K=['tb','bb','gcn','bg'],pdfPg=new Map();   // b424: thêm bg (PDF báo giá trong mục Báo giá trên TPAX)
   const pdfLabel=k=>REQ.find(q=>q.k===k)?.l||'Tài liệu PDF';
   const pdfItems=(so,k)=>{const x=pdfPg.get(so+'|'+k);return x&&Date.now()-x.at<20*60000?x.items:[];};
   const pdfHas=(so,k)=>PDF_K.includes(k)&&(pdfItems(so,k).length>0||sysPdfStatus(so,k).n>0);
@@ -514,7 +515,7 @@
         if(!active()||r.closed)return;
         if(r.failed||r.waiting){if(type==='gcn'){gcnPull.set(so,{state:'error',msg:r.message});ckPaint();}status(r.failed?'Chưa lấy được PDF':'Chưa nhận được PDF',r.message,true);return;}
         docs=r.docs||[];
-        if(['tb','bb','gcn'].includes(type)&&!r.cached){pdfVerified.set(key,{n:docs.length,at:Date.now()});if(type==='gcn')gcnPull.delete(so);ckPaint();}
+        if(PDF_K.includes(type)&&!r.cached){pdfVerified.set(key,{n:docs.length,at:Date.now()});if(type==='gcn')gcnPull.delete(so);ckPaint();}
         const list=()=>{box.innerHTML='<div class="tp-gcn-list"><small>'+docs.length+' tài liệu PDF từ hệ thống'+(r.cached?' · Đã tải':'')+'</small>'+docs.map((d,i)=>'<button type="button" data-gcn-file="'+i+'"><i>'+TI.hop_dong+'</i><span><b>'+esc(d.name)+'</b><small>PDF gốc · '+Math.ceil(d.buffer.byteLength/1024)+' KB</small></span>'+I.chev+'</button>').join('')+'<button type="button" data-gcn-refresh><span><b>Tải bản mới từ TPAX</b><small>Dùng khi tài liệu vừa được cập nhật</small></span>'+I.chev+'</button></div>';};
         if(PDF_K.includes(type)&&F.pdfImages&&root.TascoPhotoViewer&&docs.length){
           /* dựng lỗi thì vẫn còn danh sách PDF ở trên để mở bằng trình xem PDF */
@@ -3975,7 +3976,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     setTimeout(bsPaint,0);setTimeout(()=>{rvPaint();dgPaint();},0);xePaint();
     const b=dEl()?.querySelector('[data-tp-ck]');if(!b)return;
     const pend=pqPhotos(openSo),docs=[...pend,...ph.list].filter(x=>isDocPh(x)&&(!xeSlot(x)||xeSlot(x)==='tem'));   // tem đăng kiểm hiện ở cả Ảnh xe lẫn Giấy tờ
-    if(!ph.list.length&&!pend.length&&!['tb','bb','gcn'].some(k=>sysPdfStatus(openSo,k).present)){
+    if(!ph.list.length&&!pend.length&&!PDF_K.some(k=>sysPdfStatus(openSo,k).present)){
       if(ph.busy){if(b.dataset.sk==='1')return;b.dataset.sk='1';b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck" aria-busy="true"><h4><span>Giấy tờ bắt buộc</span></h4>'+skRows()+'</section>';return;}
       delete b.dataset.sk;b.innerHTML='<section class="rb-sec rm-dv-sec tp-ck"><h4><span>Giấy tờ bắt buộc</span></h4><p class="tp-hint">Chưa có dữ liệu giấy tờ từ TPAX.</p><button type="button" class="dt-btn" data-ph-load>Tải từ TPAX</button></section>';return;
     }
@@ -4065,7 +4066,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const meta=Array.isArray(m.data)?m.data:[];
       // D alone means only that TPAX has supplied a document. It may be photos, not a PDF.
       // Wait for the lightweight image metadata (no image downloads needed) before prefetching.
-      ph.pdfAbsent=at?['tb','bb','gcn'].filter(k=>!meta.some(x=>isDocPh(x)&&docOf(x)?.k===k)):null;
+      ph.pdfAbsent=at?PDF_K.filter(k=>!meta.some(x=>isDocPh(x)&&docOf(x)?.k===k)):null;
       gcnPrefetch(so);
       if([...ttRenameTasks.values()].some(t=>t.so===so&&t.state==='pending')&&meta.length<ph.list.length)return;
       const sig=meta.map(x=>[x.bt,x.tl,x.ma_file,x.loai,x.so_id_dt||x.so_id_doi_tuong].join(':')).join(',');
@@ -5873,9 +5874,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     return !!ma&&Array.isArray(l)&&l.some(x=>x&&x.ma_hs===ma&&x.trang_thai==='D'&&x.trang_thai_xoa!=='C');
   }
   function sysPdfStatus(so,k){
-    if(k==='bg')return {present:docFiled(so,k),n:0};
-    if(!['tb','bb','gcn'].includes(k))return {present:false,n:0};
+    if(!['tb','bb','gcn','bg'].includes(k))return {present:false,n:0};
     const known=typeof pdfVerified!=='undefined'?pdfVerified.get(so+'|'+k):null,n=known&&Date.now()-known.at<20*60000?known.n:0;
+    /* b424: trước đây bg luôn n:0 nên PDF báo giá không bao giờ có ô xem ở tab Giấy tờ / Duyệt giấy tờ */
+    if(k==='bg')return {present:docFiled(so,k)||!!n,n};
     if(k==='gcn'){
       // b220: GCN chỉ tính "có" khi đã lấy được PDF gốc theo hợp đồng; số GCN đồng bộ về chỉ để hiển thị, không tự coi là đủ.
       const c=typeof contractGcn==='function'?contractGcn(so):{gcn:'',hd:''},pull=n?null:(typeof gcnPull!=='undefined'?gcnPull.get(so):null);
@@ -5903,7 +5905,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   /* b258: chỉ hiện PDF khi đã lấy được tệp thật; hiện thành một ô cùng cỡ, nằm cạnh ảnh */
   function sysPdfTile(so,k){
     const n=sysPdfStatus(so,k).n;if(!n)return '';
-    const l=k==='gcn'?'Xem GCN từ hợp đồng':k==='tb'?'Xem PDF thông báo tai nạn':'Xem PDF biên bản giám định';
+    const l=k==='gcn'?'Xem GCN từ hợp đồng':k==='tb'?'Xem PDF thông báo tai nạn':k==='bg'?'Xem PDF báo giá':'Xem PDF biên bản giám định';
     return '<button type="button" class="tp-pdf-tile" data-gcn-pdf="'+k+'" aria-label="'+l+'" title="'+l+'"><i>PDF</i><small>'+(n>1?n+' tệp':'Xem')+'</small></button>';
   }
   function sysPdfMedia(so,k,cls,thumbs,attr){

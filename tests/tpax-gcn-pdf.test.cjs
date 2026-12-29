@@ -104,8 +104,8 @@ test('chỉ chuẩn bị đúng BB/TB của hồ sơ đang mở, không mở vie
  assert.match(f,/const active=\(\)=>!!el&&dEl\(\)===el&&openSo===so&&!document.hidden/);
  assert.match(f,/!reviewing&&\(!ph.listAt/);
  // b220: GCN theo hợp đồng chỉ tự lấy khi đang xem giấy tờ; BB/TB vẫn chỉ khi TPAX báo đã bổ sung.
- assert.match(f,/\['tb','bb','gcn'\].filter\(k=>\(k==='gcn'\?reviewing&&hasContract\(\):G.supplemented\(rec,k\)\)/);
- assert.match(f,/k!=='gcn'\|\|ph.pdfAbsent.includes\(k\)/);assert.match(js,/ph.pdfAbsent=at\?\['tb','bb','gcn'\].filter\(k=>!meta.some/);
+ assert.match(f,/PDF_K.filter\(k=>\(k==='gcn'\?reviewing&&hasContract\(\):k==='bg'\?docFiled\(so,k\):G.supplemented\(rec,k\)\)/);
+ assert.match(f,/!\['gcn','bg'\].includes\(k\)\|\|ph.pdfAbsent.includes\(k\)/);assert.match(js,/ph.pdfAbsent=at\?PDF_K.filter\(k=>!meta.some/);
  assert.match(f,/gcnCache.load\(client,owner,so,k\)/);assert.doesNotMatch(f,/openPrivatePdf/);
 });
 test('rời hồ sơ chỉ hủy yêu cầu đọc đang pending bằng đúng job, không chạm job running',async()=>{
