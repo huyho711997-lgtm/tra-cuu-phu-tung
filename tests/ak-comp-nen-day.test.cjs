@@ -51,3 +51,14 @@ test('thanh ẩn/hiện xong (hết transform) thì đo lại viên kính',()=>{
   const r=rig(1);r.flush();
   assert.equal(typeof r.listeners.transitionend,'function');
 });
+
+test('b429: ô nhập mới — mô hình hiện đủ tên, Suy luận sâu là nút tròn chỉ icon, còn nhãn cho trình đọc màn hình',()=>{
+  const i=html.indexOf('/* b429:');assert.ok(i>0,'có khối kiểu b429');
+  const blk=html.slice(i,html.indexOf('\n\n',i)>0?html.indexOf('#askSection .ak-send:disabled{box-shadow:none}',i):i);
+  assert.ok(i>html.indexOf('#askSection .ak-tool.is-deep.is-set{background:var(--app-navy)'),'đặt sau quy tắc cũ để thắng');
+  assert.match(blk,/#askSection \.ak-tool\.is-deep span\{display:none\}/);
+  assert.match(blk,/#askSection \.ak-tool\.is-deep,#askSection \.ak-tool\.is-deep\.is-set\{width:34px;padding:0\}/);
+  assert.match(blk,/html\.dark #askSection \.ak-tool\.is-deep\.is-set\{background:var\(--app-teal\)/,'nền tối bật bằng teal, không chìm vào nền navy');
+  assert.doesNotMatch(blk,/is-model\{[^}]*max-width/,'không giới hạn chiều rộng tên mô hình');
+  assert.match(html,/class="ak-tool is-deep'[^\n]*aria-label="Suy luận sâu"/,'nút chỉ icon vẫn có nhãn');
+});

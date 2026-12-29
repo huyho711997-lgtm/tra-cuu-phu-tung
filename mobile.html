@@ -11388,6 +11388,29 @@ html.dark #askSection .ak-jump{box-shadow:0 5px 18px rgba(0,0,0,.4)}
 @media(prefers-reduced-motion:reduce){#askSection .ak-jump,#askSection .ak-jump svg{transition:none}}
 /* Active deep reasoning follows the system navy. */
 #askSection .ak-tool.is-deep.is-set{background:var(--app-navy);border-color:var(--app-navy);color:#fff}
+/* b429: ô nhập chat AI nghiệp vụ gọn hơn (anh đã duyệt ảnh demo). Tên mô hình hiện đầy đủ kèm chấm màu; Suy luận sâu thành nút tròn
+   chỉ icon (bật: nền navy ở nền sáng, teal ở nền tối, giống tab đang chọn); mic không nền; bóng ô nhẹ hơn. Đặt sau các quy tắc cũ để thắng. */
+#askSection .ak-comp{gap:0;padding:6px;border-radius:26px;border:1px solid color-mix(in srgb,var(--app-teal) 18%,var(--ws-line));background:var(--ws-surface);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 12px 32px -14px rgba(24,48,86,.30),0 2px 6px -2px rgba(24,48,86,.08)}
+html.dark #askSection .ak-comp{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 14px 34px -14px rgba(0,0,0,.6)}
+#askSection .ak-comp:focus-within{border-color:var(--app-teal);box-shadow:0 12px 32px -14px rgba(24,48,86,.30),0 0 0 3px color-mix(in srgb,var(--app-teal) 22%,transparent)}
+#askSection .ak-comp.is-rec{padding:10px}
+#askSection .ak-comp textarea{font-size:15.5px;line-height:1.45;padding:9px 12px 6px;min-height:24px}
+#askSection .ak-atts{padding:4px 6px 8px}
+#askSection .ak-row{gap:6px;margin-top:2px}
+#askSection .ak-tools{gap:6px}
+#askSection .ak-tool{height:34px;border:0;background:var(--ws-soft);font-size:12px;font-weight:700}
+#askSection .ak-tool.is-plus{width:34px;background:transparent;border:1px solid var(--ws-line);color:var(--ws-muted)}
+#askSection .ak-tool.is-model{flex:0 1 auto;justify-content:flex-start;gap:7px;padding:0 10px 0 11px}
+#askSection .ak-tool.is-model::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:linear-gradient(145deg,#5eb4bb,#1d677d);box-shadow:0 0 0 3px color-mix(in srgb,var(--app-teal) 18%,transparent)}
+#askSection .ak-tool.is-deep,#askSection .ak-tool.is-deep.is-set{width:34px;padding:0}
+#askSection .ak-tool.is-deep{background:transparent;border:1px solid var(--ws-line)}
+#askSection .ak-tool.is-deep span{display:none}
+#askSection .ak-tool.is-deep.is-set{background:var(--app-navy);border-color:var(--app-navy);color:#fff;box-shadow:0 4px 12px rgba(24,48,86,.28)}
+html.dark #askSection .ak-tool.is-deep.is-set{background:var(--app-teal);border-color:var(--app-teal);color:#0b1b30;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#askSection .ak-mic{width:36px;height:36px;background:transparent;box-shadow:none;color:var(--ws-muted)}
+#askSection .ak-mic:active{background:color-mix(in srgb,var(--app-teal) 16%,transparent)}
+#askSection .ak-send{width:38px;height:38px}
+#askSection .ak-send:disabled{box-shadow:none}
 .ak-model-sheet-bg{overscroll-behavior:contain}
 .ak-model-sheet-bg .ak-sheet-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 </style>
