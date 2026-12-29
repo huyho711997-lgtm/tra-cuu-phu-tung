@@ -2,17 +2,24 @@
  * own case list, never grants access, and contains no raw ID, plate, or link. */
 (function(root){
   'use strict';
-  const SCHEME='vn.tascodlk.notice://remote';
+  const BASE='vn.tascodlk.notice://';
+  /* b422: thêm đường "pasc" (hồ sơ chờ duyệt LV2). App iOS đăng ký cả scheme, nên thêm đường không cần cài lại IPA. */
+  const ROUTES=['remote','pasc'];
   const ref=value=>typeof value==='string'&&/^[a-f0-9]{32}$/.test(value)?value:'';
   const key=(uid,id)=>JSON.stringify(['tasco-notice-v1',uid,id]);
-  const url=value=>SCHEME+(ref(value)?'?ref='+value:'');
+  const url=(value,route)=>BASE+(ROUTES.includes(route)?route:'remote')+(ref(value)?'?ref='+value:'');
   function parse(value){
-    if(typeof value!=='string')return null;
-    if(value===SCHEME)return {ref:''};
-    const prefix=SCHEME+'?ref=';
-    if(!value.startsWith(prefix))return null;
-    const reference=ref(value.slice(prefix.length));
-    return reference?{ref:reference}:null;
+    if(typeof value!=='string'||!value.startsWith(BASE))return null;
+    for(const route of ROUTES){
+      const scheme=BASE+route,prefix=scheme+'?ref=';
+      // "remote" trần mở danh sách; "pasc" luôn phải có mã hồ sơ.
+      if(value===scheme)return route==='remote'?{ref:''}:null;
+      if(!value.startsWith(prefix))continue;
+      const reference=ref(value.slice(prefix.length));
+      if(!reference)return null;
+      return route==='remote'?{ref:reference}:{ref:reference,route};
+    }
+    return null;
   }
   async function reference(uid,id,crypto=root.crypto){
     if(typeof uid!=='string'||!uid||typeof id!=='string'||!id)return '';

@@ -101,3 +101,67 @@ test('iPhone discovery and notification both use the project logo without changi
  assert.match(content('sw.js'),/icon-192\.png\?v=tasco-notice/);
  assert(manifest.icons.every(icon=>fs.existsSync(new URL('../'+icon.src,'file://'+__filename))));
 });
+
+test('b422: hồ sơ chờ duyệt có đường "pasc" riêng, chỉ nhận mã 32 ký tự và không đổi đường cũ',()=>{
+ const ref='c'.repeat(32);
+ assert.equal(handoff.url(ref,'pasc'),'vn.tascodlk.notice://pasc?ref='+ref);
+ assert.deepEqual(handoff.parse(handoff.url(ref,'pasc')),{ref,route:'pasc'});
+ assert.equal(handoff.url(ref,'khac'),handoff.url(ref));
+ assert.deepEqual(handoff.parse(handoff.url(ref)),{ref});
+ for(const value of ['vn.tascodlk.notice://pasc','vn.tascodlk.notice://pasc?ref=','vn.tascodlk.notice://pasc?ref='+ref+'&x=1','vn.tascodlk.notice://pasc/?ref='+ref,'vn.tascodlk.notice://pasc?ref=SO_HS_THAT'])assert.equal(handoff.parse(value),null);
+});
+function pascWeb({native=false,ua='iPhone',locked=false}={}){
+ const nodes=Object.fromEntries(['[data-open]','[data-web]','[data-close]'].map(k=>[k,{addEventListener:(_n,fn)=>nodes[k].click=fn}]));
+ const opened=[],events={},win={};
+ const dialog={setAttribute(){},querySelector:k=>nodes[k],addEventListener:(n,fn)=>events[n]=fn,showModal(){this.open=true;},close(){this.open=false;events.close();},remove(){}};
+ const document={hidden:false,documentElement:{matches:()=>locked},addEventListener(){},createElement:()=>dialog,body:{appendChild(){}}};
+ const window={TascoNoticeHandoff:handoff,TascoAppShell:{page:'home'},updateView(){},addEventListener:(n,f)=>win[n]=f,
+  TascoTpaxClaims:{openPasc:r=>opened.push(r)},...(native?{TASCO_NATIVE:true}:{})};
+ vm.runInNewContext(content('tasco-notice-open.js'),{window,document,HTMLDialogElement:function(){},navigator:{userAgent:ua},
+  MutationObserver:class {observe(){}},location:{href:'https://example.test/tasco/mobile'},URL,history:{replaceState(){}},queueMicrotask,setTimeout});
+ return {window,dialog,nodes,opened,unlock(){locked=false;win['tasco:notice-view']();}};
+}
+test('b422: bấm thông báo chờ duyệt trên bản web iPhone hiện bảng mở app, "Tiếp tục trên web" mở đúng hồ sơ',async()=>{
+ const ref='d'.repeat(32),f=pascWeb();
+ assert.equal(f.window.TascoNoticeOpen.pasc(ref),true);
+ assert.equal(f.dialog.open,true);
+ assert.match(f.dialog.innerHTML,/Mở hồ sơ chờ duyệt/);
+ assert.match(f.dialog.innerHTML,/Duyệt hồ sơ TPAX/);
+ assert.equal(f.nodes['[data-open]'].href,'vn.tascodlk.notice://pasc?ref='+ref);
+ assert.deepEqual(f.opened,[]);
+ f.nodes['[data-web]'].click();
+ assert.deepEqual(f.opened,[ref]);
+ assert.equal(f.window.TascoNoticeOpen.pasc('khong-hop-le'),false);
+});
+test('b422: máy tính hoặc Android không hiện bảng (nơi gọi mở thẳng); màn khoá thì chờ mở khoá mới hiện',async()=>{
+ assert.equal(pascWeb({ua:'Windows'}).window.TascoNoticeOpen.pasc('d'.repeat(32)),false);
+ const f=pascWeb({locked:true});
+ assert.equal(f.window.TascoNoticeOpen.pasc('d'.repeat(32)),true);
+ assert.notEqual(f.dialog.open,true);
+ f.unlock();await tick();
+ assert.equal(f.dialog.open,true);
+ assert.match(f.dialog.innerHTML,/Mở hồ sơ chờ duyệt/);
+});
+test('b422: app iOS nhận vn.tascodlk.notice://pasc mở đúng hồ sơ ở màn Hồ sơ TPAX, kể cả khi mở app từ đầu',async()=>{
+ const ref='f'.repeat(32),opened=[];
+ const events={};
+ const window={TASCO_NATIVE:true,TascoNoticeHandoff:handoff,TascoAppShell:{page:'home'},updateView(){},addEventListener(){},dispatchEvent(){},
+  Capacitor:{Plugins:{App:{addListener:(_n,f)=>{events.appLink=f;return Promise.resolve({});},getLaunchUrl:async()=>({url:handoff.url(ref,'pasc')})}}}};
+ const document={hidden:false,documentElement:{matches:()=>false},addEventListener(){}};
+ vm.runInNewContext(content('tasco-notice-open.js'),{window,navigator:{userAgent:'iPhone'},document,MutationObserver:class {observe(){}},Event,queueMicrotask,setTimeout});
+ await tick();
+ // tasco-tpax-claims.js nạp sau: lệnh mở chờ đến khi có.
+ window.TascoTpaxClaims={openPasc:r=>opened.push(r)};
+ await new Promise(r=>setTimeout(r,300));
+ assert.deepEqual(opened,[ref]);
+ events.appLink({url:handoff.url('a'.repeat(32),'pasc')});
+ assert.deepEqual(opened,[ref,'a'.repeat(32)]);
+});
+test('b422: thông báo chờ duyệt đi qua bảng chọn trước khi mở trên web',()=>{
+ const src=content('tasco-tpax-claims.js');
+ assert.match(src,/function pascNotice\(ref\)\{if\(!root\.TascoNoticeOpen\?\.pasc\?\.\(ref\)\)openPasc\(ref\);\}/);
+ assert.match(src,/history\.replaceState\(history\.state,'',u\);pascNotice\(ref\);/);
+ assert.match(src,/TASCO_OPEN_TPAX_PASC'\)pascNotice\(e\.data\.ref\)/);
+ const html=content('mobile.html');
+ assert(html.indexOf('<script src="tasco-notice-open.js')>0&&html.indexOf('<script src="tasco-notice-open.js')<html.indexOf('<script src="tasco-tpax-claims.js'));
+});

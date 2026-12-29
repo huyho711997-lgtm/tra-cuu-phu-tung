@@ -7583,6 +7583,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     }
     if(seq===noticeSeq&&!ov?.hidden)tpToast('Không tìm thấy hồ sơ từ thông báo. Kiểm tra danh sách TPAX.');
   }
+  /* b422: bấm thông báo hồ sơ chờ duyệt trên bản web iPhone: hiện bảng "Mở trong TASCO" để chuyển sang app (tasco-notice-open.js); nơi khác mở thẳng trên web. */
+  function pascNotice(ref){if(!root.TascoNoticeOpen?.pasc?.(ref))openPasc(ref);}
   function openPasc(ref){if(!/^[a-f0-9]{32}$/.test(ref||''))return;noticeSeq++;resume=null;noticeRef=ref;noticeSo='';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
   function noticeOpen(so,tab){noticeSeq++;resume=null;noticeRef='';noticeSo=typeof so==='string'&&anSoOk(so)?so:'';noticeTab=noticeSo&&tab==='duyet'?'duyet':'bo_sung';noticeWant=Date.now();noticePump();setTimeout(noticePump,800);}
   /* b415: mở thẳng tab Duyệt giá của hồ sơ (nút Duyệt trên thẻ "Hồ sơ chờ bạn duyệt" ở trang chủ). Chỉ mở, không ghi gì lên TPAX */
@@ -7590,10 +7592,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   try{
     const u=new URL(location.href);
     if(u.searchParams.get('tpax-sync')==='1'){u.searchParams.delete('tpax-sync');history.replaceState(history.state,'',u);noticeOpen();}
-    {const ref=u.searchParams.get('tpax-pasc');if(ref){u.searchParams.delete('tpax-pasc');history.replaceState(history.state,'',u);openPasc(ref);}}
+    {const ref=u.searchParams.get('tpax-pasc');if(ref){u.searchParams.delete('tpax-pasc');history.replaceState(history.state,'',u);pascNotice(ref);}}
     {const ai=u.searchParams.get('tpax-ai');if(ai){u.searchParams.delete('tpax-ai');history.replaceState(history.state,'',u);anPend=null;noticeOpen(ai);}}
     {const jb=u.searchParams.get('tpax-ai-job');if(jb){u.searchParams.delete('tpax-ai-job');history.replaceState(history.state,'',u);anPend=null;anOpenJob(jb);}}
-    navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='TASCO_OPEN_TPAX_PASC')openPasc(e.data.ref);else if(e.data?.type==='TASCO_OPEN_TPAX')noticeOpen();else if(e.data?.type==='TASCO_OPEN_TPAX_AI'){anPend=null;if(e.data.job)anOpenJob(String(e.data.job));else noticeOpen(String(e.data.so||''));}});
+    navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='TASCO_OPEN_TPAX_PASC')pascNotice(e.data.ref);else if(e.data?.type==='TASCO_OPEN_TPAX')noticeOpen();else if(e.data?.type==='TASCO_OPEN_TPAX_AI'){anPend=null;if(e.data.job)anOpenJob(String(e.data.job));else noticeOpen(String(e.data.so||''));}});
     document.addEventListener('visibilitychange',anBack);
     new MutationObserver(noticePump).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     document.addEventListener('visibilitychange',noticePump);
