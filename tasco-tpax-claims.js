@@ -4568,6 +4568,25 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(!st.loading){st.loading=true;dgLoad(so).finally(()=>{st.loading=false;});}
     const t=setInterval(()=>{if(ov.isConnected&&!st.loaded)return;clearInterval(t);if(ov.isConnected)ov.dispatchEvent(new Event('tp-docrefresh'));},300);
   }
+  /* b425: xoá MỘT ảnh hồ sơ trên TPAX từ trình xem ảnh (lệnh photo_del, extension 1.35.186). Luôn hỏi xác nhận; chạy nền, lỗi thì báo. */
+  const phDelBusy=new Set();
+  async function phRemove(so,id){
+    const bt=/^tpax-(\d+)$/.exec(id||'')?.[1],x=bt&&openSo===so&&ph.list.find(r=>String(r.bt)===bt);
+    if(!x||phDelBusy.has(so+'|'+bt))return;
+    const ten=String(x.nhom_anh||x.ten_file||'Ảnh này').replace(/\s+/g,' ').trim();
+    const bien=String(rows.find(r=>r.so_hs===so)?.bien_xe||'').trim();
+    if(!await askDel({title:'Xoá ảnh này trên TPAX?',text:'“'+ten+'” sẽ bị gỡ khỏi hồ sơ '+(bien||'này')+'. TPAX vẫn khôi phục được ở mục ảnh đã xoá.',ok:'Xoá ảnh'}))return;
+    if(openSo!==so)return;
+    document.querySelector('#cloudLightbox [data-viewer-action=close]')?.click();
+    phDelBusy.add(so+'|'+bt);tpToast('Đang xoá ảnh trên TPAX…');
+    try{
+      const w=await dgJob('photo_del',{bt:Number(bt)},80);
+      if(!w.ok)return tpToast(w.msg);
+      if(ph.so===so){ph.list=ph.list.filter(r=>String(r.bt)!==bt);phPaint();}
+      tpToast(w.msg||'Đã xoá ảnh trên TPAX.');
+    }catch(e){tpToast(String(e?.message||e));}
+    finally{phDelBusy.delete(so+'|'+bt);}
+  }
   function phOpen(bt,ctx,extra){
     if(!window.TascoPhotoViewer)return phOpenLegacy(bt);
     const so=openSo;
@@ -4581,7 +4600,8 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const keys=new Set(ctx&&ctx.length?src.map(x=>reqOf(x)?.k||''):[]),k=fromPdf?String(bt).split('-')[1]:keys.size===1?[...keys][0]:'';
       if(PDF_K.includes(k))items=fromPdf?pdfItems(so,k).concat(items):items.concat(pdfItems(so,k));
     }if(!items.some(i=>i.id==='tpax-'+bt))return;
-    window.TascoPhotoViewer.open({items,id:'tpax-'+bt,theme:'mobile',email:'',total:items.length,docInfo:plain?null:it=>extra?.info?extra.info(it):phDocReview(so,it),onDocAction:extra?.act||((k,api)=>phDocAct(so,k,api)),direction:it=>phDirGet(so,it),onDirection:(it,v)=>{if(!it.pdf)phDirSet(so,it,v);}});
+    items.forEach(i=>{if(!/^tpax-\d+$/.test(i.id))i.noDelete=1;});   // trang PDF ghép thêm không xoá được ở đây
+    window.TascoPhotoViewer.open({remove:plain?id=>phRemove(so,id):null,items,id:'tpax-'+bt,theme:'mobile',email:'',total:items.length,docInfo:plain?null:it=>extra?.info?extra.info(it):phDocReview(so,it),onDocAction:extra?.act||((k,api)=>phDocAct(so,k,api)),direction:it=>phDirGet(so,it),onDirection:(it,v)=>{if(!it.pdf)phDirSet(so,it,v);}});
     const ov=document.getElementById('cloudLightbox');if(!ov)return;
     if(!recBySo[so])client.from('tpax_claims').select('data,detail').eq('so_hs',so).maybeSingle().then(x=>{if(!x.error&&x.data){recBySo[so]=x.data;if(ov.isConnected)ov.dispatchEvent(new Event('tp-docrefresh'));}},()=>{});
     // Xem bằng ảnh 720px (đủ đọc giấy tờ). Ảnh còn mờ: xin làm nét ảnh đang xem + ảnh kế bên. Ảnh gốc chỉ tải khi bấm nút "Xem ảnh gốc".

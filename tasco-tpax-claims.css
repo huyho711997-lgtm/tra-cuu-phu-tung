@@ -4825,3 +4825,7 @@ html.dark .tp-pdf-tile.tp-pq.is-wait>i:not(.tp-pq-i){background:var(--ws-surface
 
 /* b410: kết quả soát giấy tờ trước khi báo hồ sơ mới, dùng chung thẻ kết luận .tp-kl */
 .tp-soat .tp-kl-ok small{display:block;margin-top:1px;font-size:11px;font-weight:500;line-height:1.45;color:var(--ws-muted,#6a8093)}
+/* b425: nút Xoá ảnh (đỏ) trong trình xem ảnh hồ sơ; bảng xác nhận nằm trên trình xem */
+.cloud-photo-viewer .viewer-tool[data-viewer-action=delete]{color:#ffacb9}
+.cloud-photo-viewer .viewer-tool[data-viewer-action=delete] svg{border-color:rgba(255,128,148,.45);background:rgba(255,96,120,.14);color:#ffacb9}
+.cloud-photo-viewer~.tp-cf-sheet{z-index:2147483000}
