@@ -3906,7 +3906,6 @@ window.TascoBootSplash = (() => {
     <div class="ws-settings-list ws-settings-list--session">
     <button type="button" class="ws-setting-row" data-danger onclick="handleLogout()"><svg class="ws-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4m5-15 7 7-7 7M8 12h13"/></svg><span><strong>Đăng xuất</strong><small>Kết thúc phiên trên thiết bị này</small></span><svg class="ws-icon " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
-    <p class="ws-journey-note"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 4-3.8 7-8 9-4.2-2-8-5-8-9V6z"/><path d="m8 12 3 3 5-6"/></svg><span>TASCO INSURANCE · Tài khoản nội bộ</span></p>
   </div>
 </section>
 <section id="personalCloudSection" data-shell-page="cloud" hidden style="display:none"></section>
@@ -26499,7 +26498,8 @@ window.TascoCameraRescue = (function () {
 .cloud-photo-viewer[data-media="video"] .viewer-rotation-note{display:none}</style>
 <style id="tascoAccountPremium">
 /* Trang Tài khoản: cùng ngôn ngữ thiết kế với Biểu mẫu / Cứu hộ (hero navy + thẻ trắng bo lớn nổi lên). */
-.tasco-workspace #mainApp[data-shell][data-page=account]{max-width:760px;padding:0 0 calc(118px + env(safe-area-inset-bottom,0px))!important}
+/* b416: trang Tài khoản kết thúc ở nhóm Đăng xuất: chừa vừa đủ chỗ cho thanh điều hướng nổi (cao 60px, cách đáy max(12px, vùng an toàn - 8px)) + 16px, không để khoảng trống thừa. */
+.tasco-workspace #mainApp[data-shell][data-page=account]{max-width:760px;padding:0 0 calc(max(12px,calc(env(safe-area-inset-bottom,0px) - 8px)) + 76px)!important}
 .tasco-workspace #mainApp[data-page=account]>#mainHeader,.tasco-workspace #mainApp[data-page=account]>#wsChildbar{display:none!important}
 @media(max-width:767px){.tasco-workspace #mainApp[data-shell][data-page=account]{padding-left:0!important;padding-right:0!important;max-width:600px}}
 #accountSection{padding:0}
@@ -26537,7 +26537,6 @@ html.dark #accountSection .ws-setting-row.has-update small{color:#e8c77a}
 #accountSection .ws-setting-row[data-danger] strong{color:#a3433f}
 html.dark #accountSection .ws-setting-row[data-danger]>svg.ws-icon:first-child{border-color:rgba(240,160,155,.3);background:rgba(240,160,155,.1);color:#f0a09b}
 html.dark #accountSection .ws-setting-row[data-danger] strong{color:#f0a09b}
-#accountSection .ws-journey-note{margin:10px 0 0}
 @media(max-width:360px){#accountSection .ws-account-hero{padding-left:18px;padding-right:18px}#accountSection .ws-account-id .ws-avatar{width:60px;height:60px;border-radius:20px;font-size:20px}#accountSection .ws-account-id h2{font-size:22px}.ws-account-body{margin-left:10px;margin-right:10px}}
 @media(min-width:768px){.ws-account-body{max-width:560px;margin-left:auto;margin-right:auto}}
 </style>
