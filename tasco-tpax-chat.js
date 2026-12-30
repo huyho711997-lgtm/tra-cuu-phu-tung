@@ -62,6 +62,12 @@
     return{traloi:id,text,tep,...(tep.length===2?{gara:1}:{}),...(check?{daKiemTra:1}:{})};
   }
 
+  /* b446: vị trí bong bóng sau khi kéo: dính mép trái/phải, y = cách đáy. Luôn kẹp trong màn hình (xoay máy, đổi cỡ) */
+  const POS='tascoGcPos',SIZE=56,EDGE=14;
+  function place(pos,w,h){
+    const side=pos?.side==='l'?'l':'r',y=Math.min(Math.max(Number(pos?.y)||98,16),Math.max(16,h-SIZE-60));
+    return{side,y,top:y+SIZE/2>h/2};
+  }
   /* ctx: {client(), checkRelay(minPatch), openClaim(so)} */
   let ctx=null,started=false;
   function boot(c){
@@ -81,9 +87,50 @@
     const textOf=q=>S.draft.has(q.id)?S.draft.get(q.id):q.ai?.tra_loi||'';
     const stateOf=q=>S.busy.has(q.id)?{k:'wait',text:'Đang kiểm tra máy trung gian…'}:S.err.get(q.id)||S.jobs.get(q.id)||{k:'new',text:''};
 
+    let pos=null,drag=null,dragged=false;
+    try{pos=JSON.parse(root.localStorage.getItem(POS)||'null');}catch(_){}
+    /* Ở nửa trên thì neo theo mép trên và cho lời xem trước hiện BÊN DƯỚI bong bóng */
+    function dock(){
+      const h=root.innerHeight,p=place(pos,root.innerWidth,h),st=fab.style;
+      st.left=p.side==='l'?EDGE+'px':'auto';st.right=p.side==='r'?EDGE+'px':'auto';
+      st.top=p.top?(h-p.y-SIZE)+'px':'auto';st.bottom=p.top?'auto':p.y+'px';
+      fab.classList.toggle('is-left',p.side==='l');fab.classList.toggle('is-top',p.top);
+    }
+    function move(e){
+      if(!drag||e.pointerId!==drag.id)return;
+      if(!drag.on){
+        if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return; // rung tay khi chạm không tính là kéo
+        drag.on=true;fab.querySelector('.gc-toast')?.remove();S.toastId=0;
+        const b=fab.querySelector('.gc-bubble').getBoundingClientRect();drag.dx=drag.x-b.left;drag.dy=drag.y-b.top;
+        fab.classList.remove('is-top');fab.classList.add('is-drag');
+      }
+      e.preventDefault();
+      const x=Math.min(Math.max(e.clientX-drag.dx,4),root.innerWidth-SIZE-4),y=Math.min(Math.max(e.clientY-drag.dy,4),root.innerHeight-SIZE-4);
+      Object.assign(fab.style,{left:x+'px',top:y+'px',right:'auto',bottom:'auto'});drag.at={x,y};
+    }
+    function drop(e){
+      if(!drag||e.pointerId!==drag.id)return;
+      const d=drag;drag=null;
+      root.removeEventListener('pointermove',move);root.removeEventListener('pointerup',drop);root.removeEventListener('pointercancel',drop);
+      if(!d.on)return;
+      fab.classList.remove('is-drag');
+      pos={side:d.at.x+SIZE/2<root.innerWidth/2?'l':'r',y:root.innerHeight-d.at.y-SIZE};
+      try{root.localStorage.setItem(POS,JSON.stringify(pos));}catch(_){}
+      dock();paintFab();
+      dragged=true;root.setTimeout(()=>{dragged=false;},60); // thả chuột xong không coi là bấm mở
+    }
+    fab.addEventListener('pointerdown',e=>{
+      if(drag||e.button>0||!e.target.closest('.gc-bubble'))return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,on:false};
+      root.addEventListener('pointermove',move,{passive:false});root.addEventListener('pointerup',drop);root.addEventListener('pointercancel',drop);
+    });
+    root.addEventListener('resize',()=>{if(!drag)dock();});
+
     function paintFab(){
+      if(drag?.on)return; // đang kéo thì không vẽ lại dưới ngón tay
       const ts=list(),show=allowed()&&ts.length&&!S.open;
       fab.hidden=!show;if(!show)return;
+      dock();
       const n=ts.reduce((a,t)=>a+t.ids.length,0),t=ts.find(x=>x.q.id===S.toastId);
       fab.innerHTML=(t?'<button type="button" class="gc-toast" data-gc-open="'+esc(t.key)+'"><b>'+esc(who(t.q))+' · '+time(t.q.tao_luc)+'</b><small>'+esc(S.claims.get(t.q.so_hs)?.gara||t.q.chat)+'</small><span>'+esc(t.q.noi_dung)+'</span></button>':'')+
         '<button type="button" class="gc-bubble" data-gc-open="'+esc(ts[0].key)+'" aria-label="'+n+' tin nhắn đang chờ">'+avatar(ts[0].q)+'<em>'+n+'</em></button>';
@@ -170,7 +217,7 @@
       if(on('[data-gc-skip]'))return void skip();
     }
     const stop=e=>e.stopPropagation(); // không để các bảng bên dưới hiểu nhầm thao tác trong khung chat
-    for(const host of [fab,view]){host.addEventListener('click',e=>{stop(e);click(e);});['touchstart','touchend','pointerdown'].forEach(t=>host.addEventListener(t,stop,{passive:true}));}
+    for(const host of [fab,view]){host.addEventListener('click',e=>{stop(e);if(dragged&&host===fab)return;click(e);});['touchstart','touchend','pointerdown'].forEach(t=>host.addEventListener(t,stop,{passive:true}));}
     view.addEventListener('input',e=>{const a=e.target.closest('[data-gc-text]');if(a)S.draft.set(Number(a.dataset.id),a.value);});
     view.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
     fab.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
@@ -179,5 +226,5 @@
     doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)tick();});
     tick();
   }
-  return {MIN_EXT,NO_CLAIM,threads,hint,historyHtml,headHtml,dockHtml,sheetHtml,changesFor,initials,boot};
+  return {MIN_EXT,NO_CLAIM,place,threads,hint,historyHtml,headHtml,dockHtml,sheetHtml,changesFor,initials,boot};
 });
