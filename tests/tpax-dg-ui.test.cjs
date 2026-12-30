@@ -146,13 +146,16 @@ test('bỏ khối tổng quan đầu tab, giữ Tải lại và số vụ cạnh
   f.st.c.vu=[{lh_nv:'VCX',sdt:'TEST',so_vu:1,tien_mien_thuong:500000}];
   const html=f.ctx.dgHtml({gara:'Gara mẫu'});
   assert.doesNotMatch(html,/tp-dg-hero|tp-rv-hero|tp-dg-sub/);
-  assert.match(html,/<section class="tp-dg-kho"[^>]+><div class="tp-dg-kho-head"><span>Giá kho<\/span><button[^>]*data-dg-fetch/);
-  assert.equal((html.match(/data-dg-fetch/g)||[]).length,1);
+  // b433: nút Tải lại chuyển từ góc "Giá kho" xuống thanh "Phương án trên TPAX" của khối Hạng mục
+  assert.match(html,/<div class="tp-dg-kho-head"><span>Giá kho<\/span><\/div>/);
+  assert.equal((html.match(/data-dg-fetch/g)||[]).length,0);
+  assert.equal((html.match(/data-dg-reload/g)||[]).length,1);
+  assert.ok(html.indexOf('tp-dg-listhead')<html.indexOf('data-dg-reload')&&html.indexOf('data-dg-reload')<html.indexOf('tp-dg-fl'));
   assert.ok(html.indexOf('tp-dg-ls')<html.indexOf('data-dg-vu'));
   assert.match(html,/data-dg-vu="VCX\|TEST">Số vụ <b>1<\/b> · khấu trừ 500\.000\/vụ/);
   assert.match(html,/Số tiền bồi thường/);
   f.st.c.approved=true;assert.match(f.ctx.dgHtml({}),/data-dg-vu="VCX\|TEST" disabled/);
-  f.st.busy='load';assert.match(f.ctx.dgHtml({}),/data-dg-fetch title="Tải lại tờ trình từ TPAX" aria-label="Tải lại tờ trình từ TPAX" disabled/);
+  f.st.busy='load';assert.match(f.ctx.dgHtml({}),/tp-dg-src is-run[\s\S]*data-dg-reload aria-label="Tải lại phương án mới nhất từ TPAX" disabled[\s\S]*Đang tải/);
 });
 test('cụm trạng thái đã duyệt, đã đọc và xung đột cùng một thẻ; thao tác giữ nguyên',()=>{
   const f=fixture({approved:true});

@@ -9,7 +9,7 @@ function fx({job,approve}={}){
   const rec={data:{ma_trang_thai:'TPAX/TTHS/06'}},st={loaded:false,lines:[],conf:[],vuEdit:[],docs:{}};
   const ctx={client,openSo:'S',dvTab:'duyet',recBySo:{S:rec},rows:[{so_hs:'S',trang_thai:'Chờ duyệt PASC'}],clean:String,plain:D.fold,esc:String,stPaint(){},dgGet:()=>st,DG:()=>D,DGI:{},syPull(){},dgPaint(){},loadExtra:async()=>true,Map,Date,
     dgJob:async(k,c)=>{jobs.push([k,c]);if(k==='dg_load'){db['dg:S']=V('2','2026-12-24T17:20:00Z','PHUONG_AN_BOI_THUONG');return {ok:true,msg:'Đã đọc 1 hạng mục.'};}return approve||{ok:true};}};
-  vm.createContext(ctx);vm.runInContext(take('  const stCode=','  const stBack=')+take('  const isWaitingApproval=','  const pendingStatuses')+take('  async function dgLoad(','  /* Nguồn TPAX đã đổi')+take('  async function dgFetch(){','  const dgLine=')+take('  function dgStage(','  /* b160: tra kho')+';this.load=dgLoad;this.fetch=dgFetch;this.gone=dgGone;this.ro=dgRo;this.html=dgHtml;',ctx);
+  vm.createContext(ctx);vm.runInContext(take('  const stCode=','  const stBack=')+take('  const isWaitingApproval=','  const pendingStatuses')+take('  async function dgLoad(','  /* Nguồn TPAX đã đổi')+take('  async function dgFetch(','  const dgLine=')+take('  function dgStage(','  /* b160: tra kho')+';this.load=dgLoad;this.fetch=dgFetch;this.gone=dgGone;this.ro=dgRo;this.html=dgHtml;',ctx);
   return {ctx,st,s};
 }
 const RE={id:'j1',created_at:'2026-12-24T17:16:55Z'};
