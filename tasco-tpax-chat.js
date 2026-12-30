@@ -1,0 +1,183 @@
+/* b445: bong bóng chat gara. Extension (gara-hoi.js 1.35.206) đọc Zalo phụ, GPT soạn câu trả lời vào tpax_zalo_hoi.
+   Ở đây chỉ hiện và cho người duyệt sửa, chọn tệp rồi BẤM GỬI. Không có đường tự gửi. */
+(function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxChat=api;})(typeof self!=='undefined'?self:this,function(root){'use strict';
+  const HOI='tpax_zalo_hoi',KIND='guarantee_send',MIN_EXT=206,READY='TPAX/TTHS/11',NO_CLAIM='TPAX/XCG-01/0000/0000000';
+  const FILES={'08':'Thông báo duyệt phương án','14':'Bảo lãnh thanh toán'},SHORT={'08':'Duyệt phương án','14':'Bảo lãnh'},ORDER=['08','14']/* khóa '14' là số nguyên nên Object.keys đảo thứ tự */;
+  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ic=(p,w=2)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+  const I={back:ic('<path d="M15 5l-7 7 7 7"/>',2.2),clip:ic('<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8L9.8 17.3a1.7 1.7 0 0 1-2.4-2.4L15 7.3"/>'),up:ic('<path d="M12 19V5M6 11l6-6 6 6"/>',2.6),ok:ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>',3.6),go:ic('<path d="M9 6l6 6-6 6"/>',2.4),x:ic('<path d="M7 7l10 10M17 7L7 17"/>',2.6)};
+  const initials=n=>String(n||'?').trim().split(/\s+/).slice(-2).map(w=>[...w][0]||'').join('').toUpperCase();
+  const avatar=r=>'<span class="gc-av"><i>'+esc(initials(r.nguoi||r.chat))+'</i>'+(/^https:\/\//.test(r.anh||'')?'<img src="'+esc(r.anh)+'" alt="" referrerpolicy="no-referrer">':'')+'</span>';
+  const who=r=>r.nguoi||r.chat,key=r=>r.chat+'|'+who(r);
+  const time=v=>{const d=new Date(v||'');return isNaN(d)?'':d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});};
+  const day=(v,now=new Date())=>{const d=new Date(v||'');if(isNaN(d))return'';const n=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime(),k=Math.round((n(now)-n(d))/864e5);return k===0?'HÔM NAY':k===1?'HÔM QUA':d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit'});};
+  /* rows mới nhất trước -> mỗi người một cuộc, lấy câu chờ mới nhất */
+  function threads(rows){
+    const m=new Map();
+    for(const r of rows||[]){if(r.trang_thai!=='moi')continue;const k=key(r);if(!m.has(k))m.set(k,{key:k,q:r,ids:[]});m.get(k).ids.push(r.id);}
+    return [...m.values()];
+  }
+  /* Dòng gợi ý dưới ô soạn */
+  function hint(q,now=Date.now()){
+    const a=q.ai;
+    if(!a)return now-new Date(q.tao_luc).getTime()<18e4?'GPT đang đọc và soạn…':'Chưa có câu soạn sẵn, anh tự gõ';
+    if(a.loi)return'GPT chưa đọc được, anh tự gõ';
+    if(a.bo)return'Câu AI soạn chưa khớp hồ sơ, anh tự gõ';
+    if(a.can_anh)return'Cần anh quyết · đọc kỹ trước khi gửi';
+    return a.tra_loi?'AI soạn sẵn · chạm để sửa':'Anh tự gõ câu trả lời';
+  }
+  const bubble=(side,text,extra='')=>'<div class="gc-m is-'+side+'">'+esc(text)+extra+'</div>';
+  function historyHtml(rows){
+    let last='',h='';
+    for(const r of [...rows].reverse()){
+      const d=day(r.tao_luc);if(d!==last){h+='<div class="gc-day">'+d+(d==='HÔM NAY'?' · '+time(r.tao_luc):'')+'</div>';last=d;}
+      h+=bubble('in',r.noi_dung)+(r.tra_loi?bubble('out',r.tra_loi):'');
+    }
+    return h;
+  }
+  function headHtml(q,claim,others){
+    return '<div class="gc-top"><button type="button" class="gc-bk" data-gc-close aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · TIN NHẮN</span>'+
+      (others.length?'<button type="button" class="gc-other" data-gc-open="'+esc(others[0].key)+'" aria-label="Người đang chờ: '+esc(who(others[0].q))+'">'+esc(initials(who(others[0].q)))+'<em>'+others.length+'</em></button>':'<i class="gc-gap"></i>')+'</div>'+
+      '<div class="gc-id"><div class="gc-who">'+avatar(q)+'<div><b>'+esc(who(q))+'</b><small>'+esc(claim?.gara||(q.chat===who(q)?'Đang thử trên Zalo':q.chat))+'</small></div></div>'+
+      (claim?'<button type="button" class="gc-hs" data-gc-claim="'+esc(claim.so_hs)+'"><b>'+esc(claim.bien_xe||claim.so_hs)+'</b><em>'+esc(claim.trang_thai||'—')+'</em><span>Hồ sơ '+I.go+'</span></button>':'<div class="gc-hs is-none">Chưa xác định được hồ sơ</div>')+'</div>';
+  }
+  /* v: {claim, picked:Set, state:{k,text}, hint} */
+  function dockHtml(v){
+    const n=v.picked.size,wait=v.state.k==='wait';
+    return (v.state.text?'<p class="gc-state is-'+v.state.k+'" role="status">'+esc(v.state.text)+'</p>':'')+
+      '<div class="gc-comp">'+(n?'<div class="gc-ats">'+ORDER.filter(k=>v.picked.has(k)).map(k=>'<button type="button" class="gc-at" data-gc-drop="'+k+'" aria-label="Bỏ tệp '+SHORT[k]+'"><i>PDF</i><span>'+SHORT[k]+'</span>'+I.x+'</button>').join('')+'</div>':'')+
+      '<textarea data-gc-text rows="2" maxlength="400" placeholder="Nhập câu trả lời…" aria-label="Câu trả lời"></textarea>'+
+      '<div class="gc-bar"><button type="button" class="gc-clip" data-gc-attach aria-label="Đính kèm tệp">'+I.clip+(n?'<b>'+n+'</b>':'')+'</button><span>'+esc(v.hint)+'</span><button type="button" class="gc-send" data-gc-send aria-label="'+(v.state.k==='check'?'Đã xem Zalo, gửi lại':'Gửi')+'"'+(wait?' disabled':'')+'>'+I.up+'</button></div></div>'+
+      '<button type="button" class="gc-skip" data-gc-skip'+(wait?' disabled':'')+'>Không cần trả lời</button>';
+  }
+  function sheetHtml(q,claim,picked){
+    const ready=claim?.ma_trang_thai===READY;
+    return '<button type="button" class="gc-dim" data-gc-sheet-close aria-label="Đóng"></button><div class="gc-sheet" role="dialog" aria-label="Đính kèm"><div class="gc-grab"></div><h4>Đính kèm</h4><p>'+(ready?'Chọn tệp gửi cho '+esc(who(q)):'Chỉ đính kèm được khi hồ sơ “Đã duyệt bảo lãnh”')+'</p>'+
+      ORDER.map(k=>[k,FILES[k]]).map(([k,l])=>'<button type="button" class="gc-file" role="checkbox" aria-checked="'+picked.has(k)+'" data-gc-file="'+k+'"'+(ready?'':' disabled')+'><i>PDF</i><span><b>'+l+'</b><small>'+esc(claim?.bien_xe||'—')+' · lấy từ TPAX khi gửi</small></span><u>'+I.ok+'</u></button>').join('')+
+      '<button type="button" class="gc-done" data-gc-sheet-close>'+(picked.size?'Đính kèm '+picked.size+' tệp':'Xong')+'</button></div>';
+  }
+  /* Lệnh gửi: chỉ tệp đã tích; đủ cả hai tệp thì hồ sơ tính là đã gửi gara */
+  function changesFor(id,text,picked,check){
+    const tep=ORDER.filter(k=>picked.has(k));
+    return{traloi:id,text,tep,...(tep.length===2?{gara:1}:{}),...(check?{daKiemTra:1}:{})};
+  }
+
+  /* ctx: {client(), checkRelay(minPatch), openClaim(so)} */
+  let ctx=null,started=false;
+  function boot(c){
+    ctx=c;if(started||!root.document)return;started=true;
+    const doc=root.document,getDb=()=>ctx.client?.();
+    const S={rows:[],claims:new Map(),jobs:new Map(),open:'',sheet:false,draft:new Map(),picked:new Map(),busy:new Set(),err:new Map(),seen:null,toast:0,toastId:0,live:null,loading:false,again:false,timer:0,db:null};
+    const fab=doc.createElement('div');fab.className='gc-fab';fab.hidden=true;
+    const view=doc.createElement('div');view.className='gc-chat';view.hidden=true;
+    const allowed=()=>root.TascoFeatures?.isAdmin?.()===true;
+    const list=()=>threads(S.rows);
+    const current=()=>{
+      const t=list().find(x=>x.key===S.open),q=t?.q||S.rows.find(r=>key(r)===S.open);
+      return q?{t,q,claim:S.claims.get(q.so_hs)||null}:null;
+    };
+    /* Chưa chạm thì theo AI; chạm vào rồi thì giữ ý người duyệt */
+    const pickedOf=(q,claim)=>{const p=S.picked.get(q.id);if(claim?.ma_trang_thai!==READY)return new Set();return p||new Set(q.ai?.gui_tep?ORDER:[]);};
+    const textOf=q=>S.draft.has(q.id)?S.draft.get(q.id):q.ai?.tra_loi||'';
+    const stateOf=q=>S.busy.has(q.id)?{k:'wait',text:'Đang kiểm tra máy trung gian…'}:S.err.get(q.id)||S.jobs.get(q.id)||{k:'new',text:''};
+
+    function paintFab(){
+      const ts=list(),show=allowed()&&ts.length&&!S.open;
+      fab.hidden=!show;if(!show)return;
+      const n=ts.reduce((a,t)=>a+t.ids.length,0),t=ts.find(x=>x.q.id===S.toastId);
+      fab.innerHTML=(t?'<button type="button" class="gc-toast" data-gc-open="'+esc(t.key)+'"><b>'+esc(who(t.q))+' · '+time(t.q.tao_luc)+'</b><small>'+esc(S.claims.get(t.q.so_hs)?.gara||t.q.chat)+'</small><span>'+esc(t.q.noi_dung)+'</span></button>':'')+
+        '<button type="button" class="gc-bubble" data-gc-open="'+esc(ts[0].key)+'" aria-label="'+n+' tin nhắn đang chờ">'+avatar(ts[0].q)+'<em>'+n+'</em></button>';
+    }
+    function paintView(){
+      const v=S.open&&allowed()?current():null;
+      if(!v){view.hidden=true;S.open='';S.sheet=false;return;}
+      const {q,t,claim}=v,others=list().filter(x=>x.key!==S.open),old=view.querySelector('[data-gc-text]'),typing=old&&doc.activeElement===old,caret=typing?[old.selectionStart,old.selectionEnd]:null;
+      const th=view.querySelector('.gc-th'),bottom=!th||th.scrollHeight-th.scrollTop-th.clientHeight<60,top=th?.scrollTop||0;
+      view.hidden=false;
+      view.innerHTML=headHtml(q,claim,others)+'<div class="gc-th"><div>'+historyHtml(S.rows.filter(r=>key(r)===S.open).slice(0,20))+'</div></div>'+
+        '<div class="gc-dock">'+(t?dockHtml({claim,picked:pickedOf(q,claim),state:stateOf(q),hint:hint(q)}):'<p class="gc-state is-sent" role="status">Đã xử lý xong tin này.</p>')+'</div>'+(S.sheet&&t?sheetHtml(q,claim,pickedOf(q,claim)):'');
+      const area=view.querySelector('[data-gc-text]');
+      if(area){area.value=textOf(q);area.dataset.id=q.id;if(typing){area.focus({preventScroll:true});area.setSelectionRange(...caret);}}
+      const now=view.querySelector('.gc-th');now.scrollTop=bottom?now.scrollHeight:top;
+    }
+    const paint=()=>{paintFab();paintView();};
+
+    async function load(){
+      const db=getDb();if(!db||!allowed()){S.rows=[];return;}
+      if(S.db!==db){S.db=db;S.live=db.channel?.('tpax-zalo-chat').on('postgres_changes',{event:'*',schema:'public',table:HOI},()=>void refresh()).subscribe();}
+      const r=await db.from(HOI).select('id,chat,nguoi,anh,noi_dung,bien_so,so_hs,ai,tra_loi,trang_thai,tao_luc').order('id',{ascending:false}).limit(80);
+      if(r.error)throw r.error;S.rows=r.data||[];
+      const so=[...new Set(S.rows.map(x=>x.so_hs).filter(Boolean))],ids=list().map(t=>t.q.id);
+      if(so.length){const c=await db.from('tpax_claims').select('so_hs,bien_xe,gara,ma_trang_thai,trang_thai').in('so_hs',so);if(c.error)throw c.error;S.claims=new Map((c.data||[]).map(x=>[x.so_hs,x]));}
+      if(ids.length){
+        const j=await db.from('tpax_jobs').select('status,result,changes').eq('kind',KIND).not('changes->>traloi','is',null).order('created_at',{ascending:false}).limit(100);if(j.error)throw j.error;
+        const sendState=root.TascoTpaxGaraSend.sendState,xong=[];
+        S.jobs=new Map(ids.map(id=>{const st=sendState((j.data||[]).filter(x=>String(x.changes?.traloi)===String(id)));if(st.k==='sent')xong.push(id);return[id,st];}));
+        /* Đã gửi mà câu hỏi còn "mới" (máy trung gian ghi hụt): tự đóng, không cho gửi lần hai */
+        if(xong.length){await db.from(HOI).update({trang_thai:'da_tra_loi'}).in('id',xong);S.rows=S.rows.map(x=>xong.includes(x.id)?{...x,trang_thai:'da_tra_loi'}:x);}
+      }
+      const top=list()[0]?.q.id||0;
+      if(S.seen!==null&&top>S.seen){S.toastId=top;root.clearTimeout(S.toast);S.toast=root.setTimeout(()=>{S.toastId=0;paintFab();},7000);}
+      S.seen=Math.max(S.seen||0,top);
+    }
+    async function refresh(){
+      if(S.loading){S.again=true;return;}S.loading=true;
+      try{do{S.again=false;await load();paint();}while(S.again);}catch(_){/* lượt sau đọc lại */}
+      S.loading=false;
+    }
+    const tick=()=>{root.clearTimeout(S.timer);if(!doc.hidden&&!S.busy.size)void refresh();const wait=[...S.jobs.values()].some(s=>s.k==='wait')||S.rows.some(r=>r.trang_thai==='moi'&&!r.ai);S.timer=root.setTimeout(tick,wait?3000:15000);};
+
+    /* Đóng các câu chờ của cùng người (câu cũ đã được trả lời chung, hoặc không cần trả lời) */
+    const closeIds=async ids=>{if(!ids.length)return null;const r=await S.db.from(HOI).update({trang_thai:'bo_qua'}).in('id',ids).eq('trang_thai','moi');return r.error;};
+    async function send(){
+      const v=current();if(!v?.t)return;
+      const {q,t,claim}=v,st=stateOf(q),picked=pickedOf(q,claim),text=textOf(q).replace(/\s+/g,' ').trim();
+      if(S.busy.has(q.id)||st.k==='wait')return;
+      if(!text){S.err.set(q.id,{k:'fail',text:'Chưa có câu trả lời để gửi.'});return paint();}
+      const check=S.jobs.get(q.id)?.k==='check';
+      S.busy.add(q.id);S.err.delete(q.id);S.draft.set(q.id,text);S.picked.set(q.id,picked);paint();
+      try{
+        await ctx.checkRelay(MIN_EXT);
+        await load();
+        const now=S.rows.find(r=>r.id===q.id);
+        if(now?.trang_thai==='moi'&&S.jobs.get(q.id)?.k!=='wait'){
+          /* Hồ sơ đổi bước giữa lúc xem và lúc bấm: cho xem lại, chưa gửi */
+          if((S.claims.get(q.so_hs)?.ma_trang_thai||'')!==(claim?.ma_trang_thai||''))throw Error('Hồ sơ vừa đổi trạng thái, hãy đọc lại rồi bấm gửi.');
+          const r=await S.db.from('tpax_jobs').insert({kind:KIND,so_hs:q.so_hs||NO_CLAIM,changes:changesFor(q.id,text,picked,check),before:{}});
+          if(r.error)throw r.error;
+          await closeIds(t.ids.filter(id=>id!==q.id));
+          await load();
+        }
+      }catch(e){S.err.set(q.id,{k:check?'check':'fail',text:'Chưa gửi: '+(e.message||e)});}
+      S.busy.delete(q.id);paint();tick();
+    }
+    async function skip(){
+      const v=current();if(!v?.t)return;
+      const error=await closeIds(v.t.ids);
+      if(error){S.err.set(v.q.id,{k:'fail',text:'Chưa bỏ qua được: '+error.message});return paint();}
+      S.rows=S.rows.map(r=>v.t.ids.includes(r.id)?{...r,trang_thai:'bo_qua'}:r);S.open=list()[0]?.key||'';paint();
+    }
+    function click(e){
+      const on=s=>e.target.closest(s);let el;
+      if((el=on('[data-gc-open]'))){S.open=el.dataset.gcOpen;S.sheet=false;S.toastId=0;view.innerHTML='';return paint();}
+      if(on('[data-gc-close]')){S.open='';return paint();}
+      if((el=on('[data-gc-claim]'))){S.open='';paint();return void ctx.openClaim(el.dataset.gcClaim);}
+      const v=current();if(!v)return;
+      if(on('[data-gc-attach]')){S.sheet=true;doc.activeElement?.blur?.();return paintView();}
+      if(on('[data-gc-sheet-close]')){S.sheet=false;return paintView();}
+      if((el=on('[data-gc-file]'))||(el=on('[data-gc-drop]'))){const k=el.dataset.gcFile||el.dataset.gcDrop,p=new Set(pickedOf(v.q,v.claim));p.has(k)?p.delete(k):p.add(k);S.picked.set(v.q.id,p);return paintView();}
+      if(on('[data-gc-send]'))return void send();
+      if(on('[data-gc-skip]'))return void skip();
+    }
+    const stop=e=>e.stopPropagation(); // không để các bảng bên dưới hiểu nhầm thao tác trong khung chat
+    for(const host of [fab,view]){host.addEventListener('click',e=>{stop(e);click(e);});['touchstart','touchend','pointerdown'].forEach(t=>host.addEventListener(t,stop,{passive:true}));}
+    view.addEventListener('input',e=>{const a=e.target.closest('[data-gc-text]');if(a)S.draft.set(Number(a.dataset.id),a.value);});
+    view.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
+    fab.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove();},true);
+    doc.body.append(fab,view);
+    root.addEventListener('tasco:features',tick);
+    doc.addEventListener('visibilitychange',()=>{if(!doc.hidden)tick();});
+    tick();
+  }
+  return {MIN_EXT,NO_CLAIM,threads,hint,historyHtml,headHtml,dockHtml,sheetHtml,changesFor,initials,boot};
+});

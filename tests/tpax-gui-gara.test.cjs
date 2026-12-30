@@ -26,16 +26,28 @@ test('b442 đã gửi thì khoá, không rõ kết quả thì bắt xem Zalo tr�
 });
 test('b442 nằm trong hồ sơ, không còn trang riêng',()=>{
   const m=R('mobile.html'),a=R('tasco-tpax-claims.js');
-  assert.ok(m.includes('tasco-tpax-gara-send.js?v=444-gara-hoi-ngay'));assert.ok(m.includes('tasco-tpax-gara-send.css?v=444-gara-hoi-ngay'));
+  assert.ok(m.includes('tasco-tpax-gara-send.js?v=445-bong-chat'));assert.ok(m.includes('tasco-tpax-gara-send.css?v=445-bong-chat'));
   assert.ok(a.includes('data-gs-box'));assert.ok(!a.includes('data-gs-open'));assert.match(a,/TascoTpaxGaraSend\?\.mount\(/);
 });
-test('b443 câu trả lời không nêu giá; không chắc thì không soạn',()=>{
-  const q={bien_so:'47A00011'},one={so_hs:'a',bien_xe:'47A-000.11',ma_trang_thai:'TPAX/TTHS/06'};
-  assert.equal(G.draft(q,[one]).text,'Tin tự động: xe 47A-000.11 đang chờ duyệt phương án sửa chữa, chưa có bảo lãnh.');
-  const ok=G.draft(q,[{...one,ma_trang_thai:'TPAX/TTHS/11'},{...one,so_hs:'b',ma_trang_thai:'TPAX/TTHS/17'}]);
-  assert.equal(ok.files,true);assert.match(ok.text,/đã duyệt bảo lãnh/);
-  assert.equal(G.draft(q,[one,{...one,so_hs:'b'}]).text,undefined);
-  assert.equal(G.draft(q,[]).claim,null);
-  const h=G.hoiHtml([{q:{id:1,chat:'x <y>',noi_dung:'<img>',bien_so:'1'},d:G.draft(q,[]),st:{k:'new',text:''}}]);
-  assert.ok(!h.includes('<img>'));assert.ok(!h.includes('data-gs-reply'));assert.equal(G.hoiHtml([]),'');
+test('b445 mỗi người một cuộc chat, lấy câu chờ mới nhất; tên lạ không chèn được mã',()=>{
+  const C=require(path.join(root,'tasco-tpax-chat.js'));
+  const rows=[{id:3,chat:'Nhóm',nguoi:'<b>x',noi_dung:'<img>',trang_thai:'moi',tao_luc:'2026-12-31T00:00:00Z'},{id:2,chat:'Nhóm',nguoi:'<b>x',noi_dung:'a',trang_thai:'moi',tao_luc:'2026-12-31T00:00:00Z'},{id:1,chat:'Nhóm',nguoi:'B',noi_dung:'b',trang_thai:'bo_qua',tao_luc:'2026-12-31T00:00:00Z'}];
+  const t=C.threads(rows);assert.equal(t.length,1);assert.deepEqual(t[0].ids,[3,2]);
+  const h=C.headHtml(rows[0],null,[])+C.historyHtml(rows);assert.ok(!h.includes('<img>'));assert.ok(!h.includes('<b>x'));
+});
+test('b445 chỉ gửi tệp đã tích; đủ hai tệp mới tính là đã gửi gara',()=>{
+  const C=require(path.join(root,'tasco-tpax-chat.js'));
+  assert.deepEqual(C.changesFor(1,'a',new Set(),false),{traloi:1,text:'a',tep:[]});
+  assert.deepEqual(C.changesFor(1,'a',new Set(['14']),false),{traloi:1,text:'a',tep:['14']});
+  assert.deepEqual(C.changesFor(1,'a',new Set(['14','08']),true),{traloi:1,text:'a',tep:['08','14'],gara:1,daKiemTra:1});
+  assert.equal(C.MIN_EXT,206);
+});
+test('b445 hồ sơ chưa duyệt bảo lãnh thì không tích được tệp; chuyện cần quyết được báo',()=>{
+  const C=require(path.join(root,'tasco-tpax-chat.js'));
+  assert.match(C.sheetHtml({chat:'A'},{ma_trang_thai:'TPAX/TTHS/06'},new Set()),/disabled/);
+  assert.match(C.hint({ai:{can_anh:true,tra_loi:'x'}}),/Cần anh quyết/);
+});
+test('b445 bong bóng được nạp và khởi động từ phần hồ sơ',()=>{
+  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=445-bong-chat'));assert.ok(m.includes('tasco-tpax-chat.css?v=445-bong-chat'));
+  assert.match(R('tasco-tpax-claims.js'),/TascoTpaxChat\?\.boot\(/);
 });
