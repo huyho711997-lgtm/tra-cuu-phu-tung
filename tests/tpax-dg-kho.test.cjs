@@ -53,7 +53,8 @@ test('b160 toRows giữ loại hàng và số lượng của hạng mục; whCom
 test('b160 tab Duyệt giá tự tra kho khi mở, theo khoá hãng/dòng xe, năm ±2, có nút áp giá kho', ()=>{
   const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
   assert.match(src,/if\(rec&&st\.loaded&&st\.v&&dvTab==='duyet'&&!st\.stale&&dgStage\(openSo\)\.k!=='early'\)dgWarehouse\(openSo\);/);
-  assert.match(src,/eq\('_kgpt_ai_brand_key',v\.hang\)\.eq\('_kgpt_ai_model_key',v\.hieu\)\.ilike\('ten_phu_tung'/);
+  assert.match(src,/eq\('_kgpt_ai_brand_key',v\.hang\);/);
+  assert.match(src,/v\.hieus\.length>1\?q\.in\('_kgpt_ai_model_key',v\.hieus\):q\.eq\('_kgpt_ai_model_key',v\.hieu\)\)\.ilike\('ten_phu_tung'/);
   assert.match(src,/gte\('nam_sx',v\.nam-2\)\.lte\('nam_sx',v\.nam\+2\)/);
   assert.match(src,/data-dg-whall/);
   assert.match(src,/dgWhApplyAll\(\)/);
@@ -209,4 +210,49 @@ test('kết quả kho chỉ hiện tên gara viết tắt, không dùng tên ph�
   const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
   assert.match(src,/x.garage\|\|'Chưa có tên gara'/);
   assert.match(src,/select\('gia_duyet,ngay_bao_gia,nam_sx,chinh_hang,ten_phu_tung,ten_gara_viet_tat'\)/);
+});
+
+test('b432 chọn nhiều dòng xe: tra kho lọc theo tất cả dòng đã chọn, một dòng vẫn eq như cũ, không ghi TPAX',async()=>{
+  const vm=require('node:vm'),src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  const take=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)));
+  const v={so_hs:'M',hang_muc:[{stt:1,hang_muc:'H1',ten_hang_muc:'Cản trước',lh_nv:'VCX_MAIN',so_id_doi_tuong:'1',thay_the_sc:'T',tien_vtu_dx:3000000,tien_vtu_duyet:3000000}],bang_gia:{vcx:{}}};
+  const st={v,c:D.caseOf(v),lines:D.toRows(v),kho:'',wh:new Map(),view:'gia'},calls=[];
+  const cat={brands:[{name:'FORD',models:['RANGER','RANGER WILDTRAK','RANGER XLS','EVEREST']}]};
+  const q={filters:[],select(){return this},eq(k,x){this.filters.push(['eq',k,x]);return this},in(k,x){this.filters.push(['in',k,x]);return this},ilike(){return this},gte(){return this},lte(){return this},order(){return this},async limit(){calls.push(this.filters);return {data:[r(2000000,2021,CH),r(2200000,2021,CH)]}}};
+  const ctx={openSo:'M',DG:()=>D,dgGet:()=>st,recBySo:{M:{}},root:{TascoTpaxReview:{info:()=>({hang:'Ford',hieu:'Ranger',nam:2021})},TascoSmartSearch:{vehicleCatalog:()=>cat}},
+    client:{from:()=>Object.create(q,{filters:{value:[],writable:true}})},dgPaint(){},dgWhRepaint(){},dgDirty(){throw Error('Không ghi hồ sơ')},setTimeout,clearTimeout,document:{querySelector:()=>null}};
+  vm.createContext(ctx);vm.runInContext(take('  /* b160: tra kho tự động (như','  /* b160: dòng tóm tắt')+take('  /* Giá kho cho dòng có V.tư (b160)','  let dgWhT=0')+';this.api={dgWarehouse,dgWh,dgYearApply,dgVeh};',ctx);
+  // Mặc định (TPAX): một dòng, giữ eq.
+  assert.deepEqual([...ctx.api.dgVeh({},st).hieus],['RANGER']);
+  ctx.api.dgWarehouse('M');await new Promise(res=>setImmediate(res));
+  assert.deepEqual(calls[0].slice(0,2),[['eq','_kgpt_ai_brand_key','FORD'],['eq','_kgpt_ai_model_key','RANGER']]);
+  // Anh chọn 2 dòng: tra lại một lần, lọc in theo cả hai khoá; khoá bộ nhớ đổi nên không dùng kết quả cũ.
+  ctx.api.dgYearApply('M',2021,'manual','',{brand:'FORD',model:'RANGER',models:['RANGER','Ranger  Wildtrak']});
+  const veh=ctx.api.dgVeh({},st);
+  assert.deepEqual([...veh.hieus],['RANGER','RANGER WILDTRAK']);assert.equal(veh.hieu,'RANGER + RANGER WILDTRAK');
+  await new Promise(res=>setImmediate(res));
+  assert.equal(calls.length,2);
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1].slice(0,2))),[['eq','_kgpt_ai_brand_key','FORD'],['in','_kgpt_ai_model_key',['RANGER','RANGER WILDTRAK']]]);
+  assert.equal(ctx.api.dgWh('M',st.lines[0]).median,2100000);
+  // Trùng dòng thì gộp; bản lưu cũ chỉ có model (chưa có models) vẫn đọc được.
+  st.whYear={year:2021,source:'manual',brand:'FORD',model:'EVEREST'};
+  assert.deepEqual([...ctx.api.dgVeh({},st).hieus],['EVEREST']);
+  st.whYear={year:2021,source:'manual',brand:'FORD',models:['RANGER','ranger']};
+  assert.deepEqual([...ctx.api.dgVeh({},st).hieus],['RANGER']);
+});
+
+test('b432 bảng Xe tra giá kho: danh sách dòng xe nổi có ô tìm, chọn nhiều, kèm số phụ tùng, chỉ đổi bộ lọc',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.js'),'utf8');
+  const a=src.indexOf('  function dgYearManual(so){'),fn=src.slice(a,src.indexOf('  const dgWhOk=l=>',a));
+  assert.match(fn,/aria-multiselectable="true"/);
+  assert.match(fn,/data-wh-mdq/);
+  assert.match(fn,/TascoFilterCounts/);
+  assert.match(fn,/hieuCounts/);
+  assert.match(fn,/Math\.abs\(Number\(yr\)-n\)<=2/,'đếm phụ tùng quanh năm SX ±2 như khoảng tra kho');
+  assert.match(fn,/dgYearApply\(so,n,'manual','',\{brand:b,model:models\[0\],models\}\)/);
+  assert.match(fn,/Chỉ thay đổi bộ lọc giá kho, không ghi lên TPAX\./);
+  assert.doesNotMatch(fn,/tpaxCall|sendTpax|data-dg-done/,'không gọi ghi TPAX');
+  const css=fs.readFileSync(path.join(__dirname,'..','tasco-tpax-claims.css'),'utf8');
+  assert.match(css,/\.tp-wh-year-sheet \.tp-wh-md \.sc-dd-menu\{position:fixed/);
+  assert.match(css,/html\.dark \.tp-wh-picked button/);
 });
