@@ -147,8 +147,8 @@
       if(xong.length){S.items=S.items.filter(i=>i.job.k!=='sent');await ctx.client.from(HOI).update({trang_thai:'da_tra_loi'}).in('id',xong);}
     };
     const refresh=async()=>{
-      if(S.loading)return;S.loading=true;
-      try{await load();paint();}catch(_){/* lượt sau đọc lại */}
+      if(S.loading){S.again=true;return;}S.loading=true;
+      try{do{S.again=false;await load();paint();}while(S.again&&S.alive);}catch(_){/* lượt sau đọc lại */}
       S.loading=false;
     };
     const tick=()=>{if(!S.alive)return;if(!root.document?.hidden&&!S.busy.size)void refresh();S.timer=root.setTimeout(tick,S.items.some(x=>x.job.k==='wait')?3000:15000);};
@@ -183,7 +183,9 @@
       const o=on('[data-gs-claim]');if(o){e.stopPropagation();return ctx.openClaim(o.dataset.gsClaim);}
     };
     host.addEventListener('click',click);tick();
-    return ()=>{S.alive=false;root.clearTimeout(S.timer);host.removeEventListener('click',click);};
+    /* b444: có câu hỏi mới là hiện ngay; nhịp 15 giây chỉ còn để dự phòng khi mất kết nối */
+    const live=ctx.client.channel?.('tpax-zalo-hoi').on('postgres_changes',{event:'*',schema:'public',table:HOI},()=>{if(S.alive&&!S.busy.size)void refresh();}).subscribe();
+    return ()=>{S.alive=false;if(live)void ctx.client.removeChannel(live);root.clearTimeout(S.timer);host.removeEventListener('click',click);};
   }
   return {STATUS,TEST_TO,MIN_EXT,REPLY_EXT,message,sendState,boxHtml,mount,draft,hoiHtml,mountHoi};
 });

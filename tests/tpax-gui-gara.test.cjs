@@ -26,7 +26,7 @@ test('b442 đã gửi thì khoá, không rõ kết quả thì bắt xem Zalo tr�
 });
 test('b442 nằm trong hồ sơ, không còn trang riêng',()=>{
   const m=R('mobile.html'),a=R('tasco-tpax-claims.js');
-  assert.ok(m.includes('tasco-tpax-gara-send.js?v=443-gara-hoi'));assert.ok(m.includes('tasco-tpax-gara-send.css?v=443-gara-hoi'));
+  assert.ok(m.includes('tasco-tpax-gara-send.js?v=444-gara-hoi-ngay'));assert.ok(m.includes('tasco-tpax-gara-send.css?v=444-gara-hoi-ngay'));
   assert.ok(a.includes('data-gs-box'));assert.ok(!a.includes('data-gs-open'));assert.match(a,/TascoTpaxGaraSend\?\.mount\(/);
 });
 test('b443 câu trả lời không nêu giá; không chắc thì không soạn',()=>{
