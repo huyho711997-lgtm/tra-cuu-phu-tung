@@ -31,3 +31,5 @@
 .gs-ft{flex:none;display:grid;grid-template-columns:118px 1fr;gap:9px;background:#fff;padding:11px 14px calc(env(safe-area-inset-bottom,0px) + 14px)!important;box-shadow:0 -10px 24px -18px rgba(20,45,80,.45)}
 .gs-ov .gs-ghost{min-height:50px;border-radius:16px;border:1px solid #cfe0e6;color:#1f6f78;font-weight:800;font-size:13px}
 .gs-ov .gs-go{min-height:50px;border-radius:16px;background:linear-gradient(120deg,#1b5774,#0f3049);color:#fff;font-weight:800;font-size:14.5px}.gs-ov .gs-go:disabled{opacity:.5;cursor:default}
+.gs-ov .gs-c em.is-sent{background:#e2f4ea;color:#17704a}
+.gs-state{margin:0;padding:11px 13px;border-radius:14px;font-size:13px;font-weight:700;line-height:1.45;background:#eaf1f8;color:#183056}.gs-state.is-sent{background:#e2f4ea;color:#17704a}.gs-state.is-fail,.gs-state.is-check{background:#fdf0dc;color:#8a5300}

@@ -6862,7 +6862,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const refresh=e.target.closest('[data-tp-refresh]');if(refresh)return void tpRefreshAction(refresh.dataset.tpRefresh,refresh.dataset.tpRefreshScope);
     if(e.target.closest('[data-tp-x]'))return close();
     if(e.target.closest('[data-rs-open]'))return rsOpen();
-    if(e.target.closest('[data-gs-open]'))return void root.TascoTpaxGaraSend?.open({client,openClaim:so=>openDetail(so)});
+    if(e.target.closest('[data-gs-open]'))return void root.TascoTpaxGaraSend?.open({client,openClaim:so=>openDetail(so),checkRelay:tpRefreshRelay});
     if(e.target.closest('[data-dclose]'))return closeDetail();
     if(rvHandle(e))return;
     {const iv=e.target.closest('[data-in-view]');if(iv){inView=iv.dataset.inView;inApply();return;}}
