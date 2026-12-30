@@ -4920,6 +4920,44 @@ html.dark .tp-pdf-tile.tp-pq.is-wait>i:not(.tp-pq-i){background:var(--ws-surface
 html.dark .tp-soat-err{background:#3a2528;color:#ffb1aa}
 html.dark .tp-soat .tp-soat-run>svg{color:#8fd0d6}
 @media(prefers-reduced-motion:reduce){.tp-soat .tp-soat-run.is-busy::after{animation:none;width:100%;opacity:.35}}
+/* b434: mục cần soát gọn một dòng (tên + tóm tắt), bấm mở lý do đầy đủ từng ý; ý "Khớp…" hiện dấu tích xanh */
+.tp-kl-is.tp-soat-is>li{display:block;padding:0}
+.tp-soat-is>li>.tp-soat-m{display:flex;align-items:flex-start;gap:11px;width:100%;min-height:48px;box-sizing:border-box;padding:10px 14px;border:0;background:transparent;color:inherit;font:inherit;text-align:left}
+.tp-soat-is>li>button.tp-soat-m{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.tp-soat-is>li>button.tp-soat-m:active{background:var(--ws-soft,#f7fafb)}
+.tp-soat-is>li>button.tp-soat-m:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:-2px}
+.tp-soat-is .tp-soat-m>i{flex:none;width:8px;height:8px;margin-top:5px;border-radius:50%;background:#d99a1e;box-shadow:0 0 0 3px rgba(217,154,30,.18)}
+.tp-soat-is .tp-soat-m>span{flex:1;min-width:0}
+.tp-soat-is .tp-soat-m small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:2px;font-weight:600;color:#93641a}
+.tp-soat-is .tp-soat-m>svg{flex:none;width:15px;height:15px;margin-top:2px;color:var(--ws-accent-text,#2b6a73);opacity:.75;transform:rotate(90deg);transition:transform .2s ease}
+.tp-soat-is>li.is-open{background:var(--ws-soft,#f7fafb)}
+.tp-soat-is>li.is-open>.tp-soat-m>svg{transform:rotate(-90deg)}
+.tp-soat-is>li.is-open>.tp-soat-m small{display:none}
+.tp-kl ul.tp-soat-ct{display:grid;gap:6px;margin:-2px 14px 0 33px;padding:0 0 12px}
+.tp-soat-ct>li{display:flex;align-items:flex-start;gap:8px;padding:0;border:0;font-size:11.5px;font-weight:500;line-height:1.5;color:var(--ws-text,#173350)}
+.tp-soat-ct>li>i{flex:none;width:5px;height:5px;margin:7px 2px 0;border-radius:50%;background:#c58a1c}
+.tp-soat-ct>li>svg{width:13px;height:13px;margin-top:2px;color:#21764f}
+.tp-soat-ct>li.is-khop{color:var(--ws-muted,#6a8093)}
+.tp-soat-ct.is-in{animation:tpSoatIn .2s ease-out both}
+@keyframes tpSoatIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+html.dark .tp-soat-is .tp-soat-m small{color:#e6be78}
+html.dark .tp-soat-ct>li>i{background:#e6be78}
+html.dark .tp-soat-ct>li>svg{color:#9ad9b5}
+html.dark .tp-soat-is .tp-soat-m>svg{color:#8fd0d6}
+@media(prefers-reduced-motion:reduce){.tp-soat-ct.is-in{animation:none}.tp-soat-is .tp-soat-m>svg{transition:none}}
+/* b434: cấp ngoài cùng: đầu thẻ soát là nút thu / mở cả thẻ, mặc định thu gọn chỉ còn giờ soát, số mục, người trình, x/y hợp lệ */
+.tp-kl>header.tp-soat-hd{display:block;padding:0}
+.tp-soat-hd>button{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:11px 12px 10px 14px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.tp-soat-hd>button:active{background:var(--ws-soft,#f7fafb)}
+.tp-soat-hd>button:focus-visible{outline:2px solid var(--app-teal,#387c89);outline-offset:-2px;border-radius:18px}
+.tp-soat-hd-t{flex:1;min-width:0}
+.tp-soat-hd>button>svg{flex:none;box-sizing:border-box;width:28px;height:28px;padding:6px;stroke-width:2.2;border-radius:50%;background:color-mix(in srgb,var(--app-teal,#63adb6) 13%,transparent);color:var(--ws-accent-text,#2b6a73);transform:rotate(-90deg);transition:transform .22s ease}
+.tp-soat.is-gon .tp-soat-hd>button>svg{transform:rotate(90deg)}
+.tp-soat-bd[hidden]{display:none}
+.tp-soat-bd.is-in{animation:tpSoatIn .22s ease-out both}
+.tp-soat.is-run>.tp-soat-bd{opacity:.62;transition:opacity .2s}
+html.dark .tp-soat-hd>button>svg{color:#8fd0d6}
+@media(prefers-reduced-motion:reduce){.tp-soat-bd.is-in{animation:none}.tp-soat-hd>button>svg{transition:none}}
 /* b433: thanh "Phương án trên TPAX" + nút Tải lại trong khối Hạng mục, thẻ báo hạng mục mới / đổi / bị bỏ sau khi tải lại */
 .tp-dg-src{position:relative;display:flex;align-items:center;gap:9px;min-width:0;margin:2px 0 8px;padding:8px 8px 8px 9px;border:1px solid var(--ws-line,#d6e2e8);border-radius:13px;background:linear-gradient(180deg,var(--ws-surface,#fff),var(--ws-soft,#f3f8fa));overflow:hidden}
 .tp-dg-src-ic{flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:#e3f1f1;color:#1f7178}
