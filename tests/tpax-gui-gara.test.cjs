@@ -26,6 +26,16 @@ test('b442 đã gửi thì khoá, không rõ kết quả thì bắt xem Zalo tr�
 });
 test('b442 nằm trong hồ sơ, không còn trang riêng',()=>{
   const m=R('mobile.html'),a=R('tasco-tpax-claims.js');
-  assert.ok(m.includes('tasco-tpax-gara-send.js?v=442-gui-trong-hs'));assert.ok(m.includes('tasco-tpax-gara-send.css?v=442-gui-trong-hs'));
+  assert.ok(m.includes('tasco-tpax-gara-send.js?v=443-gara-hoi'));assert.ok(m.includes('tasco-tpax-gara-send.css?v=443-gara-hoi'));
   assert.ok(a.includes('data-gs-box'));assert.ok(!a.includes('data-gs-open'));assert.match(a,/TascoTpaxGaraSend\?\.mount\(/);
+});
+test('b443 câu trả lời không nêu giá; không chắc thì không soạn',()=>{
+  const q={bien_so:'47A00011'},one={so_hs:'a',bien_xe:'47A-000.11',ma_trang_thai:'TPAX/TTHS/06'};
+  assert.equal(G.draft(q,[one]).text,'Tin tự động: xe 47A-000.11 đang chờ duyệt phương án sửa chữa, chưa có bảo lãnh.');
+  const ok=G.draft(q,[{...one,ma_trang_thai:'TPAX/TTHS/11'},{...one,so_hs:'b',ma_trang_thai:'TPAX/TTHS/17'}]);
+  assert.equal(ok.files,true);assert.match(ok.text,/đã duyệt bảo lãnh/);
+  assert.equal(G.draft(q,[one,{...one,so_hs:'b'}]).text,undefined);
+  assert.equal(G.draft(q,[]).claim,null);
+  const h=G.hoiHtml([{q:{id:1,chat:'x <y>',noi_dung:'<img>',bien_so:'1'},d:G.draft(q,[]),st:{k:'new',text:''}}]);
+  assert.ok(!h.includes('<img>'));assert.ok(!h.includes('data-gs-reply'));assert.equal(G.hoiHtml([]),'');
 });

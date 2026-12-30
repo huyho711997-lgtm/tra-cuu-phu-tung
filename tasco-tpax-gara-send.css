@@ -25,3 +25,24 @@
 .gs-act{display:flex;gap:8px;margin-top:10px}
 .gs-box .gs-act .gs-go{flex:1;margin-top:0}
 .gs-box button:focus-visible,.gs-form input:focus-visible{outline:2px solid var(--ws-accent-text,#1b5774);outline-offset:2px}
+/* b443: khối "Gara đang hỏi" ở đầu trang Hồ sơ TPAX */
+.gs-hois:empty{display:none}
+.gs-hois{margin:0 0 12px;text-align:left;color:var(--ws-text,#173350)}
+.gs-hois p{margin:0}
+.gs-hois .gs-hoi-h{margin:0 4px 8px;font-size:11.5px;font-weight:800;letter-spacing:.12em;color:var(--ws-muted,#587484)}
+.gs-hoi{margin-bottom:10px;padding:13px;border:1px solid var(--ws-line,#d6e2e8);border-radius:16px;background:var(--ws-surface,#fff)}
+.gs-hoi h5{margin:0;font-size:14px;font-weight:800}
+.gs-hoi small{display:block;margin-top:2px;font-size:11px;font-weight:700;color:var(--ws-muted,#587484)}
+.gs-hois .gs-q,.gs-hois .gs-a{box-sizing:border-box;padding:10px 12px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.gs-hois .gs-q{width:fit-content;max-width:90%;margin-top:10px;border-radius:12px 12px 12px 4px;background:var(--ws-soft,#edf3f6);font-weight:700}
+.gs-hois .gs-a{width:88%;margin:8px 0 0 auto;border-radius:12px 12px 4px 12px;background:color-mix(in srgb,var(--ws-accent-text,#1f6f7a) 12%,var(--ws-surface,#fff));font-weight:600}
+.gs-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.gs-meta em{font-style:normal;font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:99px;background:#e2f4ea;color:#17704a}
+.gs-meta em.is-warn{background:#fdf0dc;color:#8a5300}
+.gs-hois .gs-meta button{min-height:40px;padding:0 4px;border:0;background:none;color:var(--ws-accent-text,#1f6f7a);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.gs-hois .gs-go,.gs-hois .gs-ghost{min-height:46px;border-radius:13px;font:inherit;font-size:13.5px;font-weight:800;cursor:pointer}
+.gs-hois .gs-ghost{flex:0 0 88px;border:1px solid var(--ws-line,#d6e2e8);background:var(--ws-surface,#fff);color:var(--ws-text,#173350)}
+.gs-hois .gs-go{flex:1;border:0;background:linear-gradient(120deg,#1b5774,#0f3049);color:#fff}
+.gs-hois .gs-act button:disabled{opacity:.55;cursor:default}
+.gs-hois .gs-state,.gs-hois .gs-note{margin-top:9px;padding:10px 12px;border-radius:12px;font-size:12.5px;font-weight:700;line-height:1.45;background:#fdf0dc;color:#8a5300}
+.gs-hois .gs-state:not(.is-fail):not(.is-check){background:var(--ws-soft,#edf3f6);color:var(--ws-text,#173350)}
