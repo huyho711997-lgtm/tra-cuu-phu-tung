@@ -39,3 +39,8 @@ test('giao diện: bảng cao cố định, có nhóm ngày, không còn blur kh
   // Công tắc thắng kiểu ô tích chung của chế độ tối
   assert.match(css,/\.ci-sheet \.ci-pref-row input\[type=checkbox\]\{[^}]*background-color:var\(--ws-line\)!important/);
 });
+test('b437: cỡ chữ bảng Thông báo nhỏ lại theo trang chủ',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'../tasco-case-inbox.css'),'utf8'),tail=css.slice(css.indexOf('/* b437'));
+  assert.ok(tail.length>100);
+  assert.match(tail,/\.ci-head strong\{font-size:12\.5px/);assert.match(tail,/\.ci-copy small\{[^}]*font-size:10\.5px/);assert.match(tail,/\.ci-header h2\{font-size:18px/);
+});

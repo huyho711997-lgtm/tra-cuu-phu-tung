@@ -173,3 +173,38 @@ html.dark .ci-confirm-icon{background:#e5484d24;color:#ff8a8f}
 .ci-copy .ci-tag.is-ok{background:rgba(99,173,182,.16);color:#2b6f78}
 html.dark .ci-copy .ci-tag{background:rgba(232,169,75,.16);color:#efca80}html.dark .ci-copy .ci-tag.is-ok{background:rgba(99,173,182,.18);color:#a8dde3}
 .ci-copy .ci-by{color:var(--ws-text)}
+
+/* b437: cỡ chữ nhỏ lại cho khớp trang chủ (tiêu đề thẻ 12.5px, chữ phụ 10.5–11px như thẻ "Hồ sơ chờ bạn duyệt", ô lối tắt). */
+.ci-header h2{font-size:18px;letter-spacing:-.4px}
+.ci-eyebrow{font-size:8.5px}
+.ci-sub{font-size:11.5px}
+.ci-link{min-height:30px;padding:0 9px;font-size:10.5px}
+.ci-link .ws-icon{width:12px;height:12px}
+.ci-day-t{font-size:11.5px}
+.ci-day-n{font-size:10.5px}
+.ci-item{grid-template-columns:36px minmax(0,1fr);gap:12px;padding:11px 14px;min-height:58px}
+.ci-row::before{left:62px}
+.ci-ico{width:36px;height:36px;border-radius:12px}
+.ci-ico .ws-icon{width:18px;height:18px}
+.ci-head strong{font-size:12.5px;line-height:1.35}
+.ci-time{font-size:10px}
+.ci-copy small{margin-top:2px;font-size:10.5px;line-height:1.5}
+.ci-copy .ci-money{margin-top:2px;font-size:14.5px}
+.ci-copy .ci-tag{margin-top:6px;padding:3px 9px 3px 7px;font-size:9.5px}
+.ci-copy .ci-tag::before{width:5px;height:5px}
+.ci-empty-title{font-size:14px}
+.ci-empty{font-size:11px}
+.ci-status:not(:empty){font-size:12px}
+.ci-status.is-error{font-size:11.5px}
+.ci-settings h3{font-size:13.5px}
+.ci-settings p,.ci-pref-row small{font-size:10.5px}
+.ci-pref-row{font-size:12px}
+.ci-pref-note{font-size:11px}
+.ci-pref-save{font-size:12px}
+.ci-act-btn{font-size:10.5px}
+.ci-toast{font-size:12px;min-height:48px}
+.ci-toast button{font-size:12px;min-height:36px}
+.ci-confirm-card h4{font-size:16px}
+.ci-confirm-card p{font-size:12px}
+.ci-confirm-actions button{font-size:13px}
+@media(max-width:365px){.ci-item{gap:10px;padding-inline:12px}.ci-row::before{left:58px}.ci-time{font-size:9.5px}}

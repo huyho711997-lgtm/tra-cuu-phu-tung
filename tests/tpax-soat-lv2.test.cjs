@@ -52,7 +52,7 @@ test('bảng kết quả: cần soát hiện ngay, hợp lệ thu gọn, chữ �
 test('kết quả của lần trình trước hoặc hỏng: không hiện',()=>{for(const v of [null,{},{v:1,muc:[]},'x'])assert.equal(soat.html(v,{}),'');assert.equal(soat.html(V,{trinh:'29/12/2026 08:00'}),'');});
 test('đã nạp trong app và service worker',()=>{
   const m=readFileSync('mobile.html','utf8'),s=readFileSync('sw.js','utf8');
-  for(const f of ['tasco-tpax-soat.js?v=434-soat-gon','tasco-case-notice.js?v=case-card-12','tasco-case-inbox.js?v=11-dong-bo','tasco-case-inbox.css?v=8-dong-bo']){assert.ok(m.includes(f),f);assert.ok(s.includes(f),f);}
+  for(const f of ['tasco-tpax-soat.js?v=434-soat-gon','tasco-case-notice.js?v=case-card-12','tasco-case-inbox.js?v=11-dong-bo','tasco-case-inbox.css?v=9-chu-nho']){assert.ok(m.includes(f),f);assert.ok(s.includes(f),f);}
   assert.ok(m.indexOf('tasco-case-notice.js')<m.indexOf('tasco-case-inbox.js?')&&m.indexOf('tasco-tpax-soat.js')<m.indexOf('tasco-tpax-claims.js?'));
 });
 // b430: kho "lấy trước" đầy nên máy trung gian không có ảnh nào, extension ghi "Hồ sơ chưa có ảnh X" dù TPAX có đủ (49B20165, 29/12/2026).
