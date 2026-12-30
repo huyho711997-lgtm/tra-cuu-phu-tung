@@ -4096,7 +4096,7 @@ window.TascoBootSplash = (() => {
   <p class="ws-journey-note"><span>Biên bản độc lập được lưu theo tài khoản của bạn.</span></p>
 </section>
 <section id="reimbSection" data-shell-page="reimb" class="ws-journey rc dr-page" hidden style="display:none" aria-labelledby="reimbPageTitle">
-  <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('home')" aria-label="Quay lại trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · THANH TOÁN &amp; CHI PHÍ</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">CHI PHÍ GIÁM ĐỊNH</span><h2 id="reimbPageTitle" tabindex="-1">Hoàn ứng<br>hiện trường.</h2></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><path d="M46 14h88v112l-14-9-15 9-15-9-15 9-15-9-14 9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M66 48h48M66 70h48M66 92h28" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header>
+  <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('home')" aria-label="Quay lại trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · HOÀN ỨNG</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">CHI PHÍ ĐI HIỆN TRƯỜNG</span><h2 id="reimbPageTitle" tabindex="-1">Hoàn ứng.</h2><p id="rbLead">Phiếu đề nghị chi phí đi giám định.</p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><path d="M46 14h88v112l-14-9-15 9-15-9-15 9-15-9-14 9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M66 48h48M66 70h48M66 92h28" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header>
   <div class="ws-search-panel ws-search-panel--premium rc-panel">
     <div id="rbPageRoot" aria-live="polite"><div class="dr-skel"><i></i><i></i><i></i></div></div>
   </div>
@@ -29702,6 +29702,75 @@ html.dark .hu-dlg .rb-dlg-ic.is-danger{background:linear-gradient(150deg,#4a2532
 .rb-ov.hu .hu-route-a{display:flex}
 .rb-ov.hu .hu-swr .hu-switch{display:block;width:44px;height:26px;border:0;border-radius:26px;color:transparent;transition:background .2s}
 .rb-ov.hu .hu-swr[aria-pressed=true] .hu-switch{background:var(--hu-teal);border:0}
+/* ===== b439 · Danh sách Hoàn ứng theo màn Hồ sơ TPAX ===== */
+.tasco-workspace #reimbSection .ws-journey-hero,#reimbSection .ws-journey-hero{min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 42px;border-radius:0 0 26px 26px}
+#reimbSection .ws-journey-heading{max-width:82%}
+#reimbSection .ws-journey-heading h2{font-size:30px;font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
+#reimbSection .ws-journey-heading p{max-width:260px;margin:7px 0 0;font-size:12px;line-height:1.65;color:#daecf0}
+#reimbSection .ws-journey-art{width:110px;right:-12px;bottom:27px;opacity:.33;transform:rotate(-8deg)}
+.tasco-workspace #reimbSection .rc-panel{margin:-24px 12px 0;padding:12px;border-radius:20px;border-color:var(--ws-line)}
+#reimbSection .hu-tp{gap:0}
+#reimbSection .hu-sbar{position:relative;display:flex;align-items:center;gap:8px;height:50px;padding:0 7px 0 14px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface);box-shadow:0 10px 22px -16px rgba(20,48,79,.55);color:var(--ws-muted)}
+#reimbSection .hu-sbar>svg{position:static;flex:none;width:17px;height:17px;transform:none}
+#reimbSection .hu-sbar input{flex:1;min-width:0;height:48px;padding:0;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;color:var(--ws-text);font:inherit;font-size:16px;font-weight:600}
+#reimbSection .hu-sbar input::placeholder{color:var(--ws-muted);font-weight:500;font-size:14px}
+#reimbSection .hu-filters{display:grid;grid-template-columns:auto auto auto auto;gap:6px;margin:8px 0 0}
+#reimbSection .hu-pick{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:36px;min-height:36px;padding:0 9px;border:1px solid var(--ws-line);border-radius:12px;background:#f6f9fa;color:var(--ws-text);font:inherit;font-size:11.5px;font-weight:750;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.dark #reimbSection .hu-pick{background:#1d3045}
+#reimbSection .hu-pick span{overflow:hidden;text-overflow:ellipsis}
+#reimbSection .hu-pick strong{display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:var(--ws-soft);color:var(--ws-accent-text);font-size:10.5px;font-weight:750}
+#reimbSection .hu-pick.is-wait strong{background:#fff0d8;color:#8a560c}
+#reimbSection .hu-pick[aria-pressed=true]{border-color:#1b3858;background:#1b3858;color:#fff}
+#reimbSection .hu-pick[aria-pressed=true] strong{background:rgba(255,255,255,.18);color:#fff}
+html.dark #reimbSection .hu-pick[aria-pressed=true]{border-color:#cdebef;background:#cdebef;color:#152743}
+html.dark #reimbSection .hu-pick[aria-pressed=true] strong{background:rgba(21,39,67,.14);color:#152743}
+#reimbSection .hu-entry{display:flex;align-items:center;gap:10px;width:100%;margin:9px 0 0;padding:11px 13px;border:1px solid #d5e4ea;border-radius:14px;background:linear-gradient(160deg,#f4fafb,#fff);color:#15294a;font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer}
+html.dark #reimbSection .hu-entry{border-color:#335b76;background:linear-gradient(160deg,#203f61,#183056);color:var(--ws-text)}
+#reimbSection .hu-entry>svg{flex:none;width:20px;height:20px;color:#1f6f78;stroke-width:2.2}
+html.dark #reimbSection .hu-entry>svg{color:#9fdbe2}
+#reimbSection .hu-entry span{flex:1;min-width:0}
+#reimbSection .hu-entry small{display:block;margin-top:2px;font-size:11px;font-weight:600;color:#6d8294}
+html.dark #reimbSection .hu-entry small{color:var(--ws-muted)}
+#reimbSection .hu-entry i{font-style:normal;font-size:18px;color:#8ea2b2}
+#reimbSection .hu-bar2{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:30px;margin:8px 3px}
+#reimbSection .hu-bar2 .dr-live{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--ws-muted)}
+#reimbSection .hu-bar2 .dr-live i{flex:none;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3.5px rgba(34,197,94,.25)}
+#reimbSection .hu-bar2 .dr-live.is-wait i{background:#e8a94b;box-shadow:0 0 0 3.5px rgba(232,169,75,.25)}
+#reimbSection .hu-bar2 .dr-live b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+#reimbSection .hu-bar2 .dr-count{flex:none;font-size:11.5px;font-weight:800;color:var(--ws-text)}
+#reimbSection .hu-reload{display:flex;align-items:center;gap:4px;height:30px;padding:0 2px 0 8px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ws-text);font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
+#reimbSection .hu-reload svg{width:15px;height:15px}#reimbSection .hu-reload:disabled{opacity:.55}
+#reimbSection .hu-tp .dr-list{display:grid;gap:8px}
+#reimbSection .hu-dc{position:relative;border:1px solid #e6edf1;border-radius:16px;background:var(--ws-surface,#fff);box-shadow:0 14px 28px -22px rgba(20,40,63,.5),0 1px 2px rgba(20,40,63,.04);overflow:hidden}
+html.dark #reimbSection .hu-dc,html.dark #reimbSection .hu-dc .dr-foot{border-color:#2b3f57}
+#reimbSection .hu-dc .dr-main{display:block;width:100%;padding:11px 14px 0;border:0;background:none;color:var(--ws-text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#reimbSection .hu-dc .dr-main:active{background:rgba(99,173,182,.06)}
+#reimbSection .hu-dc .dr-who{display:grid;gap:0}
+#reimbSection .hu-dc .dr-head,#reimbSection .hu-dc .dr-xerow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:21px}
+#reimbSection .hu-dc .dr-l{display:flex;align-items:center;gap:8px;min-width:0;min-height:21px;color:var(--ws-text)}
+#reimbSection .hu-dc .dr-l svg{flex:none;width:14px;height:14px;margin:0 1px;stroke-width:1.9}
+#reimbSection .hu-dc .dr-l small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;line-height:21px;color:var(--ws-text)}
+#reimbSection .hu-dc .dr-plate{font-size:16px;font-weight:800;letter-spacing:.3px;line-height:21px;color:var(--ws-text)}
+#reimbSection .hu-more-n{flex:none;margin-left:-3px;font-style:normal;font-size:11px;font-weight:700;color:var(--ws-muted)}
+#reimbSection .hu-dc .dr-st{display:inline-flex;align-items:center;gap:8px;flex:none;max-width:62%;padding:0;background:none;font-style:normal;font-size:10px;font-weight:750;color:hsl(var(--h,200) 45% 32%)}
+#reimbSection .hu-dc .dr-st::before{content:"";order:1;flex:none;width:6px;height:6px;margin-right:3px;border-radius:50%;background:hsl(var(--h,200) 60% 50%);box-shadow:0 0 0 3px hsl(var(--h,200) 65% 92%)}
+html.dark #reimbSection .hu-dc .dr-st{color:hsl(var(--h,200) 70% 82%)}
+html.dark #reimbSection .hu-dc .dr-st::before{box-shadow:0 0 0 3px hsl(var(--h,200) 40% 30%)}
+#reimbSection .hu-dc .dr-dp{display:flex;align-items:center;gap:5px;flex:none;margin-left:auto;font-size:12px;font-weight:700;line-height:18px;color:var(--ws-text);font-variant-numeric:tabular-nums}
+#reimbSection .hu-dc .dr-dp svg{width:13px;height:13px}
+#reimbSection .hu-dc .dr-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:7px 0 8px;border-top:1px solid #eef2f5}
+#reimbSection .hu-dc .dr-foot small{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:650;color:var(--ws-muted,#7d91a1)}
+#reimbSection .hu-dc .dr-foot small svg{width:13px;height:13px}
+#reimbSection .ws-journey-top{margin:0 0 17px}
+#reimbSection .ws-journey-eyebrow{margin:0 0 6px}
+#reimbSection .hu-filters{display:flex}
+#reimbSection .hu-filters .hu-pick{flex:1 1 auto;padding:0 8px}
+#reimbSection .hu-pick span{overflow:visible}
+#reimbSection .hu-bar2 .dr-count{line-height:1}
+#reimbSection .hu-sbar{margin:0}
+#reimbSection .hu-bar2 .dr-live{justify-content:flex-start;margin:0}
+#reimbSection .hu-bar2 .dr-count{margin:0}
+#reimbSection .hu-tp .dr-list{margin:0}
 </style>
 <script id="tascoReimb">window.TascoReimb=(()=>{
   /* ===== Lộ trình hiện trường: dùng lại đúng thuật toán của webapp giám định (tính đường OSRM, tìm địa chỉ, đọc vị trí khách gửi, vẽ ảnh lộ trình) ===== */
@@ -30130,11 +30199,20 @@ const FieldRouteImage = (() => {
   }
   const huHead=(eyebrow,title,closeAttr,backAttr)=>'<div class="hu-grab" aria-hidden="true"></div><header class="rb-sh hu-sh">'+(backAttr?'<button type="button" class="hu-icbtn" '+backAttr+' aria-label="Quay lại">'+I.back+'</button>':'')+
     '<div class="rb-sh-t hu-sh-t"><small>'+eyebrow+'</small><h3>'+title+'</h3></div><button type="button" class="hu-icbtn" '+closeAttr+' aria-label="Đóng">'+I.x+'</button></header>';
+  /* b439: danh sách theo màn Hồ sơ TPAX — ô tìm, hàng lọc, thẻ lối vào "Tạo phiếu", dòng cập nhật, mỗi phiếu một thẻ dr-card */
+  const ICO={file:ico('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),money:ico('<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>'),
+    km:ico('<path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M8 17h5a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h5"/>'),cal:ico('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>'),
+    plus:ico('<path d="M12 5v14M5 12h14"/>')};
+  const HUE={new:38,paid:150,rejected:2};
+  const dRange=items=>{const t=items.map(it=>new Date(it.datetime).getTime()).filter(x=>!isNaN(x)).sort((a,b)=>a-b);if(!t.length)return '';const a=fmtDM(t[0]),b=fmtDM(t[t.length-1]);return a===b?a:a+' – '+b;};
   function cardHtml(r){
-    const k=stKey(r),items=r.items||[];
-    return '<button type="button" class="hu-row" data-rb="open" data-id="'+esc(r.id)+'" aria-haspopup="dialog"><span class="hu-ico is-'+ST[k][1]+'">'+HU.rcpt+'</span>'+
-      '<span class="hu-copy"><span class="hu-rh"><strong>'+huPlates(items)+'</strong><time>'+esc(fmtDM(r.createdAt))+'</time></span><b class="hu-money">'+money(r.totalAmount)+'</b>'+
-      '<small>'+esc(r.id)+(perm('review')&&r.gdvName?' · '+esc(r.gdvName):'')+'</small>'+huTag(k)+'</span></button>';
+    const k=stKey(r),items=r.items||[],km=items.reduce((s,it)=>s+(Number(it.distanceKm)||0),0),rg=dRange(items);
+    return '<div class="dr-card hu-dc"><button type="button" class="dr-main" data-rb="open" data-id="'+esc(r.id)+'" aria-haspopup="dialog"><div class="dr-who">'+
+      '<span class="dr-head"><span class="dr-l dr-l-bien">'+ICO.file+'<b class="dr-plate">'+(items.length?esc(upPlate(items[0].bienSo)):'Chưa có vụ')+'</b>'+(items.length>1?'<em class="hu-more-n">+'+(items.length-1)+' vụ</em>':'')+'</span><i class="dr-st" style="--h:'+HUE[k]+'">'+ST[k][0]+'</i></span>'+
+      '<span class="dr-xerow"><span class="dr-l">'+HU.rcpt+'<small>'+esc(r.id)+'</small></span><b class="dr-dp" aria-label="Tổng đề nghị '+money(r.totalAmount)+'">'+ICO.money+money(r.totalAmount)+'</b></span>'+
+      '<span class="dr-l">'+ICO.km+'<small>'+items.length+' vụ'+(km?' · tổng '+kmTxt(km).replace(/,0$/,'')+' km':'')+'</small></span>'+
+      (rg?'<span class="dr-l">'+ICO.cal+'<small>Giám định '+esc(rg)+'</small></span>':'')+
+      '<span class="dr-foot"><small>'+esc(r.gdvName||'')+'</small><small>'+esc(fmtDate(r.createdAt))+I.chev+'</small></span></div></button></div>';
   }
   /* một vụ giám định: dùng chung cho chi tiết phiếu và bước xác nhận */
   function vuHtml(it,idx,routeAttr,acts){
@@ -30171,25 +30249,25 @@ const FieldRouteImage = (() => {
   function listHtml(){
     const all=mine(),n=s=>plain(s);
     const f=all.filter(r=>(flt==='all'||stKey(r)===flt)&&(!q||n(r.id).includes(n(q))||n(r.gdvName).includes(n(q))||(r.items||[]).some(it=>n(it.bienSo).includes(n(q))||n(it.soHSBT).includes(n(q)))));
-    if(!f.length)return '<section class="hu-card hu-empty"><span class="hu-empty-ic">'+HU.rcpt+'</span><b>'+(all.length?'Không có phiếu phù hợp':'Chưa có phiếu hoàn ứng')+'</b><small>'+(all.length?'Thử đổi bộ lọc hoặc từ khoá.':(perm('create')?'Bấm "Tạo phiếu" để lập đề nghị hoàn ứng chi phí đi hiện trường.':'Chưa có phiếu nào được lập.'))+'</small></section>';
-    const groups=[];f.forEach(r=>{const m=MON(r.createdAt);let g=groups[groups.length-1];if(!g||g.m!==m)groups.push(g={m,rows:[]});g.rows.push(r);});
-    return groups.map(g=>'<section class="hu-card hu-group'+(g.rows.some(r=>stKey(r)==='new')?'':' is-clear')+'"><div class="hu-day"><span class="hu-day-t"><i></i>'+g.m+'</span><span class="hu-day-n">'+g.rows.length+' phiếu · '+money(g.rows.reduce((s,r)=>s+(Number(r.totalAmount)||0),0))+'</span></div><div class="hu-rows">'+g.rows.map(cardHtml).join('')+'</div></section>').join('');
+    if(!f.length)return '<div class="dr-empty"><b>'+(all.length?'Không có phiếu phù hợp':'Chưa có phiếu hoàn ứng')+'</b>'+(all.length?'Thử đổi bộ lọc hoặc từ khoá.':(perm('create')?'Bấm "Tạo phiếu hoàn ứng" để lập đề nghị chi phí đi hiện trường.':'Chưa có phiếu nào được lập.'))+'</div>';
+    return '<div class="dr-list">'+f.map(cardHtml).join('')+'</div>';
   }
   function render(){
     if(!host)return;
-    if(rows===null){host.innerHTML='<div class="rb-root hu-root">'+(err?'<div class="dr-empty"><b>Chưa tải được</b>'+esc(err)+'<div class="dr-acts"><button type="button" class="dt-btn is-main" data-rb="reload">Thử lại</button></div></div>':'<div class="wk-load">Đang tải phiếu hoàn ứng…</div><div class="dr-skel"><i></i><i></i><i></i></div>')+'</div>';return;}
+    const lead=document.getElementById('rbLead');
+    if(rows===null){if(lead)lead.textContent='Đang tải phiếu…';host.innerHTML='<div class="rb-root hu-root">'+(err?'<div class="dr-empty"><b>Chưa tải được</b>'+esc(err)+'<div class="dr-acts"><button type="button" class="dt-btn is-main" data-rb="reload">Thử lại</button></div></div>':'<div class="wk-load">Đang tải phiếu hoàn ứng…</div><div class="dr-skel"><i></i><i></i><i></i></div>')+'</div>';return;}
     if(!perm('view')){host.innerHTML='<div class="rb-root hu-root"><div class="dr-empty"><b>Chưa được cấp quyền</b>Tài khoản này chưa có quyền xem phiếu hoàn ứng hiện trường.</div></div>';return;}
     const all=mine(),cnt={all:all.length,new:0,paid:0,rejected:0},amt={new:0,paid:0,rejected:0};all.forEach(r=>{const k=stKey(r);cnt[k]++;amt[k]+=Number(r.totalAmount)||0;});
-    const tot=all.reduce((s,r)=>s+(Number(r.totalAmount)||0),0),lead=cnt.new?['Đang chờ duyệt · '+cnt.new+' phiếu',amt.new]:['Đã lập '+all.length+' phiếu',tot];
-    const fl={new:'Chờ duyệt',paid:'Đã duyệt',rejected:'Từ chối'};
-    host.innerHTML='<div class="rb-root hu-root">'+
-      '<section class="hu-card hu-sum'+(cnt.new?'':' is-clear')+'"><div class="hu-head"><span class="hu-title"><i></i>'+(perm('review')?'Phiếu hoàn ứng của đội':'Phiếu hoàn ứng của bạn')+'</span><button type="button" class="hu-all" data-rb="reload"'+(loading?' disabled':'')+'>'+I.refresh+(loading?'Đang tải':'Làm mới')+'</button></div>'+
-        '<div class="hu-next"><div class="hu-info"><small>'+lead[0]+'</small><b>'+money(lead[1])+'</b></div>'+(perm('create')?'<button type="button" class="hu-go" data-rb="new">Tạo phiếu<span>'+I.plus+'</span></button>':'')+'</div>'+
-        huBar([['Chờ duyệt',cnt.new,'new'],['Đã duyệt',cnt.paid,'paid'],['Từ chối',cnt.rejected,'rejected']],true)+'</section>'+
+    if(lead)lead.textContent=all.length?all.length+' phiếu'+(perm('review')?' của Zone':' của bạn')+(cnt.new?' · '+cnt.new+' chờ duyệt':'')+'.':'Chưa có phiếu nào.';
+    const chip=(k,l)=>'<button type="button" class="dr-pick hu-pick'+(k==='new'?' is-wait':'')+'" data-rb="flt" data-v="'+k+'" aria-pressed="'+(flt===k)+'"><span>'+l+'</span>'+(cnt[k]?'<strong>'+cnt[k]+'</strong>':'')+'</button>';
+    const shown=flt==='all'?all.length:cnt[flt];
+    host.innerHTML='<div class="rb-root hu-root hu-tp">'+
+      '<div class="dr-search hu-sbar" role="search">'+I.search+'<input type="search" data-rb-q aria-label="Tìm phiếu hoàn ứng" placeholder="Tìm biển số, số HSBT, mã phiếu…" autocomplete="off" enterkeyhint="search" value="'+esc(q)+'"></div>'+
+      '<div class="dr-filters hu-filters" role="group" aria-label="Lọc theo trạng thái">'+chip('all','Tất cả')+chip('new','Chờ duyệt')+chip('paid','Đã duyệt')+chip('rejected','Từ chối')+'</div>'+
+      (perm('create')?'<button type="button" class="hu-entry" data-rb="new">'+ICO.plus+'<span>Tạo phiếu hoàn ứng<small>Thêm các vụ đã đi hiện trường, tự tính chi phí</small></span><i aria-hidden="true">›</i></button>':'')+
       (err?'<p class="dt-note is-err">'+esc(err)+'</p>':'')+
-      '<label class="hu-search">'+I.search+'<input type="search" data-rb-q placeholder="Tìm biển số, số HSBT, mã phiếu…" autocomplete="off" enterkeyhint="search" value="'+esc(q)+'"></label>'+
-      (flt!=='all'?'<div class="hu-filter"><span>Đang xem phiếu <b>'+fl[flt]+'</b></span><button type="button" data-rb="flt" data-v="all">Xem tất cả</button></div>':'')+
-      '<div id="rbList" class="hu-listwrap">'+listHtml()+'</div></div>';
+      '<div class="hu-bar2"><div class="dr-live'+(cnt.new?' is-wait':' is-on')+'" role="status"><i aria-hidden="true"></i><b>'+(cnt.new?money(amt.new)+' chờ duyệt':'Không có phiếu chờ duyệt')+'</b></div><div class="dr-count">'+shown+' phiếu</div><button type="button" class="hu-reload" data-rb="reload" aria-label="Tải lại dữ liệu"'+(loading?' disabled':'')+'>'+I.refresh+'<span>'+(loading?'Đang tải':'Tải lại')+'</span></button></div>'+
+      '<div id="rbList">'+listHtml()+'</div></div>';
   }
   const paintList=()=>{const l=document.getElementById('rbList');if(l)l.innerHTML=listHtml();};
 

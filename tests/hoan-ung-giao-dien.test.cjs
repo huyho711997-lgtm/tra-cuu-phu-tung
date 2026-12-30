@@ -18,16 +18,19 @@ function boot(){
 }
 const api={me:()=>({uid:'u1',name:'Hồ Quang Huy',email:'h@x'}),url:async p=>'https://db'+p+'.json',claims:()=>({}),pickDate(){}};
 const tick=()=>new Promise(r=>setTimeout(r,20));
-test('danh sách: thẻ tổng kiểu trang chủ, thanh 3 màu bấm lọc, nhóm theo tháng, tên phiếu là biển số',async()=>{
+test('danh sách theo màn Hồ sơ TPAX: ô tìm, 4 nút lọc, thẻ Tạo phiếu, dòng cập nhật, mỗi phiếu một thẻ',async()=>{
   const {R}=boot(),host={innerHTML:'',querySelector:()=>null};
   R.paint(host,api);await tick();
   const h=host.innerHTML;
-  assert.match(h,/class="hu-card hu-sum"/);assert.match(h,/Đang chờ duyệt · 1 phiếu/);assert.match(h,/736\.000 đ/);
-  assert.match(h,/data-rb="new"/);assert.match(h,/class="hu-bar"/);
-  assert.match(h,/data-rb="flt" data-v="new"/);assert.match(h,/data-rb="flt" data-v="paid"/);
-  assert.match(h,/Tháng 12\/2026/);assert.match(h,/Tháng 11\/2026/);
-  assert.match(h,/<strong>47A-123\.45 <em>\+1 vụ<\/em><\/strong>/);
-  assert.match(h,/hu-tag is-wait">Chờ duyệt/);assert.match(h,/hu-tag is-ok">Đã duyệt/);
+  assert.match(h,/class="dr-search hu-sbar"/);
+  for(const v of ['all','new','paid','rejected'])assert.match(h,new RegExp('data-rb="flt" data-v="'+v+'"'));
+  assert.match(h,/class="hu-entry" data-rb="new"/);assert.match(h,/736\.000 đ chờ duyệt/);assert.match(h,/2 phiếu/);assert.match(h,/data-rb="reload"/);
+  assert.match(h,/<div class="dr-card hu-dc"><button type="button" class="dr-main" data-rb="open" data-id="HT_A"/);
+  assert.match(h,/<b class="dr-plate">47A-123\.45<\/b><em class="hu-more-n">\+1 vụ<\/em>/);
+  assert.match(h,/class="dr-st" style="--h:38">Chờ duyệt/);assert.match(h,/class="dr-st" style="--h:150">Đã duyệt/);
+  assert.match(h,/2 vụ · tổng 60 km/);assert.match(h,/Giám định 29\/12/);
+  assert.match(html,/#reimbSection \.ws-journey-hero\{min-height:0;padding:calc\(12px \+ env\(safe-area-inset-top,0px\)\) 20px 42px/);
+  assert.match(html,/<h2 id="reimbPageTitle" tabindex="-1">Hoàn ứng\.<\/h2><p id="rbLead">/);
 });
 test('chi tiết phiếu: khối navy tổng tiền, 4 ô thao tác, vụ có thẻ lộ trình',async()=>{
   // mở chi tiết qua sự kiện click của module
@@ -57,5 +60,4 @@ test('CSS: dùng biến màu của app nên chế độ tối đúng, có tông 
 });
 test('tên trang thống nhất "Hoàn ứng"',()=>{
   assert.match(html,/reimb:'Hoàn ứng hiện trường'/);
-  assert.match(html,/<h2 id="reimbPageTitle" tabindex="-1">Hoàn ứng<br>hiện trường\.<\/h2>/);
 });
