@@ -1,100 +1,104 @@
-/* b440: Gửi gara. Danh sách hồ sơ "Đã duyệt bảo lãnh" và nội dung sẽ gửi (PASC + bảo lãnh) qua Zalo phụ trên máy trung gian.
-   b441: "Gửi ngay" tạo lệnh guarantee_send (changes.gara) cho máy trung gian (extension 1.35.200, gara-send-jobs.js). Tự gửi vẫn khoá. */
+/* b442: Gửi gara nằm ngay trong hồ sơ (bảng "Tài liệu bồi thường"), không còn trang riêng.
+   "Gửi ngay" tạo lệnh guarantee_send (changes.gara) cho máy trung gian (gara-send-jobs.js).
+   "Ghép Zalo" lưu người / nhóm nhận của từng gara (tpax_gara_zalo). GIAI ĐOẠN THỬ: tin vẫn chỉ gửi vào TEST_TO. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxGaraSend=api;})(typeof self!=='undefined'?self:this,function(root){'use strict';
-  const STATUS='TPAX/TTHS/11',TEST_TO='Tài khoản chính',KIND='guarantee_send',MIN_EXT=200;
+  const STATUS='TPAX/TTHS/11',TEST_TO='Tài khoản chính',KIND='guarantee_send',MIN_EXT=200,TABLE='tpax_gara_zalo';
+  const LOAI={ca_nhan:'Cá nhân',nhom:'Nhóm'};
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const svg=(p,w=2)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
-  const BACK=svg('<path d="m15 5-7 7 7 7"/>',2.4);
-  const dmy=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v||'');return m?m[3]+'/'+m[2]+'/'+m[1]:'';};
   /* Lời nhắn chỉ có biển số: không tên chủ xe, số điện thoại hay giá */
   const message=c=>'Em gửi Anh/Chị thông báo duyệt phương án sửa chữa và bảo lãnh thanh toán của xe '+(c.bien_xe||c.so_hs)+'.';
-  /* Cùng cách đặt tên tệp với nút "Gửi bảo lãnh" của extension */
-  function fileNames(c){
-    const tail=[c.bien_xe,String(c.so_hs||'').split('/').pop()].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g,'_');
-    return ['TB_duyet_PASC_'+tail+'.pdf','Bao_lanh_thanh_toan_'+tail+'.pdf'];
-  }
+  const hhmm=v=>{const d=new Date(v||'');return isNaN(d)?'':d.toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});};
   /* Trạng thái gửi từ lệnh mới nhất của hồ sơ (đã gửi thành công một lần thì luôn là "Đã gửi") */
   function sendState(jobs){
     const list=jobs||[],done=list.find(j=>j.status==='done');
-    if(done)return{k:'sent',text:done.result||'Đã gửi.'};
+    if(done){const at=hhmm(done.created_at);return{k:'sent',text:(done.result||'Đã gửi.')+(at?' ('+at+')':'')};}
     const j=list[0];
     if(!j)return{k:'new',text:''};
     if(j.status==='pending'||j.status==='running')return{k:'wait',text:'Máy trung gian đang gửi…',id:j.id};
     return{k:String(j.result||'').startsWith('CẦN KIỂM TRA')?'check':'fail',text:j.result||'Chưa gửi được.'};
   }
-  const BTN={new:'Gửi ngay',fail:'Gửi lại',check:'Đã xem Zalo, gửi lại',wait:'Đang gửi…',sent:'Đã gửi'};
-  const cardHtml=c=>'<button type="button" class="gs-c" data-gs-so="'+esc(c.so_hs)+'"><span class="gs-h"><b>'+esc(c.bien_xe||c.so_hs)+'</b><em class="'+(c.sent?'is-sent':c.gara?'':'is-warn')+'">'+(c.sent?'Đã gửi':c.gara?'Đã duyệt bảo lãnh':'Chưa chọn gara')+'</em></span><span class="gs-g">'+esc(c.gara||'—')+'</span><small>Ngày mở '+esc(dmy(c.ngay_mo)||'—')+'</small></button>';
-  const listHtml=list=>list.length?'<p class="gs-count">'+list.length+' hồ sơ đã duyệt bảo lãnh</p><div class="gs-list">'+list.map(cardHtml).join('')+'</div>':'<p class="gs-empty">Chưa có hồ sơ đã duyệt bảo lãnh.</p>';
-  const detailHtml=(c,st={k:'new',text:''})=>'<div class="gs-dim" data-gs-back></div><div class="gs-sh" role="dialog" aria-modal="true" aria-label="Gửi gara '+esc(c.bien_xe||c.so_hs)+'"><div class="gs-shh"><i class="gs-grab"></i><b>'+esc(c.bien_xe||c.so_hs)+'</b><small>'+esc(c.gara||'Chưa chọn gara')+'</small></div><div class="gs-shb">'
-    +'<section class="gs-sec"><span class="gs-k">NGƯỜI NHẬN</span><p class="gs-row"><b>'+TEST_TO+'</b><small>thay cho gara khi thử</small></p></section>'
-    +'<section class="gs-sec"><span class="gs-k">TỆP GỬI KÈM · LẤY TỪ TPAX KHI GỬI</span>'+fileNames(c).map(n=>'<p class="gs-file"><i>PDF</i><span>'+esc(n)+'</span></p>').join('')+'</section>'
-    +'<section class="gs-sec"><span class="gs-k">LỜI NHẮN</span><p class="gs-msg">'+esc(message(c))+'</p></section>'
-    +(st.text?'<p class="gs-state is-'+st.k+'" role="status">'+esc(st.text)+'</p>':'')
-    +'</div><div class="gs-ft"><button type="button" class="gs-ghost" data-gs-claim="'+esc(c.so_hs)+'">Mở hồ sơ</button><button type="button" class="gs-go" data-gs-send="'+esc(c.so_hs)+'"'+(st.k==='wait'||st.k==='sent'?' disabled':'')+'>'+BTN[st.k]+'</button></div></div>';
+  const BTN={new:'Gửi ngay',fail:'Gửi lại',check:'Đã xem Zalo, gửi lại',wait:'Đang gửi…'};
 
-  /* ctx: {client, openClaim(so), checkRelay(minPatch)} */
-  let cur=null;
-  function open(ctx){
-    if(cur)return;
-    const el=root.document.createElement('div');el.className='gs-ov';el.setAttribute('role','region');el.setAttribute('aria-label','Gửi gara');
-    el.innerHTML='<header class="gs-nav"><button type="button" data-gs-x aria-label="Quay lại">'+BACK+'</button><b>TASCO DLK · GỬI GARA</b></header><div class="gs-body"><div class="gs-hero"><div><b>Tự gửi</b><small>Phương án sửa chữa và bảo lãnh thanh toán</small></div><span class="gs-sw" role="switch" aria-checked="false" aria-disabled="true" aria-label="Tự gửi, chưa bật"></span></div><p class="gs-test">Đang thử: tin chỉ gửi vào “'+TEST_TO+'”, chưa gửi cho gara.</p><div data-gs-list><div class="gs-sk"></div><div class="gs-sk"></div></div></div><div data-gs-detail></div>';
-    root.document.body.appendChild(el);
-    const S=cur={el,list:[],jobs:new Map(),so:'',note:new Map()},q=s=>el.querySelector(s),alive=()=>cur===S;
-    const stateOf=so=>S.note.get(so)||sendState(S.jobs.get(so));
-    const paintList=()=>{if(S.loaded)q('[data-gs-list]').innerHTML=listHtml(S.list.map(c=>({...c,sent:stateOf(c.so_hs).k==='sent'})));};
-    const detail=so=>{S.so=so;const c=S.list.find(x=>x.so_hs===so);q('[data-gs-detail]').innerHTML=c?detailHtml(c,stateOf(so)):'';};
-    const repaint=so=>{paintList();if(S.so===so)detail(so);};
-    const loadJobs=async so=>{
-      let b=ctx.client.from('tpax_jobs').select('id,so_hs,status,result,created_at').eq('kind',KIND).eq('changes->>gara','1');
-      if(so)b=b.eq('so_hs',so);
-      const r=await b.order('created_at',{ascending:false}).limit(500);
-      if(r.error)throw r.error;
-      const m=new Map();for(const j of r.data||[]){if(!m.has(j.so_hs))m.set(j.so_hs,[]);m.get(j.so_hs).push(j);}
-      if(so)S.jobs.set(so,m.get(so)||[]);else S.jobs=m;
+  /* v: {claim, state, pair, edit:{loai,ten}|null, err} */
+  function boxHtml(v){
+    const c=v.claim,st=v.state,pair=v.pair,ed=v.edit,ready=c.ma_trang_thai===STATUS;
+    const head='<h5>Gửi gara qua Zalo</h5><small class="gs-sub">Gửi 2 tệp: thông báo duyệt PASC và bảo lãnh thanh toán</small>';
+    const to='<div class="gs-to"><div><b>'+TEST_TO+'</b><small>'+esc(c.gara||'Chưa chọn gara')+' · đang thử</small>'+
+      (pair?'<small class="gs-paired">Đã ghép '+LOAI[pair.loai].toLowerCase()+': '+esc(pair.ten)+'</small>':'')+'</div>'+
+      (c.gara&&!ed?'<button type="button" data-gs-pair>'+(pair?'Đổi Zalo':'Ghép Zalo')+'</button>':'')+'</div>';
+    const form=ed?'<form class="gs-form" data-gs-form><div class="gs-seg" role="radiogroup" aria-label="Loại người nhận">'+Object.entries(LOAI).map(([k,l])=>'<button type="button" role="radio" aria-checked="'+(ed.loai===k)+'" data-gs-loai="'+k+'">'+l+'</button>').join('')+'</div>'+
+      '<label><span>Tên '+(ed.loai==='nhom'?'nhóm':'người nhận')+' đúng như trên Zalo phụ</span><input data-gs-ten maxlength="120" autocomplete="off" value="'+esc(ed.ten)+'"></label>'+
+      (ed.loai==='nhom'?'<p class="gs-note">Mọi người trong nhóm đều xem được 2 tệp, gồm cả giá duyệt.</p>':'')+
+      '<p class="gs-note">Đang thử nên tin vẫn gửi vào “'+TEST_TO+'”, chưa gửi cho gara.</p>'+
+      '<div class="gs-act">'+(pair?'<button type="button" class="gs-ghost" data-gs-unpair>Gỡ ghép</button>':'')+'<button type="button" class="gs-ghost" data-gs-cancel>Thôi</button><button type="submit" class="gs-go">Lưu</button></div></form>':'';
+    const note=st.text?'<p class="gs-state is-'+st.k+'" role="status">'+esc(st.text)+'</p>':'';
+    let act='';
+    if(!ed&&st.k!=='sent')act=ready?'<p class="gs-msg">“'+esc(message(c))+'”</p><button type="button" class="gs-go" data-gs-send'+(st.k==='wait'?' disabled':'')+'>'+BTN[st.k]+'</button>':'<p class="gs-note">Chỉ gửi được khi hồ sơ ở trạng thái “Đã duyệt bảo lãnh”.</p>';
+    return head+to+form+(v.err?'<p class="gs-state is-fail" role="alert">'+esc(v.err)+'</p>':'')+note+act;
+  }
+
+  /* ctx: {client, so, checkRelay(minPatch)}; trả về hàm gỡ. Đóng bảng thì thôi theo dõi, lệnh vẫn chạy trên máy trung gian. */
+  function mount(host,ctx){
+    const S={alive:true,claim:null,jobs:[],note:null,pair:null,edit:null,err:'',watching:false};
+    const state=()=>S.note||sendState(S.jobs);
+    const paint=()=>{if(S.alive&&S.claim){host.className='gs-box';host.innerHTML=boxHtml({claim:S.claim,state:state(),pair:S.pair,edit:S.edit,err:S.err});}};
+    const loadJobs=async()=>{
+      const r=await ctx.client.from('tpax_jobs').select('id,status,result,created_at').eq('kind',KIND).eq('changes->>gara','1').eq('so_hs',ctx.so).order('created_at',{ascending:false}).limit(20);
+      if(r.error)throw r.error;S.jobs=r.data||[];
     };
-    /* Theo dõi lệnh đang chạy; đóng màn thì thôi theo dõi (lệnh vẫn chạy trên máy trung gian) */
-    const watch=async so=>{
-      for(let i=0;i<120&&alive()&&stateOf(so).k==='wait';i++){
+    const watch=async()=>{
+      if(S.watching)return;S.watching=true;
+      for(let i=0;i<120&&S.alive&&state().k==='wait';i++){
         await new Promise(ok=>root.setTimeout(ok,2000));
-        try{await loadJobs(so);}catch(_){continue;}
-        if(alive())repaint(so);
+        try{await loadJobs();}catch(_){continue;}
+        if(!S.edit)paint();
       }
+      S.watching=false;
     };
-    const send=async so=>{
-      const before=stateOf(so);if(before.k==='wait'||before.k==='sent')return;
-      S.note.set(so,{k:'wait',text:'Đang kiểm tra máy trung gian…'});repaint(so);
+    const send=async()=>{
+      const before=state();if(before.k==='wait'||before.k==='sent')return;
+      S.note={k:'wait',text:'Đang kiểm tra máy trung gian…'};paint();
       try{
         await ctx.checkRelay(MIN_EXT);
-        await loadJobs(so);
-        const now=sendState(S.jobs.get(so));
+        await loadJobs();
+        const now=sendState(S.jobs);
         if(now.k!=='wait'&&now.k!=='sent'){
           const changes=before.k==='check'?{gara:1,daKiemTra:1}:{gara:1};
-          const r=await ctx.client.from('tpax_jobs').insert({kind:KIND,so_hs:so,changes,before:{}}).select('id,status,result').single();
+          const r=await ctx.client.from('tpax_jobs').insert({kind:KIND,so_hs:ctx.so,changes,before:{}}).select('id,status,result,created_at').single();
           if(r.error)throw r.error;
-          S.jobs.set(so,[r.data,...(S.jobs.get(so)||[])]);
+          S.jobs=[r.data,...S.jobs];
         }
-        S.note.delete(so);if(!alive())return;repaint(so);void watch(so);
-      }catch(e){S.note.set(so,{k:before.k==='check'?'check':'fail',text:'Chưa gửi: '+(e.message||e)});if(alive())repaint(so);}
+        S.note=null;paint();void watch();
+      }catch(e){S.note={k:before.k==='check'?'check':'fail',text:'Chưa gửi: '+(e.message||e)};paint();}
     };
-    el.addEventListener('click',e=>{
-      e.stopPropagation();
+    const save=async remove=>{
+      const gara=S.claim.gara,ten=String(S.edit.ten||'').replace(/\s+/g,' ').trim(),loai=S.edit.loai;
+      if(!remove&&!ten){S.err='Hãy nhập tên đúng như trên Zalo.';return paint();}
+      const r=remove?await ctx.client.from(TABLE).delete().eq('gara',gara):await ctx.client.from(TABLE).upsert({gara,loai,ten},{onConflict:'gara'});
+      if(r.error){S.err='Chưa lưu được: '+r.error.message;return paint();}
+      S.pair=remove?null:{loai,ten};S.edit=null;S.err='';paint();
+    };
+    const click=e=>{
       const on=s=>e.target.closest(s);
-      if(on('[data-gs-x]'))return close();
-      if(on('[data-gs-back]'))return detail('');
-      const c=on('[data-gs-so]');if(c){detail(c.dataset.gsSo);if(stateOf(c.dataset.gsSo).k==='wait')void watch(c.dataset.gsSo);return;}
-      const g=on('[data-gs-send]');if(g)return void send(g.dataset.gsSend);
-      const o=on('[data-gs-claim]');if(o){const so=o.dataset.gsClaim;close();ctx.openClaim(so);}
-    });
+      if(on('[data-gs-send]'))return void send();
+      if(on('[data-gs-pair]')){S.edit={loai:S.pair?.loai||'ca_nhan',ten:S.pair?.ten||''};return paint();}
+      if(on('[data-gs-cancel]')){S.edit=null;S.err='';return paint();}
+      if(on('[data-gs-unpair]'))return void save(true);
+      const l=on('[data-gs-loai]');if(l){S.edit.loai=l.dataset.gsLoai;return paint();}
+    };
+    const input=e=>{if(S.edit&&e.target.closest('[data-gs-ten]'))S.edit.ten=e.target.value;};
+    const submit=e=>{e.preventDefault();if(S.edit)void save(false);};
+    host.addEventListener('click',click);host.addEventListener('input',input);host.addEventListener('submit',submit);
     (async()=>{
       try{
-        const r=await ctx.client.from('tpax_claims').select('so_hs,bien_xe,gara,ngay_mo').eq('in_zone',true).eq('ma_trang_thai',STATUS).order('ngay_mo',{ascending:false}).limit(200);
-        if(r.error)throw r.error;if(!alive())return;
-        S.list=r.data||[];
-        await loadJobs().catch(()=>{}); /* thiếu lịch sử gửi vẫn xem được; máy trung gian tự chặn gửi trùng */
-        if(!alive())return;S.loaded=true;paintList();
-      }catch(e){if(alive())q('[data-gs-list]').innerHTML='<p class="gs-empty">Chưa đọc được dữ liệu: '+esc(e.message||e)+'</p>';}
+        const c=await ctx.client.from('tpax_claims').select('so_hs,bien_xe,gara,ma_trang_thai').eq('so_hs',ctx.so).maybeSingle();
+        if(c.error)throw c.error;if(!S.alive||!c.data)return;
+        await loadJobs();
+        if(c.data.gara){const p=await ctx.client.from(TABLE).select('loai,ten').eq('gara',c.data.gara).maybeSingle();if(!p.error)S.pair=p.data||null;}
+        if(!S.alive)return;S.claim=c.data;paint();if(state().k==='wait')void watch();
+      }catch(e){if(S.alive){host.className='gs-box';host.innerHTML='<p class="gs-note">Chưa đọc được phần gửi gara: '+esc(e.message||e)+'</p>';}}
     })();
+    return ()=>{S.alive=false;host.removeEventListener('click',click);host.removeEventListener('input',input);host.removeEventListener('submit',submit);};
   }
-  function close(){if(cur){cur.el.remove();cur=null;}}
-  return {STATUS,TEST_TO,MIN_EXT,sendState,message,fileNames,listHtml,detailHtml,open,close};
+  return {STATUS,TEST_TO,MIN_EXT,message,sendState,boxHtml,mount};
 });
