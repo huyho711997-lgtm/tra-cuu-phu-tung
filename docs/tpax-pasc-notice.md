@@ -14,3 +14,4 @@
 - Tin đẩy: tasco-case-notice.js pascPush kèm số tiền ở cuối ô gara để điện thoại còn service worker cũ vẫn hiện (b411).
 - Chuông: ghép bước duyệt, số tiền, kết quả soát và gara vào ô garage (tối đa 110 ký tự, không đổi Firebase Rules), tasco-case-inbox.js tách lại khi hiện.
 - Màn hồ sơ, tab Duyệt: tasco-tpax-soat.js hiện kết quả để tham khảo, không chặn duyệt. Kết quả của lần trình trước không hiện.
+- b431: soát lại theo yêu cầu. Thẻ soát có hàng "Soát lại", nút AI soát toàn bộ giấy tờ cũng gửi kèm: app tạo lệnh tpax_jobs kind='soat_lv2' (changes {trinh, force:true}), extension chạy lại đúng hàm soát với luật hiện hành, ghi đè soat:<so> cùng định dạng, không gửi lại thông báo hồ sơ mới. App chờ tối đa 12 phút, đọc soat:<so> mỗi 5 giây; mở lại hồ sơ khi lệnh còn chạy thì chờ tiếp lệnh đó. Cần migration 20261230010000_tpax_jobs_kind_soat_lv2.sql.

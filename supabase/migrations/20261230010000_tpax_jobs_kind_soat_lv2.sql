@@ -1,0 +1,4 @@
+-- b431: lệnh soát lại giấy tờ theo luật LV2 cho một hồ sơ (soat_lv2). Extension trên máy trung gian chạy lại soat-lv2.js với luật hiện hành
+-- rồi ghi đè tpax_catalog soat:<so>. Luật hiện có của tpax_jobs chỉ cho quản trị tạo lệnh.
+alter table public.tpax_jobs drop constraint if exists tpax_jobs_kind_check;
+alter table public.tpax_jobs add constraint tpax_jobs_kind_check check (kind = any (array['accident_edit','photos_list','photos_full','doc_upload','tt_edit','tt_catalog','tt_photo','photos_cloud','doc_review','claim_approve','price_get','price_save','guarantee_send','dg_load','dg_save','dg_approve','dg_return','contract_pdf','pasc_load','pasc_save','pasc_plan_load','pasc_plan_save','pasc_submit','case_back','claim_log','claim_chat','claim_file','erp_photos','bt_load','bt_save','bt_submit','login_captcha','login_submit','mail_send','dp_load','dp_save','net_speed','mail_inbox','photo_del','soat_lv2']::text[]));

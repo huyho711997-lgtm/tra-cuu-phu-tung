@@ -4593,7 +4593,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       }
       return '<button type="button" class="tp-ai-r is-'+cls+'" data-chk-open="'+q.k+'"><i aria-hidden="true">'+(cls==='wait'?'<i class="tp-docup-spin"></i>':cls==='ok'?'✓':cls==='bad'?'!':'?')+'</i><span><b>'+esc(q.l)+'</b><small>'+esc(text)+'</small></span>'+I.chev+'</button>';
     }).join('');
-    const full=A?'AI soát lại toàn bộ':'AI soát toàn bộ giấy tờ';
+    const full=(A?'AI soát lại toàn bộ':'AI soát toàn bộ giấy tờ')+(typeof soatCan==='function'&&soatCan(so)?' và chạy lại bản soát LV2':'');
     return '<div class="tp-ai-all">'+bar('<button type="button" class="tp-ai-go'+(busy?' is-busy':'')+'" data-chk-all'+(busy?' disabled aria-busy="true"':'')+' style="--p:'+pct+'%" aria-label="'+(busy?'Đang soát '+A.done+'/'+A.total+' ảnh':full)+'">'+RVI.ai+'<span>'+(busy?A.done+'/'+A.total:A?'Soát lại':'AI soát')+'</span></button>')+(A?.msg?'<p class="tp-hs-aerr">'+esc(A.msg)+'</p>':'')+(items?'<div class="tp-ai-list">'+items+'</div>':'')+'</div>';
   }
   function phDocReview(so,it){
@@ -5473,6 +5473,42 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(!w.ok&&/bản cũ, chưa hỗ trợ/.test(w.msg))w.msg='Extension trên máy trung gian chưa có lệnh Duyệt giá này. Cần cập nhật extension theo lời giao b134 (docs/tpax-duyet-gia.md), rồi tải lại extension và F5 tab TPAX.';
     return w;
   }
+  /* b431: chạy lại bản soát LV2 của máy trung gian cho hồ sơ đang mở (lệnh soat_lv2). Extension soát lại với luật hiện hành (soat-lv2-luat.js)
+     rồi ghi đè tpax_catalog soat:<so>, cùng định dạng cũ. App không tự soát: chỉ gửi lệnh, chờ, đọc lại kết quả mới. Rời hồ sơ vẫn chờ tiếp. */
+  const soatJ=new Map(),SOAT_TRIES=480;   // 480 x 1,5 giây = 12 phút: máy trung gian đọc lại toàn bộ ảnh giấy tờ
+  const soatCan=so=>!!so&&dgStage(so).k==='wait';
+  function soatRunOf(so){const j=soatJ.get(so);return soatCan(so)?{can:true,busy:!!j?.busy,msg:j?.msg||''}:null;}
+  const soatMsg=(m,code)=>/tpax_jobs_kind_check|violates check/i.test(m)?'Máy chủ chưa nhận lệnh soát lại. Cần chạy migration b431 (tpax_jobs_kind_soat_lv2).':
+    /row-level|42501|policy/i.test(m)||code==='42501'?'Chỉ tài khoản quản trị mới được soát lại.':
+    /chưa hỗ trợ|Loại yêu cầu chưa được hỗ trợ/.test(m)?'Extension trên máy trung gian chưa có lệnh soát lại. Cần cập nhật extension theo lời giao b431, tải lại extension rồi F5 tab TPAX.':m||'Không soát lại được.';
+  async function soatRun(so,id){
+    if(!soatCan(so)||soatJ.get(so)?.busy)return;
+    const st=dgGet(so),J={busy:true,msg:''},prev=st.soat?.at||'';soatJ.set(so,J);if(openSo===so)dgPaint();
+    /* đọc kết quả mới ngay khi extension ghi xong, không đợi lệnh báo done (so bằng mốc at, không so giờ máy) */
+    const pull=async()=>{const x=await client.from('tpax_catalog').select('v').eq('k','soat:'+so).maybeSingle();const v=x&&x.data&&x.data.v;if(v&&v.at&&v.at!==prev&&v.at!==st.soat?.at){st.soat=v;return true;}return false;};
+    let iv=0;
+    try{
+      if(!id){
+        const trinh=rows.find(x=>x.so_hs===so)?.duyet?.trinh||'';
+        const r=await client.from('tpax_jobs').insert({kind:'soat_lv2',so_hs:so,changes:{trinh,force:true},before:{}}).select('id').single();
+        if(r.error)throw Object.assign(Error(r.error.message||''),{code:r.error.code});
+        id=r.data.id;
+      }
+      iv=setInterval(()=>{pull().then(n=>{if(n&&openSo===so)dgPaint();},()=>{});},5000);
+      const w=await phWait(id,SOAT_TRIES,1500);
+      clearInterval(iv);iv=0;
+      const got=await pull().catch(()=>false);
+      if(!w.ok)J.msg=soatMsg(w.msg);
+      else if(openSo===so)tpToast(w.msg||(got?'Đã soát lại giấy tờ theo luật LV2.':'Máy trung gian đã soát xong.'));
+    }catch(e){J.msg=soatMsg(String(e?.message||e),e?.code);}
+    finally{if(iv)clearInterval(iv);J.busy=false;if(openSo===so)dgPaint();}
+  }
+  /* mở lại hồ sơ (hoặc tải lại app) lúc lệnh soát lại còn chạy: chờ tiếp lệnh đó, không gửi lệnh mới */
+  function soatResume(so){
+    if(!soatCan(so)||soatJ.has(so))return;
+    client.from('tpax_jobs').select('id').eq('so_hs',so).eq('kind','soat_lv2').in('status',['pending','running']).gte('created_at',new Date(Date.now()-15*60000).toISOString()).order('created_at',{ascending:false}).limit(1)
+      .then(x=>{const id=x&&x.data&&x.data[0]&&x.data[0].id;if(id&&!soatJ.get(so)?.busy)soatRun(so,id);},()=>{});
+  }
   async function dgLoad(so){
     const st=dgGet(so),D=DG();
     try{
@@ -5482,6 +5518,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       if(typeof hsOn==='function'&&!st.hsai)client.from('tpax_catalog').select('v').eq('k','hsai:'+so).maybeSingle().then(x=>{if(x&&x.data&&!st.hsai){st.hsai=x.data.v;if(openSo===so)dgPaint();}},()=>{});
       /* b410: kết quả soát giấy tờ của máy trung gian (tasco-tpax-soat.js), lỗi thì không hiện */
       client.from('tpax_catalog').select('v').eq('k','soat:'+so).maybeSingle().then(x=>{if(x&&x.data){st.soat=x.data.v;if(openSo===so)dgPaint();}},()=>{});
+      if(typeof soatResume==='function')soatResume(so);
       st.v=a.data?a.data.v:null;
       /* b224: hủy trình / trình lại thì tờ trình trên TPAX có mã khác. Bản đọc trước đó là bản cũ, phải đọc lại mới được duyệt */
       {const x=j&&j.data&&j.data[0];st.stale=x&&st.v&&Date.parse(x.created_at)>Date.parse(st.v.at)?x.id:'';if(st.retry&&(st.stale||String(st.retry.payload.bt)!==String(st.v?.bt)))st.retry=null;}
@@ -6177,7 +6214,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const a=document.activeElement,keepSwitch=!!(a&&box.contains(a)&&a.matches('[data-dg-onlych]'));if(a&&box.contains(a)&&a.matches('input')&&!keepSwitch)return;
     const rec=recBySo[openSo]||null,body=dEl().querySelector('.rb-body'),sc=body?.scrollTop;
     box.innerHTML=dgHtml(rec);
-    {const sv=openSo&&root.TascoTpaxSoat&&dgGet(openSo),sh=sv&&sv.loaded&&dgStage(openSo).k==='wait'?root.TascoTpaxSoat.html(sv.soat,{docs:soatDocs(openSo),trinh:rows.find(x=>x.so_hs===openSo)?.duyet?.trinh,nguoi:rows.find(x=>x.so_hs===openSo)?.duyet?.nguoi,open:sv.soatAll,icons:{ok:DGI.ok,chev:I.chev}}):'';if(sh){const at=box.querySelector('.tp-dg-view');if(at)at.insertAdjacentHTML('afterend',sh);else box.insertAdjacentHTML('afterbegin',sh);}}
+    {const sv=openSo&&root.TascoTpaxSoat&&dgGet(openSo),sh=sv&&sv.loaded&&dgStage(openSo).k==='wait'?root.TascoTpaxSoat.html(sv.soat,{docs:soatDocs(openSo),trinh:rows.find(x=>x.so_hs===openSo)?.duyet?.trinh,nguoi:rows.find(x=>x.so_hs===openSo)?.duyet?.nguoi,open:sv.soatAll,run:soatRunOf(openSo),icons:{ok:DGI.ok,chev:I.chev,sync:DGI.sync}}):'';if(sh){const at=box.querySelector('.tp-dg-view');if(at)at.insertAdjacentHTML('afterend',sh);else box.insertAdjacentHTML('afterbegin',sh);}}
     const head=dEl().querySelector('[data-dg-top]');
     if(head){const card=box.querySelector('.tp-dg-approved');head.replaceChildren(...(card?[card]:[]));head.hidden=dvTab!=='duyet'||!card;}
     const dock=dEl().querySelector('[data-dg-dock]'),actions=box.querySelector('.tp-dg-dock');
@@ -6661,7 +6698,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     {const v=e.target.closest('[data-dg-view]');if(v){dgGet(openSo).view=v.dataset.dgView;dgPaint();if(typeof posSave==='function')posSave();if(v.dataset.dgView==='giay')gcnPrefetch(openSo);return true;}}
     {const m=e.target.closest('[data-dgd-m]');if(m){const st=dgGet(openSo),[k,val]=m.dataset.dgdM.split('|');if(typeof docRo==='function'?docRo(openSo):dgRo(openSo))return true;if(val==='bad'){dgDocReason(k);return true;}if(val==='ok'){st.docs=DG().setDocMark(st.docs,k,val);dgDocDirty(openSo);dgPaint();}return true;}}
     {const b=e.target.closest('[data-dgd-edit]');if(b){dgDocReason(b.dataset.dgdEdit);return true;}}
-    {const st=dgGet(openSo);if(e.target.closest('[data-soat-all]')){st.soatAll=!st.soatAll;dgPaint();return true;}if(e.target.closest('[data-hs-all]')){st.hsAll=!st.hsAll;dgPaint();return true;}const hf=e.target.closest('[data-hs-f]');if(hf){st.hsF=hf.dataset.hsF;dgPaint();return true;}if(e.target.closest('[data-chk-all]')){chkAll(openSo);return true;}{const o=e.target.closest('[data-chk-open]');if(o){const k=o.dataset.chkOpen;docOpenGroup(openSo,{k,a:docRows(openSo,k)});return true;}}if(e.target.closest('[data-hs-go]')){hsApprove();return true;}}
+    {const st=dgGet(openSo);if(e.target.closest('[data-soat-all]')){st.soatAll=!st.soatAll;dgPaint();return true;}if(e.target.closest('[data-hs-all]')){st.hsAll=!st.hsAll;dgPaint();return true;}const hf=e.target.closest('[data-hs-f]');if(hf){st.hsF=hf.dataset.hsF;dgPaint();return true;}if(e.target.closest('[data-soat-run]')){soatRun(openSo);return true;}if(e.target.closest('[data-chk-all]')){chkAll(openSo);/* b431: nút soát toàn bộ chạy luôn bản soát LV2 của máy trung gian */soatRun(openSo);return true;}{const o=e.target.closest('[data-chk-open]');if(o){const k=o.dataset.chkOpen;docOpenGroup(openSo,{k,a:docRows(openSo,k)});return true;}}if(e.target.closest('[data-hs-go]')){hsApprove();return true;}}
     const cf=e.target.closest('[data-dg-conf]');if(cf){dgConflict(cf.dataset.dgConf==='keep');return true;}
     const op=e.target.closest('[data-dg-open]');if(op){dgOpen(op.dataset.dgOpen);return true;}
     const f=e.target.closest('[data-dg-f]');if(f){dgGet(openSo).f=f.dataset.dgF;dgPaint();return true;}

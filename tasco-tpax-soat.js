@@ -26,14 +26,29 @@
     return {muc,soat:muc.filter(x=>x.st!=='ok'),ok:muc.filter(x=>x.st==='ok'),du:v.du===true,at:v.at,loi,hut:muc.filter(x=>x.hut).length};
   }
   function gio(at){const d=new Date(at);return Number.isFinite(+d)?new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}).format(d).replace(/(\d{2})-(\d{2})$/,'$1/$2'):'';}
-  /* icons: {ok, chev}; open: đang mở phần Hợp lệ. Dùng lại thẻ kết luận .tp-kl của màn duyệt hồ sơ bồi thường. */
+  /* b431: hàng "Soát lại" ở chân thẻ. run = {can, busy, msg}: can = hồ sơ đang chờ duyệt, gửi được lệnh soat_lv2 cho máy trung gian;
+     busy = máy trung gian đang soát lại; msg = lỗi lần soát lại gần nhất. Không có quyền thì không có hàng này. */
+  function runRow(run,has,I){
+    if(!run||!run.can)return '';
+    const b=!!run.busy;
+    return (run.msg&&!b?'<p class="tp-soat-err" role="alert">'+esc(run.msg)+'</p>':'')+
+      '<button type="button" class="tp-kl-more tp-soat-run'+(b?' is-busy':'')+'" data-soat-run'+(b?' disabled aria-busy="true"':'')+'>'+
+      (b?'<i class="tp-docup-spin" aria-hidden="true"></i>':(I.sync||''))+
+      '<span>'+(b?'Máy trung gian đang soát lại theo luật LV2…':has?'Chạy lại bản soát theo luật LV2':'Soát giấy tờ theo luật LV2')+'</span><b>'+(b?'Đang soát':has?'Soát lại':'Soát ngay')+'</b></button>';
+  }
+  /* icons: {ok, chev, sync}; open: đang mở phần Hợp lệ. Dùng lại thẻ kết luận .tp-kl của màn duyệt hồ sơ bồi thường. */
   function html(v,o){
-    const r=of(v,o?.trinh,o?.docs);if(!r)return '';
-    const n=r.soat.length,I=o?.icons||{},t=gio(r.at);
-    return '<section class="tp-kl tp-soat '+(n?'is-wait':'is-ok')+'" aria-label="Kết quả soát giấy tờ"><header><div><small>Soát giấy tờ'+(t?' lúc '+esc(t):'')+'</small><strong>'+(n?n+' mục cần soát':'Tất cả hợp lệ')+'</strong>'+(o?.nguoi?'<small>Người trình: '+esc(o.nguoi)+'</small>':'')+(r.du?'':'<small>'+(r.hut?'Chưa soát trọn vẹn: máy trung gian chưa lấy được ảnh giấy tờ của '+r.hut+' mục':'Chưa soát trọn vẹn, có giấy tờ chưa đọc được')+'</small>')+'</div><em>'+r.ok.length+'/'+r.muc.length+' hợp lệ</em></header>'+
+    const r=of(v,o?.trinh,o?.docs),I=o?.icons||{},run=o?.run;
+    if(!r){
+      /* b431: chưa có bản soát cho lần trình này (hoặc bản cũ của lần trình trước): vẫn cho bấm soát */
+      if(!run||!run.can)return '';
+      return '<section class="tp-kl tp-soat is-none" aria-label="Kết quả soát giấy tờ"><header><div><small>Soát giấy tờ</small><strong>'+(run.busy?'Đang soát…':'Chưa có bản soát')+'</strong><small>'+(v&&v.v===1?'Bản soát hiện có là của lần trình trước.':'Máy trung gian chưa soát lần trình này.')+'</small></div></header>'+runRow(run,false,I)+'</section>';
+    }
+    const n=r.soat.length,t=gio(r.at);
+    return '<section class="tp-kl tp-soat '+(n?'is-wait':'is-ok')+(run?.busy?' is-run':'')+'" aria-label="Kết quả soát giấy tờ"><header><div><small>Soát giấy tờ'+(t?' lúc '+esc(t):'')+'</small><strong>'+(n?n+' mục cần soát':'Tất cả hợp lệ')+'</strong>'+(o?.nguoi?'<small>Người trình: '+esc(o.nguoi)+'</small>':'')+(r.du?'':'<small>'+(r.hut?'Chưa soát trọn vẹn: máy trung gian chưa lấy được ảnh giấy tờ của '+r.hut+' mục':'Chưa soát trọn vẹn, có giấy tờ chưa đọc được')+'</small>')+'</div><em>'+r.ok.length+'/'+r.muc.length+' hợp lệ</em></header>'+
       (n?'<ul class="tp-kl-is">'+r.soat.map(x=>'<li class="is-warn"><i aria-hidden="true"></i><span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></span></li>').join('')+'</ul>':'')+
       (r.ok.length?'<button type="button" class="tp-kl-more" data-soat-all aria-expanded="'+!!o?.open+'">'+(I.ok||'')+'<span>'+r.ok.length+' mục hợp lệ</span><b>'+(o?.open?'Thu gọn':'Xem')+'</b>'+(I.chev||'')+'</button>'+
-        (o?.open?'<ul class="tp-kl-ok">'+r.ok.map(x=>'<li>'+(I.ok||'')+'<span>'+esc(x.t)+'<small>'+esc(x.s)+'</small></span></li>').join('')+'</ul>':''):'')+'</section>';
+        (o?.open?'<ul class="tp-kl-ok">'+r.ok.map(x=>'<li>'+(I.ok||'')+'<span>'+esc(x.t)+'<small>'+esc(x.s)+'</small></span></li>').join('')+'</ul>':''):'')+runRow(run,true,I)+'</section>';
   }
   return {of,html,gio};
 });
