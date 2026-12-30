@@ -20,9 +20,9 @@
   const sweep=(keys,cutoff)=>(Array.isArray(keys)?keys:[]).filter(k=>ID.test(k)&&typeof cutoff==='string'&&ID.test(cutoff)&&k<=cutoff);
   // PATCH nhiều đường dẫn với giá trị null: Firebase xét quyền từng mục (items/$id), không cần quyền ghi cả nhánh items.
   const removal=keys=>Object.fromEntries(keys.filter(k=>ID.test(k)).map(k=>[k,null]));
-  /* b435: mỗi loại thông báo một tông màu + biểu tượng riêng; nhóm theo ngày; giờ tương đối cho tin trong 1 giờ. */
-  const TONE={tpax_pasc:'pasc',received:'ok',returned:'warn',photos:'info',ocr:'ai',tpax_ai:'ai',tpax_error:'bad',tpax_stale:'warn',tpax_ok:'ok'};
-  const tone=k=>TONE[k]||'info';
+  /* b436: ô biểu tượng theo kiểu ô lối tắt trang chủ (băng nhạt, nét xanh đậm); hồ sơ chờ duyệt dùng ô navy như khối "Hồ sơ chờ bạn duyệt",
+     lỗi đồng bộ dùng ô đỏ nhạt. */
+  const tone=k=>k==='tpax_pasc'?'pasc':k==='tpax_error'?'bad':'ice';
   const dayStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime();};
   const pad=n=>String(n).padStart(2,'0');
   function dayLabel(at,now=Date.now()){
@@ -97,7 +97,8 @@
     const mark=sheet.querySelector('[data-inbox-all]'),wipe=sheet.querySelector('[data-inbox-clear]');
     mark.hidden=!unread;mark.disabled=busy||!unread;
     wipe.hidden=mode!=='ready'||!rows.length;wipe.disabled=busy||!rows.length;
-    sheet.querySelector('[data-inbox-summary]').textContent=mode!=='ready'?'Thông báo hồ sơ':unread?unread+' chưa đọc · '+rows.length+' thông báo':rows.length?'Đã đọc hết · '+rows.length+' thông báo':'Không có thông báo mới';
+    const sum=sheet.querySelector('[data-inbox-summary]');sum.textContent=unread?unread+' chưa đọc':rows.length+' thông báo';sum.classList.toggle('is-clear',!unread);
+    sheet.querySelector('[data-inbox-tools]').hidden=mode!=='ready'||!rows.length;
   }
   function paint(){
     paintBadge();if(!sheet?.open||!home())return;
@@ -123,7 +124,9 @@
       return;
     }
     for(const g of groups(rows)){
-      const sec=el('section','ci-group'),h=el('h3','ci-day',g.label),ul=el('ul','ci-rows');
+      const sec=el('section','ci-group'),h=el('h3','ci-day'),ul=el('ul','ci-rows');
+      const lab=el('span','ci-day-t');lab.innerHTML='<i aria-hidden="true"></i>';lab.append(g.label);h.append(lab,el('span','ci-day-n',g.items.length+' mục'));
+      if(g.items.some(x=>!x.read))sec.classList.add('has-unread');
       sec.dataset.day=String(g.key);
       for(const item of g.items)ul.append(row(item));
       sec.append(h,ul);box.append(sec);
@@ -228,14 +231,14 @@
      Bảng có chiều cao cố định nên khi dòng khép, mép trên bảng đứng yên (trước đây cả bảng tụt xuống). */
   const done=a=>a?.finished?.catch(()=>{})||Promise.resolve();
   const EASE_OUT='cubic-bezier(.32,.72,0,1)',EASE_GAP='cubic-bezier(.4,0,.2,1)';
-  function collapse(node,{delay=0,duration=300,gap='6px'}={}){
-    const h=node.getBoundingClientRect().height;
+  function collapse(node,{delay=0,duration=300,gap}={}){
+    const h=node.getBoundingClientRect().height;gap=gap||getComputedStyle(node).marginBottom||'0px';
     return done(node.animate([{height:h+'px',marginBottom:gap},{height:'0px',marginBottom:'0px'}],{duration,delay,easing:EASE_GAP,fill:'forwards'}));
   }
   function animateOut(lis,{stagger=0}={}){
     animating++;
     const reduced=calm(),set=new Set(lis);
-    // Ngày nào sẽ hết dòng sau lần xoá này: khép luôn tiêu đề ngày.
+    // Ngày nào sẽ hết dòng sau lần xoá này: khép luôn thẻ ngày.
     const days=[...new Set(lis.map(li=>li.closest('.ci-group')).filter(Boolean))].filter(g=>[...g.querySelectorAll('.ci-row')].every(r=>set.has(r)));
     const jobs=lis.map((li,i)=>{
       const card=li.querySelector('.ci-item'),act=li.querySelector('.ci-act');
@@ -257,11 +260,11 @@
       const out=card.animate([{transform:'none',opacity:1},{transform:'translate3d(-18px,0,0) scale(.96)',opacity:0}],{duration:220,delay,easing:EASE_GAP,fill:'forwards'});
       return Promise.all([done(out),collapse(li,{delay:delay+150,duration:300})]);
     });
+    // Ngày hết dòng: cả thẻ ngày mờ đi rồi khép lại.
     days.forEach(g=>{
-      const h=g.querySelector('.ci-day');if(!h)return;
       const last=Math.min(lis.length-1,8)*stagger;
-      if(reduced){jobs.push(done(h.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})).then(()=>collapse(h,{duration:1,gap:'0px'})));return;}
-      jobs.push(done(h.animate([{opacity:1},{opacity:0}],{duration:200,delay:Math.min(last,90)+40,fill:'forwards'})),collapse(h,{delay:last+190,duration:320,gap:'0px'}));
+      if(reduced){jobs.push(done(g.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'})).then(()=>collapse(g,{duration:1})));return;}
+      jobs.push(done(g.animate([{opacity:1,transform:'none'},{opacity:0,transform:'scale(.98)'}],{duration:240,delay:last+160,easing:EASE_GAP,fill:'forwards'})),collapse(g,{delay:last+300,duration:320}));
     });
     return Promise.all(jobs).finally(()=>{animating=Math.max(0,animating-1);});
   }
@@ -525,10 +528,13 @@
     /* b435: đầu bảng gọn: [Quay lại] Tiêu đề + dòng phụ [Cài đặt] [Đóng]. Hai nút Lịch sử/Cài đặt giữ nguyên data-* để setupPreferences dùng như cũ. */
     d.innerHTML='<header class="ci-header"><div class="ci-grab" aria-hidden="true"></div><div class="ci-heading">'+
       '<button type="button" class="ci-icon-btn ci-back" data-inbox-history-tab aria-pressed="true" aria-controls="ciHistory" aria-label="Quay lại thông báo">'+symbol(icons.back)+'</button>'+
-      '<div class="ci-heading-label"><h2 id="ciTitle" tabindex="-1"><span class="ci-t-main">Thông báo</span><span class="ci-t-set">Cài đặt thông báo</span></h2><p class="ci-sub" data-inbox-summary>Thông báo hồ sơ</p></div>'+
+      '<div class="ci-heading-label"><span class="ci-eyebrow">TRUNG TÂM THÔNG BÁO</span><h2 id="ciTitle" tabindex="-1"><span class="ci-t-main">Thông báo</span><span class="ci-t-set">Cài đặt thông báo</span></h2></div>'+
       '<button type="button" class="ci-icon-btn ci-gear" data-inbox-gear aria-pressed="false" aria-controls="ciSettings" aria-label="Cài đặt thông báo">'+symbol(icons.gear)+'</button>'+
       '<button type="button" class="ci-icon-btn ci-close" data-inbox-close aria-label="Đóng">'+symbol(icons.close)+'</button></div></header>'+
-      '<section id="ciHistory" class="ci-pane" data-inbox-history aria-label="Lịch sử thông báo"><div class="ci-bar"><button type="button" class="ci-chip" data-inbox-all hidden disabled>'+symbol(icons.check)+'Đọc tất cả</button><button type="button" class="ci-chip ci-clear" data-inbox-clear hidden disabled>'+symbol(icons.trash)+'Xoá tất cả</button></div><div data-inbox-status class="ci-status" role="status"></div><div data-inbox-list class="ci-list"></div>'+
+      '<section id="ciHistory" class="ci-pane" data-inbox-history aria-label="Lịch sử thông báo">'+
+      // Hàng thao tác gọn ngay dưới đầu bảng: số chưa đọc bên trái, Đọc tất cả · Xoá tất cả bên phải (kiểu chữ "Tất cả ›" ở trang chủ).
+      '<div class="ci-tools" data-inbox-tools hidden><span class="ci-sub" data-inbox-summary></span><span class="ci-tools-act"><button type="button" class="ci-link ci-read" data-inbox-all hidden disabled>'+symbol(icons.check)+'Đọc tất cả</button><button type="button" class="ci-link ci-clear" data-inbox-clear hidden disabled>'+symbol(icons.trash)+'Xoá tất cả</button></span></div>'+
+      '<div data-inbox-status class="ci-status" role="status"></div><div data-inbox-list class="ci-list"></div>'+
       '<div class="ci-toast" data-inbox-toast role="status" hidden><span data-toast-text></span><button type="button" data-toast-undo>Hoàn tác</button><i class="ci-toast-bar" aria-hidden="true"></i></div></section>'+prefsPanel+
       '<div class="ci-confirm" data-inbox-confirm hidden><div class="ci-confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="ciCfT" aria-describedby="ciCfD"><span class="ci-confirm-icon" aria-hidden="true">'+symbol(icons.trash)+'</span><h4 id="ciCfT">Xoá tất cả thông báo?</h4><p id="ciCfD" data-confirm-text></p><div class="ci-confirm-actions"><button type="button" data-confirm-no>Huỷ</button><button type="button" class="is-danger" data-confirm-yes>Xoá tất cả</button></div></div></div>'+
       '<label class="ci-haptic" data-inbox-haptic aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>';

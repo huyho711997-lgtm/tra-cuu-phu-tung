@@ -3,9 +3,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {tone,dayLabel,ago,groups}=require('../tasco-case-inbox.js');
 const at=(y,m,d,h=9,mi=0)=>new Date(y,m-1,d,h,mi).getTime();
-test('mỗi loại thông báo có tông riêng, loại lạ về tông mặc định',()=>{
-  assert.equal(tone('tpax_pasc'),'pasc');assert.equal(tone('received'),'ok');assert.equal(tone('tpax_error'),'bad');
-  assert.equal(tone('tpax_ai'),'ai');assert.equal(tone('ocr'),'ai');assert.equal(tone('returned'),'warn');assert.equal(tone('la'),'info');
+test('ô biểu tượng theo kiểu trang chủ: chờ duyệt navy, lỗi đỏ, còn lại băng nhạt',()=>{
+  assert.equal(tone('tpax_pasc'),'pasc');assert.equal(tone('tpax_error'),'bad');
+  for(const k of ['received','returned','photos','ocr','tpax_ai','tpax_ok','tpax_stale'])assert.equal(tone(k),'ice',k);
 });
 test('nhãn ngày: Hôm nay, Hôm qua, thứ + ngày, thêm năm khi khác năm',()=>{
   const now=at(2026,12,30,13);
@@ -33,7 +33,8 @@ test('giao diện: bảng cao cố định, có nhóm ngày, không còn blur kh
   assert.match(css,/\.ci-pane\{[^}]*overflow:auto/);
   assert.match(css,/prefers-reduced-motion:reduce/);
   assert.doesNotMatch(js,/filter:'blur/);
-  for(const k of ['data-inbox-history-tab','data-inbox-gear','data-inbox-summary','data-inbox-all','data-inbox-clear','data-toast-undo','data-inbox-confirm'])assert.ok(js.includes(k),k);
+  assert.match(css,/var\(--home-line/);assert.match(css,/\.ci-ico\.is-pasc\{[^}]*linear-gradient\(155deg,#213a61,#152743\)/);assert.doesNotMatch(js,/data-inbox-over/);
+  for(const k of ['data-inbox-tools','data-inbox-history-tab','data-inbox-gear','data-inbox-summary','data-inbox-all','data-inbox-clear','data-toast-undo','data-inbox-confirm'])assert.ok(js.includes(k),k);
   assert.match(js,/const reduced=calm\(\)/);
   // Công tắc thắng kiểu ô tích chung của chế độ tối
   assert.match(css,/\.ci-sheet \.ci-pref-row input\[type=checkbox\]\{[^}]*background-color:var\(--ws-line\)!important/);
