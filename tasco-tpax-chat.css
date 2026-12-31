@@ -110,3 +110,9 @@
 .gc-tile{position:relative}
 .gc-tile [data-gc-count]{position:absolute;top:-4px;left:calc(50% + 12px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#e0463b;color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:19px}
 .gc-tile [data-gc-count][hidden]{display:none}
+.gc-chat .gc-sent{display:flex;align-items:center;gap:10px;align-self:flex-end;width:min(264px,80%);padding:9px 12px 9px 9px;border:1px solid var(--ws-line,#d6e2e8);border-radius:16px 16px 5px 16px;background:var(--ws-surface,#fff);text-align:left}
+.gc-sent i{display:grid;place-items:center;flex:none;width:34px;height:36px;border-radius:9px;background:#fdecea;color:#b63a30;font-size:9.5px;font-style:normal;font-weight:800}
+.gc-sent span{min-width:0;flex:1}
+.gc-sent b,.gc-sent small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-sent b{font-size:12.5px;font-weight:800}
+.gc-sent small{color:var(--ws-muted,#7a8f9f);font-size:11px;font-weight:600}

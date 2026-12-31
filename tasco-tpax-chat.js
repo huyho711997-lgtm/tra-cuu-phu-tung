@@ -27,11 +27,16 @@
     return a.tra_loi?'AI soạn sẵn · chạm để sửa':'Anh tự gõ câu trả lời';
   }
   const bubble=(side,text,extra='')=>'<div class="gc-m is-'+side+'">'+esc(text)+extra+'</div>';
-  function historyHtml(rows){
+  /* b449: tệp đã gửi kèm câu trả lời, hiện trước lời nhắn đúng thứ tự trên Zalo. Chạm để mở hồ sơ. */
+  function filesHtml(r,tep,claims){
+    const plate=claims?.get(r.so_hs)?.bien_xe||r.bien_so||'';
+    return (tep?.get(r.id)||[]).filter(k=>FILES[k]).map(k=>'<button type="button" class="gc-sent"'+(r.so_hs?' data-gc-claim="'+esc(r.so_hs)+'"':'')+'><i>PDF</i><span><b>'+FILES[k]+'</b><small>'+(plate?esc(plate)+' · ':'')+'đã gửi</small></span></button>').join('');
+  }
+  function historyHtml(rows,tep,claims){
     let last='',h='';
     for(const r of [...rows].reverse()){
       const d=day(r.tao_luc);if(d!==last){h+='<div class="gc-day">'+d+(d==='HÔM NAY'?' · '+time(r.tao_luc):'')+'</div>';last=d;}
-      h+=bubble('in',r.noi_dung)+(r.tra_loi?bubble('out',r.tra_loi):'');
+      h+=bubble('in',r.noi_dung)+(r.tra_loi?filesHtml(r,tep,claims)+bubble('out',r.tra_loi):'');
     }
     return h;
   }
@@ -74,7 +79,7 @@
       if(!c.claim&&r.so_hs)c.claim=claims?.get(r.so_hs)||null;
     }
     return [...m.values()].map(c=>{
-      const q=c.q,files=tep?.get(q.id)||0;
+      const q=c.q,files=tep?.get(q.id)?.length||0;
       const chip=c.n?(q.ai?.can_anh?['Cần anh quyết','w']:[c.claim?.trang_thai||'Chờ trả lời','']):
         q.trang_thai==='da_tra_loi'?[files?'Đã gửi '+files+' tệp':'Đã trả lời','g']:['Không cần trả lời','m'];
       const mine=!c.n&&q.trang_thai==='da_tra_loi'&&q.tra_loi;
@@ -186,7 +191,7 @@
       const {q,t,claim}=v,others=list().filter(x=>x.key!==S.open),old=view.querySelector('[data-gc-text]'),typing=old&&doc.activeElement===old,caret=typing?[old.selectionStart,old.selectionEnd]:null;
       const th=view.querySelector('.gc-th'),bottom=!th||th.scrollHeight-th.scrollTop-th.clientHeight<60,top=th?.scrollTop||0;
       view.hidden=false;
-      view.innerHTML=headHtml(q,claim,others)+'<div class="gc-th"><div>'+historyHtml(S.rows.filter(r=>key(r)===S.open).slice(0,20))+'</div></div>'+
+      view.innerHTML=headHtml(q,claim,others)+'<div class="gc-th"><div>'+historyHtml(S.rows.filter(r=>key(r)===S.open).slice(0,20),S.tep,S.claims)+'</div></div>'+
         '<div class="gc-dock">'+(t?dockHtml({claim,picked:pickedOf(q,claim),state:stateOf(q),hint:hint(q)}):'<p class="gc-state is-sent" role="status">Đã xử lý xong tin này.</p>')+'</div>'+(S.sheet&&t?sheetHtml(q,claim,pickedOf(q,claim)):'');
       const area=view.querySelector('[data-gc-text]');
       if(area){area.value=textOf(q);area.dataset.id=q.id;if(typing){area.focus({preventScroll:true});area.setSelectionRange(...caret);}}
@@ -207,9 +212,9 @@
       if(S.db!==db){S.db=db;S.sub=false;S.live=db.channel?.('tpax-zalo-chat').on('postgres_changes',{event:'*',schema:'public',table:HOI},()=>void refresh()).subscribe(st=>{S.sub=st==='SUBSCRIBED';});}
       const r=await db.from(HOI).select('id,chat,nguoi,anh,noi_dung,bien_so,so_hs,ai,tra_loi,trang_thai,tao_luc').order('id',{ascending:false}).limit(S.box?300:80); // chỉ tải dài khi đang mở danh sách
       if(r.error)throw r.error;S.rows=r.data||[];S.loaded=true;
-      if(S.box){
+      if(S.box||S.open){
         const d=await db.from('tpax_jobs').select('changes').eq('kind',KIND).eq('status','done').not('changes->>traloi','is',null).order('created_at',{ascending:false}).limit(200);
-        if(!d.error)S.tep=new Map((d.data||[]).map(x=>[Number(x.changes?.traloi),x.changes?.tep?.length||0]));
+        if(!d.error)S.tep=new Map((d.data||[]).map(x=>[Number(x.changes?.traloi),x.changes?.tep||[]]));
       }
       const so=[...new Set(S.rows.map(x=>x.so_hs).filter(Boolean))],ids=list().map(t=>t.q.id);
       if(so.length){const c=await db.from('tpax_claims').select('so_hs,bien_xe,gara,ma_trang_thai,trang_thai').in('so_hs',so);if(c.error)throw c.error;S.claims=new Map((c.data||[]).map(x=>[x.so_hs,x]));}
@@ -263,7 +268,7 @@
     }
     function click(e){
       const on=s=>e.target.closest(s);let el;
-      if((el=on('[data-gc-open]'))){S.open=el.dataset.gcOpen;S.sheet=false;S.toastId=0;view.innerHTML='';return paint();}
+      if((el=on('[data-gc-open]'))){S.open=el.dataset.gcOpen;S.sheet=false;S.toastId=0;view.innerHTML='';paint();return void refresh();}
       if(on('[data-gc-close]')){if(S.open)S.open='';else S.box=false;return paint();} // đang chat mở từ danh sách thì về danh sách
       if((el=on('[data-gc-tab]'))){S.tab=el.dataset.gcTab;return paintView();}
       if((el=on('[data-gc-claim]'))){S.open='';S.box=false;paint();return void ctx.openClaim(el.dataset.gcClaim);}

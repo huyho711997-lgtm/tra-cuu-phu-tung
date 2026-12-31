@@ -48,7 +48,7 @@ test('b445 hồ sơ chưa duyệt bảo lãnh thì không tích được tệp; 
   assert.match(C.hint({ai:{can_anh:true,tra_loi:'x'}}),/Cần anh quyết/);
 });
 test('b445 bong bóng được nạp và khởi động từ phần hồ sơ',()=>{
-  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=448-doc-thua'));assert.ok(m.includes('tasco-tpax-chat.css?v=448-doc-thua'));
+  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=449-tep-gui'));assert.ok(m.includes('tasco-tpax-chat.css?v=449-tep-gui'));
   assert.match(R('tasco-tpax-claims.js'),/TascoTpaxChat\?\.boot\(/);
 });
 test('b446 bong bóng kéo được: vị trí luôn nằm trong màn hình, nửa trên thì lời xem trước hiện phía dưới',()=>{
@@ -63,10 +63,17 @@ test('b447 danh sách: mỗi người một dòng, lọc và tìm theo tên, gar
     {id:3,chat:'A',nguoi:'Anh Minh',noi_dung:'<img>',so_hs:null,trang_thai:'moi',tao_luc:at},
     {id:2,chat:'A',nguoi:'Anh Minh',noi_dung:'cũ',so_hs:'s',trang_thai:'da_tra_loi',tao_luc:at},
     {id:1,chat:'B',nguoi:'Chị Hoa',noi_dung:'hỏi',tra_loi:'đáp',trang_thai:'da_tra_loi',tao_luc:at}];
-  const l=C.inbox(rows,new Map([['s',{gara:'Gara Đông',bien_xe:'47A-000.11'}]]),new Map([[1,2]]));
+  const l=C.inbox(rows,new Map([['s',{gara:'Gara Đông',bien_xe:'47A-000.11'}]]),new Map([[1,['08','14']]]));
   assert.equal(l.length,2);assert.equal(l[0].n,1);assert.equal(l[1].chip[0],'Đã gửi 2 tệp');assert.equal(l[1].text,'đáp');
   assert.equal(C.search(l,'cho','').length,1);assert.equal(C.search(l,'xong','')[0].q.chat,'B');
   for(const q of ['dong','47a00011','anh minh'])assert.equal(C.search(l,'all',q)[0].q.chat,'A',q);
   assert.ok(!C.listHtml(l,'all',true).includes('<img>'));
   assert.match(R('mobile.html'),/TascoTpaxChat\?\.openBox\(\)/);
+});
+test('b449 khung chat hiện tệp đã gửi trước lời nhắn',()=>{
+  const C=require(path.join(root,'tasco-tpax-chat.js'));
+  const r={id:9,noi_dung:'hỏi',tra_loi:'đáp',so_hs:'s',tao_luc:'2026-12-31T00:00:00Z'};
+  const h=C.historyHtml([r],new Map([[9,['08','14']]]),new Map([['s',{bien_xe:'47A-000.11'}]]));
+  assert.equal(h.split('gc-sent').length,3);assert.ok(h.indexOf('gc-sent')<h.indexOf('đáp'));assert.match(h,/47A-000.11 · đã gửi/);
+  assert.ok(!C.historyHtml([r]).includes('gc-sent'));
 });
