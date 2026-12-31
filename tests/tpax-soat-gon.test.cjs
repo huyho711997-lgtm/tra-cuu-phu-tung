@@ -45,7 +45,7 @@ test('thẻ: mục thu gọn chỉ có tóm tắt, bấm mở mới có lý do �
 test('app giữ mục đang mở theo hồ sơ, nạp bản mới',()=>{
   const c=readFileSync('tasco-tpax-claims.js','utf8'),m=readFileSync('mobile.html','utf8'),s=readFileSync('sw.js','utf8'),css=readFileSync('tasco-tpax-claims.css','utf8');
   assert.match(c,/open:sv\.soatAll,mo:sv\.soatMo,vua:sv\.soatVua,/);assert.match(c,/closest\('\[data-soat-muc\]'\)/);
-  for(const f of ['tasco-tpax-soat.js?v=434-soat-gon','tasco-tpax-claims.js?v=453-khau-hao','tasco-tpax-claims.css?v=453-khau-hao'])assert.ok(m.includes(f),f);
+  for(const f of ['tasco-tpax-soat.js?v=434-soat-gon','tasco-tpax-claims.js?v=455-duyet-gon','tasco-tpax-claims.css?v=455-duyet-gon'])assert.ok(m.includes(f),f);
   assert.ok(s.includes('tasco-tpax-soat.js?v=434-soat-gon'));assert.match(css,/\.tp-soat-ct\.is-in\{animation:tpSoatIn/);assert.match(css,/prefers-reduced-motion:reduce\)\{\.tp-soat-ct\.is-in\{animation:none/);
 });
 test('cấp ngoài cùng: mặc định chỉ còn đầu thẻ, bấm đầu thẻ mở danh sách; hàng Soát lại luôn hiện',()=>{
@@ -58,5 +58,5 @@ test('cấp ngoài cùng: mặc định chỉ còn đầu thẻ, bấm đầu th
   assert.ok(!soat.html(V,{icons:I,the:true}).includes('is-in'));
   // Tất cả hợp lệ: không có gì để thu, đầu thẻ không phải nút
   const ok=soat.html({...V,muc:[V.muc[6]]},{icons:I});assert.ok(!/data-soat-the|is-gon|tp-soat-bd/.test(ok));assert.match(ok,/Tất cả hợp lệ/);
-  const c=readFileSync('tasco-tpax-claims.js','utf8');assert.match(c,/the:sv\.soatThe,theVua:sv\.soatTheVua/);assert.match(c,/closest\('\[data-soat-the\]'\)\)\{[^}]*st\.soatThe=!st\.soatThe/);
+  const c=readFileSync('tasco-tpax-claims.js','utf8');assert.match(c,/the:sv\.soatThe\?\?dgSoatN\(openSo\)>0,theVua:sv\.soatTheVua/);assert.match(c,/closest\('\[data-soat-the\]'\)\)\{[^}]*st\.soatThe=!\(st\.soatThe\?\?dgSoatN\(openSo\)>0\)/);
 });

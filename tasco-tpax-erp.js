@@ -41,9 +41,11 @@
     if(!body)body='<p class="tp-ht-n">'+(busy?'Máy trung gian đang tìm đơn trên ERP…':st.err?'':st.v?'Không tìm thấy đơn bảo hiểm trên ERP theo số hợp đồng và biển số.':'Chưa lấy tài liệu cấp đơn.')+'</p>';
     /* b261: cả phần thu gọn được, mặc định thu gọn */
     const open=!!st.open;
-    return '<section class="rb-sec rm-dv-sec tp-ht tp-cd'+(open?' is-open':'')+'"><h4><button type="button" class="tp-cd-tg" data-cd-toggle aria-expanded="'+open+'"><span class="tp-cd-chev" aria-hidden="true"></span><span>Tài liệu cấp đơn'+(all.length?' <b class="tp-ht-c">'+all.length+' ảnh</b>':'')+(nDoc?' <b class="tp-ht-c">· '+nDoc+' tệp</b>':'')+'</span></button>'
-      +'<button type="button" class="tp-cd-go" data-cd-get'+(busy?' disabled aria-busy="true"':'')+'>'+(busy?'Đang lấy…':st.v?'Lấy lại':'Lấy tài liệu')+'</button></h4>'
-      +(st.err?'<p class="tp-cd-err" role="alert">'+esc(st.err)+'</p>':'')+'<div class="tp-cd-body" data-cd-body'+(open?'':' hidden')+'>'+body+'</div></section>';
+    /* b455: gọn thành một dòng: biểu tượng, tên, trạng thái (lỗi ghi ngay dòng phụ), nút Lấy; bấm dòng để mở danh sách như trước */
+    const sub=st.err?st.err:busy?'Máy trung gian đang tìm trên ERP…':st.v?(all.length||nDoc?[all.length?all.length+' ảnh':'',nDoc?nDoc+' tệp':''].filter(Boolean).join(' · '):'Không thấy đơn trên ERP'):'Chưa lấy từ ERP';
+    return '<section class="rb-sec rm-dv-sec tp-ht tp-cd tp-cd-gon'+(open?' is-open':'')+'"><h4><button type="button" class="tp-cd-tg" data-cd-toggle aria-expanded="'+open+'"><span class="tp-cd-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="tp-cd-tt"><b>Ảnh cấp đơn</b><small'+(st.err?' class="is-err" role="alert"':'')+'>'+esc(sub)+'</small></span><span class="tp-cd-chev" aria-hidden="true"></span></button>'
+      +'<button type="button" class="tp-cd-go" data-cd-get aria-label="'+(busy?'Đang lấy tài liệu cấp đơn':st.v?'Lấy lại tài liệu cấp đơn':'Lấy tài liệu cấp đơn')+'"'+(busy?' disabled aria-busy="true"':'')+'>'+(busy?'Đang lấy':st.v?'Lấy lại':'Lấy')+'</button></h4>'
+      +'<div class="tp-cd-body" data-cd-body'+(open?'':' hidden')+'>'+body+'</div></section>';
   }
 
   async function read(client,so){

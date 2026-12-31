@@ -43,7 +43,7 @@ test('3 dòng chi phí, ô giảm và khấu hao; số duyệt/giảm còn nguy�
   assert.equal(dirty(),4);assert.match(bg.innerHTML,/370\.000 đ/);
 });
 test('Thay thế có % khấu hao; khóa dòng và tờ trình đã duyệt giữ nguyên quyền sửa',()=>{
-  const a=fixture({pa:'T'});assert.match(a.bg.innerHTML,/tp-dg-fields is-replace/);assert.match(a.bg.innerHTML,/data-dg-kh/);
+  const a=fixture({pa:'T'});assert.match(a.bg.innerHTML,/tp-adj-k is-edit/);assert.match(a.bg.innerHTML,/data-dg-kh/);
   a.change('data-dg-kh',{},'25');assert.equal(a.l.kh,.25);
   for(const f of [fixture({locked:true}),fixture({approved:true})]){
     assert.match(f.bg.innerHTML,/data-dg-a="son" value="450\.000" disabled/);
@@ -53,7 +53,7 @@ test('Thay thế có % khấu hao; khóa dòng và tờ trình đã duyệt gi�
 test('bộ lọc 3 nguồn giá, chỉ 1 lựa chọn được đánh dấu',()=>{
   for(const kho of ['', 'C','K']){
     const {ctx}=fixture({kho});
-    const html=ctx.dgHtml({gara:'Gara mẫu'}),filter=html.match(/<section class="tp-dg-kho"[\s\S]*?<\/section>/)[0];
+    const html=ctx.dgHtml({gara:'Gara mẫu'}),filter=html.match(/<section class="tp-dg-kho tp-dg-kho-gon"[\s\S]*?<\/section>/)[0];
     assert.equal((filter.match(/data-dg-kho=/g)||[]).length,3);
     assert.equal((filter.match(/aria-pressed="true"/g)||[]).length,1);
     assert.ok(filter.includes('data-dg-kho="'+kho+'" aria-pressed="true"'));
@@ -147,7 +147,8 @@ test('bỏ khối tổng quan đầu tab, giữ Tải lại và số vụ cạnh
   const html=f.ctx.dgHtml({gara:'Gara mẫu'});
   assert.doesNotMatch(html,/tp-dg-hero|tp-rv-hero|tp-dg-sub/);
   // b433: nút Tải lại chuyển từ góc "Giá kho" xuống thanh "Phương án trên TPAX" của khối Hạng mục
-  assert.match(html,/<div class="tp-dg-kho-head"><span>Giá kho<\/span><\/div>/);
+  // b455: nguồn giá kho thu thành nút chọn nhỏ dưới hàng lọc
+  assert.match(html,/<details class="tp-kho-dd"><summary aria-label="Nguồn giá kho: Tất cả">/);
   assert.equal((html.match(/data-dg-fetch/g)||[]).length,0);
   assert.equal((html.match(/data-dg-reload/g)||[]).length,1);
   assert.ok(html.indexOf('tp-dg-listhead')<html.indexOf('data-dg-reload')&&html.indexOf('data-dg-reload')<html.indexOf('tp-dg-fl'));
@@ -170,7 +171,7 @@ test('cụm trạng thái đã duyệt, đã đọc và xung đột cùng một 
   assert.doesNotMatch(h,/✓ Đã đọc|tp-rv-warn|tp-rv-msg/);
   /* b275: tờ trình đã duyệt thì không hỏi Lấy giá mới / Giữ giá của tôi nữa, chỉ hiện giá TPAX */
   assert.doesNotMatch(h,/TPAX đã đổi|data-dg-conf=/);assert.equal(f.st.conf.length,0);
-  assert.match(h,/<em class="is-ok">Đã duyệt<\/em>/);
+  assert.match(h,/data-dg-view="gia"[^>]*>[\s\S]*?<small class="is-ok">Đã duyệt<\/small>/);
   assert.doesNotMatch(h,/data-dg-done/);
   // chưa duyệt: vẫn hỏi như cũ
   f.st.c.approved=false;f.st.conf=[{name:'Ốp cửa sau phải'}];
