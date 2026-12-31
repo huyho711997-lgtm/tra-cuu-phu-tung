@@ -185,6 +185,16 @@
     const lv=n>=30?4:n>=15?3:n>=7?2:1,txt=n?n+' ngày':'Hôm nay',say=n?'Mở được '+n+' ngày':'Mở hôm nay';
     return '<small class="dr-age is-l'+lv+'" title="'+say+'" aria-label="'+say+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg>'+txt+'</small>';
   }
+  /* b458: ngày trình của tờ trình đang chờ duyệt (duyet.trinh = ngay_trinh TPAX "dd/mm/yyyy HH:MM"), hiện ở hàng cấp duyệt
+     kèm số ngày đã chờ. Mức màu số ngày: 0–1 ngày thường, 2–3 ngày vàng, từ 4 ngày đỏ. */
+  function trinhHtml(d,now){
+    const m=/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{1,2}:\d{2}))?/.exec(String(d?.trinh||'').trim());if(!m)return '';
+    const t=now&&typeof now.getFullYear==='function'?now:new Date(),n=ageDays(m[3]+'-'+m[2]+'-'+m[1],t),gio=m[4]||'';
+    const day=m[1]+'/'+m[2]+(+m[3]===t.getFullYear()?'':'/'+m[3].slice(2)),lv=n>=4?3:n>=2?2:1;
+    const say='Trình lúc '+m[1]+'/'+m[2]+'/'+m[3]+(gio?' '+gio:'')+(d.nguoi?' · '+d.nguoi:'')+(n?' · đã chờ '+n+' ngày':'');
+    return '<small class="dr-trinh is-w'+lv+'" title="'+esc(say)+'" aria-label="'+esc(say)+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 20 4l-4.5 16-3.5-6.5L4 12.5zM12 13.5 20 4"/></svg>'
+      +'Trình '+(n||!gio?day:gio)+'<b>'+(n?n+' ngày':'Hôm nay')+'</b></small>';
+  }
   /* b337: thẻ trắng tối giản; màu trạng thái chỉ ở chấm và chữ */
   function card(r){
     const h=hue(r.trang_thai),d=capDuyet(r);
@@ -192,7 +202,7 @@
       +'<span class="dr-head">'+cardLine('bien','<b class="dr-plate">'+esc(r.bien_xe||'—')+'</b>')+'<i class="dr-st" style="--h:'+h+'">'+esc(r.trang_thai||'—')+'</i></span>'
       +(carName(r)||dpCard(r)?'<span class="dr-xerow">'+(carName(r)?cardLine('xe','<small class="dr-xe">'+esc(cardCase(carName(r)))+'</small>'):'')+dpCard(r)+'</span>':'')
       +cardLine('kh','<small class="dr-kh">'+esc(cardCase(r.ten_kh)||'—')+'</small>')+cardLine('gara','<small class="dr-gara">'+esc(cardCase(r.gara)||'Chưa chọn gara')+'</small>')
-      +(d?'<span class="dr-lvrow">'+capHtml(r)+'<small aria-hidden="true">Chờ duyệt LV'+esc(d.cho)+'</small></span>':'')
+      +(d?'<span class="dr-lvrow">'+capHtml(r)+'<small aria-hidden="true">Chờ duyệt LV'+esc(d.cho)+'</small>'+trinhHtml(d)+'</span>':'')
       +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small>'+(loaiHs(r)?'<small class="dr-loai'+(loaiHs(r)==='VCX'?'':' is-tnds')+'">'+loaiHs(r)+'</small>':'')+ageHtml(r)+'<small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';
   }
   function infoHtml(r){

@@ -5261,3 +5261,17 @@ html.dark #tpaxPage .dr-age.is-l1{--age-c:#a7bccd;--age-b:#1b2d41;--age-r:#2b405
 html.dark #tpaxPage .dr-age.is-l2{--age-c:#f2c766;--age-b:rgba(242,180,40,.12);--age-r:rgba(242,180,40,.28)}
 html.dark #tpaxPage .dr-age.is-l3{--age-c:#fdab70;--age-b:rgba(249,115,22,.13);--age-r:rgba(249,115,22,.3)}
 html.dark #tpaxPage .dr-age.is-l4{--age-c:#fda4a0;--age-b:rgba(239,68,68,.14);--age-r:rgba(239,68,68,.32)}
+/* b458: ngày trình + số ngày đã chờ ở cuối hàng cấp duyệt (hồ sơ đang chờ duyệt). Thanh cấp LV co lại khi hàng chật */
+#tpaxPage .dr-lvrow{min-width:0}
+#tpaxPage .dr-lvrow small.dr-trinh{display:inline-flex;align-items:center;gap:4px;margin-left:auto;flex:none;font-size:10px;font-weight:650;color:var(--ws-muted,#7d91a1);white-space:nowrap;font-variant-numeric:tabular-nums}
+#tpaxPage .dr-trinh svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#tpaxPage .dr-trinh b{margin-left:2px;padding:2px 6px;border-radius:999px;font-size:9.5px;font-weight:800;line-height:1.15;color:var(--tw-c);background:var(--tw-b);box-shadow:inset 0 0 0 1px var(--tw-r)}
+#tpaxPage .dr-trinh.is-w1{--tw-c:#4d6b84;--tw-b:#f2f6f9;--tw-r:#e3ebf0}
+#tpaxPage .dr-trinh.is-w2{--tw-c:#9a6400;--tw-b:#fff7e3;--tw-r:#f6e2ad}
+#tpaxPage .dr-trinh.is-w3{--tw-c:#b8302a;--tw-b:#fdeeee;--tw-r:#f6c9c6}
+html.dark #tpaxPage .dr-trinh.is-w1{--tw-c:#a7bccd;--tw-b:#1b2d41;--tw-r:#2b4058}
+html.dark #tpaxPage .dr-trinh.is-w2{--tw-c:#f2c766;--tw-b:rgba(242,180,40,.12);--tw-r:rgba(242,180,40,.28)}
+html.dark #tpaxPage .dr-trinh.is-w3{--tw-c:#fda4a0;--tw-b:rgba(239,68,68,.14);--tw-r:rgba(239,68,68,.32)}
+#tpaxPage .dr-lvrow .dr-lv{flex:0 1 auto;min-width:0}
+#tpaxPage .dr-lvrow .dr-lv em{flex:0 1 22px;min-width:9px}
+#tpaxPage .dr-lvrow>small:not(.dr-trinh){flex:none;white-space:nowrap}
