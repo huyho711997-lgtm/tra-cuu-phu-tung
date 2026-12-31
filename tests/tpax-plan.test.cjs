@@ -46,3 +46,11 @@ test('được nạp trong app, offline và PDF tờ trình đúng loại',()=>{
   assert.ok(read('mobile.html').includes('tasco-tpax-plan.js?v='));assert.ok(read('sw.js').includes('./tasco-tpax-plan.js?v='));
   assert.ok(G.matches('pasc','Tờ trình phương án'));assert.ok(G.matches('pascbt','Tờ trình bồi thường'));assert.ok(!G.matches('pasc','Tờ trình bồi thường'));
 });
+
+test('b454 làm tròn một lần như TPAX, không lệch 1 đ',()=>{
+  const P=require('../tasco-tpax-plan.js');
+  const rows=[[907224,657224],[55625,55625],[679079,679079],[8314383,7614383],[503675,303675],[1003776,1003776]].map(([dx,vt],i)=>({hang_muc:'H'+i,dx,vt,gg:0,gg_vt:0,kh:i===5?50:0,gt:10}));
+  const at=gt=>P.calc({rows},{vu:1,mt:500000,rows:Object.fromEntries(rows.map(r=>[r.hang_muc,{kh:r.kh,gt}]))});
+  assert.deepEqual([at(10).gt,at(10).bt],[1096187,9365687]);
+  assert.deepEqual([at(20).gt,at(20).bt],[2192375,8269499]);
+});

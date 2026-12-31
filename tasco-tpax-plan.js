@@ -8,10 +8,12 @@
   const fmt=n=>Math.round(Number(n)||0).toLocaleString('vi-VN');
   const pctText=n=>Number.isFinite(n)?String(n).replace('.',','):'';
   function pct(v){const t=String(v??'').trim().replace(',','.');if(t==='')return 0;return /^\d{1,3}(\.\d{1,2})?$/.test(t)&&Number(t)<=100?Number(t):NaN;}
-  /* Đúng thứ tự và làm tròn từng hạng mục như tinhPABoiThuongPA của TPAX: khấu hao trên vật tư sau giảm giá, giảm trừ trên phần còn lại, rồi trừ miễn thường */
+  /* Đúng thứ tự như TPAX: khấu hao trên vật tư sau giảm giá, giảm trừ trên phần còn lại, rồi trừ miễn thường.
+     b454: giảm trừ cộng số lẻ của mọi hạng mục rồi mới làm tròn MỘT lần (làm tròn từng hạng mục làm app lệch TPAX 1 đ); khấu hao vẫn làm tròn từng hạng mục. */
   function calc(pa,d){
     const o={dx:0,gg:0,kh:0,gt:0,mt:(d.mt||0)*(d.vu||0)};
-    for(const r of pa.rows){const x=d.rows[r.hang_muc]||{kh:r.kh,gt:r.gt},kh=Math.round((r.vt-r.gg_vt)*(x.kh||0)/100),gt=Math.round((r.dx-kh-r.gg)*(x.gt||0)/100);o.dx+=r.dx;o.gg+=r.gg;o.kh+=kh;o.gt+=gt;}
+    for(const r of pa.rows){const x=d.rows[r.hang_muc]||{kh:r.kh,gt:r.gt},kh=Math.round((r.vt-r.gg_vt)*(x.kh||0)/100),gt=(r.dx-kh-r.gg)*(x.gt||0)/100;o.dx+=r.dx;o.gg+=r.gg;o.kh+=kh;o.gt+=gt;}
+    o.gt=Math.round(o.gt);
     o.bt=Math.max(0,o.dx-o.gg-o.kh-o.gt-o.mt);return o;
   }
   const draftPlan=pa=>({vu:pa.so_vu||1,mt:pa.mt_vu,rows:Object.fromEntries(pa.rows.map(r=>[r.hang_muc,{kh:r.kh,gt:r.gt,nn:r.nn||''}]))});
