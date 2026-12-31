@@ -229,7 +229,7 @@
       try{do{S.again=false;await load();paint();}while(S.again);}catch(_){/* lượt sau đọc lại */}
       S.loading=false;
     }
-    const tick=()=>{root.clearTimeout(S.timer);if(!doc.hidden&&!S.busy.size)void refresh();const wait=[...S.jobs.values()].some(s=>s.k==='wait')||S.rows.some(r=>r.trang_thai==='moi'&&!r.ai);S.timer=root.setTimeout(tick,wait?3000:S.sub?60000:15000);/* đã có realtime thì đọc thưa lại, đỡ tốn băng thông */};
+    const tick=()=>{root.clearTimeout(S.timer);if(!doc.hidden&&!S.busy.size)void refresh();const wait=[...S.jobs.values()].some(s=>s.k==='wait')||S.rows.some(r=>r.trang_thai==='moi'&&!r.ai&&Date.now()-new Date(r.tao_luc).getTime()<18e4)/* quá 3 phút chưa có câu soạn thì thôi đọc dồn */;S.timer=root.setTimeout(tick,wait?3000:S.sub?60000:15000);/* đã có realtime thì đọc thưa lại, đỡ tốn băng thông */};
 
     /* Đóng các câu chờ của cùng người (câu cũ đã được trả lời chung, hoặc không cần trả lời) */
     const closeIds=async ids=>{if(!ids.length)return null;const r=await S.db.from(HOI).update({trang_thai:'bo_qua'}).in('id',ids).eq('trang_thai','moi');return r.error;};
