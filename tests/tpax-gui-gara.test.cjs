@@ -48,7 +48,7 @@ test('b445 hồ sơ chưa duyệt bảo lãnh thì không tích được tệp; 
   assert.match(C.hint({ai:{can_anh:true,tra_loi:'x'}}),/Cần anh quyết/);
 });
 test('b445 bong bóng được nạp và khởi động từ phần hồ sơ',()=>{
-  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=450-anh'));assert.ok(m.includes('tasco-tpax-chat.css?v=450-anh'));
+  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=452-tu-gui'));assert.ok(m.includes('tasco-tpax-chat.css?v=452-tu-gui'));
   assert.match(R('tasco-tpax-claims.js'),/TascoTpaxChat\?\.boot\(/);
 });
 test('b446 bong bóng kéo được: vị trí luôn nằm trong màn hình, nửa trên thì lời xem trước hiện phía dưới',()=>{
@@ -82,4 +82,16 @@ test('b450 khung chat hiện ảnh gara gửi, ẩn chữ [Hình ảnh]',()=>{
   const r={id:1,noi_dung:'[Hình ảnh]',anh_gui:['a.jpg','b.jpg'],tao_luc:'2026-12-31T00:00:00Z'};
   const h=C.historyHtml([r],null,null,new Map([['a.jpg','https://x/a']]));
   assert.match(h,/data-gc-pic="https:\/\/x\/a"/);assert.ok(h.includes('<i></i>'));assert.ok(!h.includes('[Hình ảnh]'));
+});
+test('b452 thẻ cần báo, giờ tự gửi và cài đặt',()=>{
+  const C=require(path.join(root,'tasco-tpax-chat.js'));
+  const now=new Date(2026,11,31,10,0).getTime(),b={id:1,so_hs:'S',loai:'pa',text:'x',tao_luc:new Date(now-6e4).toISOString()};
+  const cfg={auto_gui:true,ev_pa:true,ev_bao_lanh:true,ev_tien_do:false,bat_luc:new Date(now-36e5).toISOString(),cho_phut:5,toi_da:20,gio_tu:'07:30',gio_den:'17:30'};
+  assert.equal(C.autoAt(b,cfg,now),'Tự gửi lúc 10:04');
+  assert.equal(C.autoAt(b,{...cfg,auto_gui:false},now),'');
+  assert.equal(C.autoAt({...b,tao_luc:new Date(now-72e5).toISOString()},cfg,now),'');
+  const h=C.baoCard({b,claim:{bien_xe:'47A-000.11'},text:'x',state:{k:'new',text:''},autoAt:''});
+  assert.equal(h.split('<i>PDF</i>').length,2);assert.match(h,/data-gc-baosend="1"/);
+  assert.match(C.cfgHtml({...cfg,auto_gui:false}),/aria-checked="false" data-gc-sw="auto_gui"/);
+  assert.deepEqual(C.cfgPatch(cfg,'cho_phut'),{cho_phut:10});assert.deepEqual(C.cfgPatch(cfg,'gio'),{gio_tu:'07:00',gio_den:'19:00'});
 });
