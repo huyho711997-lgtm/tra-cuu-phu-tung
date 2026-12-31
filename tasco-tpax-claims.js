@@ -171,6 +171,20 @@
       return parts.length>1&&parts.every(x=>x.length<=2)?tok:parts.map(word).join('-');
     }).replace(/(Công|Ô) T([yô])(?=[\s,.)]|$)/g,'$1 t$2');
   }
+  /* b457: thẻ đếm ngày ở chân thẻ, cạnh ngày mở. Đếm theo ngày lịch từ ngày mở hồ sơ tới hôm nay (giờ máy);
+     hồ sơ đã xong/đã hủy không đếm. Mức màu: dưới 7 ngày xám, 7–14 vàng, 15–29 cam, từ 30 ngày đỏ. */
+  function ageDays(s,now){
+    const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');if(!m)return null;
+    const t=now&&typeof now.getFullYear==='function'?now:new Date(),n=Math.round((Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())-Date.UTC(+m[1],m[2]-1,+m[3]))/864e5);
+    return n<0?0:n;
+  }
+  const AGE_DONE=/hoàn thành|đã bồi thường|đã thanh toán|hủy|huỷ|đóng hồ sơ|từ chối/i;
+  function ageHtml(r,now){
+    const t=String(r.trang_thai||'').trim();if(AGE_DONE.test(t)&&!/^chờ/i.test(t)&&!isWaitingApproval(t))return '';
+    const n=ageDays(r.ngay_mo,now);if(n==null)return '';
+    const lv=n>=30?4:n>=15?3:n>=7?2:1,txt=n?n+' ngày':'Hôm nay',say=n?'Mở được '+n+' ngày':'Mở hôm nay';
+    return '<small class="dr-age is-l'+lv+'" title="'+say+'" aria-label="'+say+'"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg>'+txt+'</small>';
+  }
   /* b337: thẻ trắng tối giản; màu trạng thái chỉ ở chấm và chữ */
   function card(r){
     const h=hue(r.trang_thai),d=capDuyet(r);
@@ -179,7 +193,7 @@
       +(carName(r)||dpCard(r)?'<span class="dr-xerow">'+(carName(r)?cardLine('xe','<small class="dr-xe">'+esc(cardCase(carName(r)))+'</small>'):'')+dpCard(r)+'</span>':'')
       +cardLine('kh','<small class="dr-kh">'+esc(cardCase(r.ten_kh)||'—')+'</small>')+cardLine('gara','<small class="dr-gara">'+esc(cardCase(r.gara)||'Chưa chọn gara')+'</small>')
       +(d?'<span class="dr-lvrow">'+capHtml(r)+'<small aria-hidden="true">Chờ duyệt LV'+esc(d.cho)+'</small></span>':'')
-      +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small>'+(loaiHs(r)?'<small class="dr-loai'+(loaiHs(r)==='VCX'?'':' is-tnds')+'">'+loaiHs(r)+'</small>':'')+'<small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';
+      +'<span class="dr-foot"><small>'+esc(gname(r.gdv))+'</small>'+(loaiHs(r)?'<small class="dr-loai'+(loaiHs(r)==='VCX'?'':' is-tnds')+'">'+loaiHs(r)+'</small>':'')+ageHtml(r)+'<small>'+dmy(r.ngay_mo)+I.chev.replace('class="ws-icon"','class="ws-icon dr-chev"')+'</small></span></div></button></div>';
   }
   function infoHtml(r){
     const row=(l,v)=>'<div><dt>'+l+'</dt><dd>'+esc(v||'—')+'</dd></div>';

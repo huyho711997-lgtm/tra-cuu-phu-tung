@@ -5247,3 +5247,17 @@ html.dark .tp-hy-pend b{color:#ffb1a6}html.dark .tp-hy-pend p{color:#ecd6d2}html
 .tp-hy-l:focus-within{border-color:#398990;box-shadow:0 0 0 4px rgba(57,137,144,.12)}html.dark .tp-hy-l:focus-within{border-color:var(--app-teal,#5fd0c0);box-shadow:0 0 0 4px rgba(95,208,192,.12)}
 .tp-st-sheet .rm-st-o.is-on:not(button){cursor:default}
 .tp-hy .tp-hy-l textarea,.tp-hy .tp-hy-l textarea:focus,.tp-hy .tp-hy-l textarea:focus-visible{border:0!important;outline:0!important;box-shadow:none!important;border-radius:0;padding:0!important;background:transparent!important;-webkit-appearance:none;appearance:none}
+/* b457: thẻ đếm ngày ở chân thẻ hồ sơ, ngay trước ngày mở. Tên GĐV rút gọn "…" khi chân thẻ chật (TNDS · Tài sản trên máy hẹp) */
+#tpaxPage .dr-foot{gap:6px}
+#tpaxPage .dr-who .dr-foot>small:first-child{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+#tpaxPage .dr-who .dr-foot>small:last-child,#tpaxPage .dr-foot small.dr-loai{flex:none}
+#tpaxPage .dr-who .dr-foot small.dr-age{flex:none;gap:3px;padding:2px 6px 2px 5px;border-radius:999px;font-size:9.5px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--age-c);background:var(--age-b);box-shadow:inset 0 0 0 1px var(--age-r)}
+#tpaxPage .dr-age svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+#tpaxPage .dr-age.is-l1{--age-c:#5f778b;--age-b:#f2f6f9;--age-r:#e3ebf0}
+#tpaxPage .dr-age.is-l2{--age-c:#9a6400;--age-b:#fff7e3;--age-r:#f6e2ad}
+#tpaxPage .dr-age.is-l3{--age-c:#bf4f0a;--age-b:#fff0e5;--age-r:#fbd3b5}
+#tpaxPage .dr-age.is-l4{--age-c:#b8302a;--age-b:#fdeeee;--age-r:#f6c9c6}
+html.dark #tpaxPage .dr-age.is-l1{--age-c:#a7bccd;--age-b:#1b2d41;--age-r:#2b4058}
+html.dark #tpaxPage .dr-age.is-l2{--age-c:#f2c766;--age-b:rgba(242,180,40,.12);--age-r:rgba(242,180,40,.28)}
+html.dark #tpaxPage .dr-age.is-l3{--age-c:#fdab70;--age-b:rgba(249,115,22,.13);--age-r:rgba(249,115,22,.3)}
+html.dark #tpaxPage .dr-age.is-l4{--age-c:#fda4a0;--age-b:rgba(239,68,68,.14);--age-r:rgba(239,68,68,.32)}
