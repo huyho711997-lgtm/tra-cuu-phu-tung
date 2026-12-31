@@ -189,6 +189,8 @@
   const ggByNorm=o=>{const out={};['PT','NC','SON'].forEach(k=>{const v=num(o&&o[k]);if(v!=null)out[k]=Math.max(0,Math.min(100,v));});return out;};
   const pascRate=(s,l)=>l.rate==null?ggOf(s,l.loai):l.rate;
   const pascAfter=(s,l)=>l.duyet==null?null:Math.round(l.duyet*(1-Math.max(0,Math.min(100,pascRate(s,l)))/100));
+  /* b453: khấu hao phụ tùng thay mới tính trên tiền sau giảm giá, làm tròn như TPAX */
+  const pascKh=(s,l)=>{const net=pascAfter(s,l);return net==null||!khOn(l)||!Number.isFinite(l.kh)?0:Math.round(net*Math.max(0,Math.min(100,l.kh))/100);};
   // Form báo giá: số lượng/% là số thập phân, tiền VND là số nguyên có phân cách hàng nghìn.
   function pascDecimal(v) {
     const t=String(v??'').trim().replace(',','.');
@@ -211,6 +213,7 @@
     else if(l.tien!==total)errors.push('Thành tiền gara chưa khớp số lượng × đơn giá.');
     if(!Number.isSafeInteger(l.duyet)||l.duyet<0||total==null||l.duyet>total)errors.push('Đề xuất phải từ 0 đến thành tiền gara.');
     if(!Number.isFinite(rate)||rate<0||rate>100)errors.push('Giảm giá phải từ 0 đến 100%.');
+    if(khOn(l)&&l.kh!=null&&!(Number.isFinite(l.kh)&&l.kh>=0&&l.kh<=100))errors.push('Khấu hao phải từ 0 đến 100%.');
     return errors;
   }
   /* b188: hạng mục phụ của TPAX = mục loại PHU (danh mục hang_muc_phu, mức độ Chưa xác định), có mã riêng, không gắn hạng mục chính */
@@ -275,7 +278,7 @@
       if(!groups.has(k))groups.set(k,{hang_muc:h.hang_muc,ten:clean(h.ten),so_id_doi_tuong:String(h.so_id_doi_tuong),lh_nv:h.lh_nv||'',phu:!!l.hmp||isPhuItem(h),qty:0,cost:{}});
       /* b201: TPAX đã cho nhập vật tư với cả hạng mục Sửa chữa, không chuyển sang nhân công nữa */
       const r=groups.get(k),type=l.loai;
-      if(type==='PT')r.qty+=l.sl;
+      if(type==='PT'){r.qty+=l.sl;(r.khs||(r.khs=new Set())).add(Number(l.kh)||0);}
       const c=r.cost[type]||(r.cost[type]={gara:0,proposal:0,weight:0,rate:0,discount:0});
       c.gara+=l.tien;c.proposal+=l.duyet;c.weight+=l.duyet*rate;
     }
@@ -285,6 +288,8 @@
       c.discount=Math.round(c.proposal*c.rate/100);total.discount+=c.discount;
       delete c.weight;
     }
+    /* TPAX chỉ có một mức khấu hao cho mỗi hạng mục: các dòng phụ tùng khác mức thì không tự điền */
+    for(const r of groups.values()){r.khMix=!!r.khs&&r.khs.size>1;r.kh=r.khs&&r.khs.size===1?[...r.khs][0]:0;delete r.khs;}
     total.net=total.missing?null:total.proposal-total.discount;
     if(total.missing)total.discount=null;
     if(!lines.length)issues.push('Chưa có báo giá.');
@@ -405,5 +410,5 @@
   function zaloPhone(p){let d=String(p??'').replace(/\D/g,'');if(d.startsWith('84')&&d.length>=11)d='0'+d.slice(2);return /^0\d{9,10}$/.test(d)?d:'';}
   const zaloLink=p=>{const d=zaloPhone(p);return d?'https://zalo.me/'+d:'';};
   const KINDS=['price_get','price_save','claim_approve'];
-  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascDraftTotals,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,pascPush,fold,num,fmt,loaiOf,partName,match,vungXe,MAP_PROMPT,mapInput,mapApply,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
+  return {ggOf,ggByNorm,isPhuItem,phuCatalog,mainObject,isPhuLine,LOAI,APPROVE_TEXT,PROMPT,KINDS,pascRate,pascAfter,pascKh,pascDraftTotals,pascDecimal,pascQuoteTotal,pascRecalc,pascEditErrors,pascPlan,pascPush,fold,num,fmt,loaiOf,partName,match,vungXe,MAP_PROMPT,mapInput,mapApply,parseAi,build,sheet,khOn,lineAfter,totals,ggDefault,bulkCh,saveRows,stamp,refAdvice,docIssues,info,zaloMsg,submitterMsg,gate,closed,zaloPhone,zaloLink,newId};
 });

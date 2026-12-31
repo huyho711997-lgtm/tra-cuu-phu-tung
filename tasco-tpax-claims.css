@@ -5016,3 +5016,5 @@ html.dark .tp-dg-rlg{background:#0f2034;border-color:rgba(255,255,255,.06)}
 html.dark .tp-dg-rlg.is-new{--rl-c:#9ad9b5;--rl-bg:#234137}html.dark .tp-dg-rlg.is-ch{--rl-c:#efca80;--rl-bg:#4a3924}html.dark .tp-dg-rlg.is-del{--rl-c:#ffb1aa;--rl-bg:#4b2e31}
 html.dark .tp-dg-rlc-only{background:#0f2034;border-color:#2c4a6b;color:#eef5fb}html.dark .tp-dg-rlc-only[aria-pressed=true]{background:#28517b;border-color:#436e95}
 html.dark .tp-dg-rlt.is-new{background:#234137;color:#9ad9b5}html.dark .tp-dg-rlt.is-ch{background:#4a3924;color:#efca80}
+.tp-pasc-editor .pe-kh{display:grid;gap:8px}
+.tp-pasc-editor .pe-kh[hidden]{display:none}

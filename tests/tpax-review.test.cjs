@@ -189,3 +189,17 @@ test('PASC form tính trực tiếp tiền gara, giữ số lượng thập phâ
   l.rate=NaN;assert.match(R.pascEditErrors({},l).join(' '),/Giảm giá/);
   l.rate=0;l.tien=100;assert.match(R.pascEditErrors({},l).join(' '),/chưa khớp/);
 });
+
+test('b453 khấu hao ở dòng nháp: tính sau giảm, gộp theo hạng mục và điền vào phương án',()=>{
+  const R=require('../tasco-tpax-review.js'),P=require('../tasco-tpax-plan.js');
+  const l={loai:'PT',sl:1,don_gia:1003776,tien:1003776,duyet:1003776,kh:15,rate:null,ten_bg:'Nước làm mát',hang_muc:'A',so_id_doi_tuong:'1',lh_nv:''};
+  assert.equal(R.pascKh({gg:0},l),150566);
+  assert.equal(R.pascKh({gg:0},{...l,loai:'NC'}),0);
+  assert.ok(R.pascEditErrors({gg:0},{...l,kh:120}).some(x=>/Khấu hao/.test(x)));
+  const rec={ton_that:[{hang_muc:'A',ten:'Két nước',so_id_doi_tuong:'1'}]};
+  assert.equal(R.pascPlan({gg:0,lines:[l]},rec).rows[0].kh,15);
+  assert.equal(R.pascPlan({gg:0,lines:[l,{...l,kh:0}]},rec).rows[0].khMix,true);
+  const pa={rows:[{hang_muc:'A',vt:1003776}]},plan={rows:{A:{kh:0}}};
+  assert.match(P.fillKh(pa,plan,{rows:[{hang_muc:'A',ten:'Két nước',kh:15}]}),/0% → 15%/);
+  assert.equal(plan.rows.A.kh,15);
+});

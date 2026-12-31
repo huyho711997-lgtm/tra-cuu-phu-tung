@@ -39,6 +39,16 @@
     for(const m of mine.values())if(m.dx)out.push({ten:m.ten,app:m.dx,tpax:0});
     return out;
   }
+  /* b453: điền khấu hao đã nhập ở bản nháp "Làm PASC" vào phương án đang sửa. Chỉ điền để người dùng xem rồi tự bấm lưu. */
+  function fillKh(pa,plan,draft){
+    const done=[],mix=[];
+    for(const m of draft?.rows||[]){
+      const r=pa.rows.find(x=>x.hang_muc===m.hang_muc),x=plan.rows[m.hang_muc];if(!r||!x||!(r.vt>0))continue;
+      if(m.khMix){mix.push(m.ten);continue;}
+      if(m.kh>0&&m.kh!==x.kh){done.push(m.ten+' '+pctText(x.kh||0)+'% → '+pctText(m.kh)+'%');x.kh=m.kh;}
+    }
+    return [done.length?'Đã điền: '+done.join(', ')+'. Kiểm tra rồi bấm lưu.':'',mix.length?'Các dòng khác mức khấu hao, chưa điền: '+mix.join(', ')+'.':''].filter(Boolean).join(' ');
+  }
   /* Không sửa được: trả lý do. */
   function locked(s){
     if(!s.pa)return 'Hồ sơ chưa có phương án trên TPAX. Hãy đẩy báo giá và chọn "Lưu và tạo phương án" trước.';
@@ -84,6 +94,7 @@
       const o=st.s,d=st.d;s.crit=s.crit||[];
       const keepP=o&&o.pa&&s.pa&&!done?.plan&&planDirty(o.pa,d.plan)&&s.pa.so_id_pa===o.pa.so_id_pa&&s.pa.rows.every(r=>d.plan.rows[r.hang_muc]),keepB=o&&!done?.btv&&btvDirty(o,d.btv);
       st.s=s;st.d={plan:keepP?d.plan:s.pa?draftPlan(s.pa):null,btv:keepB?d.btv:draftBtv(s),hd:d&&s.pa&&!actBlock(s,d.hd)?d.hd:defaultAct(s),nd:d?d.nd:'Kính trình'};
+      if(!keepP&&!done?.plan&&s.pa&&!locked(s)&&!planLocked(s)){const m=fillKh(s.pa,st.d.plan,host.draft?.());if(m){st.msg=m;st.mk='warn';}}
     };
     const readSnap=async()=>{const r=await client.from('tpax_catalog').select('v').eq('k','pasc2:'+so).maybeSingle();if(r.error)throw r.error;return r.data?.v||null;};
     const load=async()=>{
@@ -212,7 +223,7 @@
       let h='';
       if(st.busy==='load'&&!s)h=note('wait','Đang đọc TPAX…','Máy trung gian đang lấy phương án và người duyệt');
       if(st.busy==='save'||st.busy==='submit')h=note('wait',st.busy==='save'?'Đang lưu lên TPAX…':'Đang trình duyệt…','Đừng sửa hồ sơ này trên TPAX cho đến khi xong');
-      else if(st.msg)h+=note(st.mk,st.mk==='ok'?'Đã ghi lên TPAX':'Chưa hoàn tất',st.msg);
+      else if(st.msg)h+=note(st.mk,st.mk==='ok'?'Đã ghi lên TPAX':st.mk==='warn'?'Khấu hao từ bản nháp':'Chưa hoàn tất',st.msg);
       if(s){
         if(s.pa)h='<section class="pl-head"><div><b>'+esc(plate(so)||'')+'</b><small>'+esc(so)+'</small></div><p>'+esc(s.pa.ten)+'</p><div data-pl-sum>'+sums()+'</div></section>'+h;
         if(lock&&!stale()&&!(st.mk==='ok'&&st.msg))h+=note(s.cho?'ok':'warn',s.cho?'Đã trình duyệt':'Chỉ xem',lock);
@@ -277,6 +288,6 @@
     paint();load();
     Promise.resolve(host.ready?.()).then(()=>{if(st.s&&!st.busy)paint();});
   }
-  const api={drift,calc,pct,planDirty,btvDirty,draftPlan,draftBtv,planErrors,btvMissing,locked,planLocked,defaultAct,actBlock,gates,oldExt,REASONS,ACT,open};
+  const api={drift,fillKh,calc,pct,planDirty,btvDirty,draftPlan,draftBtv,planErrors,btvMissing,locked,planLocked,defaultAct,actBlock,gates,oldExt,REASONS,ACT,open};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxPlan=api;
 })(typeof self!=='undefined'?self:globalThis);
