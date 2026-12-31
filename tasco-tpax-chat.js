@@ -32,11 +32,18 @@
     const plate=claims?.get(r.so_hs)?.bien_xe||r.bien_so||'';
     return (tep?.get(r.id)||[]).filter(k=>FILES[k]).map(k=>'<button type="button" class="gc-sent"'+(r.so_hs?' data-gc-claim="'+esc(r.so_hs)+'"':'')+'><i>PDF</i><span><b>'+FILES[k]+'</b><small>'+(plate?esc(plate)+' · ':'')+'đã gửi</small></span></button>').join('');
   }
-  function historyHtml(rows,tep,claims){
+  /* b450: ảnh gara gửi (kho riêng zalo-anh, đường dẫn có hạn). urls = Map(đường dẫn -> url) */
+  function picsHtml(r,urls){
+    const p=Array.isArray(r.anh_gui)?r.anh_gui:[];
+    return p.length?'<div class="gc-pics'+(p.length===1?' is-one':'')+'">'+p.map(x=>urls?.get(x)?'<button type="button" data-gc-pic="'+esc(urls.get(x))+'" aria-label="Xem ảnh"><img src="'+esc(urls.get(x))+'" alt="Ảnh gara gửi"></button>':'<i></i>').join('')+'</div>':'';
+  }
+  /* dòng chỉ có ảnh thì không hiện bong bóng chữ "[Hình ảnh]" */
+  const textIn=r=>r.anh_gui?.length&&r.noi_dung==='[Hình ảnh]'?'':bubble('in',r.noi_dung);
+  function historyHtml(rows,tep,claims,urls){
     let last='',h='';
     for(const r of [...rows].reverse()){
       const d=day(r.tao_luc);if(d!==last){h+='<div class="gc-day">'+d+(d==='HÔM NAY'?' · '+time(r.tao_luc):'')+'</div>';last=d;}
-      h+=bubble('in',r.noi_dung)+(r.tra_loi?filesHtml(r,tep,claims)+bubble('out',r.tra_loi):'');
+      h+=picsHtml(r,urls)+textIn(r)+(r.tra_loi?filesHtml(r,tep,claims)+bubble('out',r.tra_loi):'');
     }
     return h;
   }
@@ -120,7 +127,7 @@
   function boot(c){
     ctx=c;if(started||!root.document)return;started=true;
     const doc=root.document,getDb=()=>ctx.client?.();
-    const S={box:false,tab:'cho',find:'',tep:new Map(),loaded:false,sub:false,rows:[],claims:new Map(),jobs:new Map(),open:'',sheet:false,draft:new Map(),picked:new Map(),busy:new Set(),err:new Map(),seen:null,toast:0,toastId:0,live:null,loading:false,again:false,timer:0,db:null};
+    const S={box:false,tab:'cho',find:'',tep:new Map(),urls:new Map(),urlAt:0,loaded:false,sub:false,rows:[],claims:new Map(),jobs:new Map(),open:'',sheet:false,draft:new Map(),picked:new Map(),busy:new Set(),err:new Map(),seen:null,toast:0,toastId:0,live:null,loading:false,again:false,timer:0,db:null};
     const fab=doc.createElement('div');fab.className='gc-fab';fab.hidden=true;
     const view=doc.createElement('div');view.className='gc-chat';view.hidden=true;
     const allowed=()=>root.TascoFeatures?.isAdmin?.()===true;
@@ -191,8 +198,10 @@
       const {q,t,claim}=v,others=list().filter(x=>x.key!==S.open),old=view.querySelector('[data-gc-text]'),typing=old&&doc.activeElement===old,caret=typing?[old.selectionStart,old.selectionEnd]:null;
       const th=view.querySelector('.gc-th'),bottom=!th||th.scrollHeight-th.scrollTop-th.clientHeight<60,top=th?.scrollTop||0;
       view.hidden=false;
-      view.innerHTML=headHtml(q,claim,others)+'<div class="gc-th"><div>'+historyHtml(S.rows.filter(r=>key(r)===S.open).slice(0,20),S.tep,S.claims)+'</div></div>'+
+      const zoom=view.querySelector('.gc-zoom');
+      view.innerHTML=headHtml(q,claim,others)+'<div class="gc-th"><div>'+historyHtml(S.rows.filter(r=>key(r)===S.open).slice(0,20),S.tep,S.claims,S.urls)+'</div></div>'+
         '<div class="gc-dock">'+(t?dockHtml({claim,picked:pickedOf(q,claim),state:stateOf(q),hint:hint(q)}):'<p class="gc-state is-sent" role="status">Đã xử lý xong tin này.</p>')+'</div>'+(S.sheet&&t?sheetHtml(q,claim,pickedOf(q,claim)):'');
+      if(zoom)view.append(zoom);
       const area=view.querySelector('[data-gc-text]');
       if(area){area.value=textOf(q);area.dataset.id=q.id;if(typing){area.focus({preventScroll:true});area.setSelectionRange(...caret);}}
       const now=view.querySelector('.gc-th');now.scrollTop=bottom?now.scrollHeight:top;
@@ -210,11 +219,16 @@
     async function load(){
       const db=getDb();if(!db||!allowed()){S.rows=[];return;}
       if(S.db!==db){S.db=db;S.sub=false;S.live=db.channel?.('tpax-zalo-chat').on('postgres_changes',{event:'*',schema:'public',table:HOI},()=>void refresh()).subscribe(st=>{S.sub=st==='SUBSCRIBED';});}
-      const r=await db.from(HOI).select('id,chat,nguoi,anh,noi_dung,bien_so,so_hs,ai,tra_loi,trang_thai,tao_luc').order('id',{ascending:false}).limit(S.box?300:80); // chỉ tải dài khi đang mở danh sách
+      const r=await db.from(HOI).select('id,chat,nguoi,anh,anh_gui,noi_dung,bien_so,so_hs,ai,tra_loi,trang_thai,tao_luc').order('id',{ascending:false}).limit(S.box?300:80); // chỉ tải dài khi đang mở danh sách
       if(r.error)throw r.error;S.rows=r.data||[];S.loaded=true;
       if(S.box||S.open){
         const d=await db.from('tpax_jobs').select('changes').eq('kind',KIND).eq('status','done').not('changes->>traloi','is',null).order('created_at',{ascending:false}).limit(200);
         if(!d.error)S.tep=new Map((d.data||[]).map(x=>[Number(x.changes?.traloi),x.changes?.tep||[]]));
+      }
+      if(S.open){
+        if(Date.now()-S.urlAt>3e6){S.urls=new Map();S.urlAt=Date.now();} // đường dẫn sống 1 giờ
+        const can=S.rows.filter(x=>key(x)===S.open).slice(0,20).flatMap(x=>x.anh_gui||[]).filter(p=>!S.urls.has(p));
+        if(can.length){const u=await db.storage.from('zalo-anh').createSignedUrls(can,3600);if(!u.error)for(const x of u.data||[])if(x.signedUrl)S.urls.set(x.path,x.signedUrl);}
       }
       const so=[...new Set(S.rows.map(x=>x.so_hs).filter(Boolean))],ids=list().map(t=>t.q.id);
       if(so.length){const c=await db.from('tpax_claims').select('so_hs,bien_xe,gara,ma_trang_thai,trang_thai').in('so_hs',so);if(c.error)throw c.error;S.claims=new Map((c.data||[]).map(x=>[x.so_hs,x]));}
@@ -272,6 +286,8 @@
       if(on('[data-gc-close]')){if(S.open)S.open='';else S.box=false;return paint();} // đang chat mở từ danh sách thì về danh sách
       if((el=on('[data-gc-tab]'))){S.tab=el.dataset.gcTab;return paintView();}
       if((el=on('[data-gc-claim]'))){S.open='';S.box=false;paint();return void ctx.openClaim(el.dataset.gcClaim);}
+      if((el=on('[data-gc-pic]'))){const z=doc.createElement('button');z.type='button';z.className='gc-zoom';z.setAttribute('data-gc-unzoom','');z.setAttribute('aria-label','Đóng ảnh');const i=doc.createElement('img');i.src=el.dataset.gcPic;z.append(i);view.append(z);return;}
+      if((el=on('[data-gc-unzoom]')))return el.remove();
       const v=current();if(!v)return;
       if(on('[data-gc-attach]')){S.sheet=true;doc.activeElement?.blur?.();return paintView();}
       if(on('[data-gc-sheet-close]')){S.sheet=false;return paintView();}

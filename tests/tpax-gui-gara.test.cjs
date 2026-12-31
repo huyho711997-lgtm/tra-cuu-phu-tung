@@ -48,7 +48,7 @@ test('b445 hồ sơ chưa duyệt bảo lãnh thì không tích được tệp; 
   assert.match(C.hint({ai:{can_anh:true,tra_loi:'x'}}),/Cần anh quyết/);
 });
 test('b445 bong bóng được nạp và khởi động từ phần hồ sơ',()=>{
-  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=449-tep-gui'));assert.ok(m.includes('tasco-tpax-chat.css?v=449-tep-gui'));
+  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=450-anh'));assert.ok(m.includes('tasco-tpax-chat.css?v=450-anh'));
   assert.match(R('tasco-tpax-claims.js'),/TascoTpaxChat\?\.boot\(/);
 });
 test('b446 bong bóng kéo được: vị trí luôn nằm trong màn hình, nửa trên thì lời xem trước hiện phía dưới',()=>{
@@ -76,4 +76,10 @@ test('b449 khung chat hiện tệp đã gửi trước lời nhắn',()=>{
   const h=C.historyHtml([r],new Map([[9,['08','14']]]),new Map([['s',{bien_xe:'47A-000.11'}]]));
   assert.equal(h.split('gc-sent').length,3);assert.ok(h.indexOf('gc-sent')<h.indexOf('đáp'));assert.match(h,/47A-000.11 · đã gửi/);
   assert.ok(!C.historyHtml([r]).includes('gc-sent'));
+});
+test('b450 khung chat hiện ảnh gara gửi, ẩn chữ [Hình ảnh]',()=>{
+  const C=require(path.join(root,'tasco-tpax-chat.js'));
+  const r={id:1,noi_dung:'[Hình ảnh]',anh_gui:['a.jpg','b.jpg'],tao_luc:'2026-12-31T00:00:00Z'};
+  const h=C.historyHtml([r],null,null,new Map([['a.jpg','https://x/a']]));
+  assert.match(h,/data-gc-pic="https:\/\/x\/a"/);assert.ok(h.includes('<i></i>'));assert.ok(!h.includes('[Hình ảnh]'));
 });
