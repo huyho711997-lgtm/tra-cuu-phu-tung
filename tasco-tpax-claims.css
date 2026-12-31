@@ -5190,5 +5190,4 @@ html.dark .tp-rv-tot .is-sum dd{color:#fff}
 .tp-dg-kho.tp-dg-kho-gon{gap:6px}
 .tp-kho-dd>summary{padding:0 8px}
 .tp-kho-read{padding:0 8px}
-html.dark .tp-detail .tp-dg-dock-done{background:linear-gradient(180deg,#3aa79c,#2b8a80);color:#fff}
-html.dark .tp-adj-cell .tp-in{background:transparent;box-shadow:none}
+html.dark .tp-dg-ds .tp-adj-cell .tp-in,html.dark .tp-adj-cell input.tp-in{background:transparent!important;box-shadow:none!important;border:0!important}
