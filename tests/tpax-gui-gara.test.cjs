@@ -48,7 +48,7 @@ test('b445 hồ sơ chưa duyệt bảo lãnh thì không tích được tệp; 
   assert.match(C.hint({ai:{can_anh:true,tra_loi:'x'}}),/Cần anh quyết/);
 });
 test('b445 bong bóng được nạp và khởi động từ phần hồ sơ',()=>{
-  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=452-tu-gui'));assert.ok(m.includes('tasco-tpax-chat.css?v=452-tu-gui'));
+  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=459-tu-tra-loi'));assert.ok(m.includes('tasco-tpax-chat.css?v=459-tu-tra-loi'));
   assert.match(R('tasco-tpax-claims.js'),/TascoTpaxChat\?\.boot\(/);
 });
 test('b446 bong bóng kéo được: vị trí luôn nằm trong màn hình, nửa trên thì lời xem trước hiện phía dưới',()=>{
@@ -94,4 +94,60 @@ test('b452 thẻ cần báo, giờ tự gửi và cài đặt',()=>{
   assert.equal(h.split('<i>PDF</i>').length,2);assert.match(h,/data-gc-baosend="1"/);
   assert.match(C.cfgHtml({...cfg,auto_gui:false}),/aria-checked="false" data-gc-sw="auto_gui"/);
   assert.deepEqual(C.cfgPatch(cfg,'cho_phut'),{cho_phut:10});assert.deepEqual(C.cfgPatch(cfg,'gio'),{gio_tu:'07:00',gio_den:'19:00'});
+});
+test('b459 cổng tự trả lời: chỉ câu hỏi trạng thái rõ xe, AI chắc, câu soạn đúng bước và không có số tiền',()=>{
+  const C=require(path.join(root,'tasco-tpax-chat.js'));
+  const now=new Date(2026,11,31,10,0).getTime(),at=new Date(now-6e4).toISOString();
+  const cfg={auto_gui:true,tu_tra_loi:true,tu_chac:90,tu_kem_tep:true,tu_nghi_phut:30,toi_da:20,tu_bat_luc:new Date(now-36e5).toISOString()};
+  const claim={so_hs:'S',bien_xe:'47B-231.27',trang_thai:'Chờ duyệt PASC',ma_trang_thai:'TPAX/TTHS/06'};
+  const q={id:1,chat:'A',noi_dung:'Xe 47B23127 duyệt giá chưa em',bien_so:'47B23127',so_hs:'S',tao_luc:at,
+    ai:{y_dinh:'duyet_gia',chac:96,gui_tep:false,tra_loi:'Dạ xe 47B23127 đang chờ duyệt phương án sửa chữa anh nhé, có kết quả em báo ạ.'}};
+  const g=(o={})=>C.autoGate({q:{...q,...o.q,ai:{...q.ai,...o.ai}},claim:{...claim,...o.claim},cfg:{...cfg,...o.cfg},recent:o.recent,now});
+  assert.deepEqual(g(),{ok:true,tep:[],chac:96,text:q.ai.tra_loi});
+  assert.equal(g({cfg:{tu_tra_loi:false}}),null,'công tắc tắt thì không chấm');
+  assert.equal(g({cfg:{auto_gui:false}}),null);
+  const why=o=>g(o).ly_do;
+  assert.match(why({ai:{y_dinh:'xac_nhan'}}),/không phải câu hỏi trạng thái/);
+  assert.match(why({q:{noi_dung:'Xe 47B23127 báo giá 12 triệu sao duyệt 9 triệu'}}),/số tiền/);
+  assert.match(why({q:{noi_dung:'Xe 47B23127 sao lại chưa duyệt'}}),/phàn nàn/);
+  assert.match(why({q:{noi_dung:'Ok'}}),/biển số/,'tin "Ok" không được tự trả lời');
+  assert.match(why({q:{anh_gui:['a.jpg']}}),/ảnh/);
+  assert.match(why({claim:{bien_xe:'47A-111.11'}}),/khớp/);
+  assert.match(why({ai:{can_anh:true}}),/cần anh quyết/);
+  assert.match(why({ai:{gap:true}}),/gấp/);
+  assert.match(why({ai:{chac:85}}),/chỉ chắc 85%/);
+  assert.match(why({ai:{chac:undefined}}),/chưa chấm/);
+  assert.match(why({ai:{tra_loi:'Dạ xe 47B23127 đã duyệt 9.000.000 đồng ạ'}}),/số tiền/);
+  assert.match(why({ai:{tra_loi:'Dạ xe 47B23127 đang chờ duyệt phương án, 2 ngày nữa xong ạ'}}),/con số/);
+  assert.match(why({ai:{tra_loi:'Dạ xe 47B23127 đang chờ duyệt phương án, ngày mai em báo ạ'}}),/hứa/);
+  assert.match(why({ai:{tra_loi:'Dạ xe 47B23127 đã được duyệt bảo lãnh rồi ạ'}}),/chưa đúng bước/,'nói sai bước hồ sơ');
+  assert.match(why({ai:{tra_loi:'Dạ xe này đang chờ duyệt phương án ạ'}}),/thiếu biển số/);
+  assert.match(why({claim:{trang_thai:'Chờ duyệt HSBT'}}),/để anh trả lời/);
+  assert.match(why({q:{tao_luc:new Date(now-72e5).toISOString()}}),/trước lúc bật/);
+  assert.match(why({recent:{lastAt:new Date(now-6e5).toISOString()}}),/vừa tự trả lời/);
+  assert.match(why({recent:{today:20}}),/đủ 20 tin/);
+  /* đã duyệt bảo lãnh: kèm 2 tệp nếu gara chưa nhận; tắt kèm tệp mà câu soạn nói gửi kèm thì chờ */
+  const bl={claim:{trang_thai:'Đã duyệt bảo lãnh',ma_trang_thai:'TPAX/TTHS/11'},ai:{gui_tep:true,tra_loi:'Dạ xe 47B23127 đã được duyệt bảo lãnh, em gửi kèm thông báo duyệt phương án và bảo lãnh ạ.'}};
+  assert.deepEqual(g(bl).tep,['08','14']);
+  assert.match(why({...bl,cfg:{tu_kem_tep:false}}),/gửi kèm tệp nhưng không kèm/);
+});
+test('b459 thẻ hẹn tự gửi, lý do chờ, cài đặt mới mặc định tắt và dấu tự trả lời',()=>{
+  const C=require(path.join(root,'tasco-tpax-chat.js'));
+  const now=new Date(2026,11,31,16,42).getTime(),q={id:1,bien_so:'47B23127',tu_gui_luc:new Date(now+192e3).toISOString(),trang_thai:'moi',ai:{chac:96,tra_loi:'<b>x'}};
+  const h=C.pendHtml(q,{bien_xe:'47B23127'},{cho_phut:5},now);
+  assert.match(h,/Sẽ tự gửi lúc 16:45/);assert.match(h,/data-gc-tuhuy/);assert.match(h,/data-gc-tugo/);assert.match(h,/AI chắc 96%/);assert.ok(!h.includes('<b>x'));
+  assert.equal(C.ringOf(q.tu_gui_luc,{cho_phut:5},now).text,'3:12');
+  assert.match(C.pendHtml(q,null,{cho_phut:5},now+3e5),/đang tự gửi[\s\S]*disabled/);
+  assert.match(C.waitHtml('<i>'),/&lt;i&gt; nên không tự gửi/);
+  const cfg={auto_gui:true,tu_tra_loi:false,tu_chac:90,tu_nghi_phut:30,gio_tu:'07:30',gio_den:'17:30',cho_phut:5,toi_da:20};
+  const c=C.cfgHtml(cfg);
+  assert.match(c,/aria-checked="false" data-gc-sw="tu_tra_loi"/);assert.match(c,/gc-bx is-off/);assert.ok(!c.includes('ev_tien_do'));
+  assert.deepEqual(C.cfgPatch(cfg,'tu_chac'),{tu_chac:95});assert.deepEqual(C.cfgPatch(cfg,'tu_nghi_phut'),{tu_nghi_phut:60});
+  assert.deepEqual(C.cfgPatch({...cfg,tu_kem_tep:true},'tu_kem_tep'),{tu_kem_tep:false});
+  assert.equal(C.TU_EXT,214);
+  const r={id:9,chat:'A',noi_dung:'hỏi',tra_loi:'đáp',trang_thai:'da_tra_loi',tao_luc:'2026-12-31T02:13:00Z'};
+  assert.match(C.historyHtml([r],null,null,null,new Map([[9,{chac:97,at:'2026-12-31T02:13:00Z'}]])),/Tự trả lời<\/b> · AI chắc 97%/);
+  assert.ok(!C.historyHtml([r]).includes('gc-auto'));
+  const l=C.inbox([r],new Map(),new Map(),new Map([[9,{chac:97}]]));assert.deepEqual(l[0].chip,['Tự trả lời','a']);
+  const p=C.inbox([{...q,chat:'B',noi_dung:'x',tao_luc:'2026-12-31T09:40:00Z'}],new Map(),new Map());assert.equal(p[0].chip[1],'a');assert.match(p[0].chip[0],/^Tự gửi /);
 });
