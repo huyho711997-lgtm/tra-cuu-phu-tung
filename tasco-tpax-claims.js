@@ -911,15 +911,17 @@
     document.body.appendChild(bg);release=rpPickerViewport(bg);load();
   }
   function stChipHtml(r){
-    const t=r?.trang_thai||'—',k=/hủy/i.test(t)?'bad':/hoàn thành|đã duyệt|đã bồi thường|đã thanh toán/i.test(t)?'ok':'wait',on=backBusy===r?.so_hs,can=!!stBack(r?.so_hs);
+    const pend=hyPend(r?.so_hs);   // b456: đã trình hủy, chờ lãnh đạo duyệt (TPAX vẫn giữ trạng thái cũ)
+    const t=pend?'Chờ duyệt hủy':r?.trang_thai||'—',k=pend||/hủy/i.test(t)?'bad':/hoàn thành|đã duyệt|đã bồi thường|đã thanh toán/i.test(t)?'ok':'wait',on=backBusy===r?.so_hs||hyBusy===r?.so_hs,can=!!stBack(r?.so_hs)||hyCan(r?.so_hs);
     const up=!on&&stSyncing.has(r?.so_hs);   // b275: vừa duyệt / trả hồ sơ, đang đọc lại trạng thái thật từ TPAX
-    const body='<i aria-hidden="true"></i><span>'+esc(on?'Đang chuyển…':up?'Đang cập nhật trạng thái…':t)+'</span>';
+    const body='<i aria-hidden="true"></i><span>'+esc(on?(hyBusy===r?.so_hs?'Đang trình hủy…':'Đang chuyển…'):up?'Đang cập nhật trạng thái…':t)+'</span>';
     if(up)return '<em class="rb-chip rm-st-chip is-'+k+' is-sync" role="status">'+body+'</em>';
     return can?'<button type="button" class="rb-chip rm-st-chip is-'+k+'" data-st-open'+(on?' disabled':'')+' aria-haspopup="dialog" aria-label="Trạng thái: '+esc(t)+'. Bấm để chuyển trạng thái">'+body+I.chev+'</button>':'<em class="rb-chip rm-st-chip is-'+k+'">'+body+'</em>';
   }
   function stPaint(so){
     if(openSo!==so)return;const c=dEl()?.querySelector('.rm-dv-ht>.rb-chip'),r=rows.find(x=>x.so_hs===so);
     if(c&&r){const h=stChipHtml(r);if(c.outerHTML!==h)c.outerHTML=h;}
+    hyPaint(so);
   }
   /* TPAX khóa sửa thông tin tai nạn khi giám định đã kết thúc: chỉ một dòng nhắc, thao tác nằm ở nhãn trạng thái */
   function backBar(rec){
@@ -927,7 +929,7 @@
     return '<p class="tp-hint tp-st-hint">TPAX đang khóa sửa phần này. Muốn sửa thì bấm nhãn trạng thái ở thẻ trên để mở lại giám định.</p>';
   }
   function stSheet(){
-    const so=openSo,rec=recBySo[so]||lastRec,cur=stCode(rec);if(!so||backBusy||!stBack(so)||document.querySelector('.rm-st-sheet'))return;
+    const so=openSo,rec=recBySo[so]||lastRec,cur=stCode(rec),hy=hyCan(so);if(!so||backBusy||(!stBack(so)&&!hy)||document.querySelector('.rm-st-sheet'))return;
     const p='TPAX/TTHS/',at=['04','05','06'].indexOf(cur.slice(-2)),r=rows.find(x=>x.so_hs===so);
     const STEP=[
       {t:'Chờ giám định chi tiết',ic:ST_IC.undo,on:'Đang sửa được thông tin, tổn thất và giấy tờ.',d:at===1?'Mở lại giám định để sửa thông tin. Sửa xong phải kết thúc giám định lại.':'Hủy trình trước, sau đó mới mở lại được giám định.'},
@@ -935,12 +937,16 @@
       {t:'Chờ duyệt PASC',ic:'<path d="M12 3 4.5 6v6c0 4.5 3.2 7.8 7.5 9 4.3-1.2 7.5-4.5 7.5-9V6z"/><path d="m9 12 2 2 4-4"/>',on:'Tờ trình đang chờ duyệt, duyệt ở tab Duyệt giá.',d:at===1?'Lập và trình phương án ở tab Làm PASC.':'Có thể trình sau khi kết thúc giám định.'}];
     const row=(x,i)=>{const on=i===at,back=i===at-1||(at===0&&i===1),go=at===1&&i===2;return '<button type="button" class="rm-st-o'+(on?' is-on':'')+'"'+(on?' aria-current="true"':back?' data-st-back':go?' data-st-pasc':' disabled')+'><i class="rm-st-i is-'+(i?'ok':'wait')+'" aria-hidden="true">'+svg(x.ic)+'</i><span><b>'+x.t+(on?' <em>Hiện tại</em>':'')+'</b><small>'+(on?x.on:x.d)+'</small></span></button>';};
     const bg=document.createElement('div');bg.className='dr-sheet-bg rm-st-sheet tp-st-sheet';
-    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chuyển trạng thái hồ sơ"><div class="dr-sheet-h"><h4>Trạng thái hồ sơ '+esc(r?.bien_xe||'')+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="rm-st-b">'+STEP.map(row).join('')+'<p class="rm-st-n">Mỗi lần chuyển một bước. Máy trung gian thực hiện trên TPAX.</p></div></div>';
+    /* b456: ở bước không có lùi/tiến (02, 03, 07) chỉ hiện trạng thái hiện tại; "Trình hủy hồ sơ" luôn ở cuối, tách riêng như góc dưới cột trái TPAX */
+    const now='<div class="rm-st-o is-on" aria-current="true"><i class="rm-st-i is-wait" aria-hidden="true">'+svg(HY_IC.clock)+'</i><span><b>'+esc(r?.trang_thai||rec?.detail?.ho_so?.trang_thai||'—')+' <em>Hiện tại</em></b><small>Trạng thái đang ghi trên TPAX.</small></span></div>';
+    const hyRow=hy?'<div class="tp-hy-sep">Thao tác khác</div><button type="button" class="rm-st-o tp-hy-o" data-st-hy><i class="rm-st-i is-bad" aria-hidden="true">'+svg(HY_IC.ban)+'</i><span><b>Trình hủy hồ sơ</b><small>Gửi lý do lên lãnh đạo duyệt. Hồ sơ chỉ hủy khi được phê duyệt.</small></span><i class="tp-hy-chev" aria-hidden="true">'+svg(HY_IC.chev)+'</i></button>':'';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Chuyển trạng thái hồ sơ"><div class="dr-sheet-h"><h4>Trạng thái hồ sơ '+esc(r?.bien_xe||'')+'</h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div><div class="rm-st-b">'+(BACK[cur]?STEP.map(row).join(''):now)+hyRow+'<p class="rm-st-n">'+(BACK[cur]?'Mỗi lần chuyển một bước. ':'')+'Máy trung gian thực hiện trên TPAX.</p></div></div>';
     const close=()=>bg.remove();
     bg.addEventListener('click',e=>{
       if(e.target===bg||e.target.closest('[data-x]'))return close();
       if(e.target.closest('[data-st-back]')){close();return caseBack();}
       if(e.target.closest('[data-st-pasc]')){close();return setTab('pasc');}
+      if(e.target.closest('[data-st-hy]')){close();return hySheet(so);}
     });
     document.body.appendChild(bg);swipeClose(bg,close);
   }
@@ -966,6 +972,76 @@
     if(edSec<0)edPaint();
     if(typeof ttNewBtnPaint==='function')ttNewBtnPaint();
     return !!w.ok;
+  }
+  /* b456: Trình hủy hồ sơ, giống nút "Trình hủy hồ sơ" (#btnHuyHoSo) ở góc dưới cột trái màn hồ sơ TPAX. TPAX không hủy ngay:
+     lý do (ô nd, bắt buộc, tối đa 200 ký tự) được gửi lãnh đạo duyệt cấp 5; trong lúc chờ trạng thái giữ nguyên và ho_so.nd_huy có lý do,
+     duyệt xong mới sang TTHS/17 "HSBT hủy". Lệnh case_cancel do máy trung gian chạy (docs/tpax-trinh-huy.md). Chỉ cho các bước đã thấy
+     trình hủy trên TPAX (02 tới 07); extension vẫn kiểm tra nút có hiện trên TPAX trước khi gửi. */
+  const HY_OK=new Set(['02','03','04','05','06','07'].map(x=>'TPAX/TTHS/'+x)),HY_MIN=5,HY_MAX=200;
+  const HY_IC={ban:'<circle cx="12" cy="12" r="9"/><path d="m5.7 5.7 12.6 12.6"/>',send:'<path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/>',chev:'<path d="m9 6 6 6-6 6"/>'};
+  const HY_LY_DO=['Khách không yêu cầu bồi thường','Đã được bên thứ 3 bồi thường','Tổn thất nhẹ, khách tự khắc phục','Xe cùng chủ sở hữu va chạm','Tổn thất trước khi tham gia bảo hiểm'];
+  let hyBusy='';
+  const hyLocal=new Map();   // vừa trình từ app, chờ lần đồng bộ sau có nd_huy
+  const hyRec=so=>recBySo[so]||(openSo===so?lastRec:null);
+  /* Đang chờ duyệt hủy: TPAX có nd_huy mà chưa sang 17, và dòng nhật ký hủy mới nhất là lần trình (không phải xóa phê duyệt / trả lại) */
+  function hyPend(so){
+    if(!so)return null;const rec=hyRec(so),code=stCode(rec);if(code==='TPAX/TTHS/17')return null;
+    const h=rec?.detail?.ho_so||{},nd=String(h.nd_huy||'').trim(),log=Array.isArray(rec?.detail?.qua_trinh_xu_ly)?rec.detail.qua_trinh_xu_ly:[];
+    const last=log.find(x=>/h[uủ][yỷ] hồ sơ/i.test(String(x?.nd||''))),open=last&&/^Trình phê duyệt h[uủ][yỷ] hồ sơ|Nhận soát xét.*h[uủ][yỷ] hồ sơ/i.test(String(last.nd));
+    if(nd&&(!last||open)){const q=log.find(x=>/^Trình phê duyệt h[uủ][yỷ] hồ sơ/i.test(String(x?.nd||'')));return {nd,ten:q?.ten||'',ngay:q?.ngay||''};}
+    const l=hyLocal.get(so);return l&&!(last&&!open&&nd)?l:null;
+  }
+  const hyCan=so=>!!so&&HY_OK.has(stCode(hyRec(so)))&&!hyPend(so)&&hyBusy!==so&&!backBusy;
+  function hyPaint(so){
+    const box=openSo===so&&dEl()?.querySelector('[data-hy-pend]');if(!box)return;const p=hyPend(so),r=rows.find(x=>x.so_hs===so);
+    if(!p){box.hidden=true;box.innerHTML='';return;}
+    const h='<div class="tp-hy-pend" role="status"><i aria-hidden="true">'+svg(HY_IC.clock)+'</i><span><b>Đang chờ lãnh đạo duyệt hủy</b><p>Lý do: '+esc(p.nd)+'</p><small>'+esc([p.ten&&p.ngay?p.ten+' trình lúc '+p.ngay:'',r?.trang_thai?'TPAX vẫn ghi “'+r.trang_thai+'”':''].filter(Boolean).join(' · '))+'</small></span></div>';
+    if(box.innerHTML!==h)box.innerHTML=h;box.hidden=false;
+  }
+  const hyErr=m=>/Máy chủ chưa nhận loại lệnh|tpax_jobs_kind_check|violates check/i.test(m)?'Máy chủ chưa nhận lệnh trình hủy. Cần chạy migration b456 (tpax_jobs_kind_case_cancel). Chưa gửi gì lên TPAX.':
+    /chưa có lệnh Duyệt giá này|bản cũ, chưa hỗ trợ|chưa hỗ trợ/.test(m)?'Extension trên máy trung gian chưa có lệnh trình hủy. Cần cập nhật theo lời giao b456 (docs/tpax-trinh-huy.md), tải lại extension rồi F5 tab TPAX. Chưa gửi gì lên TPAX.':m||'Chưa trình hủy được.';
+  function hySheet(so){
+    const rec=hyRec(so),r=rows.find(x=>x.so_hs===so);if(!so||!r||openSo!==so||!hyCan(so)||document.querySelector('.tp-hy'))return;
+    const from=stCode(rec),ten=r.trang_thai||rec?.detail?.ho_so?.trang_thai||'',soNgan=String(so).replace(/^TPAX\//,'');
+    const bg=document.createElement('div');bg.className='dr-sheet-bg tp-dps tp-hy';
+    bg.innerHTML='<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="Trình hủy hồ sơ"><div class="dr-sheet-h"><h4>Trình hủy hồ sơ<small>'+esc([r.bien_xe,soNgan,ten].filter(Boolean).join(' · '))+'</small></h4><button type="button" data-x aria-label="Đóng">'+I.x+'</button></div>'+
+      '<div class="tp-hy-b"><div class="tp-hy-note"><i aria-hidden="true">'+svg(HY_IC.info)+'</i><p><b>Hồ sơ chưa hủy ngay.</b> Lý do được gửi lãnh đạo duyệt, trong lúc chờ hồ sơ vẫn giữ trạng thái hiện tại. Được duyệt thì TPAX chuyển sang “HSBT hủy”.</p></div>'+
+      '<label class="tp-hy-l"><span><em>Lý do trình hủy</em><small data-hy-n>0/'+HY_MAX+'</small></span><textarea data-hy-nd maxlength="'+HY_MAX+'" rows="3" enterkeyhint="done" placeholder="Nhập lý do đề nghị hủy hồ sơ" aria-label="Lý do trình hủy hồ sơ" aria-required="true"></textarea></label>'+
+      '<div class="tp-hy-chips"><span>Lý do hay dùng</span>'+HY_LY_DO.map(x=>'<button type="button" data-hy-r="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'+
+      '<p class="tp-dps-m" data-m role="status" aria-live="polite" hidden></p></div>'+
+      '<button type="button" class="tp-hy-go" data-hy-go disabled>'+svg(HY_IC.send)+'<span>Trình hủy hồ sơ</span></button><p class="tp-hy-ft">Máy trung gian gửi lên TPAX bằng tài khoản đăng nhập ở đó.</p></div>';
+    const q=s=>bg.querySelector(s),ta=q('[data-hy-nd]');let release=()=>{},sending=false;
+    const close=()=>{if(sending)return;release();release=()=>{};bg.remove();};
+    const say=(t,k='')=>{const m=q('[data-m]');m.hidden=!t;m.textContent=t||'';m.className='tp-dps-m'+(k?' is-'+k:'');};
+    const nd=()=>ta.value.replace(/\s+/g,' ').trim();
+    const sync=()=>{const v=nd();q('[data-hy-n]').textContent=ta.value.length+'/'+HY_MAX;q('[data-hy-go]').disabled=sending||v.length<HY_MIN;
+      bg.querySelectorAll('[data-hy-r]').forEach(b=>b.classList.toggle('is-on',b.dataset.hyR===v));};
+    const send=async()=>{
+      const v=nd();if(v.length<HY_MIN||sending||!hyCan(so)||openSo!==so)return;
+      if(!await askDel({title:'Trình hủy hồ sơ '+(r.bien_xe||soNgan)+'?',text:'Số hồ sơ '+soNgan+' sẽ được gửi lãnh đạo duyệt hủy. Đã gửi thì không rút lại từ app được.',quote:v,ok:'Trình hủy',no:'Quay lại',icon:HY_IC.ban,cls:'is-hy'}))return;
+      if(openSo!==so||!hyCan(so))return say('Hồ sơ đã đổi, chưa gửi gì.','err');
+      sending=true;hyBusy=so;sync();ta.disabled=true;q('[data-hy-go] span').textContent='Đang gửi lên TPAX…';say('');stPaint(so);
+      let w;
+      try{w=await dgJob('case_cancel',{nd:v,from,so_id:rec?.detail?.ho_so?.so_id||r.so_id||null},120);}
+      catch(e){w={ok:false,msg:String(e?.message||e)};}
+      sending=false;hyBusy='';
+      if(w.ok){
+        const h=rec?.detail?.ho_so;if(h)h.nd_huy=v;hyLocal.set(so,{nd:v,ten:'',ngay:''});
+        close();tpToast(w.msg||'Đã trình hủy hồ sơ, chờ lãnh đạo duyệt.');stPaint(so);
+        setTimeout(()=>{if(openSo===so&&typeof loadExtra==='function')loadExtra(so,true,true);},9000);
+      }else{
+        const m=hyErr(w.msg||'');if(!bg.isConnected){tpToast('Trình hủy: '+m);stPaint(so);return;}
+        ta.disabled=false;q('[data-hy-go] span').textContent='Trình hủy hồ sơ';sync();say(m,'err');stPaint(so);
+      }
+    };
+    bg.addEventListener('click',e=>{
+      e.stopPropagation();
+      if(e.target===bg||e.target.closest('[data-x]'))return close();
+      const c=e.target.closest('[data-hy-r]');if(c&&!sending){ta.value=c.dataset.hyR;sync();say('');try{ta.focus({preventScroll:true});ta.setSelectionRange(ta.value.length,ta.value.length);}catch(_){}return;}
+      if(e.target.closest('[data-hy-go]'))return void send();
+    });
+    ta.addEventListener('input',()=>{sync();say('');});
+    document.body.appendChild(bg);release=rpPickerViewport(bg);sync();
   }
   /* b331: một nút "Cập nhật giá mới lên TPAX" (màn Phương án & trình duyệt). Chạy: kiểm tra trước (chỉ đọc) → mở lại giám định
      rồi kết thúc lại (TPAX tự mở báo giá gara) → lưu giá mới → kết thúc báo giá để TPAX tạo phương án. KHÔNG trình duyệt.
@@ -2857,7 +2933,7 @@
     const pct=Math.max(0,Math.min(100,Number(r.pt_hoan_thanh)||0));
     const tabs=[['tai_nan','Thông tin'],['dg','Tổn thất'],['ho_so','Giấy tờ'],['pasc','Làm PASC'],['duyet','Duyệt giá']];
     const el=document.createElement('div');el.className='rb-ov rb-dov rm-ov tp-detail';
-    el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bien_xe||r.so_hs)+'"><div class="rb-grab"></div><header class="rb-sh tp-dhdr"><button type="button" class="rb-ic" data-dclose aria-label="Quay lại danh sách hồ sơ">'+I.back+'</button><div class="rb-sh-t"><small>Hồ sơ TPAX</small><h3>'+esc(r.bien_xe||r.so_hs)+'</h3></div>'+tpHeadMenuHtml()+'</header><div class="rb-body"><div class="rb-hero rm-dv-hero tp-hero is-gon"><div class="rm-dv-ht"><div class="rb-hero-t"><strong class="rm-gname">'+esc(r.gara||r.ten_kh||'—')+'</strong><div class="tp-hero-id">'+(r.so_hs?'<button type="button" class="tp-hero-so" data-so-copy="'+esc(r.so_hs)+'" aria-label="Sao chép số hồ sơ TPAX '+esc(r.so_hs)+'"><b>'+esc(String(r.so_hs).replace(/^TPAX\//,''))+'</b><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>':'')+'<button type="button" class="tp-hero-dp" data-hero-dp data-dp-edit title="Điều chỉnh dự phòng">'+dpHtml(r)+'</button></div></div>'+stChipHtml(r)+'<span class="tp-lh-tag" data-lh-tag hidden></span></div><div class="tp-hq-slot" data-bs-hero></div><div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+pct+'%"></i></span><div class="rm-dv-hs"><b>Xử lý '+pct+'%</b><span>'+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</span></div></div></div>'+'<div class="rm-dtabs tp-tabs-five" role="tablist" style="--n:5">'+tabs.map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(k===dvTab)+'"'+(k===dvTab?' class="is-on"':'')+'><i class="rm-ti">'+TI[k]+'</i><span>'+l+'</span><em data-cnt="'+k+'" hidden></em></button>').join('')+'</div><div data-dg-top hidden></div><div class="tp-cd-host" data-tp-cd hidden></div><div class="rm-dp" data-dp="tai_nan"><div class="tp-dg-view tp-in-view" role="tablist" aria-label="Phần thông tin" data-in-seg>'+inSeg()+'</div><div data-hd></div><div data-tn hidden><div class="dr-skel"><i></i></div></div></div><div class="rm-dp" data-dp="dg" hidden><div data-tp-xe></div><div data-tt><div class="dr-skel"><i></i></div></div></div><div class="rm-dp" data-dp="ho_so" hidden><div data-tp-ck></div></div><div class="rm-dp" data-dp="bo_sung" hidden><div data-bs></div></div><div class="rm-dp" data-dp="pasc" hidden><div data-dv><div class="dr-skel"><i></i><i></i></div></div></div><div class="rm-dp" data-dp="duyet" hidden><div data-dg><div class="dr-skel"><i></i><i></i></div></div></div></div><footer class="tp-dg-dock-slot" data-dg-dock hidden></footer><footer class="tp-dg-dock-slot tp-pasc-dock-slot" data-rv-dock hidden></footer></section><div class="tp-load-overlay" data-tp-load role="status" aria-live="polite" hidden><div class="tp-load-card"><span class="tp-load-orbit" aria-hidden="true"><i></i>'+TI.ho_so+'</span><b data-tp-load-title>Đang tải hồ sơ</b><small>Đang đồng bộ từ TPAX</small><span class="tp-load-track" aria-hidden="true"><i></i></span><button type="button" class="tp-load-hide" data-tp-load-hide aria-label="Ẩn màn chờ, tiếp tục tải ngầm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6 6m0 0V5m0 5h5M4 20l6-6m0 0v5m0-5H5"/></svg>Ẩn</button></div></div>';
+    el.innerHTML='<section class="rb-sheet rm-dv" role="dialog" aria-modal="true" aria-label="Hồ sơ '+esc(r.bien_xe||r.so_hs)+'"><div class="rb-grab"></div><header class="rb-sh tp-dhdr"><button type="button" class="rb-ic" data-dclose aria-label="Quay lại danh sách hồ sơ">'+I.back+'</button><div class="rb-sh-t"><small>Hồ sơ TPAX</small><h3>'+esc(r.bien_xe||r.so_hs)+'</h3></div>'+tpHeadMenuHtml()+'</header><div class="rb-body"><div class="rb-hero rm-dv-hero tp-hero is-gon"><div class="rm-dv-ht"><div class="rb-hero-t"><strong class="rm-gname">'+esc(r.gara||r.ten_kh||'—')+'</strong><div class="tp-hero-id">'+(r.so_hs?'<button type="button" class="tp-hero-so" data-so-copy="'+esc(r.so_hs)+'" aria-label="Sao chép số hồ sơ TPAX '+esc(r.so_hs)+'"><b>'+esc(String(r.so_hs).replace(/^TPAX\//,''))+'</b><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg></button>':'')+'<button type="button" class="tp-hero-dp" data-hero-dp data-dp-edit title="Điều chỉnh dự phòng">'+dpHtml(r)+'</button></div></div>'+stChipHtml(r)+'<span class="tp-lh-tag" data-lh-tag hidden></span></div><div class="tp-hq-slot" data-bs-hero></div><div class="rm-hbar"><span class="rm-bar is-on"><i style="width:'+pct+'%"></i></span><div class="rm-dv-hs"><b>Xử lý '+pct+'%</b><span>'+esc(gname(r.gdv))+' · '+dmy(r.ngay_mo)+'</span></div></div></div>'+'<div class="tp-hy-slot" data-hy-pend hidden></div><div class="rm-dtabs tp-tabs-five" role="tablist" style="--n:5">'+tabs.map(([k,l])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(k===dvTab)+'"'+(k===dvTab?' class="is-on"':'')+'><i class="rm-ti">'+TI[k]+'</i><span>'+l+'</span><em data-cnt="'+k+'" hidden></em></button>').join('')+'</div><div data-dg-top hidden></div><div class="tp-cd-host" data-tp-cd hidden></div><div class="rm-dp" data-dp="tai_nan"><div class="tp-dg-view tp-in-view" role="tablist" aria-label="Phần thông tin" data-in-seg>'+inSeg()+'</div><div data-hd></div><div data-tn hidden><div class="dr-skel"><i></i></div></div></div><div class="rm-dp" data-dp="dg" hidden><div data-tp-xe></div><div data-tt><div class="dr-skel"><i></i></div></div></div><div class="rm-dp" data-dp="ho_so" hidden><div data-tp-ck></div></div><div class="rm-dp" data-dp="bo_sung" hidden><div data-bs></div></div><div class="rm-dp" data-dp="pasc" hidden><div data-dv><div class="dr-skel"><i></i><i></i></div></div></div><div class="rm-dp" data-dp="duyet" hidden><div data-dg><div class="dr-skel"><i></i><i></i></div></div></div></div><footer class="tp-dg-dock-slot" data-dg-dock hidden></footer><footer class="tp-dg-dock-slot tp-pasc-dock-slot" data-rv-dock hidden></footer></section><div class="tp-load-overlay" data-tp-load role="status" aria-live="polite" hidden><div class="tp-load-card"><span class="tp-load-orbit" aria-hidden="true"><i></i>'+TI.ho_so+'</span><b data-tp-load-title>Đang tải hồ sơ</b><small>Đang đồng bộ từ TPAX</small><span class="tp-load-track" aria-hidden="true"><i></i></span><button type="button" class="tp-load-hide" data-tp-load-hide aria-label="Ẩn màn chờ, tiếp tục tải ngầm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6 6m0 0V5m0 5h5M4 20l6-6m0 0v5m0-5H5"/></svg>Ẩn</button></div></div>';
     if(typeof btdHead==='function')queueMicrotask(()=>btdHead(r.so_hs));
     if(typeof mailHead==='function')queueMicrotask(()=>void mailHead(r.so_hs));
     el.addEventListener('click',e=>{if(tpHeadClick(el,e))return;if(e.target===el)closeDetail();else handle(e);});
@@ -3043,10 +3119,11 @@
   /* ms: giữ thông báo lâu hơn cho câu hướng dẫn dài (cùng kiểu al-toast của app) */
   function tpToast(t,ms){if(root.toast&&!ms){try{return root.toast(t);}catch(_){}}const e=document.createElement('div');e.className='al-toast';e.setAttribute('role','status');e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),ms||3800);}
   /* Hộp xác nhận xoá theo kiểu bottom sheet của app (thay confirm() gốc của trình duyệt). Trả về true khi bấm nút xoá. */
-  function askDel({title,text,ok,icon,go}){
+  /* no: chữ nút lui (mặc định "Hủy"); quote: đoạn trích hiện dưới lời nhắc; cls: lớp thêm cho bảng */
+  function askDel({title,text,ok,icon,go,no,quote,cls}){
     return new Promise(res=>{
-      const bg=document.createElement('div');bg.className='dr-sheet-bg tp-cf-sheet'+(go?' is-go':'');
-      bg.innerHTML='<div class="dr-sheet tp-cf" role="alertdialog" aria-modal="true" aria-labelledby="tpCfT" aria-describedby="tpCfD"><span class="tp-cf-i">'+(icon?svg(icon):TRASH)+'</span><h4 id="tpCfT">'+esc(title)+'</h4><p id="tpCfD">'+esc(text)+'</p><div class="tp-cf-a"><button type="button" data-cf="0">Hủy</button><button type="button" class="is-danger" data-cf="1">'+esc(ok)+'</button></div></div>';
+      const bg=document.createElement('div');bg.className='dr-sheet-bg tp-cf-sheet'+(go?' is-go':'')+(cls?' '+cls:'');
+      bg.innerHTML='<div class="dr-sheet tp-cf" role="alertdialog" aria-modal="true" aria-labelledby="tpCfT" aria-describedby="tpCfD"><span class="tp-cf-i">'+(icon?svg(icon):TRASH)+'</span><h4 id="tpCfT">'+esc(title)+'</h4><p id="tpCfD">'+esc(text)+'</p>'+(quote?'<p class="tp-cf-q">“'+esc(quote)+'”</p>':'')+'<div class="tp-cf-a"><button type="button" data-cf="0">'+esc(no||'Hủy')+'</button><button type="button" class="is-danger" data-cf="1">'+esc(ok)+'</button></div></div>';
       let done=false;
       const end=v=>{if(done)return;done=true;document.removeEventListener('keydown',key,true);bg.remove();res(v);};
       const key=e=>{if(e.key==='Escape'){e.stopPropagation();end(false);}};

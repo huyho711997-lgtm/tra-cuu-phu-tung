@@ -11,9 +11,9 @@ function fx(n,{yes=true,job=async()=>({ok:true,msg:'Đã hủy trình PASC, hồ
   vm.createContext(ctx);vm.runInContext(code+';this.go=caseBack;this.chip=stChipHtml;this.sheet=stSheet;this.hint=backBar;',ctx);
   return {ctx,jobs,msgs,asked,chip,rec,rows,bg,tabs,tap:s=>click({target:{closest:x=>x===s||null}})};
 }
-test('nhãn trạng thái chỉ bấm được ở ba bước giám định và trình PASC',()=>{
-  for(const n of ['04','05','06']){const f=fx(n);assert.match(f.ctx.chip(f.rows[0]),/^<button[^>]*data-st-open/);}
-  for(const n of ['07','17','']){const f=fx(n);assert.match(f.ctx.chip(f.rows[0]),/^<em/);}
+test('nhãn trạng thái bấm được ở bước giám định, trình PASC và bước còn trình hủy được (b455)',()=>{
+  for(const n of ['04','05','06','07']){const f=fx(n);assert.match(f.ctx.chip(f.rows[0]),/^<button[^>]*data-st-open/);}
+  for(const n of ['17','']){const f=fx(n);assert.match(f.ctx.chip(f.rows[0]),/^<em/);}
   assert.match(fx('07').ctx.chip({so_hs:'S',trang_thai:'Đã duyệt PASC'}),/is-ok/);assert.match(fx('17').ctx.chip({so_hs:'S',trang_thai:'HSBT hủy'}),/is-bad/);
 });
 test('bảng trạng thái: đánh dấu bước hiện tại, chỉ lùi đúng một bước',()=>{

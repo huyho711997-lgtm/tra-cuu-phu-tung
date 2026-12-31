@@ -5,7 +5,7 @@ const take=(a,b)=>{const i=src.indexOf(a);assert.ok(i>=0,a);const j=src.indexOf(
 const SO='TPAX/XCG-01/2026/0006782';
 function setup(o={}){
   const log=[],toasts=[],row={so_hs:SO,trang_thai:'Chờ duyệt PASC'};
-  const ctx={rows:[row],recBySo:{[SO]:{data:{ma_trang_thai:'TPAX/TTHS/06'}}},openSo:SO,BACK:{},I:{chev:''},esc:String,clean:s=>String(s||'').trim(),
+  const ctx={hyPend:()=>null,hyCan:()=>false,hyBusy:'',rows:[row],recBySo:{[SO]:{data:{ma_trang_thai:'TPAX/TTHS/06'}}},openSo:SO,BACK:{},I:{chev:''},esc:String,clean:s=>String(s||'').trim(),
     refreshOps:new Map(),dEl:()=>({}),tpToast:t=>toasts.push(t),tpRefreshControls(){},setTimeout:fn=>fn(),
     stPaint(){log.push('chip:'+ctx.stChipHtml(row));},tpRefreshHero(){log.push('hero:'+row.trang_thai);},
     tpRequestSourceSync:async(scope,so)=>{log.push('sync:'+scope+':'+so);log.push('during:'+ctx.stChipHtml(row));if(o.syncFail)throw Error('Máy trung gian chưa xác nhận');row.trang_thai=o.after||'Đã duyệt bảo lãnh';},
