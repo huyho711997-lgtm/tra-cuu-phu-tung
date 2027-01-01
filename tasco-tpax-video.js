@@ -13,13 +13,14 @@
     const busy=st.getting===v.bt,label=v.size?mb(v.size):short(v.ngay);
     return '<button type="button" class="tp-vd-t'+(busy?' is-busy':'')+'" data-vd-open="'+esc(v.bt)+'" aria-label="Xem video '+esc(short(v.ngay))+'"'+(busy?' aria-busy="true"':'')+'>'+(label?'<em>'+esc(label)+'</em>':'')+'</button>';
   }
-  /* b467: cùng dạng thẻ giấy tờ (.tp-dgd-r), ô video hiện sẵn */
+  /* b469: cùng khung với "Ảnh cấp đơn" (icon, tiêu đề/phụ đề, mở rộng, nút Lấy lại) cho đồng bộ */
   function html(st){
-    const list=st.v?.videos||[],busy=!!st.busy;
+    const list=st.v?.videos||[],busy=!!st.busy,open=!!st.open;
     const sub=st.err?st.err:st.note?st.note:busy?'Máy trung gian đang xem trên TPAX…':st.v?(list.length?list.length+' video trên TPAX'+(list.length===1&&list[0].ngay?' · '+short(list[0].ngay):''):'Chưa có video trên TPAX'):'Chưa lấy từ TPAX';
-    return '<div class="tp-dgd tp-vd"><article class="tp-dgd-r'+(st.v&&!list.length?' is-no':'')+'"><div class="tp-dgd-h"><span><b>Video hồ sơ</b><small'+(st.err?' class="is-err" role="alert"':' role="status"')+'>'+esc(sub)+'</small></span>'
-      +'<button type="button" class="tp-cd-go" data-vd-get aria-label="'+(st.v?'Lấy lại danh sách video':'Lấy danh sách video')+'"'+(busy?' disabled aria-busy="true"':'')+'>'+RELOAD+'</button></div>'
-      +(list.length?'<div class="tp-vd-list">'+list.map(v=>tile(v,st)).join('')+'</div>':'')+'</article></div>';
+    const body=list.length?'<div class="tp-vd-list">'+list.map(v=>tile(v,st)).join('')+'</div>':'<p class="tp-ht-n">'+(busy?'Máy trung gian đang tìm video…':st.v?'Hồ sơ này chưa có video trên TPAX.':'Chưa lấy từ TPAX.')+'</p>';
+    return '<section class="rb-sec rm-dv-sec tp-ht tp-cd tp-cd-gon'+(open?' is-open':'')+'"><h4><button type="button" class="tp-cd-tg" data-vd-toggle aria-expanded="'+open+'"><span class="tp-cd-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5 21 7.5v9l-5-3z"/></svg></span><span class="tp-cd-tt"><b>Video hồ sơ</b><small'+(st.err?' class="is-err" role="alert"':'')+'>'+esc(sub)+'</small></span><span class="tp-cd-chev" aria-hidden="true"></span></button>'
+      +'<button type="button" class="tp-cd-go" data-vd-get aria-label="'+(busy?'Đang lấy danh sách video':st.v?'Lấy lại danh sách video':'Lấy danh sách video')+'"'+(busy?' disabled aria-busy="true"':'')+'>'+RELOAD+'</button></h4>'
+      +'<div class="tp-cd-body" data-vd-body'+(open?'':' hidden')+'>'+body+'</div></section>';
   }
 
   async function read(client,so){
@@ -92,7 +93,7 @@
   function mount(o){
     const {host,so,client,plate}=o;if(!host||!so)return;
     if(host._so===so)return;host._so=so;
-    const st={v:null,busy:false,getting:'',err:'',note:''};
+    const st={v:null,busy:false,getting:'',err:'',note:'',open:false};
     const alive=()=>host._so===so; /* khung được chuyển chỗ khi tab vẽ lại nên vẫn vẽ lúc tạm rời trang */
     const paint=()=>{if(alive())host.innerHTML=html(st);};
     const list=async()=>{
@@ -112,7 +113,9 @@
       st.getting='';st.note='';paint();
     };
     host.onclick=e=>{
-      if(e.target.closest('[data-vd-get]'))return void list();
+      const tg=e.target.closest('[data-vd-toggle]');
+      if(tg){st.open=!st.open;tg.setAttribute('aria-expanded',String(st.open));tg.closest('.tp-cd').classList.toggle('is-open',st.open);const b=host.querySelector('[data-vd-body]');if(b)b.hidden=!st.open;return;}
+      if(e.target.closest('[data-vd-get]')){st.open=true;return void list();}
       const b=e.target.closest('[data-vd-open]');if(b)return void openVideo(b.dataset.vdOpen);
     };
     paint();
