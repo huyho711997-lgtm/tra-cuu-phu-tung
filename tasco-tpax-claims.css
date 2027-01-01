@@ -5275,3 +5275,42 @@ html.dark #tpaxPage .dr-trinh.is-w3{--tw-c:#fda4a0;--tw-b:rgba(239,68,68,.14);--
 #tpaxPage .dr-lvrow .dr-lv{flex:0 1 auto;min-width:0}
 #tpaxPage .dr-lvrow .dr-lv em{flex:0 1 22px;min-width:9px}
 #tpaxPage .dr-lvrow>small:not(.dr-trinh){flex:none;white-space:nowrap}
+/* ===== b460: khung đầu hồ sơ TPAX sắp xếp lại (premium, thứ bậc rõ) =====
+   Lưới 5 hàng thay cho flex xuống dòng của b455:
+   1 trạng thái (bấm đổi) ............ nghiệp vụ VCX/TNDS
+   2 tên gara (tối đa 2 dòng, không cắt giữa chừng)
+   3 GĐV · ngày mở (đủ chữ, có biểu tượng người)
+   4 ô kính một hàng: SỐ HỒ SƠ (bấm sao chép) | DỰ PHÒNG (bấm chỉnh)
+   5 thanh xử lý mảnh ................ Xử lý 50%
+   Các phần tử giữ nguyên DOM và thao tác cũ; chỉ đặt lại vị trí bằng grid-area. */
+.tp-detail .tp-hero.is-gon{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-areas:"st lh" "nm nm" "mt mt" "so dp" "br pc";column-gap:12px;row-gap:0;align-items:center;padding:14px 16px 13px}
+.tp-detail .tp-hero.is-gon .rm-dv-ht::before,.tp-detail .tp-hero.is-gon .rm-dv-ht::after{order:0;flex:none;height:auto}
+/* hàng 1 */
+.tp-detail.rm-ov .tp-hero.is-gon .rm-dv-ht>.rm-st-chip{grid-area:st!important;justify-self:start;align-self:center;margin:0!important;max-width:100%!important;height:30px}
+.tp-detail .tp-hero.is-gon .rm-dv-ht>.tp-lh-tag{grid-area:lh!important;justify-self:end;align-self:center;height:26px;margin:0;padding:0 10px 0 8px;font-size:10.5px}
+/* hàng 2: tên gara là điểm nhìn chính */
+.tp-detail .tp-hero.is-gon .rm-dv-ht .rm-gname{grid-area:nm!important;margin:13px 0 0!important;font-size:18px!important;line-height:1.22!important;font-weight:800!important;letter-spacing:-.018em!important;-webkit-line-clamp:2!important;text-wrap:balance}
+/* hàng 3: GĐV · ngày, đủ chữ */
+.tp-detail .tp-hero.is-gon .rm-hbar .rm-dv-hs span{grid-area:mt!important;display:flex;align-items:center;gap:6px;margin-top:5px;text-align:left!important;font-size:12px!important;font-weight:600!important;color:rgba(226,238,248,.72)!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-detail .tp-hero.is-gon .rm-hbar .rm-dv-hs span::before{content:"";flex:none;width:14px;height:14px;background:#8fe3d6;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'/%3E%3C/svg%3E") center/contain no-repeat}
+/* hàng 4: ô kính hai cột, nền dựng bằng giả phần tử (không thêm DOM) */
+.tp-detail .tp-hero.is-gon .rm-dv-ht::before{content:"";grid-column:1/-1;grid-row:4;align-self:stretch;margin-top:12px;border-radius:13px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.045));box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1px 0 rgba(255,255,255,.1)}
+.tp-detail .tp-hero.is-gon .rm-dv-ht::after{content:"";grid-column:2;grid-row:4;justify-self:start;align-self:stretch;width:1px;margin:21px 0 9px -6px;background:rgba(255,255,255,.14)}
+.tp-detail .tp-hero.is-gon .tp-hero-id>:is(.tp-hero-so,.tp-hero-dp){position:relative;z-index:1;display:grid!important;align-self:start;align-content:start;row-gap:1px;min-height:0!important;max-width:none!important;height:auto;margin:12px 0 0!important;padding:7px 11px 7px!important;border:0!important;border-radius:15px;background:none!important;color:#fff;text-align:left;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.tp-detail .tp-hero.is-gon .tp-hero-so{grid-area:so!important;justify-self:stretch;justify-content:start;grid-template-columns:minmax(0,max-content) auto;grid-template-areas:"l l" "v i";padding-right:6px!important}
+.tp-detail .tp-hero.is-gon .tp-hero-so::before{content:"Số hồ sơ";grid-area:l}
+.tp-detail .tp-hero.is-gon .tp-hero-so b{grid-area:v;line-height:18px!important;font-size:12.5px!important;font-weight:750!important;letter-spacing:0;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:normal!important}
+.tp-detail .tp-hero.is-gon .tp-hero-so svg{grid-area:i;align-self:start;margin-top:3px;width:13px!important;height:13px!important;margin-left:6px;opacity:.7;color:#8fe3d6}
+.tp-detail .tp-hero.is-gon .tp-hero-dp{grid-area:dp!important;justify-self:end;grid-template-columns:auto auto;grid-template-areas:"l i" "v v";justify-items:end;padding-left:11px!important}
+.tp-detail .tp-hero.is-gon .tp-hero-dp::before{content:"Dự phòng";grid-area:l}
+.tp-detail .tp-hero.is-gon .tp-hero-dp svg{grid-area:i;width:12px!important;height:12px!important;margin-left:5px;stroke:#8fe3d6}
+.tp-detail .tp-hero.is-gon .tp-hero-dp b{grid-area:v;line-height:18px!important;font-size:14px!important;font-weight:800!important;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.tp-detail .tp-hero.is-gon :is(.tp-hero-so,.tp-hero-dp)::before{font-size:9px!important;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:rgba(214,232,244,.6);line-height:1.2}
+.tp-detail .tp-hero.is-gon .tp-hero-id>:is(.tp-hero-so,.tp-hero-dp):active{transform:none;background:rgba(255,255,255,.08)!important}
+.tp-detail .tp-hero.is-gon .tp-hero-id>:is(.tp-hero-so,.tp-hero-dp):focus-visible{outline:2px solid #84e0d2;outline-offset:-2px}
+/* hàng 5: tiến độ */
+.tp-detail .tp-hero.is-gon .rm-hbar .rm-bar{grid-area:br!important;grid-column:1/-1!important;position:relative;z-index:1;height:4px!important;margin:11px 72px 0 0;border-radius:99px;background:rgba(255,255,255,.14)!important;box-shadow:inset 0 1px 1px rgba(0,0,0,.25)}
+.tp-detail .tp-hero.is-gon .rm-hbar .rm-bar i{border-radius:99px;background:linear-gradient(90deg,#4fc7bd,#9cf0e5)!important;box-shadow:0 0 10px rgba(110,231,214,.45)}
+.tp-detail .tp-hero.is-gon .rm-hbar .rm-dv-hs b{grid-area:pc!important;position:relative;z-index:1;justify-self:end;margin:11px 0 0 0;font-size:11px!important;font-weight:750!important;color:rgba(235,244,250,.86)!important;font-variant-numeric:tabular-nums}
+.tp-detail .tp-hero.is-gon .tp-hq-slot{display:none!important}
+@media(max-width:360px){.tp-detail .tp-hero.is-gon{padding:13px 14px 14px}.tp-detail .tp-hero.is-gon .rm-dv-ht .rm-gname{font-size:16.5px!important}.tp-detail .tp-hero.is-gon .tp-hero-so b{font-size:12.5px!important}.tp-detail .tp-hero.is-gon .tp-hero-dp b{font-size:14px!important}}

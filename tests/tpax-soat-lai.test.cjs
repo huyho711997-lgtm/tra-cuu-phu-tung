@@ -58,4 +58,4 @@ test('migration thêm soat_lv2, giữ đủ loại lệnh cũ',()=>{
   const neu=R('supabase/migrations/20261230010000_tpax_jobs_kind_soat_lv2.sql').match(/array\[(.*?)\]/)[1].split(',');
   for(const k of old)assert.ok(neu.includes(k),k);assert.ok(neu.includes("'soat_lv2'"));
 });
-test('đã nạp bản mới trong app',()=>{const m=R('mobile.html');for(const f of ['tasco-tpax-soat.js?v=434-soat-gon','tasco-tpax-claims.js?v=458-ngay-trinh','tasco-tpax-claims.css?v=458-ngay-trinh'])assert.ok(m.includes(f),f);});
+test('đã nạp bản mới trong app',()=>{const m=R('mobile.html');for(const f of ['tasco-tpax-soat.js?v=434-soat-gon','tasco-tpax-claims.js?v=460-khung-dau','tasco-tpax-claims.css?v=460-khung-dau'])assert.ok(m.includes(f),f);});
