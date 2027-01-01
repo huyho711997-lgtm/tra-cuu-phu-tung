@@ -1,7 +1,10 @@
-/* b466/b469: mục Video hồ sơ cùng khung với Ảnh cấp đơn (tp-cd-gon), và trình phát toàn màn hình */
+/* b466/b467: video hồ sơ dạng thẻ giấy tờ và trình phát toàn màn hình */
 .tp-cd-host+.tp-cd-host{margin-top:10px}
 .tp-cd-host[hidden]{display:none}
-.tp-vd-list{display:flex;gap:6px;padding:2px 0;overflow-x:auto;touch-action:pan-x pan-y}
+.tp-dgd.tp-vd{margin:0;padding:0}
+.tp-dgd-list>.tp-cd-host{margin:0;min-width:0}
+.tp-vd .tp-dgd-h small.is-err{color:#b3392c}
+.tp-vd-list{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x pan-y}
 .tp-vd-t{position:relative;box-sizing:border-box;flex:0 0 clamp(61px,23%,76px);aspect-ratio:1;padding:0;border:1px solid var(--ws-line,#d6e2e8);border-radius:9px;background:linear-gradient(150deg,#31505c,#16303a);overflow:hidden}
 .tp-vd-t::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .tp-vd-t::before{content:"";position:absolute;z-index:1;left:50%;top:50%;margin:-6px 0 0 -3px;border:6px solid transparent;border-left:10px solid #16303a}
