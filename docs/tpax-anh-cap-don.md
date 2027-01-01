@@ -11,3 +11,9 @@
 
 ## b255: khối tài liệu gọn lại
 Mỗi đơn một thẻ thu gọn được (đơn cũ cùng biển số đóng sẵn); ảnh và PDF cùng cỡ ô trong một lưới.
+
+## Luồng dự phòng từ "Xem hồ sơ khai thác" của TPAX (extension 1.35.215)
+- Chỉ chạy khi ERP lỗi hoặc không có tệp nào. ERP có tệp thì giữ nguyên như cũ.
+- `erp-jobs.js`: getdetail (theo `so_id` của hồ sơ, đối chiếu `so_hs`) rồi getfilesthumnail (`so_id_hd`, `so_id_dt`, `pm:"BH"`). Chỉ đọc, cần một tab TPAX đang đăng nhập.
+- Kết quả vẫn ở `erp:<số hồ sơ>` (ver 2), thêm `nguon:"tpax"`, nhóm `kind:"khaithac"`; `t` là tên nhóm ảnh TPAX.
+- Hồ sơ đã lưu kết quả rỗng trước đó: bấm "Lấy lại".
