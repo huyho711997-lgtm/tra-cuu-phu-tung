@@ -62,12 +62,15 @@ test('TPAX báo đã bổ sung: tính sự hiện diện riêng, không tự đ�
  for(const k of ['tb','bb'])ctx.pdfVerified.set(code+'|'+k,{n:1,at:Date.now()});
  const h=ctx.dgDocsHtml(code,false);assert.match(h,/data-gcn-pdf="tb"/);assert.match(h,/data-gcn-pdf="bb"/);assert.match(h,/1 PDF trên TPAX/);assert.doesNotMatch(h,/Chưa có ảnh trên TPAX|1 ảnh trên TPAX/);assert.match(h,/Thiếu người tham gia/);assert.equal(ctx.dgDocs(code).miss.length,0);assert.equal(ctx.dgDocs(code).ok,0);
 });
+// b463: chưa có đường dẫn GCN lưu sẵn -> đi qua lệnh contract_pdf như cũ
+const noLink={select(){return this;},eq(){return this;},async maybeSingle(){return {data:null};}};
+const tick=()=>new Promise(r=>setImmediate(r));
 test('mở lại PDF trong cùng hồ sơ dùng RAM; yêu cầu đang chạy dùng chung; tải mới lấy lại bản gốc',async()=>{
  const {pub,req}=await fixture();
  let inserts=0,fetches=0,release;
  const gate=new Promise(r=>release=r);
  let envelope;
- const client={from(){return {insert(v){this.payload=v;inserts++;return this;},select(fields){this.fields=fields;return this;},eq(){return this;},update(){return this;},async single(){await gate;envelope=await R.seal(this.payload.changes.publicKey,docs,this.payload.so_hs,id,'gcn');return {data:{id}};},async maybeSingle(){if(this.fields==='status,result')return {data:{status:'done'}};fetches++;return {data:{changes:{envelope}}};}};}};
+ const client={from(t){if(t==='tpax_catalog')return noLink;return {insert(v){this.payload=v;inserts++;return this;},select(fields){this.fields=fields;return this;},eq(){return this;},update(){return this;},async single(){await gate;envelope=await R.seal(this.payload.changes.publicKey,docs,this.payload.so_hs,id,'gcn');return {data:{id}};},async maybeSingle(){if(this.fields==='status,result')return {data:{status:'done'}};fetches++;return {data:{changes:{envelope}}};}};}};
  let now=Date.now();const cache=G.sessionCache({now:()=>now,ttl:5000});
  const a=cache.load(client,'user',code,'gcn'),b=cache.load(client,'user',code,'gcn');
  assert.equal(a,b);release();assert.equal((await a).docs.length,1);
@@ -83,8 +86,8 @@ test('mở lại PDF trong cùng hồ sơ dùng RAM; yêu cầu đang chạy dù
 });
 test('đóng hồ sơ trong lúc lấy PDF không nạp lại bản rõ vào cache',async()=>{
  let release;const gate=new Promise(r=>release=r);let reads=0;
- const client={from(){return {insert(){return this;},select(){return this;},async single(){await gate;return {data:{id}};},eq(){return this;},async maybeSingle(){reads++;return {data:{status:'done'}};}};}};
- const cache=G.sessionCache(),p=cache.load(client,'user',code,'gcn');cache.clear();release();
+ const client={from(t){if(t==='tpax_catalog')return noLink;return {insert(){return this;},select(){return this;},async single(){await gate;return {data:{id}};},eq(){return this;},async maybeSingle(){reads++;return {data:{status:'done'}};}};}};
+ const cache=G.sessionCache(),p=cache.load(client,'user',code,'gcn');await tick();cache.clear();release();
  assert((await p).closed);assert.equal(reads,0);assert.equal(cache.get('gcn'),null);
 });
 test('PDF lane: tái dùng đúng tab hồ sơ đã chuẩn bị, hồ sơ khác phải mở tab mới',async()=>{
@@ -110,8 +113,8 @@ test('chỉ chuẩn bị đúng BB/TB của hồ sơ đang mở, không mở vie
 });
 test('rời hồ sơ chỉ hủy yêu cầu đọc đang pending bằng đúng job, không chạm job running',async()=>{
  let release;const gate=new Promise(r=>release=r),writes=[];
- const client={from(){return {insert(){return this;},select(){return this;},async single(){await gate;return {data:{id}};},update(v){writes.push({v,eq:[]});this.w=writes.at(-1);return this;},eq(k,v){this.w?.eq.push([k,v]);return this;},async maybeSingle(){throw Error('Không được đọc sau khi rời hồ sơ');}};}};
- const cache=G.sessionCache(),p=cache.load(client,'user',code,'gcn');cache.leave();release();
+ const client={from(t){if(t==='tpax_catalog')return noLink;return {insert(){return this;},select(){return this;},async single(){await gate;return {data:{id}};},update(v){writes.push({v,eq:[]});this.w=writes.at(-1);return this;},eq(k,v){this.w?.eq.push([k,v]);return this;},async maybeSingle(){throw Error('Không được đọc sau khi rời hồ sơ');}};}};
+ const cache=G.sessionCache(),p=cache.load(client,'user',code,'gcn');await tick();cache.leave();release();
  assert((await p).closed);assert.equal(writes.length,1);assert.deepEqual(writes[0].eq,[['id',id],['kind','contract_pdf'],['so_hs',code],['status','pending']]);assert.equal(writes[0].v.status,'error');assert.deepEqual(writes[0].v.changes,{});
 });
 // 1.35.118: hồ sơ chưa trình duyệt không có trong màn Phê duyệt

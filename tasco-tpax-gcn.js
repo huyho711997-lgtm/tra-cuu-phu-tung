@@ -53,6 +53,25 @@
     }
     return out;
   }
+  /* b463: đường dẫn GCN điện tử máy trung gian đã lưu (tpax_catalog 'gcnurl:'+số hồ sơ): tải thẳng, không phải xếp hàng. Bất kỳ trục trặc nào đều quay về lệnh cũ. */
+  const LINK_ROOTS=['https://s3-han02.fptcloud.com/core-insurance-2/','https://s3-han02.fptcloud.com/insurance-core/'],LINK_TTL=24*3600000;
+  async function linked(client,so){
+    try{
+      const r=await client.from('tpax_catalog').select('v').eq('k','gcnurl:'+so).maybeSingle(),v=r.data?.v;
+      if(v?.ver!==1||!(Date.now()-Date.parse(v.at)<LINK_TTL)||!Array.isArray(v.docs)||!v.docs.length||v.docs.length>6)return null;
+      if(!v.docs.every(d=>LINK_ROOTS.some(p=>String(d.url).startsWith(p))))return null;
+      const docs=await Promise.all(v.docs.map(async d=>{
+        const res=await fetch(d.url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)});
+        if(!res.ok)throw Error('http');
+        const buffer=await res.arrayBuffer();
+        if(String.fromCharCode(...new Uint8Array(buffer,0,Math.min(5,buffer.byteLength)))!=='%PDF-')throw Error('pdf');
+        return {name:String(d.name||TYPES.gcn),buffer};
+      }));
+      if(docs.reduce((n,d)=>n+d.buffer.byteLength,0)>MAX)return null;
+      Object.defineProperty(docs,'total',{value:docs.length});
+      return docs;
+    }catch(_){return null;}
+  }
   const query=(client,req,fields)=>client.from('tpax_jobs').select(fields).eq('id',req.id).eq('kind',KIND).eq('so_hs',req.so).maybeSingle();
   /* b392: máy trung gian trả một lệnh PDF trong 2-4 giây, nên 15 giây đầu hỏi mỗi 0,6 giây (trước 1,5 giây làm trễ trung bình 0,75 giây/lệnh), sau đó thưa lại */
   const POLL_FAST=600,POLL_SLOW=1500,POLL_FAST_N=25;
@@ -108,8 +127,10 @@
       const publish=s=>{if(state.status===s)return;state.status=s;for(const fn of state.listeners)try{fn(s);}catch(_){}};
       state.promise=(async()=>{
         let req=requests.get(type)?.req;
-        if(!req||now()-req.at>TTL){req=await create(client,so,type);if(!active()){cancel(client,req);return {closed:true};}requests.set(type,{client,req});}
-        const result=await poll(client,req,{active,onStatus:publish});
+        const direct=type==='gcn'&&!refresh&&!req?await linked(client,so):null;
+        if(!active())return {closed:true};
+        if(!direct&&(!req||now()-req.at>TTL)){req=await create(client,so,type);if(!active()){cancel(client,req);return {closed:true};}requests.set(type,{client,req});}
+        const result=direct?{docs:direct,total:direct.length}:await poll(client,req,{active,onStatus:publish});
         if(!active())return {closed:true};
         if(result.failed||result.docs)requests.delete(type);
         if(result.failed&&MISS_RX.test(result.message||''))misses.set(key,{message:result.message,at:now()});else if(result.docs)misses.delete(key);
