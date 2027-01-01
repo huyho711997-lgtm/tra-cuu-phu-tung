@@ -20,23 +20,29 @@
   }
   function storedOverride(){try{return root.localStorage?.getItem('tasco.phowhisper')||'';}catch(_){return '';}}
 
-  let probe={base:'',at:0,ok:false,info:null};
-  /* Máy trung gian có PhoWhisper sẵn sàng không (nhớ 5 phút nếu có, 30 giây nếu không) */
+  let probe={base:'',at:0,ok:false,info:null},inflight=null;
+  /* Máy trung gian có PhoWhisper sẵn sàng không. Nhớ 5 phút nếu có; nếu không thì nhớ 30 giây,
+     riêng lúc bấm micro (opt.retryBad) luôn hỏi lại vì Tailscale trên iPhone hay "ngủ", lần đầu đánh thức có thể mất vài giây. */
   async function ready(base,opt={}){
     const now=(opt.now||Date.now)(),f=opt.fetch||root.fetch;
     if(!base||typeof f!=='function')return false;
-    if(!opt.force&&probe.base===base&&now-probe.at<(probe.ok?OK_TTL:BAD_TTL))return probe.ok;
-    let ok=false,info=null;
-    try{
-      const signal=typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(opt.timeout||1800):undefined;
-      const r=await f(base+'/health',{cache:'no-store',signal});
-      info=r&&r.ok?await r.json():null;ok=!!(info&&info.ok&&info.service==='phowhisper');
-    }catch(_){ok=false;}
-    probe={base,at:now,ok,info};
-    return ok;
+    if(!opt.force&&probe.base===base&&now-probe.at<(probe.ok?OK_TTL:(opt.retryBad?0:BAD_TTL)))return probe.ok;
+    if(inflight&&inflight.base===base)return inflight.p;
+    const p=(async()=>{
+      let ok=false,info=null;
+      try{
+        const signal=typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(opt.timeout||6000):undefined;
+        const r=await f(base+'/health',{cache:'no-store',signal});
+        info=r&&r.ok?await r.json():null;ok=!!(info&&info.ok&&info.service==='phowhisper');
+      }catch(_){ok=false;}
+      probe={base,at:(opt.now||Date.now)(),ok,info};
+      return ok;
+    })();
+    inflight={base,p};
+    try{return await p;}finally{if(inflight&&inflight.p===p)inflight=null;}
   }
   const info=()=>probe.ok?probe.info:null;
-  function forget(){probe={base:'',at:0,ok:false,info:null};}
+  function forget(){probe={base:'',at:0,ok:false,info:null};inflight=null;}
 
   function tidy(t){
     const s=String(t||'').replace(/\s+/g,' ').trim();

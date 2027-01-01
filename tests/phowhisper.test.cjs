@@ -66,8 +66,8 @@ test('cắt câu: nói ≥0,5 giây rồi im 0,9 giây thì cắt; không đo đ
 });
 
 test('app: nạp tasco-phowhisper.js và Trợ lý AI có trạng thái nghe PhoWhisper, chữ vào ô chat chứ không tự gửi',()=>{
-  assert.match(html,/<script src="tasco-phowhisper\.js\?v=473-pho"><\/script>/);
-  assert.match(html,/const phoP=phoBase\(\);/);
+  assert.match(html,/<script src="tasco-phowhisper\.js\?v=474-danh-thuc"><\/script>/);
+  assert.match(html,/const phoP=phoBase\(true\);/);
   assert.match(html,/if\(phoUrl&&window\.TascoPho\)\{phoStart\(stream,ctx0,phoUrl\);return;\}/);
   assert.match(html,/else if\(k==='micstop'\)\{if\(S\.voice&&S\.voice\.phase==='live'\)phoStop\(\);else voiceStop\(\);\}/);
   assert.match(html,/\.ak-rec\.is-live,\.ak-rec\.is-livebusy\{display:block/);
@@ -107,4 +107,20 @@ test('app: không nghe được chữ nào thì báo, không đổi nội dung �
   await c.phoStop();
   assert.equal(c.S.draft,'Giá ');
   assert.match(c.toasts[0],/Không nghe rõ/);
+});
+
+test('dò máy trung gian: bấm micro thì hỏi lại dù lần trước lỗi, nhiều lần gọi cùng lúc chỉ gửi một yêu cầu',async()=>{
+  P.forget();let calls=0,up=false;
+  const f=async()=>{calls++;await new Promise(r=>setTimeout(r,5));if(!up)throw new TypeError('Load failed');return {ok:true,json:async()=>({ok:true,service:'phowhisper'})};};
+  const [a,b]=await Promise.all([P.ready('https://m.ts.net:8444',{fetch:f}),P.ready('https://m.ts.net:8444',{fetch:f})]);
+  assert.equal(a,false);assert.equal(b,false);assert.equal(calls,1);
+  up=true;
+  assert.equal(await P.ready('https://m.ts.net:8444',{fetch:f}),false);assert.equal(calls,1);   // còn nhớ "chưa được" 30 giây
+  assert.equal(await P.ready('https://m.ts.net:8444',{fetch:f,retryBad:true}),true);assert.equal(calls,2);
+  assert.equal(await P.ready('https://m.ts.net:8444',{fetch:f,retryBad:true}),true);assert.equal(calls,2);   // được rồi thì nhớ 5 phút
+  P.forget();
+});
+test('app: mở Trợ lý AI thì dò sẵn PhoWhisper; không kết nối được thì báo một lần và dùng Gemini',()=>{
+  assert.match(html,/paintTop\(\);paintThread\(\);paintComposer\(true\);\n    if\(S\.needEnd&&S\.messages\.length\)scrollToEnd\(\);\n    phoWarm\(\);/);
+  assert.match(html,/Chưa kết nối được PhoWhisper trên máy trung gian/);
 });

@@ -9778,7 +9778,7 @@ window.TascoAsk=(()=>{
     if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('Thiết bị này chưa hỗ trợ ghi âm trong ứng dụng.');return;}
     phoClear();
     const v0=S.voice={phase:'init'};paintVoice();updateSend();const m0=$('[data-ak=mic]');if(m0)m0.disabled=true;
-    const phoP=phoBase();   // b473: dò máy trung gian song song với xin quyền micro (nhớ kết quả 5 phút)
+    const phoP=phoBase(true);   // b473: dò máy trung gian song song với xin quyền micro (nhớ kết quả 5 phút)
     // chạy song song: tạo + đánh thức AudioContext ngay trong cử chỉ chạm (iOS cần), không đợi xin micro xong
     let ctx0=null;try{const Ctx0=window.AudioContext||window.webkitAudioContext;if(Ctx0){ctx0=new Ctx0();if(ctx0.state==='suspended')ctx0.resume().catch(()=>{});}}catch(_){ctx0=null;}
     v0.ctx0=ctx0;
@@ -9790,6 +9790,7 @@ window.TascoAsk=(()=>{
     const phoUrl=await phoP;
     if(S.voice!==v0||!live()){stream.getTracks().forEach(t=>t.stop());dropCtx();return;}
     if(phoUrl&&window.TascoPho){phoStart(stream,ctx0,phoUrl);return;}   // không có PhoWhisper → cách cũ: gửi ghi âm cho Gemini
+    if(!phoWarned&&window.TascoPho&&window.TascoPho.baseFor(agyBase(),window.TascoPho.storedOverride())){phoWarned=true;toast('Chưa kết nối được PhoWhisper trên máy trung gian (kiểm tra Tailscale trên iPhone đang bật). Lần này dùng Gemini.');}
     const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
     let mr;try{mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);}catch(_){stream.getTracks().forEach(t=>t.stop());dropCtx();S.voice=null;paintVoice();updateSend();toast('Không khởi động được ghi âm.');return;}
     const r=rec={stream,mr,chunks:[],t0:Date.now(),peak:0,hist:new Array(VOICE_BARS).fill(0),cancelled:false,mime:mr.mimeType||mime||'audio/mp4'};
@@ -9819,9 +9820,12 @@ window.TascoAsk=(()=>{
   /* ---------- b473: PhoWhisper (máy trung gian, Tailscale :8444) ---------- */
   const PHO_MAX=180;
   let pho=null;
-  async function phoBase(){
-    try{const P=window.TascoPho;if(!P)return '';const b=P.baseFor(agyBase(),P.storedOverride());return b&&await P.ready(b)?b:'';}catch(_){return '';}
+  /* b474: đánh thức + dò sẵn khi mở Trợ lý AI (Tailscale trên iPhone hay ngủ, lần đầu mất vài giây); bấm micro thì hỏi lại nếu lần trước chưa được. */
+  let phoWarned=false;
+  async function phoBase(retryBad){
+    try{const P=window.TascoPho;if(!P)return '';const b=P.baseFor(agyBase(),P.storedOverride());if(!b)return '';return await P.ready(b,{retryBad:!!retryBad,timeout:retryBad?4500:8000})?b:'';}catch(_){return '';}
   }
+  function phoWarm(){try{if(window.TascoPho&&aiOK())phoBase(false);}catch(_){}}
   const phoSecs=ms=>(ms/1000).toFixed(1).replace('.',',')+' giây';
   function paintLive(){
     const v=S.voice;if(!v||!(v.phase==='live'||v.phase==='livebusy')||!live())return;
@@ -10716,6 +10720,7 @@ window.TascoAsk=(()=>{
     }
     paintTop();paintThread();paintComposer(true);
     if(S.needEnd&&S.messages.length)scrollToEnd();
+    phoWarm();
   }
   async function init(){
     const u=me();
@@ -34017,7 +34022,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-login.js?v=336-dang-nhap"></script>
 <script src="tasco-tpax-mail.js?v=395-nam-don"></script>
 <script src="tasco-tpax-speed.js?v=381-toc-do"></script>
-<script src="tasco-phowhisper.js?v=473-pho"></script>
+<script src="tasco-phowhisper.js?v=474-danh-thuc"></script>
 <script src="tasco-tpax-zshare.js?v=401-gui-zalo-gon"></script>
 <script src="tasco-tpax-soat.js?v=434-soat-gon"></script>
 <script src="tasco-tpax-bentg.js?v=423-ben-tham-gia"></script>
