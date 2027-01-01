@@ -93,7 +93,7 @@ test('thanh tab có viên trượt, tab đổi thì hiện mờ dần và nhớ 
   assert.match(source,/st\.soat=x\.data\.v;if\(openSo===so\)dgPaintSoon\(\);/);
   assert.match(css,/html\.dark \.tp-rv-tot \.is-sum dd\{color:#fff\}/);
   const m=fs.readFileSync(require.resolve('../mobile.html'),'utf8');
-  for(const f of ['tasco-tpax-claims.js?v=468-nut-dong-bo','tasco-tpax-claims.css?v=464-bang-trang-thai','tasco-tpax-erp.js?v=455-duyet-gon'])assert.ok(m.includes(f),f);
+  for(const f of ['tasco-tpax-claims.js?v=468-nut-dong-bo','tasco-tpax-claims.css?v=471-dong-bo-the','tasco-tpax-erp.js?v=455-duyet-gon'])assert.ok(m.includes(f),f);
 });
 test('ảnh cấp đơn một dòng: tên, trạng thái (lỗi ở dòng phụ), nút Lấy',()=>{
   const E=fs.readFileSync(require.resolve('../tasco-tpax-erp.js'),'utf8');
