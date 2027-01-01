@@ -48,7 +48,7 @@ test('b445 hồ sơ chưa duyệt bảo lãnh thì không tích được tệp; 
   assert.match(C.hint({ai:{can_anh:true,tra_loi:'x'}}),/Cần anh quyết/);
 });
 test('b445 bong bóng được nạp và khởi động từ phần hồ sơ',()=>{
-  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=459-tu-tra-loi'));assert.ok(m.includes('tasco-tpax-chat.css?v=459-tu-tra-loi'));
+  const m=R('mobile.html');assert.ok(m.includes('tasco-tpax-chat.js?v=465-zalo-cloud'));assert.ok(m.includes('tasco-tpax-chat.css?v=459-tu-tra-loi'));
   assert.match(R('tasco-tpax-claims.js'),/TascoTpaxChat\?\.boot\(/);
 });
 test('b446 bong bóng kéo được: vị trí luôn nằm trong màn hình, nửa trên thì lời xem trước hiện phía dưới',()=>{

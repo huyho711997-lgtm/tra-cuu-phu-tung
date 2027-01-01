@@ -33,7 +33,7 @@
     const plate=claims?.get(r.so_hs)?.bien_xe||r.bien_so||'';
     return (tep?.get(r.id)||[]).filter(k=>FILES[k]).map(k=>'<button type="button" class="gc-sent"'+(r.so_hs?' data-gc-claim="'+esc(r.so_hs)+'"':'')+'><i>PDF</i><span><b>'+FILES[k]+'</b><small>'+(plate?esc(plate)+' · ':'')+'đã gửi</small></span></button>').join('');
   }
-  /* b450: ảnh gara gửi (kho riêng zalo-anh, đường dẫn có hạn). urls = Map(đường dẫn -> url) */
+  /* b450/b465: ảnh gara gửi (Cloudinary riêng tư, đường dẫn 'cld:'; ảnh cũ còn ở kho zalo-anh). urls = Map(đường dẫn -> url) */
   function picsHtml(r,urls){
     const p=Array.isArray(r.anh_gui)?r.anh_gui:[];
     return p.length?'<div class="gc-pics'+(p.length===1?' is-one':'')+'">'+p.map(x=>urls?.get(x)?'<button type="button" data-gc-pic="'+esc(urls.get(x))+'" aria-label="Xem ảnh"><img src="'+esc(urls.get(x))+'" alt="Ảnh gara gửi"></button>':'<i></i>').join('')+'</div>':'';
@@ -376,7 +376,9 @@
       if(S.open){
         if(Date.now()-S.urlAt>3e6){S.urls=new Map();S.urlAt=Date.now();} // đường dẫn sống 1 giờ
         const can=S.rows.filter(x=>key(x)===S.open).slice(0,20).flatMap(x=>x.anh_gui||[]).filter(p=>!S.urls.has(p));
-        if(can.length){const u=await db.storage.from('zalo-anh').createSignedUrls(can,3600);if(!u.error)for(const x of u.data||[])if(x.signedUrl)S.urls.set(x.path,x.signedUrl);}
+        const cld=can.filter(p=>p.startsWith('cld:')),cu=can.filter(p=>!p.startsWith('cld:'));
+        if(cld.length){const u=await db.functions.invoke('tasco-tpax-zalo-anh',{body:{action:'zalo-urls',paths:cld}});if(!u.error)for(const [p,url] of Object.entries(u.data?.urls||{}))S.urls.set(p,url);}
+        if(cu.length){const u=await db.storage.from('zalo-anh').createSignedUrls(cu,3600);if(!u.error)for(const x of u.data||[])if(x.signedUrl)S.urls.set(x.path,x.signedUrl);}
       }
       if(S.box||S.open){const c=await db.from(CFG).select('*').eq('id',1);if(!c.error)S.cfg=c.data?.[0]||null;}
       if(S.box){

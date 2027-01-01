@@ -111,3 +111,20 @@ test('b206: bộ còn hạn ở tài khoản đã bỏ khoá thì tạo bộ m�
   assert.deepEqual((await call(h,{action:'urls',so:SO})).body.items,[]);
   const r=await call(h,{action:'sign-upload',so:SO,bts:[5]});assert.notEqual(r.body.token,tok);assert.match(r.body.uploadUrl,/\/rieng\//);
 });
+
+test('b465 ảnh Zalo: ký tải lên riêng tư, đường dẫn xem có chữ ký, xoá đúng ảnh; chặn tên lạ và người không phải admin',async()=>{
+  const m=await import(path.join(__dirname,'..','supabase','functions','tasco-tpax-zalo-anh','handler.mjs')),f=fakeDb(),calls=[];
+  const h=m.createHandler({createClient:f.createClient,env:k=>ENV[k],now:()=>T0,fetchImpl:async(u,o)=>{calls.push([u,o.method]);return new Response('{}');}});
+  const name='2026-12/'+'a'.repeat(24),pic='cld:demo:'+name;
+  const s=await call(h,{action:'zalo-sign',names:[name]});
+  assert.equal(s.status,200);assert.equal(s.body.items[0].path,pic);
+  const {signature,api_key,...p}=s.body.items[0].fields;
+  assert.equal(p.public_id,'tpax-zalo/'+name);assert.equal(p.type,'authenticated');assert.equal(signature,await m.signParams(p,'abcd'));
+  const u=await call(h,{action:'zalo-urls',paths:[pic]});
+  assert.match(u.body.urls[pic],/\/image\/authenticated\/s--.{8}--\/tpax-zalo\/2026-12\/a{24}\.jpg$/);
+  assert.equal((await call(h,{action:'zalo-delete',paths:[pic]})).body.ok,true);
+  assert.match(calls.at(-1)[0],/public_ids\[\]=tpax-zalo%2F2026-12%2Fa{24}$/);assert.equal(calls.at(-1)[1],'DELETE');
+  for(const bad of [{action:'zalo-sign',names:['../x']},{action:'zalo-urls',paths:['cld:demo:tpax/k/1']},{action:'zalo-delete',paths:[]}])assert.equal((await call(h,bad)).status,400);
+  const other=m.createHandler({createClient:fakeDb({role:'user'}).createClient,env:k=>ENV[k]});
+  assert.equal((await call(other,{action:'zalo-urls',paths:[pic]})).status,403);
+});
