@@ -1,14 +1,20 @@
-/* b466: mục Video hồ sơ (dùng lại khung .tp-cd) và trình phát toàn màn hình */
+/* b466/b467: video hồ sơ dạng thẻ giấy tờ và trình phát toàn màn hình */
 .tp-cd-host+.tp-cd-host{margin-top:10px}
 .tp-cd-host[hidden]{display:none}
-.tp-vd .tp-vd-face{position:relative;background:linear-gradient(150deg,#31505c,#16303a)}
-.tp-vd .tp-vd-face::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(0,0,0,.3)}
-.tp-vd .tp-vd-face::before{content:"";position:absolute;z-index:1;left:50%;top:50%;margin:-6px 0 0 -3px;border:6px solid transparent;border-left:10px solid #16303a}
-.tp-vd .tp-vd-face em{position:absolute;right:3px;bottom:3px;font-size:9px;font-weight:800;font-style:normal;line-height:1;color:#fff;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:5px}
-.tp-vd .tp-vd-t.is-busy .tp-vd-face::before{display:none}
-.tp-vd .tp-vd-t.is-busy .tp-vd-face::after{background:transparent;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;box-sizing:border-box;box-shadow:none;animation:tpVdSpin .8s linear infinite}
+.tp-dgd.tp-vd{margin:0;padding:0}
+.tp-dgd-list>.tp-cd-host{margin:0;min-width:0}
+.tp-vd .tp-dgd-h small.is-err{color:#b3392c}
+.tp-vd-get{flex:none;border:1px solid var(--ws-line,#d6e2e8);border-radius:999px;background:var(--ws-soft,#eef5f6);color:#3b7580;padding:7px 12px;font-family:inherit;font-size:11px;font-weight:800;line-height:1}
+.tp-vd-get:disabled{opacity:.55}
+.tp-vd-list{display:flex;gap:6px;overflow-x:auto;touch-action:pan-x pan-y}
+.tp-vd-t{position:relative;box-sizing:border-box;flex:0 0 clamp(61px,23%,76px);aspect-ratio:1;padding:0;border:1px solid var(--ws-line,#d6e2e8);border-radius:9px;background:linear-gradient(150deg,#31505c,#16303a);overflow:hidden}
+.tp-vd-t::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.tp-vd-t::before{content:"";position:absolute;z-index:1;left:50%;top:50%;margin:-6px 0 0 -3px;border:6px solid transparent;border-left:10px solid #16303a}
+.tp-vd-t em{position:absolute;right:3px;bottom:3px;font-size:9px;font-weight:800;font-style:normal;line-height:1;color:#fff;background:rgba(0,0,0,.55);padding:3px 5px;border-radius:5px;white-space:nowrap}
+.tp-vd-t.is-busy::before{display:none}
+.tp-vd-t.is-busy::after{background:transparent;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;box-sizing:border-box;box-shadow:none;animation:tpVdSpin .8s linear infinite}
 @keyframes tpVdSpin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.tp-vd .tp-vd-t.is-busy .tp-vd-face::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.tp-vd-t.is-busy::after{animation:none}}
 .tp-vd-pl{position:fixed;inset:0;z-index:99999;background:#06121a;color:#fff;display:flex;flex-direction:column;font-family:inherit}
 .tp-vd-top{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 14px 14px}
 .tp-vd-top b{display:block;font-size:14px}.tp-vd-top small{font-size:11px;opacity:.65}

@@ -2602,10 +2602,19 @@
     if(k==='duyet'&&typeof dgPaint==='function')dgPaint();
     if(k==='pasc'&&typeof rvPaint==='function')rvPaint();   // trạng thái có thể vừa đổi: khóa / mở đúng bước
   }
+  /* b467: thẻ Video nằm ngay dưới thẻ "Giấy tờ bắt buộc" ở bước Giấy tờ; tab Giấy tờ thì dưới Ảnh cấp đơn.
+     Chỉ chuyển chỗ đúng một khung, nên tab vẽ lại không mất trạng thái đang lấy video. */
+  function vdPlace(el,k){
+    const vd=el._vd||(el._vd=el.querySelector('[data-tp-video]'));if(!vd)return;
+    const box=k==='duyet'?el.querySelector('[data-dg]'):null,slot=box?.querySelector('[data-vd-slot]'),home=el.querySelector('[data-tp-cd]');
+    if(slot){if(vd.parentNode!==slot.parentNode||slot.nextSibling!==vd)slot.after(vd);}
+    else if(home&&home.nextSibling!==vd)home.after?.(vd);
+    vd.hidden=!(k==='ho_so'||k==='duyet')||(!slot&&!!box?.querySelector('.tp-dg-steps'));
+    if(!vd.hidden&&client)root.TascoTpaxVideo?.mount({host:vd,so:openSo,client,checkRelay:tpRefreshRelay,wait:phWait,plate:el.querySelector('.rb-sh-t h3')?.textContent||''});
+  }
   /* b248: ảnh cấp đơn (ERP) hiện ở tab Giấy tờ và Duyệt giá */
   function cdShow(el,k){
-    const vd=el.querySelector('[data-tp-video]');
-    if(vd){vd.hidden=!(k==='ho_so'||k==='duyet');if(!vd.hidden&&client)root.TascoTpaxVideo?.mount({host:vd,so:openSo,client,checkRelay:tpRefreshRelay,wait:phWait,plate:el.querySelector('.rb-sh-t h3')?.textContent||''});}
+    vdPlace(el,k);
     const host=el.querySelector('[data-tp-cd]');if(!host)return;
     host.hidden=!(k==='ho_so'||k==='duyet');
     if(!host.hidden&&client)root.TascoTpaxErp?.mount({host,so:openSo,client,checkRelay:tpRefreshRelay,wait:phWait});
@@ -6339,7 +6348,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         '<div class="tp-dgd-act" role="group" aria-label="Đánh giá '+esc(r.l)+'"><button type="button" class="tp-dgd-b is-ok" data-dgd-m="'+r.k+'|ok" aria-pressed="'+(r.mark==='ok')+'"'+dis+'>'+DGI.ok+'Hợp lệ</button><button type="button" class="tp-dgd-b is-bad" data-dgd-m="'+r.k+'|bad" aria-pressed="'+(r.mark==='bad')+'"'+dis+'>'+DGI.warn+'Chưa hợp lệ</button></div></article>';
     };
     /* b406: người dùng bỏ dòng chú thích cuối danh sách giấy tờ cho gọn */
-    return '<section class="tp-dgd" aria-label="Giấy tờ bắt buộc">'+sum+'<div class="tp-dgd-list">'+ds.rows.map(row).join('')+'</div></section>';
+    return '<section class="tp-dgd" aria-label="Giấy tờ bắt buộc">'+sum+'<div class="tp-dgd-list"><i data-vd-slot hidden></i>'+ds.rows.map(row).join('')+'</div></section>';
   }
   /* Mở bản nháp lý do; chỉ đổi đánh giá khi người dùng bấm Lưu. */
   function dgDocReason(k,opt){
@@ -6450,7 +6459,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
         '<div class="tp-dgd-act" role="group" aria-label="Đánh giá '+esc(r.l)+'"><button type="button" class="tp-dgd-b is-ok" data-dgd-m="'+esc(r.k)+'|ok" aria-pressed="'+(r.mark==='ok')+'"'+(d2||(r.have?'':' disabled'))+'>'+DGI.ok+'Hợp lệ</button><button type="button" class="tp-dgd-b is-bad" data-dgd-m="'+esc(r.k)+'|bad" aria-pressed="'+(r.mark==='bad')+'"'+d2+'>'+DGI.warn+'Chưa hợp lệ</button></div></article>';
     };
     /* b406: bỏ khối "Bổ sung sau khi sửa xe xong" và dòng chú thích cuối danh sách (người dùng yêu cầu cho gọn) */
-    const docs='<section class="tp-dgd" aria-label="Chứng từ hồ sơ">'+sum+phWait+'<div class="tp-dgd-list">'+shown.map(row).join('')+'</div>'+(shown.length?'':'<p class="tp-hint">Đã soát hết chứng từ.</p>')+'</section>';
+    const docs='<section class="tp-dgd" aria-label="Chứng từ hồ sơ">'+sum+phWait+'<div class="tp-dgd-list"><i data-vd-slot hidden></i>'+shown.map(row).join('')+'</div>'+(shown.length?'':'<p class="tp-hint">Đã soát hết chứng từ.</p>')+'</section>';
     const ok2=st.after==='approved'?'<div class="tp-rv-after"><p>'+DGI.ok+'Đã duyệt hồ sơ trên TPAX.</p><button type="button" class="dt-btn" data-dg-zalo="submitter">'+DGI.zalo+'Gửi người trình qua Zalo</button><button type="button" class="dt-btn tp-zq-after" data-zq-open>'+DGI.zalo+'Gửi file cho cố vấn</button></div>':'';
     const zl='<button type="button" class="dt-btn" data-dg-zalo="sum">'+DGI.zalo+'<span class="tp-dg-act-t"><b>Gửi Zalo</b><small>Nhắn tóm tắt hồ sơ</small></span></button>';
     const act='<div class="tp-dg-dock" aria-label="Quyết định hồ sơ bồi thường">'+ok2+(stage.k!=='wait'||(!s.need&&hsDone(so))?'<div class="tp-dg-dock-tools">'+zl+'</div>':
@@ -6505,7 +6514,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const box=dEl()?.querySelector('[data-dg]');if(!box)return;
     const a=document.activeElement,keepSwitch=!!(a&&box.contains(a)&&a.matches('[data-dg-onlych]'));if(a&&box.contains(a)&&a.matches('input')&&!keepSwitch)return;
     const rec=recBySo[openSo]||null,body=dEl().querySelector('.rb-body'),sc=body?.scrollTop;
-    box.innerHTML=dgHtml(rec);
+    box.innerHTML=dgHtml(rec);if(typeof vdPlace==='function')vdPlace(dEl(),dvTab);
     {const sv=openSo&&root.TascoTpaxSoat&&dgGet(openSo),sh=sv&&sv.loaded&&dgStage(openSo).k==='wait'?root.TascoTpaxSoat.html(sv.soat,{docs:soatDocs(openSo),trinh:rows.find(x=>x.so_hs===openSo)?.duyet?.trinh,nguoi:rows.find(x=>x.so_hs===openSo)?.duyet?.nguoi,open:sv.soatAll,mo:sv.soatMo,vua:sv.soatVua,the:sv.soatThe??dgSoatN(openSo)>0,theVua:sv.soatTheVua,run:soatRunOf(openSo),icons:{ok:DGI.ok,chev:I.chev,sync:DGI.sync}}):'';if(sh&&!box.querySelector('[data-dg-view="gia"][aria-selected="true"]')){/* b455: thẻ soát chỉ ở bước Giấy tờ */const at=box.querySelector('.tp-dg-view');if(at)at.insertAdjacentHTML('afterend',sh);else box.insertAdjacentHTML('afterbegin',sh);}}
     const head=dEl().querySelector('[data-dg-top]');
     if(head){const card=box.querySelector('.tp-dg-approved');head.replaceChildren(...(card?[card]:[]));head.hidden=dvTab!=='duyet'||!card;}
