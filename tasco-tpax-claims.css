@@ -5314,3 +5314,6 @@ html.dark #tpaxPage .dr-trinh.is-w3{--tw-c:#fda4a0;--tw-b:rgba(239,68,68,.14);--
 .tp-detail .tp-hero.is-gon .rm-hbar .rm-dv-hs b{grid-area:pc!important;position:relative;z-index:1;justify-self:end;margin:11px 0 0 0;font-size:11px!important;font-weight:750!important;color:rgba(235,244,250,.86)!important;font-variant-numeric:tabular-nums}
 .tp-detail .tp-hero.is-gon .tp-hq-slot{display:none!important}
 @media(max-width:360px){.tp-detail .tp-hero.is-gon{padding:13px 14px 14px}.tp-detail .tp-hero.is-gon .rm-dv-ht .rm-gname{font-size:16.5px!important}.tp-detail .tp-hero.is-gon .tp-hero-so b{font-size:12.5px!important}.tp-detail .tp-hero.is-gon .tp-hero-dp b{font-size:14px!important}}
+
+/* b461: thẻ "đã được duyệt" dùng khoảng cách chung của màn hồ sơ, không cộng thêm lề dưới riêng */
+.tp-detail [data-dg-top]>.tp-dg-notices:last-child{margin-bottom:0}
