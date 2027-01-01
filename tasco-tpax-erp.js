@@ -4,6 +4,7 @@
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxErp=api;})(typeof self!=='undefined'?self:this,function(root){'use strict';
   const STORES=['https://file-cdn.baohiemtasco.vn/','https://storage.baohiemtasco.vn/','https://img-editor.baohiemtasco.vn/','https://s3-han02.fptcloud.com/core-insurance-2/','https://s3-han02.fptcloud.com/insurance-core/'],MIN=129,VER=2;
   const safe=u=>STORES.some(p=>String(u).startsWith(p)),isImg=f=>!f.k||f.k==='img';
+  const RELOAD='<svg class="ws-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>'; /* b468: icon Lấy lại, đồng bộ mục Video hồ sơ */
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const day=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v||'');return m?m[3]+'/'+m[2]+'/'+m[1]:'';};
   const running=new Map(),asked=new Set();
@@ -44,7 +45,7 @@
     /* b455: gọn thành một dòng: biểu tượng, tên, trạng thái (lỗi ghi ngay dòng phụ), nút Lấy; bấm dòng để mở danh sách như trước */
     const sub=st.err?st.err:busy?'Máy trung gian đang tìm trên ERP…':st.v?(all.length||nDoc?[all.length?all.length+' ảnh':'',nDoc?nDoc+' tệp':''].filter(Boolean).join(' · '):'Không thấy đơn trên ERP'):'Chưa lấy từ ERP';
     return '<section class="rb-sec rm-dv-sec tp-ht tp-cd tp-cd-gon'+(open?' is-open':'')+'"><h4><button type="button" class="tp-cd-tg" data-cd-toggle aria-expanded="'+open+'"><span class="tp-cd-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="tp-cd-tt"><b>Ảnh cấp đơn</b><small'+(st.err?' class="is-err" role="alert"':'')+'>'+esc(sub)+'</small></span><span class="tp-cd-chev" aria-hidden="true"></span></button>'
-      +'<button type="button" class="tp-cd-go" data-cd-get aria-label="'+(busy?'Đang lấy tài liệu cấp đơn':st.v?'Lấy lại tài liệu cấp đơn':'Lấy tài liệu cấp đơn')+'"'+(busy?' disabled aria-busy="true"':'')+'>'+(busy?'Đang lấy':st.v?'Lấy lại':'Lấy')+'</button></h4>'
+      +'<button type="button" class="tp-cd-go" data-cd-get aria-label="'+(busy?'Đang lấy tài liệu cấp đơn':st.v?'Lấy lại tài liệu cấp đơn':'Lấy tài liệu cấp đơn')+'"'+(busy?' disabled aria-busy="true"':'')+'>'+RELOAD+'</button></h4>'
       +'<div class="tp-cd-body" data-cd-body'+(open?'':' hidden')+'>'+body+'</div></section>';
   }
 

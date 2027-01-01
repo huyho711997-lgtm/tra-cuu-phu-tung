@@ -6,9 +6,10 @@ test('b466: mục Video hiện số video, cỡ tệp, lỗi; app đã nạp b�
   const h=V.html({v:{videos:[{bt:'1',ngay:'31/12/2026 11:34',size:4750000}]},open:true});
   assert.ok(h.includes('1 video trên TPAX')&&h.includes('tp-dgd-r')&&h.includes('4,5 MB')&&h.includes('31/12 11:34'));
   assert.ok(V.html({v:{videos:[]}}).includes('Chưa có video trên TPAX'));
+  assert.ok(V.html({v:{videos:[{bt:'1',ngay:'a',size:1}]}}).includes('class="tp-cd-go"'));
   assert.ok(V.html({err:'<x>'}).includes('&lt;x&gt;'));
   assert.equal(V.ready({path:'cld:a:b',up:new Date(Date.now()-25*3600000).toISOString()}),false);
-  assert.ok(R('mobile.html').includes('tasco-tpax-video.js?v=467-the-video'));
+  assert.ok(R('mobile.html').includes('tasco-tpax-video.js?v=468-nut-dong-bo'));
   assert.ok(R('tasco-tpax-claims.js').includes('data-tp-video'));
 });
 

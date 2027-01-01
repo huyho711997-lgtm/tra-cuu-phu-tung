@@ -3400,9 +3400,15 @@ html.dark .tp-ht h4 .rb-chip.is-ok{background:rgba(52,168,120,.2);color:#86dcb0}
 .tp-cd>*,.tp-cd-c{min-width:0;max-width:100%}
 .tp-cd h4{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
 .tp-cd .tp-ph-s span::first-letter{text-transform:uppercase}
-.tp-cd-go{flex:none;min-height:34px;padding:0 14px;border:1px solid var(--ws-line,#d6e2e8);border-radius:12px;background:var(--ws-soft,#edf5f7);color:var(--ws-accent-text,#2f6f78);font-family:inherit;font-size:12px;font-weight:800;line-height:1;letter-spacing:0;text-transform:none;cursor:pointer;touch-action:manipulation}
-.tp-cd-go:disabled{opacity:.6;cursor:default}
+/* b468: nút "Lấy lại" dạng icon tròn, xoay khi đang lấy — dùng chung cho Ảnh cấp đơn và Video hồ sơ */
+.tp-cd-go{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid var(--ws-line,#d6e2e8);border-radius:11px;background:var(--ws-soft,#edf5f7);color:var(--ws-accent-text,#2f6f78);cursor:pointer;touch-action:manipulation;transition:transform .15s ease}
+.tp-cd-go .ws-icon{width:17px;height:17px}
+.tp-cd-go:disabled{opacity:.6;cursor:wait}
+.tp-cd-go:not(:disabled):active{transform:scale(.84)}
 .tp-cd-go:focus-visible{outline:2px solid var(--ws-accent-text,#2f6f78);outline-offset:2px}
+.tp-cd-go[aria-busy="true"] .ws-icon{animation:tpCdGoSpin 1s linear infinite}
+@keyframes tpCdGoSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tp-cd-go[aria-busy="true"] .ws-icon{animation:none}}
 /* b255: thẻ đơn gọn, lưới ô đều nhau */
 .tp-cd-grp{margin:10px 0 6px;font-size:11px;font-weight:800;color:var(--ws-muted,#566a76)}
 .tp-cd-c{margin:0 0 8px;border:1px solid var(--ws-line,#d6e2e8);border-radius:14px;background:var(--ws-surface,#fff);overflow:hidden}
@@ -5063,7 +5069,6 @@ html.dark .tp-detail .rm-dtabs button.is-on em{background:#5fd0c7;color:#0d1b2e}
 html.dark .tp-cd-gon .tp-cd-tt small.is-err{color:#ff9d9d}
 .tp-cd-gon .tp-cd-chev{flex:none;width:7px;height:7px;margin:0 4px;border:solid var(--ws-muted,#587484);border-width:0 1.8px 1.8px 0;transform:rotate(45deg);transition:transform .25s;opacity:.6}
 .tp-cd-gon.is-open .tp-cd-chev{transform:rotate(-135deg)}
-.tp-cd-gon .tp-cd-go{min-height:34px;padding:0 14px;border-radius:11px;font-size:13px}
 .tp-cd-gon .tp-cd-body:not([hidden]){margin-top:10px;animation:tpDpIn .24s cubic-bezier(.3,.9,.3,1) both}
 /* hai bước Giấy tờ → Giá, viên nền trượt theo bước */
 .tp-dg-view.tp-dg-steps{position:relative;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:0;padding:4px;border-radius:16px}

@@ -2,6 +2,7 @@
    bấm vào video nào mới lấy video đó đưa lên Cloudinary (riêng tư, tự xoá sau 1 ngày). Danh sách ở tpax_catalog k='video:'+số hồ sơ. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;else root.TascoTpaxVideo=api;})(typeof self!=='undefined'?self:this,function(root){'use strict';
   const MIN=218,FRESH=23*3600000;
+  const RELOAD='<svg class="ws-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>'; /* b468: icon Lấy lại, đồng bộ mục Ảnh cấp đơn */
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const mb=n=>n?(n/1048576).toFixed(1).replace('.',',')+' MB':'';
   const short=v=>{const m=/^(\d\d\/\d\d)\/\d{4}\s+(\d\d:\d\d)/.exec(v||'');return m?m[1]+' '+m[2]:String(v||'');};
@@ -17,7 +18,7 @@
     const list=st.v?.videos||[],busy=!!st.busy;
     const sub=st.err?st.err:st.note?st.note:busy?'Máy trung gian đang xem trên TPAX…':st.v?(list.length?list.length+' video trên TPAX'+(list.length===1&&list[0].ngay?' · '+short(list[0].ngay):''):'Chưa có video trên TPAX'):'Chưa lấy từ TPAX';
     return '<div class="tp-dgd tp-vd"><article class="tp-dgd-r'+(st.v&&!list.length?' is-no':'')+'"><div class="tp-dgd-h"><span><b>Video hồ sơ</b><small'+(st.err?' class="is-err" role="alert"':' role="status"')+'>'+esc(sub)+'</small></span>'
-      +'<button type="button" class="tp-vd-get" data-vd-get aria-label="'+(st.v?'Lấy lại danh sách video':'Lấy danh sách video')+'"'+(busy?' disabled aria-busy="true"':'')+'>'+(busy?'Đang lấy':st.v?'Lấy lại':'Lấy')+'</button></div>'
+      +'<button type="button" class="tp-cd-go" data-vd-get aria-label="'+(st.v?'Lấy lại danh sách video':'Lấy danh sách video')+'"'+(busy?' disabled aria-busy="true"':'')+'>'+RELOAD+'</button></div>'
       +(list.length?'<div class="tp-vd-list">'+list.map(v=>tile(v,st)).join('')+'</div>':'')+'</article></div>';
   }
 

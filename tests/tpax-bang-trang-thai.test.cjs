@@ -40,5 +40,5 @@ test('CSS: chú thích không dùng lại .tp-st-n (số bước của tp-dg-ste
   const b=css.slice(css.indexOf('b464: bảng chuyển trạng thái'));
   assert.ok(b.length>100);assert.doesNotMatch(b,/\.tp-st-n[{ ]/);assert.match(b,/\.tp-st-note\{/);
   assert.match(b,/html\.dark \.tp-st-s\.is-on \.tp-st-node/);assert.match(b,/prefers-reduced-motion:reduce\)\{\.tp-st-sheet \.tp-st-flow \.tp-st-s\{animation:none/);
-  assert.match(fs.readFileSync(require.resolve('../mobile.html'),'utf8'),/tasco-tpax-claims\.js\?v=467-the-video/);
+  assert.match(fs.readFileSync(require.resolve('../mobile.html'),'utf8'),/tasco-tpax-claims\.js\?v=468-nut-dong-bo/);
 });

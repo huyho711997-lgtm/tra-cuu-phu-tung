@@ -33,5 +33,5 @@ test('thẻ đặt ngay trước ngày mở ở chân thẻ, có màu cho chế 
   assert.match(src,/\+ageHtml\(r\)\+'<small>'\+dmy\(r\.ngay_mo\)/);
   for(const k of [1,2,3,4]){assert.match(css,new RegExp('#tpaxPage \\.dr-age\\.is-l'+k+'\\{'));assert.match(css,new RegExp('html\\.dark #tpaxPage \\.dr-age\\.is-l'+k+'\\{'));}
   const m=fs.readFileSync(require.resolve('../mobile.html'),'utf8');
-  for(const f of ['tasco-tpax-claims.js?v=467-the-video','tasco-tpax-claims.css?v=464-bang-trang-thai'])assert.ok(m.includes(f),f);
+  for(const f of ['tasco-tpax-claims.js?v=468-nut-dong-bo','tasco-tpax-claims.css?v=464-bang-trang-thai'])assert.ok(m.includes(f),f);
 });
