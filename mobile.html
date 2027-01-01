@@ -9019,7 +9019,6 @@ window.TascoAsk=(()=>{
   }
   function send(raw,keep,spoken){
     if(!B||S.busy||S.voice)return;
-    phoClear();
     if(S.attBusy){toast('Đang đọc tệp đính kèm — đợi một chút.');return;}
     const text=String(raw!==undefined?raw:S.draft).trim(),att=keep||S.att.slice();
     if(!text&&!att.length){$('[data-ak-input]')?.focus();return;}
@@ -9734,21 +9733,12 @@ window.TascoAsk=(()=>{
     const comp=$('[data-ak-comp]');if(!comp||!live())return;
     let el=comp.querySelector('[data-ak-rec]');
     const mic=comp.querySelector('[data-ak=mic]');if(mic)mic.disabled=!B||S.busy||!!S.voice;
-    if(!S.voice){if(el)el.remove();comp.classList.remove('is-rec','is-live','is-lvbusy');return;}
+    if(!S.voice){if(el)el.remove();comp.classList.remove('is-rec');return;}
     comp.classList.add('is-rec');
     const phase=S.voice.phase;
     if(el&&el.dataset.phase===phase)return;
     if(!el){el=document.createElement('div');el.setAttribute('data-ak-rec','');comp.appendChild(el);}
     el.dataset.phase=phase;el.className='ak-rec is-'+phase;
-    /* b473: PhoWhisper trên máy trung gian — ô chat giữ nguyên, chữ hiện theo từng câu, bấm ✓ thì chữ vào ô để sửa rồi mới gửi */
-    const lv=phase==='live'||phase==='livebusy';
-    comp.classList.toggle('is-live',lv);comp.classList.toggle('is-lvbusy',phase==='livebusy');
-    if(lv){
-      el.innerHTML='<div class="ak-lv-tx" data-ak-lvtx aria-live="polite"></div><div class="ak-lv-eng"><span class="g" aria-hidden="true"></span>PhoWhisper · máy trung gian<span class="r" data-ak-lvr></span></div>'
-        +'<div class="ak-lv-row"><button type="button" class="ak-lv-x" data-ak="miccancel" aria-label="Huỷ ghi âm">'+IC.x+'</button><div class="ak-lv-mid"><i class="ak-lv-dot" aria-hidden="true"></i><span class="ak-lv-wave" data-ak-wave aria-hidden="true">'+'<i></i>'.repeat(VOICE_BARS)+'</span><span class="ak-lv-busy" aria-hidden="true"></span><span class="ak-lv-t" data-ak-rect>'+fmtClock(Math.floor((Date.now()-(S.voice.t0||Date.now()))/1000))+'</span></div>'
-        +'<button type="button" class="ak-lv-ok" data-ak="micstop" aria-label="Xong, đưa chữ vào ô chat"'+(phase==='livebusy'?' disabled':'')+'>'+IC.check+'</button></div>';
-      S.voice.key='';paintLive();return;
-    }
     el.innerHTML=phase==='init'
       ?'<button type="button" class="ak-rec-x" data-ak="miccancel" aria-label="Huỷ ghi âm">'+IC.x+'</button><div class="ak-rec-mid"><div class="ak-wave" aria-hidden="true">'+'<i></i>'.repeat(VOICE_BARS)+'</div><div class="ak-rec-t"><i class="ak-spin" aria-hidden="true"></i><span>Đang bật micro…</span></div></div><button type="button" class="ak-rec-ok" disabled aria-label="Chưa sẵn sàng">'+IC.check+'</button>'
     :phase==='rec'
@@ -9764,8 +9754,6 @@ window.TascoAsk=(()=>{
     try{if(r.ctx&&r.ctx.state!=='closed')r.ctx.close().catch(()=>{});}catch(_){}
   }
   function voiceCancel(){
-    if(pho){const p=pho;pho=null;try{p.cancel();}catch(_){}}
-    if(S.voice&&S.voice.clock)clearInterval(S.voice.clock);
     if(rec)rec.cancelled=true;
     try{if(S.voice&&S.voice.ctx0&&!rec){const c0=S.voice.ctx0;S.voice.ctx0=null;c0.close().catch(()=>{});}}catch(_){}
     if(S.voice&&S.voice.ctl)S.voice.ctl.abort();
@@ -9776,9 +9764,7 @@ window.TascoAsk=(()=>{
     if(!B||S.busy||S.voice)return;
     if(S.attBusy){toast('Đang đọc tệp đính kèm — đợi một chút.');return;}
     if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder){toast('Thiết bị này chưa hỗ trợ ghi âm trong ứng dụng.');return;}
-    phoClear();
     const v0=S.voice={phase:'init'};paintVoice();updateSend();const m0=$('[data-ak=mic]');if(m0)m0.disabled=true;
-    const phoP=phoBase(true);   // b473: dò máy trung gian song song với xin quyền micro (nhớ kết quả 5 phút)
     // chạy song song: tạo + đánh thức AudioContext ngay trong cử chỉ chạm (iOS cần), không đợi xin micro xong
     let ctx0=null;try{const Ctx0=window.AudioContext||window.webkitAudioContext;if(Ctx0){ctx0=new Ctx0();if(ctx0.state==='suspended')ctx0.resume().catch(()=>{});}}catch(_){ctx0=null;}
     v0.ctx0=ctx0;
@@ -9787,10 +9773,6 @@ window.TascoAsk=(()=>{
     try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
     catch(e){dropCtx();if(S.voice===v0)S.voice=null;paintVoice();updateSend();const m1=$('[data-ak=mic]');if(m1)m1.disabled=!B||S.busy;toast(/NotAllowed|Permission|denied/i.test((e&&e.name||'')+(e&&e.message||''))?'Chưa được cấp quyền micro. Vào Cài đặt iPhone → Tasco DLK → bật Micro.':'Không mở được micro. Hãy thử lại.');return;}
     if(S.voice!==v0||!live()){stream.getTracks().forEach(t=>t.stop());dropCtx();return;}   // người dùng đã huỷ/chuyển trang trong lúc chờ cấp quyền
-    const phoUrl=await phoP;
-    if(S.voice!==v0||!live()){stream.getTracks().forEach(t=>t.stop());dropCtx();return;}
-    if(phoUrl&&window.TascoPho){phoStart(stream,ctx0,phoUrl);return;}   // không có PhoWhisper → cách cũ: gửi ghi âm cho Gemini
-    if(!phoWarned&&window.TascoPho&&window.TascoPho.baseFor(agyBase(),window.TascoPho.storedOverride())){phoWarned=true;toast('Chưa kết nối được PhoWhisper trên máy trung gian (kiểm tra Tailscale trên iPhone đang bật). Lần này dùng Gemini.');}
     const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
     let mr;try{mr=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);}catch(_){stream.getTracks().forEach(t=>t.stop());dropCtx();S.voice=null;paintVoice();updateSend();toast('Không khởi động được ghi âm.');return;}
     const r=rec={stream,mr,chunks:[],t0:Date.now(),peak:0,hist:new Array(VOICE_BARS).fill(0),cancelled:false,mime:mr.mimeType||mime||'audio/mp4'};
@@ -9816,95 +9798,6 @@ window.TascoAsk=(()=>{
     };
     r.raf=requestAnimationFrame(frame);
     r.clock=setInterval(()=>{const s=Math.floor((Date.now()-r.t0)/1000),t=$('[data-ak-rect]');if(t)t.textContent=fmtClock(s);if(s>=VOICE_MAX)voiceStop();},500);
-  }
-  /* ---------- b473: PhoWhisper (máy trung gian, Tailscale :8444) ---------- */
-  const PHO_MAX=180;
-  let pho=null;
-  /* b474: đánh thức + dò sẵn khi mở Trợ lý AI (Tailscale trên iPhone hay ngủ, lần đầu mất vài giây); bấm micro thì hỏi lại nếu lần trước chưa được. */
-  let phoWarned=false;
-  async function phoBase(retryBad){
-    try{const P=window.TascoPho;if(!P)return '';const b=P.baseFor(agyBase(),P.storedOverride());if(!b)return '';return await P.ready(b,{retryBad:!!retryBad,timeout:retryBad?4500:8000})?b:'';}catch(_){return '';}
-  }
-  function phoWarm(){try{if(window.TascoPho&&aiOK())phoBase(false);}catch(_){}}
-  const phoSecs=ms=>(ms/1000).toFixed(1).replace('.',',')+' giây';
-  function paintLive(){
-    const v=S.voice;if(!v||!(v.phase==='live'||v.phase==='livebusy')||!live())return;
-    const busy=v.phase==='livebusy',pend=v.pend>0||busy;
-    const key=v.text.length+'|'+pend+'|'+busy+'|'+v.talk;
-    if(v.key!==key){
-      v.key=key;
-      const tx=$('[data-ak-lvtx]');
-      if(tx){
-        const old=Math.min(v.shown||0,v.text.length);
-        tx.innerHTML=(old?'<span class="ok">'+esc(v.text.slice(0,old))+'</span>':'')+(v.text.length>old?'<span class="ok is-new">'+esc(v.text.slice(old))+'</span>':'')
-          +(pend?' <span class="pend">'+(busy?'đang chép câu cuối':'đang chép câu này')+'<b aria-hidden="true"><i></i><i></i><i></i></b></span>'
-            :v.talk?' <span class="pend">đang nghe<b aria-hidden="true"><i></i><i></i><i></i></b></span>'
-            :(v.text?'':'<span class="ph">Cứ nói, chữ hiện ở đây…</span>')+'<span class="car" aria-hidden="true"></span>');
-        v.shown=v.text.length;tx.scrollTop=tx.scrollHeight;
-      }
-    }
-    const r=$('[data-ak-lvr]');if(r)r.textContent=busy?'chép câu cuối':v.ms?phoSecs(v.ms)+'/câu':'';
-  }
-  function phoStart(stream,ctx,base){
-    const v=S.voice={phase:'live',base,text:'',shown:0,pend:0,ms:0,talk:false,quietAt:0,t0:Date.now(),draft0:S.draft,hist:new Array(VOICE_BARS).fill(0),ctx0:ctx,key:''};
-    paintVoice();updateSend();
-    try{
-      pho=window.TascoPho.live({stream,base,ctx,
-        onText:(t,i)=>{if(S.voice!==v)return;v.text=t;if(i&&i.ms)v.ms=i.ms;paintLive();},
-        onPend:n=>{if(S.voice!==v)return;v.pend=n;paintLive();},
-        onLevel:lv=>{
-          if(S.voice!==v)return;
-          v.hist.push(lv);v.hist.shift();
-          const bars=document.querySelectorAll('[data-ak-wave] i');
-          for(let i=0;i<bars.length;i++)bars[i].style.transform='scaleY('+(0.12+0.88*v.hist[i]).toFixed(3)+')';
-          const now=Date.now();   // "đang nghe" có độ trễ tắt 0,6 giây để chữ không nhấp nháy giữa các từ
-          if(lv>0.12){v.quietAt=0;if(!v.talk){v.talk=true;paintLive();}}
-          else if(v.talk){if(!v.quietAt)v.quietAt=now;else if(now-v.quietAt>600){v.talk=false;paintLive();}}
-        }});
-    }catch(e){pho=null;phoEnd(v);try{stream.getTracks().forEach(t=>t.stop());}catch(_){}toast('Không khởi động được ghi âm.');return;}
-    v.clock=setInterval(()=>{
-      if(S.voice!==v){clearInterval(v.clock);return;}
-      const s=Math.floor((Date.now()-v.t0)/1000),t=$('[data-ak-rect]');if(t)t.textContent=fmtClock(s);
-      if(s>=PHO_MAX)phoStop();
-    },500);
-  }
-  function phoEnd(v){
-    clearInterval(v.clock);
-    try{if(v.ctx0&&v.ctx0.state!=='closed')v.ctx0.close().catch(()=>{});}catch(_){}
-    if(S.voice===v){S.voice=null;paintVoice();updateSend();}
-    const mic=$('[data-ak=mic]');if(mic)mic.disabled=!B||S.busy;
-  }
-  async function phoStop(){
-    const v=S.voice;if(!v||v.phase!=='live'||!pho)return;
-    const p=pho,owner=S.uid,thread=S.messages;
-    v.phase='livebusy';clearInterval(v.clock);paintVoice();
-    let text='';
-    try{text=await p.stop();}
-    catch(e){if(S.voice===v){pho=null;phoEnd(v);window.TascoPho.forget();toast('Máy trung gian chưa chép được ('+((e&&e.message)||'lỗi kết nối')+'). Hãy thử lại.');}return;}
-    if(S.voice!==v)return;
-    pho=null;phoEnd(v);
-    if(S.uid!==owner||S.messages!==thread||!live())return;
-    if(!text){toast('Không nghe rõ lời nói. Hãy nói gần micro hơn rồi thử lại.');return;}
-    S.phoDone={prev:v.draft0,ms:v.ms};
-    S.draft=window.TascoPho.join(v.draft0,text);
-    paintComposer(true);updateSend();paintPhoDone();
-    const ta=$('[data-ak-input]');if(ta){ta.classList.remove('is-fresh');void ta.offsetWidth;ta.classList.add('is-fresh');}
-  }
-  // Dòng "Đã chép bằng PhoWhisper" + Hoàn tác (trả ô về nội dung trước khi nói); mất đi khi gõ, gửi hoặc nói tiếp.
-  function paintPhoDone(){
-    const comp=$('[data-ak-comp]');if(!comp)return;
-    comp.querySelector('[data-ak-phodone]')?.remove();
-    const send=comp.querySelector('[data-ak=send]');if(send)send.classList.toggle('is-ready',!!S.phoDone);
-    if(!S.phoDone)return;
-    const row=comp.querySelector('.ak-row');if(!row)return;
-    const d=document.createElement('div');d.className='ak-pho-done';d.setAttribute('data-ak-phodone','');
-    d.innerHTML=IC.check+'<span>Đã chép bằng PhoWhisper'+(S.phoDone.ms?' · '+phoSecs(S.phoDone.ms):'')+'</span><button type="button" data-ak="phoundo">Hoàn tác</button>';
-    row.before(d);
-  }
-  function phoClear(){if(!S.phoDone)return;S.phoDone=null;paintPhoDone();}
-  function phoUndo(){
-    if(!S.phoDone)return;const prev=S.phoDone.prev;S.phoDone=null;
-    S.draft=prev;paintComposer(true);updateSend();paintPhoDone();
   }
   function voiceStop(){
     const r=rec;if(!r||!S.voice||S.voice.phase!=='rec')return;
@@ -10720,7 +10613,6 @@ window.TascoAsk=(()=>{
     }
     paintTop();paintThread();paintComposer(true);
     if(S.needEnd&&S.messages.length)scrollToEnd();
-    phoWarm();
   }
   async function init(){
     const u=me();
@@ -10750,7 +10642,6 @@ window.TascoAsk=(()=>{
   }
   function reset(){
     clearTimeout(jumpHideTimer);jumpHideTimer=0;S.gen++;try{S.ctl?.abort();}catch(_){}try{S.voice&&S.voice.ctl&&S.voice.ctl.abort();}catch(_){}voiceCleanup();stopTick();closeSheet();
-    if(pho){try{pho.cancel();}catch(_){}pho=null;}
     B=null;bundleP=null;S=fresh();
   }
 
@@ -10826,8 +10717,7 @@ window.TascoAsk=(()=>{
     else if(k==='idea'){S.draft=b.dataset.t;paintComposer(true);const ta=$('[data-ak-input]');ta?.focus();}
     else if(k==='jump')jump();
     else if(k==='mic')voiceStart();
-    else if(k==='micstop'){if(S.voice&&S.voice.phase==='live')phoStop();else voiceStop();}
-    else if(k==='phoundo')phoUndo();
+    else if(k==='micstop')voiceStop();
     else if(k==='miccancel')voiceCancel();
     else if(k==='send')send();
     else if(k==='stop')stop();
@@ -10850,7 +10740,7 @@ window.TascoAsk=(()=>{
   document.addEventListener('input',e=>{
     const dq=e.target.closest&&e.target.closest('.ak-sheet-bg [data-ak-docq]');if(dq){S.pinQ=dq.value;paintDocs();return;}
     const ta=e.target.closest&&e.target.closest('#askSection [data-ak-input]');if(!ta)return;
-    S.draft=ta.value;autosize(ta);phoClear();
+    S.draft=ta.value;autosize(ta);
     updateSend();
   });
   document.addEventListener('keydown',e=>{
@@ -11564,54 +11454,6 @@ html.dark #askSection .ak-tool.is-deep.is-set{background:var(--app-teal);border-
 #askSection .ak-send:disabled{box-shadow:none}
 .ak-model-sheet-bg{overscroll-behavior:contain}
 .ak-model-sheet-bg .ak-sheet-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
-/* b473: nói câu hỏi bằng PhoWhisper (máy trung gian) — chữ hiện ngay trong ô chat */
-#askSection .ak-comp.is-live{padding:6px;border-color:color-mix(in srgb,var(--app-teal) 62%,var(--ws-line));box-shadow:0 0 0 3px color-mix(in srgb,var(--app-teal) 20%,transparent),0 16px 36px -14px rgba(24,48,86,.36)}
-.ak-rec.is-live,.ak-rec.is-livebusy{display:block;min-height:0}
-.ak-lv-tx{max-height:132px;overflow-y:auto;padding:9px 12px 6px;font:500 15.5px/1.45 'Plus Jakarta Sans',sans-serif;color:var(--ws-text);overflow-wrap:anywhere}
-.ak-lv-tx .ph{color:var(--ws-muted)}
-.ak-lv-tx .is-new{animation:akLvIn .38s ease both}
-@keyframes akLvIn{from{opacity:0;filter:blur(3px)}to{opacity:1;filter:none}}
-.ak-lv-tx .pend{display:inline-flex;align-items:center;gap:6px;margin-left:2px;padding:1px 9px 1px 8px;border-radius:999px;vertical-align:1px;font-size:12.5px;font-weight:650;color:var(--ws-accent-text);background:color-mix(in srgb,var(--app-teal) 13%,transparent);position:relative;overflow:hidden;white-space:nowrap}
-.ak-lv-tx .pend::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-100%);animation:akLvSweep 1.4s ease-in-out infinite}
-html.dark .ak-lv-tx .pend::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent)}
-@keyframes akLvSweep{to{transform:translateX(100%)}}
-.ak-lv-tx .pend b{display:inline-flex;gap:3px}.ak-lv-tx .pend b i{width:4px;height:4px;border-radius:50%;background:currentColor;animation:akLvDot 1s ease-in-out infinite}
-.ak-lv-tx .pend b i:nth-child(2){animation-delay:.15s}.ak-lv-tx .pend b i:nth-child(3){animation-delay:.3s}
-@keyframes akLvDot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
-.ak-lv-tx .car{display:inline-block;width:2px;height:18px;margin-left:2px;vertical-align:-3px;border-radius:1px;background:var(--app-teal);animation:akLvCar 1s steps(1) infinite}
-@keyframes akLvCar{50%{opacity:0}}
-.ak-lv-eng{display:flex;align-items:center;gap:6px;padding:0 12px 2px;font-size:11px;font-weight:650;color:var(--ws-muted)}
-.ak-lv-eng .g{flex:none;width:6px;height:6px;border-radius:50%;background:#2f9b74;box-shadow:0 0 0 3px color-mix(in srgb,#2f9b74 20%,transparent)}
-html.dark .ak-lv-eng .g{background:#5cc79d}
-.ak-lv-eng .r{margin-left:auto;color:var(--ws-accent-text);font-variant-numeric:tabular-nums}
-.ak-lv-row{display:flex;align-items:center;gap:8px;margin-top:4px}
-.ak-lv-x{flex:none;width:36px;height:36px;display:grid;place-items:center;padding:0;border:1px solid var(--ws-line);border-radius:50%;background:transparent;color:var(--ws-muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.ak-lv-x svg,.ak-lv-ok svg{width:18px;height:18px}
-.ak-lv-mid{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;height:36px;padding:0 12px 0 10px;border-radius:18px;background:var(--ws-soft)}
-.ak-lv-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#d6483b;animation:akLvRec 1.4s ease-out infinite}
-@keyframes akLvRec{0%{box-shadow:0 0 0 0 rgba(214,72,59,.45)}100%{box-shadow:0 0 0 7px rgba(214,72,59,0)}}
-.ak-lv-wave{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:2.5px;height:22px;overflow:hidden}
-.ak-lv-wave i{flex:1 1 0;min-width:2px;max-width:4px;height:100%;border-radius:2px;background:linear-gradient(180deg,var(--app-teal),color-mix(in srgb,var(--app-teal) 55%,#183056));transform:scaleY(.12);transition:transform .09s linear}
-html.dark .ak-lv-wave i{background:linear-gradient(180deg,#8ff0e2,#38b6c4)}
-.ak-lv-t{flex:none;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ws-text)}
-.ak-lv-busy{display:none;flex:1 1 auto;height:4px;border-radius:4px;overflow:hidden;position:relative;background:color-mix(in srgb,var(--app-teal) 16%,transparent)}
-.ak-lv-busy::after{content:"";position:absolute;inset:0 auto 0 0;width:40%;border-radius:4px;background:linear-gradient(90deg,transparent,var(--app-teal),transparent);animation:akLvBusy 1.15s ease-in-out infinite}
-@keyframes akLvBusy{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
-.ak-lv-ok{flex:none;width:38px;height:38px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:linear-gradient(145deg,#5eb4bb,#1d677d);color:#fff;box-shadow:0 6px 16px rgba(29,103,125,.35);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .15s}
-.ak-lv-ok:active:not(:disabled){transform:scale(.9)}
-.ak-comp.is-lvbusy .ak-lv-wave,.ak-comp.is-lvbusy .ak-lv-dot{display:none}
-.ak-comp.is-lvbusy .ak-lv-busy{display:block}
-.ak-comp.is-lvbusy .ak-lv-ok{background:var(--ws-soft);color:var(--ws-muted);box-shadow:none;cursor:default}
-.ak-comp.is-lvbusy .ak-lv-ok svg{display:none}
-.ak-comp.is-lvbusy .ak-lv-ok::before{content:"";width:17px;height:17px;border-radius:50%;border:2.4px solid color-mix(in srgb,var(--app-teal) 25%,transparent);border-top-color:var(--app-teal);animation:akLvSpin .8s linear infinite}
-@keyframes akLvSpin{to{transform:rotate(360deg)}}
-.ak-pho-done{display:flex;align-items:center;gap:6px;padding:0 12px 3px;font-size:11px;font-weight:650;color:#2f8a69;animation:akLvIn .35s ease both}
-html.dark .ak-pho-done{color:#5cc79d}
-.ak-pho-done svg{flex:none;width:13px;height:13px;stroke-width:2.6}
-.ak-pho-done button{margin-left:auto;padding:4px 0 4px 8px;border:0;background:none;font:inherit;font-weight:700;color:var(--ws-accent-text);cursor:pointer}
-#askSection .ak-send.is-ready:not(:disabled){animation:akLvReady 1.6s ease-out 2}
-@keyframes akLvReady{0%{box-shadow:0 0 0 0 rgba(94,180,187,.55),0 6px 16px rgba(29,103,125,.35)}100%{box-shadow:0 0 0 10px rgba(94,180,187,0),0 6px 16px rgba(29,103,125,.35)}}
-@media(prefers-reduced-motion:reduce){.ak-lv-tx .is-new,.ak-lv-tx .pend::after,.ak-lv-tx .pend b i,.ak-lv-tx .car,.ak-lv-dot,#askSection .ak-send.is-ready{animation:none}}
 </style>
 <style id="tascoSceneStyles">
 /* Biên bản hiện trường (#sceneSection) */
@@ -34022,7 +33864,6 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-login.js?v=336-dang-nhap"></script>
 <script src="tasco-tpax-mail.js?v=395-nam-don"></script>
 <script src="tasco-tpax-speed.js?v=381-toc-do"></script>
-<script src="tasco-phowhisper.js?v=474-danh-thuc"></script>
 <script src="tasco-tpax-zshare.js?v=401-gui-zalo-gon"></script>
 <script src="tasco-tpax-soat.js?v=434-soat-gon"></script>
 <script src="tasco-tpax-bentg.js?v=423-ben-tham-gia"></script>
