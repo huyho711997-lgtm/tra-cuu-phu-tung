@@ -1,0 +1,50 @@
+/* b477: trang Quản trị hệ thống. Dùng lại khung .tp-ov / .ws-journey của màn Hồ sơ TPAX */
+#qtPage,.tasco-workspace #qtPage{min-height:100%;margin-top:0;padding-top:0}
+#qtPage .ws-journey-heading{max-width:82%}
+#qtPage .ws-journey-heading h2{font-size:clamp(26px,8.4vw,32px);font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
+#qtPage .ws-journey-heading p{max-width:260px;font-size:12px;line-height:1.65}
+@keyframes qtSpin{to{transform:rotate(360deg)}}
+.qt-ov[hidden]{display:none}
+.qt-wrap{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px;margin:-30px 12px 0}
+@media(max-width:360px){.qt-wrap{margin-left:10px;margin-right:10px}}
+@media(min-width:768px){.qt-wrap{max-width:560px;margin-left:auto;margin-right:auto}}
+#qtPage .ws-journey-hero{min-height:0;padding-bottom:60px}
+/* thẻ kiểu Trang chủ (hb-card) */
+.qt-card{padding:17px 17px 16px;border:1px solid var(--home-line,var(--ws-line));border-radius:26px;background:var(--ws-surface);box-shadow:var(--home-shadow,0 16px 44px -30px rgba(24,48,86,.35))}
+.qt-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.qt-title{display:flex;align-items:center;gap:10px;min-width:0;font-size:12.5px;font-weight:800;color:var(--ws-text)}
+.qt-title i{flex:none;width:8px;height:8px;margin-left:4px;border-radius:8px;background:#63adb6;box-shadow:0 0 0 4px rgba(99,173,182,.2)}
+.qt-title i.is-warn{background:#e8a94b;box-shadow:0 0 0 4px rgba(232,169,75,.2)}.qt-title i.is-bad{background:#d9665e;box-shadow:0 0 0 4px rgba(217,102,94,.2)}
+.qt-all{flex:none;font-size:11.5px;font-weight:700;color:var(--ws-muted)}
+.qt-next{display:flex;align-items:center;gap:10px;margin-top:12px;padding:13px 12px 13px 15px;border-radius:18px;color:#fff;background:linear-gradient(155deg,#213a61,#152743)}
+.qt-info{flex:1;min-width:0}.qt-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px;letter-spacing:.02em}
+.qt-info small{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:#a9c4d6}
+.qt-go{display:flex;flex:none;align-items:center;gap:8px;min-height:44px;padding:0 9px 0 16px;border:1px solid rgba(159,219,226,.55);border-radius:30px;background:none;color:#cdf1f4;font:800 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:transform .18s ease}
+.qt-go:active{transform:scale(.95)}.qt-go span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#cdebef;color:#152743}.qt-go svg{width:13px;height:13px}
+.qt-go.is-spin span svg{animation:qtSpin .9s linear infinite}
+.qt-bar{display:flex;gap:3px;height:6px;margin:16px 0 11px}.qt-bar i{min-width:6px;border-radius:6px}
+.qt-seg{display:flex;justify-content:space-between;gap:8px}.qt-seg>div{min-width:0}
+.qt-seg b{display:block;font-size:20px;line-height:1.2;color:var(--ws-text);white-space:nowrap}
+.qt-seg small{display:block;font-size:10.5px;font-weight:600;color:var(--ws-muted)}
+.qt-note{display:block;margin:12px 3px 0;font-size:10.5px;line-height:1.6;color:var(--ws-muted)}.qt-note.is-bad{color:#b1514d;font-weight:600}
+.qt-empty{display:grid;justify-items:center;gap:6px;padding:22px 16px;text-align:center}.qt-empty b{font-size:13.5px}.qt-empty small{color:var(--ws-muted);font-size:11.5px;font-weight:600}
+.qt-spin{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--ws-line);border-top-color:#63adb6;animation:qtSpin .8s linear infinite}
+.qt-err{margin:0;padding:10px 12px;border-radius:12px;background:rgba(192,57,43,.1);color:#b1514d;font-size:12px;font-weight:650}.qt-err[hidden]{display:none}
+/* hộp thoại: cùng kiểu Đổi mật khẩu */
+#qtDialog{font-family:'Plus Jakarta Sans',sans-serif;position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(13,31,55,.54);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#qtDialog .password-dialog{width:100%;max-width:390px;max-height:calc(100dvh - 40px);overflow-y:auto;border:1px solid var(--ws-line,#d1e4e8);border-radius:24px;background:var(--ws-surface,#fff);color:var(--ws-text,#183056);box-shadow:0 24px 65px rgba(10,30,53,.22)}
+#qtDialog .password-header{display:flex;align-items:flex-start;gap:13px;padding:23px 22px 19px;border-bottom:1px solid var(--ws-line,#d1e4e8)}
+#qtDialog .password-icon{display:grid;flex:0 0 42px;height:42px;place-items:center;border-radius:14px;background:#e6f2f3;color:#397c85}#qtDialog .password-icon svg{width:21px;height:21px}
+#qtDialog .password-heading{flex:1;min-width:0;padding-top:1px}#qtDialog .password-heading h3{margin:0;font-size:16px;line-height:1.35;font-weight:700;letter-spacing:-.3px}
+#qtDialog .password-heading p{margin:5px 0 0;color:var(--ws-muted,#71889d);font-size:11px;line-height:1.5}
+#qtDialog .password-close{display:grid;flex:0 0 34px;height:34px;place-items:center;border:1px solid var(--ws-line,#d1e4e8);border-radius:11px;background:var(--ws-soft,#edf5f6);color:var(--ws-muted,#71889d)}#qtDialog .password-close svg{width:16px;height:16px}
+#qtDialog .password-fields{display:grid;gap:16px;padding:21px 22px 23px}
+#qtDialog .password-field label{display:block;margin:0 0 7px 2px;color:var(--ws-text,#183056);font-size:11px;font-weight:650}
+#qtDialog .password-field input{display:block;box-sizing:border-box;width:100%;min-height:46px;padding:12px 14px;border:1px solid var(--ws-line,#d1e4e8);border-radius:12px;background:var(--ws-soft,#edf5f6);color:var(--ws-text,#183056);font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+#qtDialog .password-field input::placeholder{color:#91a5b4;font-size:13px}
+#qtDialog .password-field input:focus{border-color:#63aeb6;box-shadow:0 0 0 3px rgba(99,174,182,.16)}
+#qtDialog .password-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;padding:0 22px 22px}
+#qtDialog .password-actions button{min-height:46px;border-radius:12px;font:700 12px 'Plus Jakarta Sans',sans-serif}
+#qtDialog .password-cancel{border:1px solid var(--ws-line,#d1e4e8);background:var(--ws-soft,#edf5f6);color:var(--ws-text,#183056)}
+#qtDialog .password-save{border:1px solid #183056;background:#183056;color:#fff}#qtDialog .password-save:disabled{opacity:.55}
+.qt-next+.qt-seg{margin-top:16px}.qt-seg--s b{font-size:16px;line-height:1.3}

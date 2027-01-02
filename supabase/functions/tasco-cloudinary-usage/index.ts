@@ -22,7 +22,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 const CACHE_MS = 10 * 60 * 1000; // Admin API giới hạn ~500 lần/giờ: cache 10 phút
-let cache: { at: number; data: Record<string, unknown> } | null = null;
+let cache: { at: number; cloud: string; data: Record<string, unknown> } | null = null;
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
 
@@ -35,9 +35,13 @@ Deno.serve(async (req) => {
   const { data: auth, error: authError } = await admin.auth.getUser(token);
   if (authError || !auth?.user) return json({ error: "unauthorized" }, 401);
 
-  const cloud = (Deno.env.get("CLOUDINARY_CLOUD_NAME") || "").trim();
-  const key = (Deno.env.get("CLOUDINARY_API_KEY") || "").trim();
-  const secret = (Deno.env.get("CLOUDINARY_API_SECRET") || "").trim();
+  // b477: ưu tiên cấu hình đặt từ app (bảng tasco_admin_config, chỉ máy chủ đọc được), không có thì dùng Secrets của Supabase
+  const { data: appCfg } = await admin.from("tasco_admin_config").select("v").eq("k", "cloudinary").maybeSingle();
+  const av = (appCfg?.v || {}) as Record<string, string>;
+  const useApp = !!(av.cloud_name && av.api_key && av.api_secret);
+  const cloud = (useApp ? av.cloud_name : Deno.env.get("CLOUDINARY_CLOUD_NAME") || "").trim();
+  const key = (useApp ? av.api_key : Deno.env.get("CLOUDINARY_API_KEY") || "").trim();
+  const secret = (useApp ? av.api_secret : Deno.env.get("CLOUDINARY_API_SECRET") || "").trim();
   if (!cloud || !key || !secret) return json({ available: false, reason: "not_configured" });
 
   // Chỉ người có kết nối lưu trữ trùng cloud name mới xem được.
@@ -51,7 +55,7 @@ Deno.serve(async (req) => {
     return json({ available: false, reason: "other_account" });
   }
 
-  if (cache && Date.now() - cache.at < CACHE_MS) return json(cache.data);
+  if (cache && cache.cloud === cloud && Date.now() - cache.at < CACHE_MS) return json(cache.data);
 
   let res: Response;
   try {
@@ -83,6 +87,6 @@ Deno.serve(async (req) => {
     creditsPercent: num(u.credits?.used_percent),
     lastUpdated: typeof u.last_updated === "string" ? u.last_updated : null,
   };
-  cache = { at: Date.now(), data };
+  cache = { at: Date.now(), cloud, data };
   return json(data);
 });
