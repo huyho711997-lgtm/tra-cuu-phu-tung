@@ -71,7 +71,9 @@
     const approve=ymd(pick('ngay_duyet_hs'))||ymd(pick('ngay_duyet_bl'));
     const paid=approve&&trangThai!=='tu_choi'?money(pick('tien_duyet')):0;
     const estimate=money(r.so_tien)||money(pick('uoc_ton_that'));
-    const reserve=money(r.du_phong)||estimate;
+    /* b493: dự phòng = cột du_phong (dự phòng hiện tại trên TPAX, máy trung gian đọc hằng ngày) như 'Dự phòng bồi thường' của webapp:
+       hồ sơ đã đóng (Kế toán duyệt, Đã thanh toán, hủy) có dự phòng 0. Chỉ khi chưa đọc được du_phong mới lấy ước tổn thất. */
+    const reserve=r.du_phong!==null&&r.du_phong!==undefined&&r.du_phong!==''?money(r.du_phong):estimate;
     const lh=String(r.lh_nv||'').toUpperCase(),tnds=/TNDS/.test(lh);
     const ht=String(pick('hien_truong')||'').trim().toUpperCase();
     return {

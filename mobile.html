@@ -7666,6 +7666,10 @@ window.TascoWeekly=(()=>{
   const dmyOf=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?v.slice(8)+'/'+v.slice(5,7)+'/'+v.slice(0,4):'';
   /* kỳ đang xem bắt đầu trước hồ sơ cũ nhất máy trung gian đang lấy → nói rõ số có thể thiếu, không im lặng */
   const tpGap=startYmd=>tp?.firstOpen&&startYmd&&startYmd<tp.firstOpen?'Dữ liệu TPAX trên app mới có hồ sơ mở từ '+dmyOf(tp.firstOpen)+', nên số của kỳ này có thể thiếu hồ sơ mở trước ngày đó.':'';
+  /* b493: số tính theo NGÀY DUYỆT hoặc LŨY KẾ (đã duyệt trong tháng, hồ sơ tồn, tồn quá hạn, TNDS tồn) còn gồm hồ sơ mở từ các tháng trước:
+     máy trung gian chưa lấy hồ sơ mở trước firstOpen nên các số đó thiếu trong khoảng 90 ngày đầu dữ liệu → nói rõ */
+  const tpLag=(startYmd,what)=>{if(!tp?.firstOpen||!startYmd)return '';const d=new Date(startYmd+'T12:00:00');d.setDate(d.getDate()-90);const lo=d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+    return lo<tp.firstOpen?'Dữ liệu TPAX trên app mới có hồ sơ mở từ '+dmyOf(tp.firstOpen)+', nên '+what+' chưa gồm hồ sơ mở trước ngày đó.':'';};
 
   /* ---------- tính báo cáo ---------- */
   /* Tuần báo cáo: Thứ 7 → Thứ 6 (giống webapp). off = 0 là kỳ hiện tại, 1 là kỳ liền trước... */
@@ -7944,7 +7948,7 @@ window.TascoWeekly=(()=>{
       return '<article class="dr-card dr-gdv'+(open?' is-open':'')+(total?' is-total':'')+'"><button type="button" class="dr-main" data-wk="open" data-k="'+esc(key)+'" aria-expanded="'+open+'"><span class="dr-who"><b>'+esc(name)+'</b><small>Phát sinh '+src.ps+' · Đã duyệt '+src.dd+' · Chưa duyệt '+src.cd+'</small></span><span class="dr-chev">'+CHEV+'</span></button>'+
         (open?'<div class="dr-more"><dl class="dr-kv">'+d.map(x=>cell(x,src)).join('')+'</dl></div>':'')+'</article>';};
     const shown=showZero?result.rows:active;
-    const gap=tpGap(result.period.startYmd);
+    const gap=tpGap(result.period.startYmd)||tpLag(result.period.startYmd,'hồ sơ tồn quá hạn, TNDS tồn lũy kế và HS dự phòng lớn');
     return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+'<div class="dr-kpis">'+kpi('Phát sinh',t.ps,'hồ sơ trong kỳ',215)+kpi('Đã duyệt HSBT',t.dd,'hoàn thành '+rate+'%',152)+kpi('Chưa duyệt PASC',t.cd,'cần xử lý tiếp',38)+kpi('HS tồn quá hạn',t.ton,'> '+(r.hsTonDays||30)+' ngày',0)+'</div>'+
       '<button type="button" class="wk-exp" data-wk="export"><span class="wk-exp-i">'+IMG_ICO+'</span><span class="wk-exp-t"><b>Xuất ảnh báo cáo</b><small>Ảnh bảng tổng hợp theo GĐV, giống ảnh trên webapp</small></span>'+CHEV+'</button>'+
       '<div class="dr-count">Theo giám định viên · '+active.length+' người có số liệu</div><div class="dr-list">'+(shown.length?shown.map((x,i)=>card(x.gdv,x,'g:'+x.gdv,false)).join(''):'<div class="dr-empty"><b>Không có số liệu trong kỳ này</b>Thử chọn kỳ khác.</div>')+card('Tổng cộng',t,'g:total',true)+'</div>'+
@@ -7978,7 +7982,7 @@ window.TascoWeekly=(()=>{
     const notes=[];
     if(c.futureMonth)notes.push('Tháng này sau ngày dữ liệu ('+F.fmtDate(prep.asOf)+') nên chưa có số liệu.');
     else if(c.estimate)notes.push('Tháng đã qua: số hồ sơ tồn là ước tính theo ngày mở và ngày duyệt.');
-    {const g=tpGap(c.year+'-01-01');if(g)notes.push('Dữ liệu TPAX trên app mới có hồ sơ mở từ '+dmyOf(tp.firstOpen)+', nên hồ sơ tồn và tỷ lệ tồn lũy kế chưa gồm hồ sơ mở trước ngày đó.');}
+    {const g=tpLag(c.year+'-'+pad2(c.month)+'-01',tpGap(c.year+'-01-01')?'số đã duyệt trong tháng, hồ sơ tồn và tỷ lệ tồn lũy kế':'số đã duyệt trong tháng và hồ sơ tồn');if(g)notes.push(g);}
     if(!synced)notes.push('Chưa đồng bộ danh sách GĐV và Zone BT map từ webapp, đang dùng 3 GĐV mặc định. Mở trang KPI Zone trên webapp một lần để đồng bộ.');
     const res=(r)=>r.result===null||r.result===undefined?'—':r.key==='cost'?F.fmtInt(r.result)+' đ':F.fmtPct(r.result);
     const tar=r=>(r.key==='completion'?'≥ ':'≤ ')+(r.key==='cost'?F.fmtInt(r.target)+' đ':F.fmtPct(r.target,0));
@@ -8051,7 +8055,7 @@ window.TascoWeekly=(()=>{
   /* b491: Báo cáo số lượng xe & bồi thường mở trong tháng (cùng cách tính webapp, dữ liệu TPAX) */
   const trM=v=>{v=Number(v)||0;return v>=1e9?(v/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ':v>=1e6?(v/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr':v>0?Math.round(v).toLocaleString('vi-VN')+' đ':'0';};
   function vehHtml(){
-    const v=vres,F=n=>Number(n||0).toLocaleString('vi-VN'),gap=tpGap(v.year+'-'+pad2(v.month)+'-01'),cov=v.total?Math.round(v.withReserve/v.total*100):0;
+    const v=vres,F=n=>Number(n||0).toLocaleString('vi-VN'),gap=tpGap(v.year+'-'+pad2(v.month)+'-01')||tpLag(v.year+'-'+pad2(v.month)+'-01','tiền duyệt HSBT theo gara'),cov=v.total?Math.round(v.withReserve/v.total*100):0;
     if(!v.total)return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+'<div class="dr-empty"><b>Chưa có hồ sơ mở trong tháng '+v.month+'/'+v.year+'</b>Thử chọn tháng khác.</div>';
     const vals=v.days.map(d=>d.count),peak=vals.reduce((b,x,i)=>x>vals[b]?i:b,0),lab=v.days.map((d,i)=>i===0||(i+1)%5===0?String(i+1):'');
     const sub=r=>r.count+' hồ sơ · DP '+trM(r.reserve)+(r.approvedCount?' · duyệt '+trM(r.approved):'');
@@ -34013,7 +34017,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-dg.js?v=433-tai-lai-pa"></script>
 <script src="tasco-tpax-hsbt.js?v=394-thu-huong"></script>
 <script src="tasco-tpax-sync.js?v=3"></script>
-<script src="tasco-tpax-report.js?v=491-xe-bt"></script>
+<script src="tasco-tpax-report.js?v=493-du-phong"></script>
 <script src="tasco-tpax-gcn.js?v=463-gcn-nhanh"></script>
 <script src="tasco-tpax-log.js?v=4"></script>
 <script src="tasco-bg-upload.js?v=1"></script>

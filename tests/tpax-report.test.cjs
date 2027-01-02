@@ -27,7 +27,7 @@ test('GĐV gộp theo tài khoản, về đúng tên chuẩn webapp (Nguyễn Qu
 test('hồ sơ đã duyệt: ngày duyệt, số tiền duyệt, TNDS/VCX, hiện trường, gara',()=>{
   const c=R.toClaim(row());
   assert.equal(c.trangThai,'kt_duyet');assert.equal(c.ngayMoHs,'2026-12-09');assert.equal(c.toTrinhNgayDuyet,'2026-12-11');assert.equal(c.ngayNhanDuHoSo,'2026-12-22','Chuyển ĐNTT theo ngày chuyển thanh toán');assert.equal(c.ngayNhanHs,'2026-12-10');
-  assert.equal(c.ttbtSoTienBoiThuong,'2488000');assert.equal(c.ttbtTongSoTienBoiThuong,'2488000');assert.equal(c.duPhongBoiThuong,'2488000','dự phòng 0 thì lấy ước tổn thất');
+  assert.equal(c.ttbtSoTienBoiThuong,'2488000');assert.equal(c.ttbtTongSoTienBoiThuong,'2488000');assert.equal(c.duPhongBoiThuong,'','hồ sơ đã đóng có dự phòng 0 như webapp');assert.equal(R.toClaim(row({du_phong:null})).duPhongBoiThuong,'2488000','chưa đọc được dự phòng thì lấy ước tổn thất');
   assert.equal(c.loaiHoSo,'VCX');assert.equal(c.giamDinhHienTruong,'Không');assert.equal(c.tenGaraVietTat,'Carpla BMT');assert.equal(c.ngayThanhToan,'');
   assert.equal(R.toClaim(row({lh_nv:'TNDS_BB_TS'})).loaiHoSo,'TNDS');assert.equal(R.toClaim(row({hien_truong:'D'})).giamDinhHienTruong,'Có');
   assert.equal(R.toClaim(row({ngay_duyet_hs:'30000101',ngay_duyet_bl:'20261215'})).toTrinhNgayDuyet,'2026-12-15','chưa có ngày duyệt HS thì lấy ngày duyệt bảo lãnh');
@@ -63,7 +63,7 @@ test('tải lần sau chỉ lấy dòng đổi (updated_at), dòng ra khỏi Zon
 test('màn Báo cáo dùng hồ sơ TPAX cho 3 tab, trang Tiến độ vẫn dùng Firebase',()=>{
   const html=fs.readFileSync('mobile.html','utf8'),wk=html.match(/<script id="tascoWeekly">([\s\S]*?)<\/script>/)[1];
   assert.doesNotThrow(()=>new Function(wk));
-  assert.ok(html.includes('<script src="tasco-tpax-report.js?v=491-xe-bt"></script>'));
+  assert.ok(html.includes('<script src="tasco-tpax-report.js?v=493-du-phong"></script>'));
   assert.ok(html.includes('window.TascoTpaxReport?.configure({client:()=>supabase});'));
   assert.ok(wk.includes("eng.compute({claims:reportClaims(),users,rules,period,nowMs:Date.now()})"));
   assert.ok(wk.includes("kcalc.fromClaims(reportClaims(),statusMap)"));
@@ -72,7 +72,7 @@ test('màn Báo cáo dùng hồ sơ TPAX cho 3 tab, trang Tiến độ vẫn dù
   assert.ok(wk.includes("page==='wkreport'?['rules','kpi']:Object.keys(PATH)"),'màn Báo cáo không mở luồng pending_claims');
   assert.ok(wk.includes("Object.entries(visibleClaims()).forEach"),'Tiến độ vẫn đọc pending_claims');
   assert.ok(!wk.includes('đọc trực tiếp từ Firebase của webapp giám định, tự cập nhật'),'không còn ghi nguồn Firebase ở báo cáo tuần');
-  assert.ok(fs.readFileSync('sw.js','utf8').includes("'./tasco-tpax-report.js?v=491-xe-bt'"),'có trong cache sw');
+  assert.ok(fs.readFileSync('sw.js','utf8').includes("'./tasco-tpax-report.js?v=493-du-phong'"),'có trong cache sw');
 });
 test('b490: khối bộ lọc gọn — Tuần/Tháng/Tuỳ chọn và kỳ chung một hàng, mũi tên nằm trong ô kỳ',()=>{
   const html=fs.readFileSync('mobile.html','utf8'),wk=html.match(/<script id="tascoWeekly">([\s\S]*?)<\/script>/)[1];
@@ -90,7 +90,7 @@ test('b491: báo cáo xe & bồi thường mở trong tháng — cùng cách tí
   const L={cho_gdct:'Chờ GĐCT',kt_duyet:'KT duyệt',tu_choi:'Từ chối'};
   const m=R.monthlyOpened(R.toClaims(rows).claims,{year:2026,month:12,statusLabel:L});
   assert.equal(m.total,2,'chỉ hồ sơ có ngày mở trong tháng (kể cả hủy, như webapp)');assert.equal(m.vehicles,1,'gộp biển số trùng');
-  assert.equal(m.reserve,7000000,'dự phòng 0 thì lấy ước tổn thất');assert.equal(m.avg,3500000);assert.equal(m.vcx.count,1);assert.equal(m.tnds.count,1);
+  assert.equal(m.reserve,5000000,'dự phòng lấy đúng cột dự phòng');assert.equal(m.avg,2500000);assert.equal(m.withReserve,1);assert.equal(m.vcx.count,1);assert.equal(m.tnds.count,1);
   assert.equal(m.days[2].count,2);assert.equal(m.days.length,31);
   assert.equal(m.approvedTotal,3000000,'tiền duyệt theo ngày duyệt trong tháng, không theo ngày mở');assert.equal(m.approvedCount,1);
   assert.deepEqual(m.gara.map(g=>[g.label,g.count,g.approved]),[['G1',1,3000000],[R.NO_GARA,1,0]],'gara chưa xác định nằm cuối');
@@ -102,4 +102,10 @@ test('b492: bỏ đoạn ghi chú cách tính cuối các tab Báo cáo và dòn
   const html=fs.readFileSync('mobile.html','utf8'),wk=html.match(/<script id="tascoWeekly">([\s\S]*?)<\/script>/)[1];
   assert.ok(!wk.includes('tpStamp')&&!/Cách tính giống báo cáo|Công thức giống trang KPI Zone|Hồ sơ tính theo ngày mở/.test(wk));
   assert.ok(!html.includes('Chỉ quản trị viên xem được. Hồ sơ lấy từ TPAX'));
+});
+test('b493: nhắc thiếu dữ liệu cho số tính theo ngày duyệt / lũy kế trong 90 ngày đầu dữ liệu',()=>{
+  const html=fs.readFileSync('mobile.html','utf8'),wk=html.match(/<script id="tascoWeekly">([\s\S]*?)<\/script>/)[1];
+  assert.ok(wk.includes("const tpLag=(startYmd,what)=>")&&wk.includes("d.setDate(d.getDate()-90)"));
+  assert.ok(wk.includes("tpLag(c.year+'-'+pad2(c.month)+'-01'"),'KPI tháng');
+  assert.ok(wk.includes("tpLag(result.period.startYmd,"),'Tuần');
 });
