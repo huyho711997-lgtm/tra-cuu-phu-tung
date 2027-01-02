@@ -7189,7 +7189,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     if(x&&!ok){
       const fld=(key,label,type='text',max=120)=>'<label>'+label+'<input data-rp-pr="'+key+'" type="'+type+'" maxlength="'+max+'" value="'+esc(draft[key]||'')+'"></label>';
       if(!x.status||!x.round)form+='<p class="tp-rp-pr-tip">Trên TPAX, tạo/chọn lần giám định chi tiết và chuyển đúng trạng thái. Không tự đổi trạng thái hồ sơ.</p>';
-      /* b276: chọn gara từ danh mục trong hệ thống (gara trên hồ sơ TPAX đã đồng bộ + Quản lý gara), gợi ý sẵn gara của hồ sơ nguồn.
+      /* b276: chọn gara từ danh mục gara giám định lấy từ TPAX (b475: chỉ còn nguồn này), gợi ý sẵn gara của hồ sơ nguồn.
          Việc chọn trên form Phân công giám định của TPAX vẫn do người dùng làm. */
       if(!x.garage){const g=String(draft.garage||'').trim(),can=x.status&&x.round,choices=Array.isArray(m.garaChoices)?m.garaChoices:[];
         form+='<div class="tp-rp-pr-form"><b>Gara giám định</b><button type="button" class="tp-rp-gsel'+(g?' is-set':'')+'" data-rp-gara aria-haspopup="dialog"><span class="tp-rp-gsel-i" aria-hidden="true">'+RP_GARA_I+'</span><span class="tp-rp-gsel-t"><small>Gara giám định</small><b>'+esc(g||(m.garaBusy?'Đang tải danh mục gara…':'Chọn gara trong hệ thống'))+'</b>'+(g&&m.prGaraAuto?'<em>Gợi ý theo hồ sơ nguồn</em>':'')+'</span>'+I.chev+'</button>'
@@ -7831,16 +7831,10 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
   function rpGaraLoad(){
     if(rpGaraP&&Date.now()-rpGaraAt<10*60000)return rpGaraP;
     rpGaraAt=Date.now();
+    /* b475: chỉ dùng danh mục gara giám định do máy trung gian lấy từ TPAX (tpax_catalog); không đọc gara trên hồ sơ và Quản lý gara nữa */
     const p=(async()=>{
-      const tp=rows.map(r=>r&&r.gara).filter(Boolean);
-      if(!tp.length)for(let s0=0;s0<6000;s0+=1000){
-        const r=await client.from('tpax_claims').select('gara').not('gara','is',null).range(s0,s0+999);if(r.error)throw r.error;
-        tp.push(...(r.data||[]).map(x=>x.gara));if((r.data||[]).length<1000)break;
-      }
-      let mg=[];try{const r=await client.from('tasco_rescue_garages').select('name,active').limit(2000);if(!r.error)mg=(r.data||[]).filter(x=>x&&x.active!==false).map(x=>x.name);}catch(_){}
-      /* b277: danh mục gara TPAX (liên kết / chưa liên kết) do máy trung gian đồng bộ về; chưa có thì bỏ qua */
       let cat=null;try{const r=await client.from('tpax_catalog').select('v').eq('k','gara_giam_dinh').maybeSingle();if(!r.error)cat=r.data?.v||null;}catch(_){}
-      return {tpax:tp.map(clean).filter(Boolean),manage:mg.map(clean).filter(Boolean),catalog:cat};
+      return {tpax:[],manage:[],catalog:cat};
     })();
     rpGaraP=p;p.catch(()=>{if(rpGaraP===p)rpGaraP=null;});
     return p;
@@ -7886,18 +7880,17 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
       const raw=inp.value.trim(),qq=rpPlainName(raw),toks=qq.split(' ').filter(Boolean);clr.hidden=!inp.value;
       const own=raw?'<button type="button" role="option" class="is-own" data-gara="'+esc(raw.slice(0,120))+'"><span>Dùng tên “'+esc(raw.slice(0,120))+'”</span><em>Nhập tay</em>'+I.chev+'</button>':'';
       if(!L){list.innerHTML=(fail?'<div class="tp-rp-pe">'+I.search+'<b>Chưa tải được danh mục gara</b><small>'+esc(fail)+' Gõ tên gara để dùng tên đó.</small></div>':'<div class="tp-rp-pe is-load"><span class="tp-rp-spin" aria-hidden="true"></span><b>Đang tải danh mục gara…</b></div>')+own;return;}
-      const pool=L.lk.concat(L.nlk,L.cat,L.tpax,L.manage);
+      const pool=L.lk.concat(L.nlk,L.cat);
       if(qq){
         const hit=pool.filter(v=>{const n=rpPlainName(v.name);return toks.every(t=>n.includes(t));}).slice(0,80);
         const exact=hit.some(v=>P.garaKey(v.name)===P.garaKey(raw));
         list.innerHTML=(hit.length?'<p class="tp-rp-pg">'+hit.length+(hit.length>=80?'+':'')+' gara</p>'+hit.map(v=>row(v,toks,L.sug.includes(v)?'Gợi ý':'')).join(''):'<div class="tp-rp-pe">'+I.search+'<b>Không thấy “'+esc(raw)+'”</b><small>Thử từ ngắn hơn, hoặc dùng đúng tên vừa gõ.</small></div>')+(exact?'':own);
       }else{
         const grp=(title,arr)=>{const r=arr.filter(v=>!L.sug.includes(v)).slice(0,200);return r.length?'<p class="tp-rp-pg">'+title+' · '+arr.length+'</p>'+r.map(v=>row(v,[],'')).join(''):'';};
-        list.innerHTML=(L.hasCatalog?'':'<p class="tp-rp-gnote">'+RP_GARA_I+'<span>Đang lấy danh mục gara từ TPAX. Trong lúc chờ, hiện tạm gara trên các hồ sơ TPAX đã đồng bộ và Quản lý gara.</span></p>')
+        list.innerHTML=(L.hasCatalog?'':'<p class="tp-rp-gnote">'+RP_GARA_I+'<span>Đang lấy danh mục gara từ TPAX. Anh gõ tên gara để dùng ngay nếu chưa thấy.</span></p>')
           +(L.sug.length?'<p class="tp-rp-pg">Gợi ý theo hồ sơ</p>'+L.sug.map(v=>row(v,[],'Gợi ý')).join(''):'')
           +grp('Gara liên kết',L.lk)+grp('Gara chưa liên kết',L.nlk)+grp('Gara trong danh mục TPAX',L.cat)
-          +grp(L.hasCatalog?'Gara khác trên hồ sơ TPAX':'Gara trên hồ sơ TPAX',L.tpax)+grp('Quản lý gara',L.manage)
-          +(!pool.length?'<div class="tp-rp-pe">'+I.search+'<b>Chưa có gara nào trong hệ thống</b><small>Gõ tên gara để dùng tên đó.</small></div>':'');
+          +(!pool.length?'<div class="tp-rp-pe">'+I.search+'<b>Chưa có danh mục gara từ TPAX</b><small>Gõ tên gara để dùng tên đó.</small></div>':'');
       }
     };
     const close=()=>{stopFit();bg.remove();};

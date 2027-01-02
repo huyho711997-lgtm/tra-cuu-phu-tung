@@ -60,11 +60,12 @@ test('gara giám định: ô chọn mở danh mục có tìm kiếm, điền s�
   assert.ok(card.includes("fld('gdNgay'")&&card.includes("fld('gdGio'"),'nhập ngày giờ khi TPAX đang trống');
   assert.ok(js.includes("tpax_garage:'save'")&&js.includes('data-rp-gara-pick'),'lưu gara và chọn đúng tên trong danh mục');
   const pk=part('  function rpPickGarage(m){','  /* src = {id, kase');
-  for(const s of ['Gợi ý theo hồ sơ',"'Gara trên hồ sơ TPAX'","grp('Quản lý gara',L.manage)",'Dùng tên “','rpPickerViewport(bg)','swipeClose(bg,close',"m.prGaraAuto=false"])assert.ok(pk.includes(s),s);
+  for(const s of ['Gợi ý theo hồ sơ','Dùng tên “','rpPickerViewport(bg)','swipeClose(bg,close',"m.prGaraAuto=false"])assert.ok(pk.includes(s),s);
   const ld=part('  function rpGaraLoad(){','  function rpPickGarage(m){');
-  assert.ok(ld.includes("const tp=rows.map(r=>r&&r.gara)"),'dùng danh sách hồ sơ TPAX đã tải');
-  assert.ok(ld.includes("client.from('tpax_claims').select('gara')"));
-  assert.ok(ld.includes("client.from('tasco_rescue_garages').select('name,active')"));
+  /* b475: chỉ còn danh mục gara giám định của máy trung gian (tpax_catalog); không đọc gara trên hồ sơ và Quản lý gara */
+  assert.ok(ld.includes("client.from('tpax_catalog').select('v').eq('k','gara_giam_dinh')"));
+  assert.ok(!ld.includes("tpax_claims")&&!ld.includes('tasco_rescue_garages')&&!ld.includes('rows.map'));
+  assert.ok(!pk.includes("grp('Quản lý gara'")&&!pk.includes('Gara khác trên hồ sơ TPAX'));
   assert.ok(js.includes("if(!await rpCheckPrereq(m)){m.st='prereq';rpGaraKick(m);return rpPaint(m);}"));
   assert.ok(js.includes("if(e.target.closest('[data-rp-gara]'))return void rpPickGarage(m);"));
   assert.match(css,/\.tp-rp-gsel\{[^}]*min-height:58px/);
@@ -73,7 +74,9 @@ test('gara giám định: ô chọn mở danh mục có tìm kiếm, điền s�
 test('rpGaraKick điền gợi ý khớp TPAX khi chưa có tên, không ghi đè tên người dùng đã chọn',async()=>{
   const src=part('  let rpGaraP=null','  function rpPickGarage(m){');
   let paints=0;
-  const ctx={RP:()=>P,rows:[{gara:'CÔNG TY TNHH CARPLA ĐẮK LẮK'},{gara:'CÔNG TY TNHH CARPLA ĐẮK LẮK'},{gara:'Toyota Đắk Lắk'}],client:{from:()=>({select:()=>({limit:async()=>({data:[{name:'Honda Đắk Lắk',active:true}]})})})},
+  /* b475: chỉ còn danh mục TPAX (tpax_catalog); gợi ý khớp tên trong danh mục */
+  const cat={items:[{ten:'CÔNG TY TNHH CARPLA ĐẮK LẮK',lk:true,ma:'G1'},{ten:'Toyota Đắk Lắk',lk:true,ma:'G2'}],at:new Date().toISOString()};
+  const ctx={RP:()=>P,rows:[],client:{from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{v:cat}})})})})},
     clean:s=>String(s??'').trim(),rpPaint:()=>paints++,Date,Promise,setTimeout};
   vm.runInNewContext(src+';this.kick=rpGaraKick;',ctx);
   const m={st:'prereq',prereq:{garage:false},prDraft:{},src:{kase:{tenGara:'Carpla Đắk Lắk'}}};
@@ -112,7 +115,7 @@ test('b277: ô chọn đọc danh mục gara_giam_dinh, chia nhóm Liên kết /
   assert.ok(ld.includes("client.from('tpax_catalog').select('v').eq('k','gara_giam_dinh').maybeSingle()"));
   assert.ok(ld.includes('catalog:cat'));
   const pk=part('  function rpPickGarage(m){','  /* src = {id, kase');
-  for(const s of ["grp('Gara liên kết',L.lk)","grp('Gara chưa liên kết',L.nlk)",'class="tp-rp-gnote"','Đang lấy danh mục gara từ TPAX','<small class="is-lk">Liên kết</small>','<small class="is-nlk">Chưa liên kết</small>','tp-rp-gaddr',"L.lk.concat(L.nlk,L.cat,L.tpax,L.manage)"])assert.ok(pk.includes(s),s);
+  for(const s of ["grp('Gara liên kết',L.lk)","grp('Gara chưa liên kết',L.nlk)",'class="tp-rp-gnote"','Đang lấy danh mục gara từ TPAX','<small class="is-lk">Liên kết</small>','<small class="is-nlk">Chưa liên kết</small>','tp-rp-gaddr',"L.lk.concat(L.nlk,L.cat)"])assert.ok(pk.includes(s),s);
   assert.match(css,/\.tp-rp-gnote\{/);
   assert.ok(fs.existsSync(__dirname+'/../docs/tpax-gara-catalog.md'));
 });
