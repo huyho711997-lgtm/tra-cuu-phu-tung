@@ -7334,33 +7334,19 @@ window.TascoDirectory=(()=>{
     if(sb[0])sb[0].textContent=data.contacts.length;if(sb[1])sb[1].textContent=data.claims.length;
     paintList();
   }
-  const paintLive=()=>{document.querySelectorAll('#directorySection [data-dr-live]').forEach(e=>{e.classList.toggle('is-on',live);const t=e.querySelector('b');if(t)t.textContent=live?'Trực tiếp':'Đang kết nối…';});};
+  const STALE=30*60000,liveLabel=()=>lastLoad?'Cập nhật '+new Date(lastLoad).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'Đang tải…';
+  const paintLive=()=>{document.querySelectorAll('#directorySection [data-dr-live]').forEach(e=>{const t=e.querySelector('b');if(t)t.textContent=liveLabel();});};
   function stopLive(){
     clearTimeout(liveTimer);
     if(channel&&liveClient){try{liveClient.removeChannel(channel);}catch(_){}}
     channel=null;liveClient=null;live=false;paintLive();
   }
-  function startLive(){
-    const c=options.client?.();if(!c||typeof c.channel!=='function'||channel)return;
-    /* b482 (giảm egress): gom sự kiện 15 giây, chỉ tải lại khi trang Danh bạ đang hiện và cách lần tải trước ≥ 30 giây. */
-    const kick=()=>{clearTimeout(liveTimer);liveTimer=setTimeout(()=>{
-      if(!data||document.hidden||!document.getElementById('directorySection')?.offsetParent)return;
-      if(Date.now()-(startLive._last||0)<30000){kick();return;}
-      startLive._last=Date.now();load({quiet:true});
-    },15000);};
-    try{
-      liveClient=c;
-      channel=c.channel('tasco-directory')
-        .on('postgres_changes',{event:'*',schema:'public',table:'tasco_claims_mirror'},kick)
-        .on('postgres_changes',{event:'*',schema:'public',table:'tasco_contacts'},kick)
-        .subscribe(st=>{live=st==='SUBSCRIBED';paintLive();});
-    }catch(_){channel=null;liveClient=null;live=false;}
-  }
-  /* Quay lại app (iPhone khoá/mở màn hình): có thể đã lỡ sự kiện → tải lại âm thầm và đảm bảo kênh còn sống. */
+  /* b486: bỏ Realtime (tốn egress, danh bạ gần như không đổi). Tải khi mở trang, dữ liệu cũ >30 phút thì tải lại; có nút làm mới. */
+  function startLive(){}
+  /* Quay lại app: chỉ tải lại âm thầm khi dữ liệu đã cũ hơn 30 phút. */
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden||!document.getElementById('directorySection')?.offsetParent)return;
-    if(!channel)startLive();
-    if(data)load({quiet:true});
+    if(data&&Date.now()-lastLoad>STALE)load({quiet:true});
   });
   const CHK=svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),DOWN=svg('<path d="m6 9 6 6 6-6"/>'),CLOSE=svg('<path d="M6 6l12 12M18 6 6 18"/>');
   const FILTERS={
@@ -7405,7 +7391,7 @@ window.TascoDirectory=(()=>{
     const r=root();if(!r)return;
     if(failed&&!data){r.innerHTML='<div class="dr-empty"><b>Chưa tải được</b>'+esc(failed)+'<div class="dr-acts"><button type="button" class="dt-btn is-main" data-dr="retry">Thử lại</button></div></div>';return;}
     if(!data){r.innerHTML='<div class="dr-skel"><i></i><i></i><i></i></div>';return;}
-    const seg='<div class="dr-live'+(live?' is-on':'')+'" data-dr-live><i></i><b>'+(live?'Trực tiếp':'Đang kết nối…')+'</b></div><div class="dr-seg" role="group" aria-label="Chọn danh sách"><button type="button" data-dr="tab" data-v="contacts" aria-pressed="'+(tab==='contacts')+'">Danh bạ <i>'+data.contacts.length+'</i></button><button type="button" data-dr="tab" data-v="claims" aria-pressed="'+(tab==='claims')+'">Hồ sơ <i>'+data.claims.length+'</i></button></div>';
+    const seg='<button type="button" class="dr-live" data-dr="refresh" data-dr-live aria-label="Làm mới danh sách" style="background:none;border:0;width:100%;cursor:pointer"><i></i><b>'+liveLabel()+' · Làm mới</b></button><div class="dr-seg" role="group" aria-label="Chọn danh sách"><button type="button" data-dr="tab" data-v="contacts" aria-pressed="'+(tab==='contacts')+'">Danh bạ <i>'+data.contacts.length+'</i></button><button type="button" data-dr="tab" data-v="claims" aria-pressed="'+(tab==='claims')+'">Hồ sơ <i>'+data.claims.length+'</i></button></div>';
     r.innerHTML=seg+
       '<label class="dr-search">'+I.search+'<input type="search" data-dr-q placeholder="'+(tab==='contacts'?'Tìm tên, mã NV, SĐT, email…':'Tìm biển số, số HSBT, GĐV…')+'" autocomplete="off" enterkeyhint="search" value="'+esc(q)+'"></label>'+
       '<div class="dr-filters">'+filtersHtml()+'</div><div id="drList">'+listHtml()+'</div>'+(failed?'<p class="dt-note is-err" style="margin-top:12px">'+esc(failed)+'</p>':'');
@@ -7414,7 +7400,8 @@ window.TascoDirectory=(()=>{
 
   document.addEventListener('click',e=>{
     const b=e.target.closest('#directorySection [data-dr]');if(!b)return;const k=b.dataset.dr;
-    if(k==='tab'){if(tab!==b.dataset.v){tab=b.dataset.v;q='';openKey='';limit=PAGE;render();}}
+    if(k==='refresh'){load({quiet:true});}
+    else if(k==='tab'){if(tab!==b.dataset.v){tab=b.dataset.v;q='';openKey='';limit=PAGE;render();}}
     else if(k==='open'){openKey=openKey===b.dataset.k?'':b.dataset.k;paintList();}
     else if(k==='more'){limit+=PAGE;paintList();}
     else if(k==='pick')openSheet(b.dataset.f);
@@ -7423,7 +7410,7 @@ window.TascoDirectory=(()=>{
   });
   document.addEventListener('input',e=>{if(!e.target.matches('#directorySection [data-dr-q]'))return;q=e.target.value;limit=PAGE;openKey='';paintList();});
 
-  function onNavigate(view){if(view!=='directory'){closeSheet();stopLive();return;}startLive();if(!data||Date.now()-lastLoad>60000)load({quiet:Boolean(data)});}
+  function onNavigate(view){if(view!=='directory'){closeSheet();stopLive();return;}if(!data||Date.now()-lastLoad>STALE)load({quiet:Boolean(data)});}
   function setUser(u){const e=String(u?.email||'').toLowerCase();if(e!==email){stopLive();email=e;data=null;lastLoad=0;q='';openKey='';filt={dept:'all',status:'all',gdv:'all'};const r=root();if(r)r.innerHTML='<div class="dr-skel"><i></i><i></i><i></i></div>';}}
   return {configure:v=>{options={...options,...v};},setUser,onNavigate,load};
 })();
