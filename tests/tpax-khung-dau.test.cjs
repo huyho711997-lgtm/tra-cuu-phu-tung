@@ -35,5 +35,5 @@ test('b460: số hồ sơ chỉ xuống dòng sau dấu "/", gạch nối không
 test('b460: mobile.html nạp bản mới',()=>{
   const m=fs.readFileSync(path.join(root,'mobile.html'),'utf8');
   assert.ok(m.includes('tasco-tpax-claims.css?v=472-can-giua-buoc'));
-  assert.ok(m.includes('tasco-tpax-claims.js?v=485-tao-phieu-cpgd'));
+  assert.ok(m.includes('tasco-tpax-claims.js?v=494-soan'));
 });

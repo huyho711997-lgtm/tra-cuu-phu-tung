@@ -3140,6 +3140,23 @@
     const boxes=Object.keys(lh).filter(k=>lh[k]);if(boxes.length)tb.loaiHinh=Object.fromEntries(boxes.map(k=>[k,true]));
     return {plate:ok(r.bien_xe),garage:ok(r.gara)||ok(h.ten_gara)||ok(h.gara),intake,tb};
   }
+  /* Số liệu một hồ sơ cho tab "Soạn văn bản" (tasco-soan.js): cùng cách đọc với remotePrefill, nhãn tiếng Việt cho AI.
+     Không đưa số dự phòng vào: đó không phải số tiền bồi thường. */
+  async function soanData(so){
+    const cl=client||getClient?.();if(!cl)throw Error('Chưa đăng nhập.');
+    const x=await cl.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,ngay_mo,ngay_tai_nan,lh_nv,gcn,detail,ton_that').eq('so_hs',so).maybeSingle();
+    if(x.error)throw Error(x.error.message);if(!x.data)throw Error('Không thấy hồ sơ.');
+    const r=x.data,{intake:i,tb}=remotePrefill(r,{},r,{}),d=r.detail||{};
+    const join=a=>a.map(v=>String(v??'').trim()).filter(Boolean).join(', ');
+    const out={'Số hồ sơ':r.so_hs,'Biển số xe':i.bienSo,'Chủ xe':i.chuXe,'Địa chỉ chủ xe':tb.ownerAddress,'Số điện thoại chủ xe':tb.ownerPhone,'Email chủ xe':tb.email,
+      'Số khung':tb.vin,'Hãng / hiệu xe':i.hangXe,'Lái xe':i.laiXe,'Số GPLX':tb.gplxSo,'Hạng GPLX':tb.gplxHang,'GPLX hiệu lực':join([tb.gplxFrom,tb.gplxTo]),
+      'Số đăng kiểm':tb.dkSo,'Đăng kiểm hiệu lực':join([tb.dkFrom,tb.dkTo]),'Ngày giờ tai nạn':i.ngayVTT,'Nơi xảy ra':i.diaDiemVTT,'Nguyên nhân':i.nguyenNhan,'Hậu quả':i.moTaTonThat,
+      'Ngày thông báo':i.ngayThongBao,'Người liên hệ':i.nguoiLienHe,'Giấy chứng nhận bảo hiểm':r.gcn,'Đơn vị cấp đơn':i.donViCapDon,'Cán bộ xử lý':i.canBoXuLy,'Gara':r.gara,
+      'Người liên quan':(Array.isArray(d.ds_nguoi_tham_gia)?d.ds_nguoi_tham_gia:[]).slice(0,6).map(p=>join([p.ten,p.dia_chi,p.dien_thoai])).filter(Boolean).join('; '),
+      'Hạng mục tổn thất':(Array.isArray(r.ton_that)?r.ton_that:[]).slice(0,40).map(t=>join([t.ten||t.hang_muc,t.muc_do_ten])).filter(Boolean).join('; ')};
+    Object.keys(out).forEach(k=>{if(!out[k])delete out[k];});
+    return out;
+  }
   async function remoteNew(){
     const so=openSo,R=root.TascoRemote,r=rows.find(x=>x.so_hs===so);
     if(!r||!R?.create)return tpToast('Chưa mở được trang Giám định từ xa.');
@@ -8071,5 +8088,5 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     const input=$('[data-tp-q]');if(input)input.value=q;
     paint();
   }
-  root.TascoTpaxClaims={homeRows,openList,isWaiting:isWaitingApproval,configure(o){if(typeof o?.client==='function')getClient=o.client;mailAccess();noticePump();bgBoot();pqBoot();root.TascoTpaxChat?.boot({client:()=>getClient?.(),checkRelay:v=>{client=client||getClient?.();return tpRefreshRelay(v);},openClaim:so=>noticeOpen(so)});},open,close,openMail,mailAccess,openFromNotice:()=>noticeOpen(),openCase:so=>noticeOpen(so),openReview,openPasc,pushRemote,remotePushed};
+  root.TascoTpaxClaims={soanData,homeRows,openList,isWaiting:isWaitingApproval,configure(o){if(typeof o?.client==='function')getClient=o.client;mailAccess();noticePump();bgBoot();pqBoot();root.TascoTpaxChat?.boot({client:()=>getClient?.(),checkRelay:v=>{client=client||getClient?.();return tpRefreshRelay(v);},openClaim:so=>noticeOpen(so)});},open,close,openMail,mailAccess,openFromNotice:()=>noticeOpen(),openCase:so=>noticeOpen(so),openReview,openPasc,pushRemote,remotePushed};
 })(window);

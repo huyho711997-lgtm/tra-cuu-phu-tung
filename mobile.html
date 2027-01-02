@@ -5086,6 +5086,7 @@ window.TascoForms=(()=>{
     return lib;
   }
   async function docxLib(){await loadScript(LIBS.zip);await loadScript(LIBS.docx);return window.docx;}
+  window.TascoDocLibs={pdf:pdfLib,docx:docxLib};   // tab Soạn văn bản dùng chung để xem trước bản soạn
   function viewerKind(file){
     const mime=file.mimeType||'',name=String(file.name||'').toLowerCase();
     if(mime==='application/pdf'||/\.pdf$/.test(name)||mime==='application/vnd.google-apps.document'||mime==='application/vnd.google-apps.spreadsheet')return 'pdf';
@@ -9316,7 +9317,7 @@ window.TascoAsk=(()=>{
     const libText=ask||S.lib?(S.libInfo?(S.libInfo.err?esc(S.libInfo.err):'Thư viện tài liệu: '+S.libInfo.n+' văn bản (chỉ đọc)'):'Đang nạp Thư viện tài liệu…'):'';
     const hist='<button type="button" class="ak-ico" data-ak="history" aria-label="Lịch sử trò chuyện">'+IC.hist+'</button><button type="button" class="ak-ico" data-ak="new" aria-label="Cuộc trò chuyện mới"'+(S.busy?' disabled':'')+'>'+IC.plus+'</button>';
     const sw=on=>'<i class="ak-sw'+(on?' is-on':'')+'" aria-hidden="true"><u></u></i>';
-    return '<div class="ak-ctl"><div class="ak-control-label"><span>KHÔNG GIAN LÀM VIỆC</span><span class="ak-control-mode">'+(ask?'NGHIỆP VỤ':'TRÒ CHUYỆN')+'</span></div><div class="ak-head"><div class="dr-seg ak-seg" data-kind="'+S.kind+'" role="tablist" aria-label="Chế độ AI"><button type="button" role="tab" data-ak="kind" data-v="ask" aria-selected="'+ask+'" aria-pressed="'+ask+'">Hỏi nghiệp vụ</button><button type="button" role="tab" data-ak="kind" data-v="chat" aria-selected="'+!ask+'" aria-pressed="'+!ask+'">Trò chuyện AI</button></div>'+hist+'</div>'
+    return '<div class="ak-ctl"><div class="ak-control-label"><span>KHÔNG GIAN LÀM VIỆC</span><span class="ak-control-mode">'+(ask?'NGHIỆP VỤ':'TRÒ CHUYỆN')+'</span></div><div class="ak-head"><div class="dr-seg ak-seg'+(window.TascoSoan?.tabHtml()?' is-3':'')+'" data-kind="'+S.kind+'" role="tablist" aria-label="Chế độ AI"><button type="button" role="tab" data-ak="kind" data-v="ask" aria-selected="'+ask+'" aria-pressed="'+ask+'">Hỏi nghiệp vụ</button><button type="button" role="tab" data-ak="kind" data-v="chat" aria-selected="'+!ask+'" aria-pressed="'+!ask+'">Trò chuyện AI</button>'+(window.TascoSoan?.tabHtml()||'')+'</div>'+hist+'</div>'
       +(ask||S.lib?'<button type="button" class="ak-scope'+(S.pin.length?' is-set':'')+'" data-ak="docs" title="Chọn tài liệu để hỏi"><span class="ak-chip-ico">'+IC.book+'</span><span class="ak-chip-t"><small>Hỏi trong</small><span>'+esc(pinLabel())+'</span></span>'+(S.pin.length?'<i class="ak-scope-n">'+S.pin.length+'</i>':'')+IC.chev+'</button>':'')
       +(ask?'':'<div class="ak-bar is-chat"><button type="button" class="ak-chip is-toggle'+(S.lib?' is-set':'')+'" data-ak="lib" aria-pressed="'+S.lib+'" title="Bật để AI tra Thư viện tài liệu trước khi trả lời">'+IC.book+'<span>Tra Thư viện tài liệu</span>'+sw(S.lib)+'</button></div>')
       +(libText||usage?'<div class="ak-lib'+(libText?'':' is-solo')+(S.libInfo&&S.libInfo.err&&libText?' is-bad':'')+'">'+(libText?'<i class="ak-dot" aria-hidden="true"></i>':'')+'<span>'+libText+'</span><b class="ak-usage" data-ak-usage title="Token đã dùng trong cuộc trò chuyện này"'+(usage?'':' hidden')+'>'+esc(usage)+'</b></div>':'')+'</div>';
@@ -14352,7 +14353,7 @@ window.TascoScene=(()=>{
         window.TascoDrive.configure({client:()=>supabase});
         window.TascoDuty.configure({client:()=>supabase});
         window.TascoDirectory?.configure({client:()=>supabase});
-        window.TascoTpaxClaims?.configure({client:()=>supabase});window.TascoTpaxReport?.configure({client:()=>supabase});window.TascoSysConsole?.configure({client:()=>supabase});window.TascoCpgd?.configure({client:()=>supabase});
+        window.TascoTpaxClaims?.configure({client:()=>supabase});window.TascoTpaxReport?.configure({client:()=>supabase});window.TascoSysConsole?.configure({client:()=>supabase});window.TascoCpgd?.configure({client:()=>supabase});window.TascoSoan?.configure({client:()=>supabase});
         if(window.TascoTpaxItems)window.TascoTpaxItems.client=()=>supabase;   /* b113: bổ sung tên hạng mục TPAX mới từ dữ liệu đồng bộ */
         window.TascoGarageDB.configure({client:supabase});
         window.TascoForms.configure({client:supabase});
@@ -34001,6 +34002,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tet.js?v=481-lop-tren"></script>
 <link rel="stylesheet" href="tasco-sys-console.css?v=477-quan-tri">
 <link rel="stylesheet" href="tasco-cpgd.css?v=485-tu-ho-so">
+<link rel="stylesheet" href="./tasco-soan.css?v=494-soan">
 <link rel="stylesheet" href="tasco-tpax-claims.css?v=472-can-giua-buoc">
 <link rel="stylesheet" href="tasco-tpax-bentg.css?v=427-muc-do-dd">
 <link rel="stylesheet" href="tasco-tpax-reserve.css?v=380-kho">
@@ -34027,6 +34029,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-cmp.js?v=303-xem-anh-goc"></script>
 <script src="tasco-sys-console.js?v=477-quan-tri"></script>
 <script src="tasco-cpgd.js?v=485-tu-ho-so"></script>
+<script src="./tasco-soan.js?v=494-soan"></script>
 <script src="tasco-tpax-health.js?v=393-nut-canh-bao"></script>
 <script src="tasco-tpax-login.js?v=336-dang-nhap"></script>
 <script src="tasco-tpax-mail.js?v=395-nam-don"></script>
@@ -34037,7 +34040,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-gara-send.js?v=445-bong-chat"></script>
 <script src="tasco-tpax-chat.js?v=465-zalo-cloud"></script>
 <script src="tasco-tpax-reserve.js?v=380-kho"></script>
-<script src="tasco-tpax-claims.js?v=485-tao-phieu-cpgd"></script>
+<script src="tasco-tpax-claims.js?v=494-soan"></script>
 <script src="tasco-weather.js?v=370"></script>
 <style id="tascoLookupSync">
 /* b478: màn Tra cứu phụ tùng đồng bộ với Hồ sơ TPAX, Cloud và trang chủ:
