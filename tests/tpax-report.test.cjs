@@ -98,3 +98,8 @@ test('b491: báo cáo xe & bồi thường mở trong tháng — cùng cách tí
   const html=fs.readFileSync('mobile.html','utf8'),wk=html.match(/<script id="tascoWeekly">([\s\S]*?)<\/script>/)[1];
   assert.ok(wk.includes("['veh','Xe & BT']")&&wk.includes('function vehHtml()')&&wk.includes('window.TascoTpaxReport.monthlyOpened(reportClaims()'));
 });
+test('b492: bỏ đoạn ghi chú cách tính cuối các tab Báo cáo và dòng chân trang',()=>{
+  const html=fs.readFileSync('mobile.html','utf8'),wk=html.match(/<script id="tascoWeekly">([\s\S]*?)<\/script>/)[1];
+  assert.ok(!wk.includes('tpStamp')&&!/Cách tính giống báo cáo|Công thức giống trang KPI Zone|Hồ sơ tính theo ngày mở/.test(wk));
+  assert.ok(!html.includes('Chỉ quản trị viên xem được. Hồ sơ lấy từ TPAX'));
+});

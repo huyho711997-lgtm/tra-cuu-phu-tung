@@ -4082,7 +4082,6 @@ window.TascoBootSplash = (() => {
   <div class="ws-search-panel ws-search-panel--premium rc-panel">
     <div id="wkRoot" aria-live="polite"><div class="dr-skel"><i></i><i></i><i></i></div></div>
   </div>
-  <p class="ws-journey-note"><span>Chỉ quản trị viên xem được. Hồ sơ lấy từ TPAX, cách tính lấy từ webapp giám định xe.</span></p>
 </section>
 <section id="progressSection" data-shell-page="progress" class="ws-journey rc dr-page" hidden style="display:none" aria-labelledby="progressPageTitle">
   <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('home')" aria-label="Quay lại trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · TIẾN ĐỘ HỒ SƠ</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">HỒ SƠ TỒN CỦA BẠN</span><h2 id="progressPageTitle" tabindex="-1">Quản lý<br>tiến độ HS.</h2><p>Theo dõi tuổi tồn, ghi chú và lịch hẹn của các hồ sơ bạn phụ trách, cập nhật trực tiếp.</p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="m56 52 8 8 14-16M92 52h38M56 88l8 8 14-16M92 88h38" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></header>
@@ -7665,7 +7664,6 @@ window.TascoWeekly=(()=>{
     finally{tpBusy=false;}
   }
   const dmyOf=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?v.slice(8)+'/'+v.slice(5,7)+'/'+v.slice(0,4):'';
-  const tpStamp=()=>'Hồ sơ lấy từ TPAX qua máy trung gian'+(tp?.syncAt?' (TPAX đồng bộ lúc '+(d=>pad2(d.getHours())+':'+pad2(d.getMinutes())+' ngày '+pad2(d.getDate())+'/'+pad2(d.getMonth()+1))(new Date(tp.syncAt))+')':'')+', '+(tp?.count||0).toLocaleString('vi-VN')+' hồ sơ';
   /* kỳ đang xem bắt đầu trước hồ sơ cũ nhất máy trung gian đang lấy → nói rõ số có thể thiếu, không im lặng */
   const tpGap=startYmd=>tp?.firstOpen&&startYmd&&startYmd<tp.firstOpen?'Dữ liệu TPAX trên app mới có hồ sơ mở từ '+dmyOf(tp.firstOpen)+', nên số của kỳ này có thể thiếu hồ sơ mở trước ngày đó.':'';
 
@@ -7950,8 +7948,7 @@ window.TascoWeekly=(()=>{
     return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+'<div class="dr-kpis">'+kpi('Phát sinh',t.ps,'hồ sơ trong kỳ',215)+kpi('Đã duyệt HSBT',t.dd,'hoàn thành '+rate+'%',152)+kpi('Chưa duyệt PASC',t.cd,'cần xử lý tiếp',38)+kpi('HS tồn quá hạn',t.ton,'> '+(r.hsTonDays||30)+' ngày',0)+'</div>'+
       '<button type="button" class="wk-exp" data-wk="export"><span class="wk-exp-i">'+IMG_ICO+'</span><span class="wk-exp-t"><b>Xuất ảnh báo cáo</b><small>Ảnh bảng tổng hợp theo GĐV, giống ảnh trên webapp</small></span>'+CHEV+'</button>'+
       '<div class="dr-count">Theo giám định viên · '+active.length+' người có số liệu</div><div class="dr-list">'+(shown.length?shown.map((x,i)=>card(x.gdv,x,'g:'+x.gdv,false)).join(''):'<div class="dr-empty"><b>Không có số liệu trong kỳ này</b>Thử chọn kỳ khác.</div>')+card('Tổng cộng',t,'g:total',true)+'</div>'+
-      (idle.length?'<button type="button" class="wk-more" data-wk="zero">'+(showZero?'Ẩn':'Hiện')+' '+idle.length+' người không có số liệu</button>':'')+
-      '<p class="dr-stamp">'+esc(tpStamp())+'. Cách tính giống báo cáo tuần của webapp. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
+      (idle.length?'<button type="button" class="wk-more" data-wk="zero">'+(showZero?'Ẩn':'Hiện')+' '+idle.length+' người không có số liệu</button>':'');
   }
   const tile=(l,v,m,h)=>'<div class="dr-kpi" style="--h:'+h+'"><small>'+esc(l)+'</small><b>'+esc(v)+'</b><span>'+esc(m)+'</span></div>';
   const kvRow=(a,b)=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>';
@@ -8004,8 +8001,7 @@ window.TascoWeekly=(()=>{
       '<div class="dr-count">Điểm KPI 12 tháng gần nhất (sau giới hạn)</div><div class="wk-chart">'+barChart(tr.map(x=>x.capped||0),tr.map(x=>String(x.month)),tr.length-1,F.fmtScore,'Điểm KPI 12 tháng gần nhất')+'<small>Trục dưới là số tháng, đến T'+c.month+'/'+c.year+'</small></div>'+
       '<div class="dr-count">Tuổi hồ sơ tồn</div><div class="wk-ages">'+ages+'</div>'+
       (ins?'<div class="dr-count">Nhận định</div><div class="wk-inss">'+ins+'</div>':'')+
-      '<div class="dr-count">Theo giám định viên · '+c.perGdv.length+' người</div><div class="dr-list">'+gd+'</div>'+
-      '<p class="dr-stamp">'+esc(tpStamp())+', dữ liệu đến '+esc(F.fmtDate(prep.asOf))+' ('+prep.records.length.toLocaleString('vi-VN')+' hồ sơ hợp lệ). Công thức giống trang KPI Zone của webapp. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
+      '<div class="dr-count">Theo giám định viên · '+c.perGdv.length+' người</div><div class="dr-list">'+gd+'</div>';
   }
 
   /* ---------- So sánh giám định viên theo tháng (đường xu hướng + xếp hạng) ---------- */
@@ -8056,7 +8052,7 @@ window.TascoWeekly=(()=>{
   const trM=v=>{v=Number(v)||0;return v>=1e9?(v/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ':v>=1e6?(v/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr':v>0?Math.round(v).toLocaleString('vi-VN')+' đ':'0';};
   function vehHtml(){
     const v=vres,F=n=>Number(n||0).toLocaleString('vi-VN'),gap=tpGap(v.year+'-'+pad2(v.month)+'-01'),cov=v.total?Math.round(v.withReserve/v.total*100):0;
-    if(!v.total)return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+'<div class="dr-empty"><b>Chưa có hồ sơ mở trong tháng '+v.month+'/'+v.year+'</b>Thử chọn tháng khác.</div><p class="dr-stamp">'+esc(tpStamp())+'.</p>';
+    if(!v.total)return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+'<div class="dr-empty"><b>Chưa có hồ sơ mở trong tháng '+v.month+'/'+v.year+'</b>Thử chọn tháng khác.</div>';
     const vals=v.days.map(d=>d.count),peak=vals.reduce((b,x,i)=>x>vals[b]?i:b,0),lab=v.days.map((d,i)=>i===0||(i+1)%5===0?String(i+1):'');
     const sub=r=>r.count+' hồ sơ · DP '+trM(r.reserve)+(r.approvedCount?' · duyệt '+trM(r.approved):'');
     const kv=r=>'<dl class="dr-kv">'+kvRow('Hồ sơ mở',F(r.count))+kvRow('VCX / TNDS',F(r.vcx)+' / '+F(r.tnds))+kvRow('Dự phòng',money(r.reserve))+kvRow('Bình quân / hồ sơ',r.count?money(Math.round(r.reserve/r.count)):'—')+
@@ -8069,8 +8065,7 @@ window.TascoWeekly=(()=>{
       '<div class="dr-count">Theo gara · '+v.garaNamed+' gara</div><div class="dr-list">'+gRows.map(r=>gdvCard('v:g:'+r.label,r.label,sub(r),kv(r),false)).join('')+'</div>'+
       (v.gara.length>6?'<button type="button" class="wk-more" data-wk="vmore">'+(vMore?'Thu gọn':'Hiện thêm '+(v.gara.length-6)+' gara')+'</button>':'')+
       '<div class="dr-count">Theo giám định viên</div><div class="dr-list">'+v.gdv.map(r=>gdvCard('v:d:'+r.label,r.label,r.count+' hồ sơ · DP '+trM(r.reserve),kv({...r,approvedCount:undefined}),false)).join('')+'</div>'+
-      '<div class="dr-count">Theo trạng thái hồ sơ</div><div class="wk-ages wk-vst">'+v.status.map(x=>'<div class="wk-age"><span>'+esc(x.label)+'</span><i><u style="width:'+(x.count/maxSt*100).toFixed(1)+'%"></u></i><b>'+x.count+'</b></div>').join('')+'</div>'+
-      '<p class="dr-stamp">Hồ sơ tính theo ngày mở, tiền lấy theo dự phòng bồi thường; tiền duyệt HSBT tính theo ngày duyệt trong tháng. '+esc(tpStamp())+'. Cách tính giống báo cáo "Xe & bồi thường theo tháng" của webapp. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
+      '<div class="dr-count">Theo trạng thái hồ sơ</div><div class="wk-ages wk-vst">'+v.status.map(x=>'<div class="wk-age"><span>'+esc(x.label)+'</span><i><u style="width:'+(x.count/maxSt*100).toFixed(1)+'%"></u></i><b>'+x.count+'</b></div>').join('')+'</div>';
   }
   function yearHtml(){
     const a=ares,F=(n)=>Number(n||0).toLocaleString('vi-VN'),act=a.totals.filter(n=>n>0).length,peak=a.totals.reduce((b,v,i)=>v>a.totals[b]?i:b,0);
@@ -8092,8 +8087,7 @@ window.TascoWeekly=(()=>{
       '<div class="dr-count">Hồ sơ phát sinh theo tháng</div><div class="wk-chart">'+barChart(a.totals,a.totals.map((_,i)=>'T'+(i+1)),a.total?peak:-1,F,'Hồ sơ phát sinh theo tháng năm '+a.year,true,fc?{i:fc.month,v:fc.est}:null)+'</div>'+
       cmpHtml(a)+
       '<div class="dr-count">Theo giám định viên · '+live.length+' người có hồ sơ</div><div class="dr-list">'+(shown.length?shown.map(card).join(''):'<div class="dr-empty"><b>Chưa có hồ sơ trong năm '+a.year+'</b>Thử chọn năm khác.</div>')+'</div>'+
-      (idle.length?'<button type="button" class="wk-more" data-wk="zero">'+(showZero?'Ẩn':'Hiện')+' '+idle.length+' người không có hồ sơ</button>':'')+
-      '<p class="dr-stamp">Hồ sơ phát sinh tính theo ngày mở hồ sơ. '+esc(tpStamp())+'. Số dự đoán chỉ là ước lượng theo nhịp các ngày đã qua và trung bình các tháng trước. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
+      (idle.length?'<button type="button" class="wk-more" data-wk="zero">'+(showZero?'Ẩn':'Hiện')+' '+idle.length+' người không có hồ sơ</button>':'');
   }
 
   function paintBody(){
