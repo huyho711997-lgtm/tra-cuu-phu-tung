@@ -134,5 +134,41 @@
   }
   function snapshot(){const s=toClaims([...map.values()]);return {...s,at:loadedAt,syncAt};}
 
-  return {statusKey,ymd,canonGdv,gdvNames,toClaim,toClaims,configure,load,reset,COLS};
+  /* b491: "Báo cáo số lượng xe & bồi thường mở trong tháng" — cùng cách tính với webapp (reports/reserves.js,
+     getMonthlyOpenedClaimsData / getMonthlyOpenedChartData): hồ sơ có NGÀY MỞ trong tháng; tiền = dự phòng bồi thường;
+     theo ngày, theo gara (kèm tiền duyệt HSBT có NGÀY DUYỆT trong tháng), theo GĐV, theo trạng thái.
+     claims = toClaims().claims; approvedStatuses = chuỗi "a,b,c" của cấu hình báo cáo; statusLabel = {mã: nhãn} theo thứ tự quy trình. */
+  const NO_GARA='Chưa xác định gara';
+  function monthlyOpened(claims,{year,month,approvedStatuses='da_duyet_hsbt,da_duyet_bao_lanh,cho_duyet_dntt,cho_kt_duyet,kt_duyet,da_thanh_toan',statusLabel={}}={}){
+    const ym=year+'-'+String(month).padStart(2,'0'),days=new Date(year,month,0).getDate(),approvedSet=new Set(String(approvedStatuses||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
+    const blank=label=>({label,count:0,vcx:0,tnds:0,reserve:0,approved:0,approvedCount:0});
+    const add=(b,c,r)=>{b.count++;if(c.loaiHoSo==='TNDS')b.tnds++;else b.vcx++;b.reserve+=r;};
+    const num=v=>{const n=Number(String(v??'').replace(/[^0-9.-]/g,''));return Number.isFinite(n)&&n>0?n:0;};
+    const gara=c=>String(c.tenGaraVietTat||'').trim()||NO_GARA;
+    const day=[...Array(days)].map((_,i)=>blank(String(i+1))),gdvM=new Map(),garaM=new Map(),stM=new Map(),plates=new Set();
+    let total=0,reserve=0,withReserve=0,approvedTotal=0,approvedCount=0;const vcx={count:0,reserve:0},tnds={count:0,reserve:0};
+    for(const c of Object.values(claims||{})){
+      if(!c)continue;
+      if(String(c.ngayMoHs||'').slice(0,7)===ym){
+        const r=num(c.duPhongBoiThuong),d=+c.ngayMoHs.slice(8,10);total++;reserve+=r;if(r>0)withReserve++;
+        const p=String(c.bienSo||'').trim().toUpperCase();if(p)plates.add(p);
+        (c.loaiHoSo==='TNDS'?tnds:vcx).count++;(c.loaiHoSo==='TNDS'?tnds:vcx).reserve+=r;
+        if(day[d-1])add(day[d-1],c,r);
+        const g=String(c.gdvTiepNhan||'').trim()||'Chưa phân công';if(!gdvM.has(g))gdvM.set(g,blank(g));add(gdvM.get(g),c,r);
+        const ga=gara(c);if(!garaM.has(ga))garaM.set(ga,blank(ga));add(garaM.get(ga),c,r);
+        const st=String(c.trangThai||'moi');if(!stM.has(st))stM.set(st,{...blank(c.trangThaiTpax||statusLabel[st]||st),key:st})/* tên trạng thái như trên TPAX, thứ tự theo quy trình webapp */;add(stM.get(st),c,r);
+      }
+      if(String(c.toTrinhNgayDuyet||'').slice(0,7)===ym&&approvedSet.has(String(c.trangThai||'').toLowerCase())){
+        const a=num(c.ttbtTongSoTienBoiThuong),ga=gara(c);if(!garaM.has(ga))garaM.set(ga,blank(ga));const row=garaM.get(ga);row.approved+=a;row.approvedCount++;approvedTotal+=a;approvedCount++;
+      }
+    }
+    const sum=(rows,label)=>rows.reduce((t,r)=>{['count','vcx','tnds','reserve','approved','approvedCount'].forEach(k=>t[k]+=r[k]);return t;},blank(label));
+    let gdv=[...gdvM.values()].sort((a,b)=>b.count-a.count||b.reserve-a.reserve);if(gdv.length>10)gdv=gdv.slice(0,10).concat(sum(gdv.slice(10),'Khác'));
+    const none=garaM.get(NO_GARA);let garaRows=[...garaM.values()].filter(r=>r!==none).sort((a,b)=>b.count-a.count||b.reserve-a.reserve||a.label.localeCompare(b.label,'vi'));
+    const garaNamed=garaRows.length;if(garaRows.length>15)garaRows=garaRows.slice(0,15).concat(sum(garaRows.slice(15),'Khác'));if(none)garaRows.push(none);
+    const order=Object.keys(statusLabel);const status=[...stM.values()].sort((a,b)=>{const i=order.indexOf(a.key),j=order.indexOf(b.key);return (i<0?999:i)-(j<0?999:j);});
+    return {year,month,total,vehicles:plates.size,reserve,withReserve,avg:total?Math.round(reserve/total):0,vcx,tnds,approvedTotal,approvedCount,days:day,gdv,gara:garaRows,garaNamed,status};
+  }
+
+  return {statusKey,ymd,canonGdv,gdvNames,toClaim,toClaims,monthlyOpened,NO_GARA,configure,load,reset,COLS};
 });

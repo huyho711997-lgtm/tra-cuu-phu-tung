@@ -6918,6 +6918,8 @@ html.dark .c0{--cc:#3987e5}html.dark .c1{--cc:#d95926}html.dark .c2{--cc:#199e70
 #wkreportSection button.wk-date{min-height:46px;border-radius:14px}
 #wkreportSection button.wk-date b{font-size:14px}
 #wkreportSection .wk-per{margin:8px 2px 0;font-size:12px}
+.wk-vst .wk-age{grid-template-columns:minmax(0,1fr) 92px 28px}.wk-vst .wk-age span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#wkreportSection .wk-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .wk-day:disabled{cursor:default}.wk-day:disabled span{opacity:.28}
 .pg-tile{appearance:none;-webkit-appearance:none;text-align:left;font-family:inherit;cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent;transition:transform .12s,box-shadow .15s}
 .pg-tile:active{transform:scale(.98)}
@@ -7458,9 +7460,9 @@ window.TascoWeekly=(()=>{
   let admin=false,onPage=false,sub='',page='wkreport',pgScope=ls(K.pgs)||'',eng=null,cfg=null,auth=null,me=null,users=null,claims=null,rules=null,rulesReady=false,claimsReady=false,notes=null,notesReady=false,notesDenied=false,result=null,
       phase='idle',err='',busy=false,live=false,lastAt=0,openKey='',showZero=false,cmpSel=-1,cmpOff={},es={claims:null,rules:null,kpi:null,notes:null},retry={claims:0,rules:0,kpi:0,notes:0},timers={},
       sel={id:'week',off:1,s:'',e:''},uidKey='',lastEmail='',
-      kcalc=null,kcalcFail=false,kpi=null,kpiReady=false,kres=null,ares=null,tab='week',tp=null,tpReady=false,tpBusy=false,kSel=(()=>{const n=new Date();return {y:n.getFullYear(),m:n.getMonth()+1};})(),ySel=new Date().getFullYear();
+      kcalc=null,kcalcFail=false,kpi=null,kpiReady=false,kres=null,ares=null,vres=null,vMore=false,tab='week',tp=null,tpReady=false,tpBusy=false,kSel=(()=>{const n=new Date();return {y:n.getFullYear(),m:n.getMonth()+1};})(),ySel=new Date().getFullYear();
   try{const p=JSON.parse(ls(K.per)||'null');if(p&&p.id){const m=/^(week|month)(\d+)?$/.exec(String(p.id));sel=m?{id:m[1],off:Number.isFinite(+p.off)&&p.off!==undefined?Math.max(0,+p.off|0):(+m[2]||0),s:String(p.s||''),e:String(p.e||'')}:{id:'custom',off:0,s:String(p.s||''),e:String(p.e||'')};}}catch(_){}
-  {const t=ls(K.tab);if(t==='kpi'||t==='year'||t==='week')tab=t;}
+  {const t=ls(K.tab);if(t==='kpi'||t==='year'||t==='week'||t==='veh')tab=t;}
   const can=()=>page==='progress'||page==='scene'||page==='ask'||admin,T=()=>page==='progress'?'prog':page==='scene'?'scene':page==='ask'?'ask':tab,keys=()=>page==='ask'||page==='scene'?[]:page==='wkreport'?['rules','kpi']:Object.keys(PATH);   // b487: màn Báo cáo không còn kéo cả pending_claims
 
   /* ---------- nạp cấu hình + engine ---------- */
@@ -7519,7 +7521,7 @@ window.TascoWeekly=(()=>{
     refreshPending={prior,promise};
     try{return await promise;}finally{if(refreshPending?.promise===promise)refreshPending=null;}
   }
-  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoCaseInbox?.reset();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();fbSessionStore.removeItem(K.auth);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;tp=null;tpReady=false;window.TascoTpaxReport?.reset?.();result=kres=ares=prog=null;closePgPick();closePgNote(false);};
+  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoCaseInbox?.reset();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();fbSessionStore.removeItem(K.auth);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;tp=null;tpReady=false;vres=null;window.TascoTpaxReport?.reset?.();result=kres=ares=prog=null;closePgPick();closePgNote(false);};
 
   /* ---------- đọc dữ liệu: users một lần, claims + rules theo thời gian thực (SSE) ---------- */
   const dbUrl=(path,extra)=>cfg.dbUrl+path+'.json?auth='+encodeURIComponent(auth.idToken)+(extra||'');
@@ -7733,10 +7735,11 @@ window.TascoWeekly=(()=>{
       }else if(T()==='prog'){
         if(!notesReady){clearTimeout(timers.nfb);timers.nfb=setTimeout(()=>{if(!notesReady&&onPage&&T()==='prog'){notes=notes||{};notesReady=true;notesDenied=true;schedule(0);}},6000);paintBody();return;}
         prog=buildProg();
-      }else{ares=eng.annual({claims:reportClaims(),users,rules,year:ySel});ares.fc=yearForecast(ares);}
+      }else if(T()==='veh'){vres=window.TascoTpaxReport.monthlyOpened(reportClaims(),{year:kSel.y,month:kSel.m,approvedStatuses:eng.mergeRules(rules).approvedStatuses,statusLabel:eng.STATUS_LABEL||{}});}
+      else{ares=eng.annual({claims:reportClaims(),users,rules,year:ySel});ares.fc=yearForecast(ares);}
       lastAt=Date.now();err='';slow=false;
     }catch(e){
-      if(T()==='week')result=null;else if(T()==='kpi')kres=null;else if(T()==='prog')prog=null;else ares=null;
+      if(T()==='week')result=null;else if(T()==='kpi')kres=null;else if(T()==='veh')vres=null;else if(T()==='prog')prog=null;else ares=null;
       err='Không tính được báo cáo: '+(e&&e.message||'lỗi dữ liệu');
     }
     paintBody();paintLive();
@@ -7893,7 +7896,7 @@ window.TascoWeekly=(()=>{
     const sub=unit==='month'?dm(per.startDate)+' → '+per.endStr:WD[per.startDate.getDay()]+' '+dm(per.startDate)+' → '+WD[per.endDate.getDay()]+' '+per.endStr;
     return {label,sub};
   }
-  const TABS=[['week','Tuần'],['kpi','KPI tháng'],['year','Năm GĐV']];
+  const TABS=[['week','Tuần'],['kpi','KPI tháng'],['year','Năm GĐV'],['veh','Xe & BT']];
   const tabsHtml=()=>'<div class="wk-tabs" role="tablist" aria-label="Loại báo cáo">'+TABS.map(([id,l])=>'<button type="button" role="tab" data-wk="tab" data-v="'+id+'" aria-selected="'+(tab===id)+'">'+l+'</button>').join('')+'</div>';
   /* b490: ô kỳ gọn (mũi tên nằm trong ô), dùng cho màn Báo cáo */
   const pillHtml=(label,openable,sub,noNext,noStep)=>'<div class="wk-pill">'+(noStep?'<span></span>':'<button type="button" data-wk="step" data-v="-1" aria-label="Kỳ trước">'+svg('<path d="m15 6-6 6 6 6"/>')+'</button>')+
@@ -7908,7 +7911,7 @@ window.TascoWeekly=(()=>{
       ctl='<div class="wk-bar"><div class="wk-seg" role="group" aria-label="Loại kỳ báo cáo">'+UNITS.map(([id,l])=>'<button type="button" data-wk="unit" data-v="'+id+'" aria-pressed="'+(sel.id===id)+'"'+(UNIT_LBL[id]?' aria-label="'+l+'" title="'+l+'"':'')+'>'+(UNIT_LBL[id]||l)+'</button>').join('')+'</div>'+
         (cs?pillHtml('Tuỳ chọn',false,per?esc(dm(per.startDate)+' → '+dm(per.endDate)):'',true,true):pillHtml(esc(pt.label),false,esc(sub),(sel.off||0)===0))+'</div>'+
         (cs?'<div class="wk-dates">'+dateBtn('s','Từ ngày')+dateBtn('e','Đến ngày')+'</div>'+(per?'':'<div class="wk-per" data-wk-per><span class="wk-bad">Kỳ không hợp lệ: ngày kết thúc phải sau ngày bắt đầu</span></div>'):'');
-    }else if(tab==='kpi')ctl=pillHtml('Tháng '+kSel.m+'/'+kSel.y,true);
+    }else if(tab==='kpi'||tab==='veh')ctl=pillHtml('Tháng '+kSel.m+'/'+kSel.y,true);
     else if(tab==='year')ctl=pillHtml('Năm '+ySel,false);
     else ctl='';
     return '<div class="dr-live'+(live?' is-on':'')+'" data-wk-live><i></i><b></b></div>'+tabsHtml()+ctl+'<div id="wkBody"></div>';
@@ -7954,7 +7957,7 @@ window.TascoWeekly=(()=>{
   const kvRow=(a,b)=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>';
   /* biểu đồ cột một chuỗi: chân cột thẳng, đầu cột bo 4px, cột nhấn = đậm, còn lại nhạt; chỉ ghi giá trị ở cột nhấn */
   function barChart(vals,labels,hi,fmt,aria,all,fc){
-    const W=320,H=136,top=20,bot=20,px=4,n=vals.length,mx=Math.max(...vals,fc?fc.v:0,1e-9),gap=n>6?6:10,bw=(W-px*2-gap*(n-1))/n,base=H-bot,ph=base-top;
+    const W=320,H=136,top=20,bot=20,px=4,n=vals.length,mx=Math.max(...vals,fc?fc.v:0,1e-9),gap=n>20?2:n>6?6:10,bw=(W-px*2-gap*(n-1))/n,base=H-bot,ph=base-top;
     let bars='',txt='',lastNZ=-1;vals.forEach((v,i)=>{if(v>0)lastNZ=i;});
     vals.forEach((v,i)=>{
       const x=px+i*(bw+gap),h=v>0?Math.max(3,v/mx*ph):0,y=base-h,r=Math.min(4,h/2,bw/2),cx=(x+bw/2).toFixed(1);
@@ -8049,6 +8052,26 @@ window.TascoWeekly=(()=>{
     const note='<p class="cm-note">'+esc(short(lead.name))+' xử lý nhiều nhất, chiếm '+(a.total?Math.round(lead.total/a.total*100):0)+'% hồ sơ cả năm.'+(c.hidden?' Chỉ hiển thị '+c.rows.length+' người đầu bảng, còn '+c.hidden+' người khác.':'')+' Xu hướng = '+(c.end>=5?'3 tháng đã trọn gần nhất so với 3 tháng liền trước':'tháng đã trọn gần nhất so với tháng liền trước')+(c.cur?' (không tính tháng đang diễn ra)':'')+'.</p>';
     return '<div class="dr-count">So sánh giám định viên · xu hướng theo tháng</div><section class="wk-cmp" aria-label="So sánh giám định viên">'+legend+'<div class="wk-chart">'+cmpChart(c,a)+'</div>'+rd+'<div class="cm-rank">'+rank+'</div>'+note+'</section>';
   }
+  /* b491: Báo cáo số lượng xe & bồi thường mở trong tháng (cùng cách tính webapp, dữ liệu TPAX) */
+  const trM=v=>{v=Number(v)||0;return v>=1e9?(v/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ':v>=1e6?(v/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr':v>0?Math.round(v).toLocaleString('vi-VN')+' đ':'0';};
+  function vehHtml(){
+    const v=vres,F=n=>Number(n||0).toLocaleString('vi-VN'),gap=tpGap(v.year+'-'+pad2(v.month)+'-01'),cov=v.total?Math.round(v.withReserve/v.total*100):0;
+    if(!v.total)return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+'<div class="dr-empty"><b>Chưa có hồ sơ mở trong tháng '+v.month+'/'+v.year+'</b>Thử chọn tháng khác.</div><p class="dr-stamp">'+esc(tpStamp())+'.</p>';
+    const vals=v.days.map(d=>d.count),peak=vals.reduce((b,x,i)=>x>vals[b]?i:b,0),lab=v.days.map((d,i)=>i===0||(i+1)%5===0?String(i+1):'');
+    const sub=r=>r.count+' hồ sơ · DP '+trM(r.reserve)+(r.approvedCount?' · duyệt '+trM(r.approved):'');
+    const kv=r=>'<dl class="dr-kv">'+kvRow('Hồ sơ mở',F(r.count))+kvRow('VCX / TNDS',F(r.vcx)+' / '+F(r.tnds))+kvRow('Dự phòng',money(r.reserve))+kvRow('Bình quân / hồ sơ',r.count?money(Math.round(r.reserve/r.count)):'—')+
+      (r.approvedCount!==undefined?kvRow('Duyệt HSBT trong tháng',r.approvedCount?F(r.approvedCount)+' hồ sơ · '+trM(r.approved):'—'):'')+'</dl>';
+    const gRows=vMore?v.gara:v.gara.slice(0,6),maxSt=Math.max(1,...v.status.map(x=>x.count));
+    return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+
+      '<div class="dr-kpis">'+tile('Hồ sơ mở',F(v.total),F(v.vehicles)+' xe · mở trong tháng',215)+tile('Tổng dự phòng',trM(v.reserve),cov+'% hồ sơ có dự phòng',152)+
+        tile('Bình quân',trM(v.avg),'dự phòng / hồ sơ',38)+tile('VCX / TNDS',F(v.vcx.count)+' / '+F(v.tnds.count),trM(v.vcx.reserve)+' / '+trM(v.tnds.reserve),0)+'</div>'+
+      '<div class="dr-count">Hồ sơ mở theo ngày</div><div class="wk-chart">'+barChart(vals,lab,vals[peak]?peak:-1,F,'Hồ sơ mở theo ngày tháng '+v.month+'/'+v.year)+'<small>Ngày '+(peak+1)+' nhiều nhất: '+vals[peak]+' hồ sơ · duyệt HSBT trong tháng '+F(v.approvedCount)+' hồ sơ, '+trM(v.approvedTotal)+'</small></div>'+
+      '<div class="dr-count">Theo gara · '+v.garaNamed+' gara</div><div class="dr-list">'+gRows.map(r=>gdvCard('v:g:'+r.label,r.label,sub(r),kv(r),false)).join('')+'</div>'+
+      (v.gara.length>6?'<button type="button" class="wk-more" data-wk="vmore">'+(vMore?'Thu gọn':'Hiện thêm '+(v.gara.length-6)+' gara')+'</button>':'')+
+      '<div class="dr-count">Theo giám định viên</div><div class="dr-list">'+v.gdv.map(r=>gdvCard('v:d:'+r.label,r.label,r.count+' hồ sơ · DP '+trM(r.reserve),kv({...r,approvedCount:undefined}),false)).join('')+'</div>'+
+      '<div class="dr-count">Theo trạng thái hồ sơ</div><div class="wk-ages wk-vst">'+v.status.map(x=>'<div class="wk-age"><span>'+esc(x.label)+'</span><i><u style="width:'+(x.count/maxSt*100).toFixed(1)+'%"></u></i><b>'+x.count+'</b></div>').join('')+'</div>'+
+      '<p class="dr-stamp">Hồ sơ tính theo ngày mở, tiền lấy theo dự phòng bồi thường; tiền duyệt HSBT tính theo ngày duyệt trong tháng. '+esc(tpStamp())+'. Cách tính giống báo cáo "Xe & bồi thường theo tháng" của webapp. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
+  }
   function yearHtml(){
     const a=ares,F=(n)=>Number(n||0).toLocaleString('vi-VN'),act=a.totals.filter(n=>n>0).length,peak=a.totals.reduce((b,v,i)=>v>a.totals[b]?i:b,0);
     const live=a.rows.filter(r=>r.total>0),idle=a.rows.filter(r=>!r.total),shown=showZero?a.rows:live;
@@ -8086,12 +8109,12 @@ window.TascoWeekly=(()=>{
       if(!users){b.innerHTML='<div class="wk-load">Đang chuẩn bị biên bản…</div><div class="dr-skel"><i></i><i></i><i></i></div>';return;}
       (sub==='reimb'?window.TascoReimb:sub==='remote'?window.TascoRemote:window.TascoScene)?.paint(b,sceneApi);return;
     }
-    const data=T()==='week'?result:T()==='kpi'?kres:T()==='prog'?prog:ares;
+    const data=T()==='week'?result:T()==='kpi'?kres:T()==='veh'?vres:T()==='prog'?prog:ares;
     if(phase!=='ready'||!data){
       if(phase==='ready'&&T()==='week'&&!periodNow()){b.innerHTML='';return;}
       b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+'<div class="wk-load">'+(phase==='ready'?(T()==='prog'?'Đang tải dữ liệu hồ sơ từ Firebase…':'Đang tải hồ sơ TPAX…'):'Đang chuẩn bị…')+'</div>'+(phase==='ready'&&slow?'<div class="dr-empty wk-slow" role="status">Chờ lâu hơn bình thường, đang thử tải trực tiếp '+esc(needKeys().filter(k=>!isReady(k)).map(k=>LABEL[k]).join(', '))+'…<div class="dr-acts"><button type="button" class="dt-btn" data-wk="retry">Thử lại</button></div></div>':'')+'<div class="dr-skel"><i></i><i></i><i></i></div>';return;
     }
-    b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+(T()==='week'?reportHtml():T()==='kpi'?kpiHtml():yearHtml());
+    b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+(T()==='week'?reportHtml():T()==='kpi'?kpiHtml():T()==='veh'?vehHtml():yearHtml());
   }
 
   /* ---------- Tiến độ hồ sơ tồn: cùng dữ liệu và cách tính với trang "Tiến độ hồ sơ tồn" của webapp (claims/notes.js) ---------- */
@@ -8659,7 +8682,7 @@ window.TascoWeekly=(()=>{
     }else if(k==='step'){
       const d=Number(b.dataset.v)||0;
       if(tab==='week'){sel.off=Math.max(0,(sel.off||0)-d);ls(K.per,JSON.stringify(sel));paintAll();schedule(0);return;}
-      if(tab==='kpi'){const n=new Date(kSel.y,kSel.m-1+d,1);kSel={y:n.getFullYear(),m:n.getMonth()+1};}else ySel+=d;
+      if(tab==='kpi'||tab==='veh'){const n=new Date(kSel.y,kSel.m-1+d,1);kSel={y:n.getFullYear(),m:n.getMonth()+1};vMore=false;}else ySel+=d;
       openKey='';paintAll();recompute();
     }else if(k==='month')openMsh();
     else if(k==='unit'){
@@ -8669,6 +8692,7 @@ window.TascoWeekly=(()=>{
       ls(K.per,JSON.stringify(sel));paintAll();schedule(0);
     }else if(k==='open'){openKey=openKey===b.dataset.k?'':b.dataset.k;paintBody();}
     else if(k==='zero'){showZero=!showZero;paintBody();}
+    else if(k==='vmore'){vMore=!vMore;paintBody();}
     else if(k==='cmpm'){const i=Number(b.dataset.v);cmpSel=cmpSel===i?-1:i;paintBody();}
     else if(k==='cmpt'){const n=b.dataset.k;if(cmpOff[n])delete cmpOff[n];else cmpOff[n]=true;if(ares&&cmpData(ares).rows.every(r=>cmpOff[r.name]))delete cmpOff[n];paintBody();}
     else if(k==='export')openX();
@@ -33995,7 +34019,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-dg.js?v=433-tai-lai-pa"></script>
 <script src="tasco-tpax-hsbt.js?v=394-thu-huong"></script>
 <script src="tasco-tpax-sync.js?v=3"></script>
-<script src="tasco-tpax-report.js?v=487-bao-cao-tpax"></script>
+<script src="tasco-tpax-report.js?v=491-xe-bt"></script>
 <script src="tasco-tpax-gcn.js?v=463-gcn-nhanh"></script>
 <script src="tasco-tpax-log.js?v=4"></script>
 <script src="tasco-bg-upload.js?v=1"></script>
