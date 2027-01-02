@@ -88,3 +88,15 @@ test('b483: sau khi tìm thấy hồ sơ thì khóa ô số hồ sơ, muốn đ�
   assert.ok(js.includes("nextHtml('Số tiền gửi lên TPAX',total)")&&js.includes("sec('Người thụ hưởng',thHtml(th)"));
   assert.ok(js.includes("job('cp_save',code,")&&js.includes("job('cp_submit',r.so_hs_bt,"));
 });
+/* b484: sửa theo ảnh anh gửi 02/01/2027 */
+test('b484: các thẻ bước 2 (trong khung data-step2) cách nhau 10px như các thẻ khác',()=>{
+  const css=R('tasco-cpgd.css');
+  assert.ok(css.includes('.rb-ov.cp-sheet [data-step2]{display:flex;flex-direction:column;gap:10px}'));
+  assert.ok(R('tasco-cpgd.js').includes('<div data-step2></div>'));
+});
+test('b484: nút Quay lại / Trang chủ cùng kiểu Hồ sơ TPAX (ô 35px bo 12px, mũi tên ngang, biểu tượng ws-icon 17px)',()=>{
+  const js=R('tasco-cpgd.js'),css=R('tasco-cpgd.css'),tp=R('tasco-tpax-claims.js');
+  assert.ok(js.includes('<path d="M19 12H5m6-6-6 6 6 6"/>')&&tp.includes('<path d="M19 12H5m6-6-6 6 6 6"/>'),'cùng mũi tên với Hồ sơ TPAX');
+  assert.ok(/back:'<svg class="ws-icon"/.test(js)&&/home:'<svg class="ws-icon"/.test(js));
+  assert.ok(css.includes('#cpPage .ws-journey-top>button{display:grid;place-items:center;flex:none;width:35px;height:35px;')&&css.includes('border-radius:12px'));
+});

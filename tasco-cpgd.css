@@ -7,6 +7,9 @@
 .tasco-workspace #cpPage .ws-journey-hero,#cpPage .ws-journey-hero{min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 42px;border-radius:0 0 26px 26px}
 #cpPage .ws-journey-top{margin:0 0 17px;gap:6px}
 #cpPage .ws-journey-top>span{font-size:9px;letter-spacing:.12em}
+/* b484: nút Quay lại / Trang chủ cùng cỡ màn Hồ sơ TPAX: ô 35px bo 12px, biểu tượng 17px */
+#cpPage .ws-journey-top>button{display:grid;place-items:center;flex:none;width:35px;height:35px;min-height:0;padding:0;border:1px solid rgba(218,236,240,.18);border-radius:12px;background:rgba(255,255,255,.035);color:#daecf0}
+#cpPage .ws-journey-top>button .ws-icon{width:17px;height:17px}
 #cpPage .ws-journey-heading{max-width:82%}
 #cpPage .ws-journey-heading .ws-journey-eyebrow{margin:0 0 6px}
 #cpPage .ws-journey-heading h2{font-size:clamp(28px,8vw,30px);font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
@@ -98,6 +101,9 @@ html.dark #cpPage .cp-amt.is-ok,html.dark #cpPage .cp-amt.is-ok svg{color:#8fd8c
 /* b483: bảng chi tiết, lập phiếu và xác nhận dùng chung kiểu bảng Hoàn ứng (.rb-ov.hu > .rb-sheet.hu-sheet, hu-card, hu-fields, hu-segc, chân hu-ft) */
 .rb-ov.cp-sheet{z-index:9600}
 .rb-ov.cp-sheet .hu-body{gap:10px}
+/* b484: thẻ của bước 2 nằm trong khung [data-step2] nên cũng cần khoảng cách 10px như các thẻ khác */
+.rb-ov.cp-sheet [data-step2]{display:flex;flex-direction:column;gap:10px}
+.rb-ov.cp-sheet [data-step2]:empty{display:none}
 .rb-ov.cp-sheet .hu-card.cp-hc>.hu-head+*,.rb-ov.cp-sheet .hu-card.cp-hc>.hu-day+*{margin-top:12px}
 .cp-kvs{display:flex;flex-direction:column}
 .cp-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--hu-line,var(--ws-line));font-size:12px}

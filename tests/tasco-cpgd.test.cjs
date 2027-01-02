@@ -28,8 +28,8 @@ test('b478: nhãn trạng thái theo tiến trình thanh toán',()=>{
 });
 test('b478: nối vào app, chỉ admin, không có thao tác duyệt / thanh toán',()=>{
   const h=R('mobile.html'),js=R('tasco-cpgd.js');
-  assert.match(h,/tasco-cpgd\.css\?v=483-form/);assert.match(h,/tasco-cpgd\.js\?v=483-form/);assert.ok(h.includes('window.TascoCpgd?.configure({client:()=>supabase})'));
-  assert.match(h,/data-admin-only hidden onclick="TascoCpgd&&TascoCpgd\.open\(\)"/);assert.ok(R('sw.js').includes('tasco-cpgd.js?v=483-form')&&R('sw.js').includes("'v536'"));
+  assert.match(h,/tasco-cpgd\.css\?v=484-sua-khoang-cach/);assert.match(h,/tasco-cpgd\.js\?v=484-sua-khoang-cach/);assert.ok(h.includes('window.TascoCpgd?.configure({client:()=>supabase})'));
+  assert.match(h,/data-admin-only hidden onclick="TascoCpgd&&TascoCpgd\.open\(\)"/);assert.ok(R('sw.js').includes('tasco-cpgd.js?v=484-sua-khoang-cach')&&R('sw.js').includes("'v537'"));
   assert.ok(js.includes('F.isAdmin()'));assert.ok(!/cp_approve|chuyen_tt|resendTasco|Dong_y_duyet|giveBack/.test(js));
   assert.ok(js.includes('expect:k.total')&&js.includes('expect:Math.round(r.tien_dx)'));assert.ok(!/\bsc-|\bqt-/.test(js+R('tasco-cpgd.css')));
 });
