@@ -4078,11 +4078,11 @@ window.TascoBootSplash = (() => {
   <p class="ws-journey-note"><span>Dữ liệu do webapp giám định xe cập nhật; sửa danh bạ và hồ sơ tại webapp đó.</span></p>
 </section>
 <section id="wkreportSection" data-shell-page="wkreport" class="ws-journey rc dr-page" hidden style="display:none" aria-labelledby="wkreportPageTitle">
-  <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('home')" aria-label="Quay lại trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · BÁO CÁO</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">SỐ LIỆU REAL TIME</span><h2 id="wkreportPageTitle" tabindex="-1">Báo cáo.</h2><p>Báo cáo tuần, KPI Zone và tổng hợp năm, đọc trực tiếp từ Firebase.</p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="30" y="16" width="120" height="108" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M54 98V74M82 98V50M110 98V62M138 98V38" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header>
+  <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('home')" aria-label="Quay lại trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · BÁO CÁO</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">SỐ LIỆU TPAX</span><h2 id="wkreportPageTitle" tabindex="-1">Báo cáo.</h2><p>Báo cáo tuần, KPI Zone và tổng hợp năm, tính từ hồ sơ TPAX.</p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="30" y="16" width="120" height="108" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="M54 98V74M82 98V50M110 98V62M138 98V38" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header>
   <div class="ws-search-panel ws-search-panel--premium rc-panel">
     <div id="wkRoot" aria-live="polite"><div class="dr-skel"><i></i><i></i><i></i></div></div>
   </div>
-  <p class="ws-journey-note"><span>Chỉ quản trị viên xem được. Dữ liệu và cách tính lấy từ webapp giám định xe.</span></p>
+  <p class="ws-journey-note"><span>Chỉ quản trị viên xem được. Hồ sơ lấy từ TPAX, cách tính lấy từ webapp giám định xe.</span></p>
 </section>
 <section id="progressSection" data-shell-page="progress" class="ws-journey rc dr-page" hidden style="display:none" aria-labelledby="progressPageTitle">
   <header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" onclick="updateView('home')" aria-label="Quay lại trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button><span>TASCO DLK · TIẾN ĐỘ HỒ SƠ</span><button type="button" onclick="updateView('home')" aria-label="Về trang chủ"><svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/></svg></button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">HỒ SƠ TỒN CỦA BẠN</span><h2 id="progressPageTitle" tabindex="-1">Quản lý<br>tiến độ HS.</h2><p>Theo dõi tuổi tồn, ghi chú và lịch hẹn của các hồ sơ bạn phụ trách, cập nhật trực tiếp.</p></div><svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><rect x="34" y="14" width="112" height="112" rx="14" stroke="currentColor" stroke-width="1.8"/><path d="m56 52 8 8 14-16M92 52h38M56 88l8 8 14-16M92 88h38" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></header>
@@ -7418,7 +7418,10 @@ window.TascoDirectory=(()=>{
 <script id="tascoWeekly">
 window.TascoWeekly=(()=>{
   /* Báo cáo tuần Zone: đọc THẲNG Firebase Realtime Database (REST + SSE, không cần SDK) của webapp giám định xe,
-     tính bằng WeeklyReportEngine tải từ GitHub Pages của webapp (một nguồn logic duy nhất). */
+     tính bằng WeeklyReportEngine tải từ GitHub Pages của webapp (một nguồn logic duy nhất).
+     b487: 3 tab Báo cáo (Tuần / KPI tháng / Năm GĐV) lấy HỒ SƠ từ TPAX (bảng tpax_claims do máy trung gian đồng bộ, đổi dạng ở
+     tasco-tpax-report.js); Firebase chỉ còn cấp cấu hình báo cáo (settings/reportRules, settings/kpiZone) và danh sách người dùng.
+     Trang Quản lý tiến độ HS vẫn đọc pending_claims + pending_notes của webapp (ghi chú gắn theo mã hồ sơ webapp). */
   const PAGES='https://huyho711997-lgtm.github.io/giam-dinh-xe/';
   const K={cfg:'tasco_wk_cfg',eng:'tasco_wk_engine',auth:'tasco_wk_fb',per:'tasco_wk_period',kc:'tasco_wk_kcalc',tab:'tasco_wk_tab',pgs:'tasco_wk_pgscope'};
   const fbSessionStore=window.TascoSessionStorage.browser('tasco_auth_remember_v2');
@@ -7431,10 +7434,10 @@ window.TascoWeekly=(()=>{
   let admin=false,onPage=false,sub='',page='wkreport',pgScope=ls(K.pgs)||'',eng=null,cfg=null,auth=null,me=null,users=null,claims=null,rules=null,rulesReady=false,claimsReady=false,notes=null,notesReady=false,notesDenied=false,result=null,
       phase='idle',err='',busy=false,live=false,lastAt=0,openKey='',showZero=false,cmpSel=-1,cmpOff={},es={claims:null,rules:null,kpi:null,notes:null},retry={claims:0,rules:0,kpi:0,notes:0},timers={},
       sel={id:'week',off:1,s:'',e:''},uidKey='',lastEmail='',
-      kcalc=null,kcalcFail=false,kpi=null,kpiReady=false,kres=null,ares=null,tab='week',kSel=(()=>{const n=new Date();return {y:n.getFullYear(),m:n.getMonth()+1};})(),ySel=new Date().getFullYear();
+      kcalc=null,kcalcFail=false,kpi=null,kpiReady=false,kres=null,ares=null,tab='week',tp=null,tpReady=false,tpBusy=false,kSel=(()=>{const n=new Date();return {y:n.getFullYear(),m:n.getMonth()+1};})(),ySel=new Date().getFullYear();
   try{const p=JSON.parse(ls(K.per)||'null');if(p&&p.id){const m=/^(week|month)(\d+)?$/.exec(String(p.id));sel=m?{id:m[1],off:Number.isFinite(+p.off)&&p.off!==undefined?Math.max(0,+p.off|0):(+m[2]||0),s:String(p.s||''),e:String(p.e||'')}:{id:'custom',off:0,s:String(p.s||''),e:String(p.e||'')};}}catch(_){}
   {const t=ls(K.tab);if(t==='kpi'||t==='year'||t==='week')tab=t;}
-  const can=()=>page==='progress'||page==='scene'||page==='ask'||admin,T=()=>page==='progress'?'prog':page==='scene'?'scene':page==='ask'?'ask':tab,keys=()=>page==='ask'||page==='scene'?[]:Object.keys(PATH);
+  const can=()=>page==='progress'||page==='scene'||page==='ask'||admin,T=()=>page==='progress'?'prog':page==='scene'?'scene':page==='ask'?'ask':tab,keys=()=>page==='ask'||page==='scene'?[]:page==='wkreport'?['rules','kpi']:Object.keys(PATH);   // b487: màn Báo cáo không còn kéo cả pending_claims
 
   /* ---------- nạp cấu hình + engine ---------- */
   async function getText(url){const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}
@@ -7492,7 +7495,7 @@ window.TascoWeekly=(()=>{
     refreshPending={prior,promise};
     try{return await promise;}finally{if(refreshPending?.promise===promise)refreshPending=null;}
   }
-  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoCaseInbox?.reset();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();fbSessionStore.removeItem(K.auth);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;result=kres=ares=prog=null;closePgPick();closePgNote(false);};
+  const forget=()=>{stopStreams();auth=null;window.TascoCaseWebPush?.disconnect();window.TascoCaseInbox?.reset();window.TascoScene?.reset?.();window.TascoReimb?.reset?.();window.TascoRemote?.reset?.();fbSessionStore.removeItem(K.auth);claims=null;rules=null;kpi=null;notes=null;users=null;me=null;claimsReady=rulesReady=kpiReady=notesReady=notesDenied=false;tp=null;tpReady=false;window.TascoTpaxReport?.reset?.();result=kres=ares=prog=null;closePgPick();closePgNote(false);};
 
   /* ---------- đọc dữ liệu: users một lần, claims + rules theo thời gian thực (SSE) ---------- */
   const dbUrl=(path,extra)=>cfg.dbUrl+path+'.json?auth='+encodeURIComponent(auth.idToken)+(extra||'');
@@ -7565,9 +7568,9 @@ window.TascoWeekly=(()=>{
        200     → dùng luôn dữ liệu đó (luồng trực tiếp về sau sẽ ghi đè);
        lỗi mạng / quá FETCH_MS → báo lỗi + nút Thử lại.  HARD_MS: chốt chặn cuối. */
   const WATCH_MS=12000,FETCH_MS=60000,HARD_MS=90000;
-  const LABEL={claims:'danh sách hồ sơ (pending_claims)',rules:'cấu hình báo cáo (settings/reportRules)',kpi:'cấu hình KPI (settings/kpiZone)',notes:'ghi chú hồ sơ (pending_notes)'};
-  function isReady(k){return k==='claims'?claimsReady:k==='rules'?rulesReady:k==='kpi'?kpiReady:notesReady;}
-  function needKeys(){const t=T();if(!onPage||t==='ask'||t==='scene')return[];return t==='prog'?['claims']:t==='kpi'?['claims','rules','kpi']:['claims','rules'];}
+  const LABEL={claims:'danh sách hồ sơ (pending_claims)',rules:'cấu hình báo cáo (settings/reportRules)',kpi:'cấu hình KPI (settings/kpiZone)',notes:'ghi chú hồ sơ (pending_notes)',tpax:'hồ sơ TPAX (tpax_claims)'};
+  function isReady(k){return k==='claims'?claimsReady:k==='rules'?rulesReady:k==='kpi'?kpiReady:k==='tpax'?tpReady:notesReady;}
+  function needKeys(){const t=T();if(!onPage||t==='ask'||t==='scene')return[];return t==='prog'?['claims']:t==='kpi'?['tpax','rules','kpi']:['tpax','rules'];}
   let watchGen=0,watchAt=0,slow=false;const probing={};
   function clearWatch(){watchGen++;clearTimeout(timers.watch);clearTimeout(timers.hard);timers.watch=timers.hard=0;slow=false;}
   function armWatch(){
@@ -7593,6 +7596,7 @@ window.TascoWeekly=(()=>{
     finally{clearTimeout(t);}
   }
   async function probe(k,g){
+    if(k==='tpax'){if(g===watchGen)loadTp(true);return;}   // b487: hồ sơ TPAX đọc từ Supabase, không phải Firebase
     if(probing[k]||!auth)return;probing[k]=true;
     try{
       let r=await getJson(PATH[k]);
@@ -7611,11 +7615,33 @@ window.TascoWeekly=(()=>{
     if(k==='kpi'){kpiReady=true;schedule(0);return;}   // KPI: không đọc được cấu hình zone thì tính theo mặc định (như sự kiện cancel)
     if(k==='notes'){notes=notes||{};notesReady=true;notesDenied=true;schedule(0);return;}
     const what=LABEL[k]||k;
+    if(k==='tpax'){stopStreams();phase='error';err=tpMsg(e);paintAll();return;}
     const msg=e&&e.denied?'Firebase từ chối cho tài khoản '+(auth?.email||'này')+' đọc '+what+'. Cần kiểm tra luật (Rules) Firebase và nhánh users/'+(auth?.uid||'')+'/profile của tài khoản này.'
       :e&&e.timeout?'Tải '+what+' quá lâu, đã chờ hơn '+Math.round((Date.now()-watchAt)/1000)+' giây. Mạng có thể đang yếu, bấm Thử lại khi sóng tốt hơn.'
       :'Không tải được '+what+' từ Firebase ('+(e&&e.message||'lỗi mạng')+'). Kiểm tra mạng rồi thử lại.';
     stopStreams();phase='error';err=msg;paintAll();
   }
+
+  /* ---------- hồ sơ TPAX cho 3 tab Báo cáo (b487) ---------- */
+  const reportClaims=()=>tp?.claims||{};
+  const dataReady=()=>T()==='prog'?claimsReady:tpReady;
+  const tpMsg=e=>e&&/NOCLIENT/.test(e.message||'')?'Chưa đăng nhập tài khoản app nên chưa đọc được hồ sơ TPAX. Đăng nhập lại rồi thử lại.'
+    :e&&/permission|42501|JWT/i.test((e.message||'')+' '+(e.code||''))?'Tài khoản app này chưa có quyền xem hồ sơ TPAX (cần quyền Tiến độ hồ sơ).'
+    :e&&e.timeout?'Tải hồ sơ TPAX quá lâu. Mạng có thể đang yếu, bấm Thử lại khi sóng tốt hơn.'
+    :'Không tải được hồ sơ TPAX ('+(e&&e.message||'lỗi mạng')+'). Kiểm tra mạng rồi thử lại.';
+  /* force: bỏ qua hạn 3 phút (nút Thử lại / canh chừng). Lỗi khi đã có số cũ thì giữ số cũ, chỉ báo dòng lỗi. */
+  async function loadTp(force){
+    if(tpBusy||!onPage||page!=='wkreport')return;
+    if(!window.TascoTpaxReport){loadFail('tpax',new Error('Thiếu tasco-tpax-report.js'));return;}
+    tpBusy=true;const owner=uidKey;
+    try{const s=await window.TascoTpaxReport.load({force:!!force,owner});if(owner!==uidKey)return;tp=s;tpReady=true;if(/TPAX/.test(err))err='';schedule(0);}
+    catch(e){if(owner!==uidKey)return;if(tpReady){err=tpMsg(e);paintBody();}else if(phase==='ready')loadFail('tpax',e);}
+    finally{tpBusy=false;}
+  }
+  const dmyOf=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?v.slice(8)+'/'+v.slice(5,7)+'/'+v.slice(0,4):'';
+  const tpStamp=()=>'Hồ sơ lấy từ TPAX qua máy trung gian'+(tp?.syncAt?' (TPAX đồng bộ lúc '+(d=>pad2(d.getHours())+':'+pad2(d.getMinutes())+' ngày '+pad2(d.getDate())+'/'+pad2(d.getMonth()+1))(new Date(tp.syncAt))+')':'')+', '+(tp?.count||0).toLocaleString('vi-VN')+' hồ sơ';
+  /* kỳ đang xem bắt đầu trước hồ sơ cũ nhất máy trung gian đang lấy → nói rõ số có thể thiếu, không im lặng */
+  const tpGap=startYmd=>tp?.firstOpen&&startYmd&&startYmd<tp.firstOpen?'Dữ liệu TPAX trên app mới có hồ sơ mở từ '+dmyOf(tp.firstOpen)+', nên số của kỳ này có thể thiếu hồ sơ mở trước ngày đó.':'';
 
   /* ---------- tính báo cáo ---------- */
   /* Tuần báo cáo: Thứ 7 → Thứ 6 (giống webapp). off = 0 là kỳ hiện tại, 1 là kỳ liền trước... */
@@ -7631,7 +7657,7 @@ window.TascoWeekly=(()=>{
       let doneCnt=0;
       if(done>0){
         const per=eng.makePeriod(mkYmd(y,mi,1),mkYmd(y,mi,done));
-        if(per)doneCnt=Math.min(actual,eng.summarize(eng.compute({claims:visibleClaims(),users,rules,period:per,nowMs:Date.now()}).list).totals.ps);
+        if(per)doneCnt=Math.min(actual,eng.summarize(eng.compute({claims:reportClaims(),users,rules,period:per,nowMs:Date.now()}).list).totals.ps);
       }
       const rate=done>0?doneCnt/done:0,run=rate*dim,w=done/dim;
       let est=done>0?(hist?w*run+(1-w)*hist:run):hist;
@@ -7656,7 +7682,7 @@ window.TascoWeekly=(()=>{
     const c=kpi||{},gd=arr(c.gdvs).map(v=>String(v||'').trim()).filter(Boolean),zoneMap={};
     arr(c.zones).forEach(z=>{if(z&&z.k!==undefined&&(z.v==='in'||z.v==='out'))zoneMap[z.k]=z.v;});
     const statusMap={};Object.entries(eng.STATUS_LABEL||{}).forEach(([k,l])=>{statusMap[k]={label:l};});
-    const prep=kcalc.fromClaims(visibleClaims(),statusMap);
+    const prep=kcalc.fromClaims(reportClaims(),statusMap);
     const rep=kcalc.computeReport(prep.records,{year:kSel.y,month:kSel.m,gdvs:gd.length?gd:kcalc.DEFAULT_GDVS,zoneMap,asOf:prep.asOf});
     return {rep,prep,synced:gd.length>0,zones:Object.keys(zoneMap).length};
   }
@@ -7669,13 +7695,13 @@ window.TascoWeekly=(()=>{
     if(T()==='ask')return;   // trang AI nghiệp vụ không dùng dữ liệu hồ sơ
     if(T()==='scene'){if(users&&auth)paintBody();return;}
     if(phase==='ready'&&T()!=='prog'&&!eng){needEngine();return;}   // b114: vào Báo cáo từ trang Tiến độ khi bộ tính chưa tải được → trước đây treo mãi
-    if(!claimsReady||!users||!auth||(T()!=='prog'&&T()!=='scene'&&(!eng||!rulesReady))){if(phase==='ready')ensureWatch();return;}
+    if(!dataReady()||!users||!auth||(T()!=='prog'&&T()!=='scene'&&(!eng||!rulesReady))){if(phase==='ready'){if(T()!=='prog'&&!tpReady)loadTp();ensureWatch();}return;}
     if(T()==='scene'){paintBody();paintLive();return;}
     try{
       if(T()==='week'){
         const period=periodNow();
         if(!period){result=null;paintBody();return;}
-        const out=eng.compute({claims:visibleClaims(),users,rules,period,nowMs:Date.now()});
+        const out=eng.compute({claims:reportClaims(),users,rules,period,nowMs:Date.now()});
         result={period,rules:out.rules,...eng.summarize(out.list)};
       }else if(T()==='kpi'){
         if(!kcalc||!kpiReady){if(!kpiReady)ensureWatch();paintBody();return;}
@@ -7683,7 +7709,7 @@ window.TascoWeekly=(()=>{
       }else if(T()==='prog'){
         if(!notesReady){clearTimeout(timers.nfb);timers.nfb=setTimeout(()=>{if(!notesReady&&onPage&&T()==='prog'){notes=notes||{};notesReady=true;notesDenied=true;schedule(0);}},6000);paintBody();return;}
         prog=buildProg();
-      }else{ares=eng.annual({claims:visibleClaims(),users,rules,year:ySel});ares.fc=yearForecast(ares);}
+      }else{ares=eng.annual({claims:reportClaims(),users,rules,year:ySel});ares.fc=yearForecast(ares);}
       lastAt=Date.now();err='';slow=false;
     }catch(e){
       if(T()==='week')result=null;else if(T()==='kpi')kres=null;else if(T()==='prog')prog=null;else ares=null;
@@ -7704,6 +7730,7 @@ window.TascoWeekly=(()=>{
       if(!users&&page!=='ask')await loadUsers();   // AI nghiệp vụ chỉ cần đăng nhập, không đọc danh sách người dùng
       phase='ready';paintAll();
       openAll();scheduleRefresh();
+      if(page==='wkreport')loadTp(true);
       schedule(0);
     }catch(e){
       phase='error';err=e&&e.message==='ENGINE'||e&&e.message==='CONFIG'?'Chưa tải được bộ tính báo cáo từ webapp giám định. Kiểm tra mạng rồi thử lại.':/USERS 40[13]/.test(e?.message||'')?'Tài khoản Firebase này chưa có quyền đọc dữ liệu.':'Không kết nối được Firebase. Kiểm tra mạng rồi thử lại.';
@@ -7723,7 +7750,7 @@ window.TascoWeekly=(()=>{
     page=view==='reimb'||view==='remote'?'scene':view;sub=view==='reimb'?'reimb':view==='remote'?'remote':'';onPage=true;paintAll();
     if(!can())return;
     if(page==='ask')stopStreams();   // không cần luồng dữ liệu hồ sơ khi ở trang AI
-    if(phase==='ready'&&auth&&(page==='ask'||users)){keys().forEach(k=>{if(!es[k])openStream(k,PATH[k]);});if(page!=='ask'){scheduleRefresh();schedule(0);}}else start();
+    if(phase==='ready'&&auth&&(page==='ask'||users)){keys().forEach(k=>{if(!es[k])openStream(k,PATH[k]);});if(page!=='ask'){scheduleRefresh();if(page==='wkreport')loadTp();schedule(0);}}else start();
   }
   function setUser(u){
     const was=admin;admin=u?.role==='admin';
@@ -7737,6 +7764,7 @@ window.TascoWeekly=(()=>{
     if(!onPage||!can()||document.hidden||phase!=='ready'||!auth)return;
     if(auth.exp-Date.now()<300000)refresh().catch(e=>{if(e.fb){forget();phase='login';err='Phiên Firebase đã hết hạn, vui lòng đăng nhập lại.';paintAll();}}).finally(()=>{if(auth){openAll();scheduleRefresh();}});
     else{openAll();scheduleRefresh();}
+    if(page==='wkreport')loadTp();   // b487: quay lại app → đọc thêm hồ sơ TPAX đổi từ lần trước (quá 3 phút)
   });
 
   /* ---------- giao diện ---------- */
@@ -7866,8 +7894,10 @@ window.TascoWeekly=(()=>{
   const bodyEl=()=>$(page==='ask'?'akBody':page==='scene'?(sub==='reimb'?'rbBody':sub==='remote'?'rmBody':'scBody'):page==='progress'?'pgBody':'wkBody');
   function paintLive(){
     const on=live&&needKeys().every(isReady);   // b114: trước đây chỉ cần 1 luồng mở là hiện "Trực tiếp" dù dữ liệu chưa về
-    document.querySelectorAll('#wkreportSection [data-wk-live],#progressSection [data-wk-live],#sceneSection [data-wk-live],#reimbSection [data-wk-live],#remoteSection [data-wk-live]').forEach(e=>{e.classList.toggle('is-on',on);const b=e.querySelector('b');
-      if(b)b.textContent=on?('Trực tiếp'+(lastAt?' · '+hhmmss(lastAt):'')):(phase==='ready'?(live?'Đang tải…':'Đang kết nối lại…'):'Chưa kết nối');});
+    /* b487: màn Báo cáo tính từ hồ sơ TPAX (máy trung gian đồng bộ mỗi 5 phút) → chấm xanh khi đã có hồ sơ TPAX, ghi giờ TPAX đồng bộ */
+    const tpx=page==='wkreport'&&phase==='ready'&&needKeys().every(isReady),tpAt=tp?.syncAt?new Date(tp.syncAt):lastAt?new Date(lastAt):null;
+    document.querySelectorAll('#wkreportSection [data-wk-live],#progressSection [data-wk-live],#sceneSection [data-wk-live],#reimbSection [data-wk-live],#remoteSection [data-wk-live]').forEach(e=>{e.classList.toggle('is-on',on||tpx);const b=e.querySelector('b');
+      if(b)b.textContent=tpx?('TPAX'+(tpAt?' · đồng bộ '+tpAt.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):'')):on?('Trực tiếp'+(lastAt?' · '+hhmmss(lastAt):'')):(phase==='ready'?(live?'Đang tải…':'Đang kết nối lại…'):'Chưa kết nối');});
   }
   function loginHtml(){
     return '<form class="wk-login" data-wk-form autocomplete="on"><b>Đăng nhập Firebase</b><p>Dùng tài khoản của webapp giám định xe để đọc dữ liệu hồ sơ trực tiếp. Chỉ nhập một lần, phiên được lưu trên máy này.</p>'+
@@ -7886,11 +7916,12 @@ window.TascoWeekly=(()=>{
       return '<article class="dr-card dr-gdv'+(open?' is-open':'')+(total?' is-total':'')+'"><button type="button" class="dr-main" data-wk="open" data-k="'+esc(key)+'" aria-expanded="'+open+'"><span class="dr-who"><b>'+esc(name)+'</b><small>Phát sinh '+src.ps+' · Đã duyệt '+src.dd+' · Chưa duyệt '+src.cd+'</small></span><span class="dr-chev">'+CHEV+'</span></button>'+
         (open?'<div class="dr-more"><dl class="dr-kv">'+d.map(x=>cell(x,src)).join('')+'</dl></div>':'')+'</article>';};
     const shown=showZero?result.rows:active;
-    return '<div class="dr-kpis">'+kpi('Phát sinh',t.ps,'hồ sơ trong kỳ',215)+kpi('Đã duyệt HSBT',t.dd,'hoàn thành '+rate+'%',152)+kpi('Chưa duyệt PASC',t.cd,'cần xử lý tiếp',38)+kpi('HS tồn quá hạn',t.ton,'> '+(r.hsTonDays||30)+' ngày',0)+'</div>'+
+    const gap=tpGap(result.period.startYmd);
+    return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+'<div class="dr-kpis">'+kpi('Phát sinh',t.ps,'hồ sơ trong kỳ',215)+kpi('Đã duyệt HSBT',t.dd,'hoàn thành '+rate+'%',152)+kpi('Chưa duyệt PASC',t.cd,'cần xử lý tiếp',38)+kpi('HS tồn quá hạn',t.ton,'> '+(r.hsTonDays||30)+' ngày',0)+'</div>'+
       '<button type="button" class="wk-exp" data-wk="export"><span class="wk-exp-i">'+IMG_ICO+'</span><span class="wk-exp-t"><b>Xuất ảnh báo cáo</b><small>Ảnh bảng tổng hợp theo GĐV, giống ảnh trên webapp</small></span>'+CHEV+'</button>'+
       '<div class="dr-count">Theo giám định viên · '+active.length+' người có số liệu</div><div class="dr-list">'+(shown.length?shown.map((x,i)=>card(x.gdv,x,'g:'+x.gdv,false)).join(''):'<div class="dr-empty"><b>Không có số liệu trong kỳ này</b>Thử chọn kỳ khác.</div>')+card('Tổng cộng',t,'g:total',true)+'</div>'+
       (idle.length?'<button type="button" class="wk-more" data-wk="zero">'+(showZero?'Ẩn':'Hiện')+' '+idle.length+' người không có số liệu</button>':'')+
-      '<p class="dr-stamp">Dữ liệu đọc trực tiếp từ Firebase của webapp giám định, tự cập nhật khi có thay đổi. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
+      '<p class="dr-stamp">'+esc(tpStamp())+'. Cách tính giống báo cáo tuần của webapp. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
   }
   const tile=(l,v,m,h)=>'<div class="dr-kpi" style="--h:'+h+'"><small>'+esc(l)+'</small><b>'+esc(v)+'</b><span>'+esc(m)+'</span></div>';
   const kvRow=(a,b)=>'<dt>'+esc(a)+'</dt><dd>'+esc(b)+'</dd>';
@@ -7920,6 +7951,7 @@ window.TascoWeekly=(()=>{
     const notes=[];
     if(c.futureMonth)notes.push('Tháng này sau ngày dữ liệu ('+F.fmtDate(prep.asOf)+') nên chưa có số liệu.');
     else if(c.estimate)notes.push('Tháng đã qua: số hồ sơ tồn là ước tính theo ngày mở và ngày duyệt.');
+    {const g=tpGap(c.year+'-01-01');if(g)notes.push('Dữ liệu TPAX trên app mới có hồ sơ mở từ '+dmyOf(tp.firstOpen)+', nên hồ sơ tồn và tỷ lệ tồn lũy kế chưa gồm hồ sơ mở trước ngày đó.');}
     if(!synced)notes.push('Chưa đồng bộ danh sách GĐV và Zone BT map từ webapp, đang dùng 3 GĐV mặc định. Mở trang KPI Zone trên webapp một lần để đồng bộ.');
     const res=(r)=>r.result===null||r.result===undefined?'—':r.key==='cost'?F.fmtInt(r.result)+' đ':F.fmtPct(r.result);
     const tar=r=>(r.key==='completion'?'≥ ':'≤ ')+(r.key==='cost'?F.fmtInt(r.target)+' đ':F.fmtPct(r.target,0));
@@ -7943,7 +7975,7 @@ window.TascoWeekly=(()=>{
       '<div class="dr-count">Tuổi hồ sơ tồn</div><div class="wk-ages">'+ages+'</div>'+
       (ins?'<div class="dr-count">Nhận định</div><div class="wk-inss">'+ins+'</div>':'')+
       '<div class="dr-count">Theo giám định viên · '+c.perGdv.length+' người</div><div class="dr-list">'+gd+'</div>'+
-      '<p class="dr-stamp">Dữ liệu hồ sơ đến '+esc(F.fmtDate(prep.asOf))+' ('+prep.records.length.toLocaleString('vi-VN')+' hồ sơ hợp lệ). Công thức giống trang KPI Zone của webapp. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
+      '<p class="dr-stamp">'+esc(tpStamp())+', dữ liệu đến '+esc(F.fmtDate(prep.asOf))+' ('+prep.records.length.toLocaleString('vi-VN')+' hồ sơ hợp lệ). Công thức giống trang KPI Zone của webapp. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
   }
 
   /* ---------- So sánh giám định viên theo tháng (đường xu hướng + xếp hạng) ---------- */
@@ -8004,13 +8036,14 @@ window.TascoWeekly=(()=>{
         '<div class="wk-fc-bar" role="img" aria-label="Đã có '+fc.actual+' trên '+fc.est+' hồ sơ dự kiến"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+
         '<div class="wk-fc-f"><span>Đã có <b>'+F(fc.actual)+'</b></span><span>Còn dự kiến <b>~'+F(left)+'</b></span></div>'+
         '<p>'+(fc.done>0?'Nhịp '+f1(fc.rate)+' hồ sơ/ngày ('+fc.done+' ngày đã trọn)':'Đầu tháng, chưa đủ ngày để tính nhịp')+(fc.hist?' · TB các tháng trước '+f1(fc.hist):'')+'.'+(fc.low?' Mới đầu tháng nên độ chính xác còn thấp.':'')+'</p></section>';})():'';
-    return '<div class="dr-kpis">'+tile('Hồ sơ phát sinh',F(a.total),'cả năm '+a.year,215)+tile('Trung bình/tháng',act?(a.total/act).toLocaleString('vi-VN',{maximumFractionDigits:1}):'0',act+' tháng có hồ sơ',152)+
+    const gap=tpGap(a.year+'-01-01');
+    return (gap?'<div class="wk-note">'+esc(gap)+'</div>':'')+'<div class="dr-kpis">'+tile('Hồ sơ phát sinh',F(a.total),'cả năm '+a.year,215)+tile('Trung bình/tháng',act?(a.total/act).toLocaleString('vi-VN',{maximumFractionDigits:1}):'0',act+' tháng có hồ sơ',152)+
         tile('Tháng cao nhất',a.total?'T'+(peak+1):'—',a.total?F(a.totals[peak])+' hồ sơ':'chưa có hồ sơ',38)+tile('VCX / TNDS',F(a.typeTotals.VCX.total)+' / '+F(a.typeTotals.TNDS.total),'hồ sơ theo loại',0)+'</div>'+fcCard+
       '<div class="dr-count">Hồ sơ phát sinh theo tháng</div><div class="wk-chart">'+barChart(a.totals,a.totals.map((_,i)=>'T'+(i+1)),a.total?peak:-1,F,'Hồ sơ phát sinh theo tháng năm '+a.year,true,fc?{i:fc.month,v:fc.est}:null)+'</div>'+
       cmpHtml(a)+
       '<div class="dr-count">Theo giám định viên · '+live.length+' người có hồ sơ</div><div class="dr-list">'+(shown.length?shown.map(card).join(''):'<div class="dr-empty"><b>Chưa có hồ sơ trong năm '+a.year+'</b>Thử chọn năm khác.</div>')+'</div>'+
       (idle.length?'<button type="button" class="wk-more" data-wk="zero">'+(showZero?'Ẩn':'Hiện')+' '+idle.length+' người không có hồ sơ</button>':'')+
-      '<p class="dr-stamp">Hồ sơ phát sinh tính theo ngày mở hồ sơ, đọc trực tiếp từ Firebase của webapp. Số dự đoán chỉ là ước lượng theo nhịp các ngày đã qua và trung bình các tháng trước. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
+      '<p class="dr-stamp">Hồ sơ phát sinh tính theo ngày mở hồ sơ. '+esc(tpStamp())+'. Số dự đoán chỉ là ước lượng theo nhịp các ngày đã qua và trung bình các tháng trước. Cập nhật lúc '+esc(hhmmss(lastAt))+'.</p>';
   }
 
   function paintBody(){
@@ -8029,7 +8062,7 @@ window.TascoWeekly=(()=>{
     const data=T()==='week'?result:T()==='kpi'?kres:T()==='prog'?prog:ares;
     if(phase!=='ready'||!data){
       if(phase==='ready'&&T()==='week'&&!periodNow()){b.innerHTML='';return;}
-      b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+'<div class="wk-load">'+(phase==='ready'?'Đang tải dữ liệu hồ sơ từ Firebase…':'Đang chuẩn bị…')+'</div>'+(phase==='ready'&&slow?'<div class="dr-empty wk-slow" role="status">Chờ lâu hơn bình thường, đang thử tải trực tiếp '+esc(needKeys().filter(k=>!isReady(k)).map(k=>LABEL[k]).join(', '))+'…<div class="dr-acts"><button type="button" class="dt-btn" data-wk="retry">Thử lại</button></div></div>':'')+'<div class="dr-skel"><i></i><i></i><i></i></div>';return;
+      b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+'<div class="wk-load">'+(phase==='ready'?(T()==='prog'?'Đang tải dữ liệu hồ sơ từ Firebase…':'Đang tải hồ sơ TPAX…'):'Đang chuẩn bị…')+'</div>'+(phase==='ready'&&slow?'<div class="dr-empty wk-slow" role="status">Chờ lâu hơn bình thường, đang thử tải trực tiếp '+esc(needKeys().filter(k=>!isReady(k)).map(k=>LABEL[k]).join(', '))+'…<div class="dr-acts"><button type="button" class="dt-btn" data-wk="retry">Thử lại</button></div></div>':'')+'<div class="dr-skel"><i></i><i></i><i></i></div>';return;
     }
     b.innerHTML=(err?'<div class="wk-err" role="alert">'+esc(err)+'</div>':'')+(T()==='week'?reportHtml():T()==='kpi'?kpiHtml():yearHtml());
   }
@@ -14214,7 +14247,7 @@ window.TascoScene=(()=>{
         window.TascoDrive.configure({client:()=>supabase});
         window.TascoDuty.configure({client:()=>supabase});
         window.TascoDirectory?.configure({client:()=>supabase});
-        window.TascoTpaxClaims?.configure({client:()=>supabase});window.TascoSysConsole?.configure({client:()=>supabase});window.TascoCpgd?.configure({client:()=>supabase});
+        window.TascoTpaxClaims?.configure({client:()=>supabase});window.TascoTpaxReport?.configure({client:()=>supabase});window.TascoSysConsole?.configure({client:()=>supabase});window.TascoCpgd?.configure({client:()=>supabase});
         if(window.TascoTpaxItems)window.TascoTpaxItems.client=()=>supabase;   /* b113: bổ sung tên hạng mục TPAX mới từ dữ liệu đồng bộ */
         window.TascoGarageDB.configure({client:supabase});
         window.TascoForms.configure({client:supabase});
@@ -33879,6 +33912,7 @@ html.dark .rm-ck-m{background:#3a1d1c;border-color:#5c2c28}html.dark .rm-ck-m b,
 <script src="tasco-tpax-dg.js?v=433-tai-lai-pa"></script>
 <script src="tasco-tpax-hsbt.js?v=394-thu-huong"></script>
 <script src="tasco-tpax-sync.js?v=3"></script>
+<script src="tasco-tpax-report.js?v=487-bao-cao-tpax"></script>
 <script src="tasco-tpax-gcn.js?v=463-gcn-nhanh"></script>
 <script src="tasco-tpax-log.js?v=4"></script>
 <script src="tasco-bg-upload.js?v=1"></script>

@@ -9,7 +9,7 @@ test('weekly block still parses',()=>{assert.doesNotThrow(()=>new Function(wk));
 
 test('watchdog: thiếu dữ liệu sau WATCH_MS thì đọc REST để biết lý do thật, có chốt chặn cuối',()=>{
   assert.match(wk,/const WATCH_MS=12000,FETCH_MS=60000,HARD_MS=90000;/);
-  assert.ok(wk.includes("if(!claimsReady||!users||!auth||(T()!=='prog'&&T()!=='scene'&&(!eng||!rulesReady))){if(phase==='ready')ensureWatch();return;}"),'recompute canh chừng khi còn thiếu');
+  assert.ok(wk.includes("if(!dataReady()||!users||!auth||(T()!=='prog'&&T()!=='scene'&&(!eng||!rulesReady))){if(phase==='ready'){if(T()!=='prog'&&!tpReady)loadTp();ensureWatch();}return;}"),'recompute canh chừng khi còn thiếu');
   assert.ok(wk.includes("if(!kcalc||!kpiReady){if(!kpiReady)ensureWatch();paintBody();return;}"),'tab KPI cũng canh chừng');
   assert.ok(wk.includes("if(r.status===401||r.status===403)throw Object.assign(new Error('DENIED'),{denied:true});"),'401/403 → báo thiếu quyền');
   assert.ok(wk.includes("applyEvent(k,'/',r.j,false);schedule(0);"),'200 → dùng luôn dữ liệu REST');
