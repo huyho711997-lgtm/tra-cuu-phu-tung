@@ -128,45 +128,71 @@
     paintList();
   }
 
-  /* ---- hộp thoại dùng chung (cùng kiểu Đổi mật khẩu) ---- */
-  function dialog(title,sub,bodyHtml,actions){
-    const bg=document.createElement('div');bg.id='cpDialog';bg.setAttribute('role','dialog');bg.setAttribute('aria-modal','true');
-    bg.innerHTML='<div class="password-dialog"><div class="password-header"><div class="password-heading"><h3>'+esc(title)+'</h3>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div><button type="button" class="password-close" data-x aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="cp-dbody">'+bodyHtml+'</div><div class="password-actions">'+actions+'</div></div>';
+  /* ---- bảng trượt dùng chung (b483: cùng kiểu bảng Hoàn ứng: .rb-ov.hu > .rb-sheet.hu-sheet, thẻ hu-card, chân hu-ft) ---- */
+  const X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  const sec=(title,inner,cls,meta)=>'<section class="hu-card cp-hc'+(cls?' '+cls:'')+'"><div class="hu-day"><span class="hu-day-t is-quiet"><i></i>'+esc(title)+'</span>'+(meta?'<span class="hu-day-n">'+meta+'</span>':'')+'</div>'+inner+'</section>';
+  /* full: bảng toàn màn hình (chi tiết, lập phiếu); không full: bảng đáy có tay nắm (xác nhận) */
+  function sheet({eyebrow,title,body,foot,steps,full,label}){
+    const bg=document.createElement('div');bg.id='cpDialog';bg.className='rb-ov hu cp-sheet'+(full?' rb-dov':'');
+    bg.innerHTML='<section class="rb-sheet hu-sheet" role="dialog" aria-modal="true" aria-label="'+esc(label||title)+'"><div class="hu-grab" aria-hidden="true"></div>'
+      +'<header class="rb-sh hu-sh"><div class="rb-sh-t hu-sh-t"><small>'+esc(eyebrow)+'</small><h3>'+esc(title)+'</h3></div><button type="button" class="hu-icbtn" data-x aria-label="Đóng">'+X+'</button></header>'
+      +(steps?'<div class="hu-steps" aria-hidden="true" data-steps>'+steps+'</div>':'')
+      +'<div class="rb-body hu-body" data-body>'+body+'</div><footer class="hu-ft" data-ft'+(foot?'':' hidden')+'>'+(foot||'')+'</footer></section>';
     document.body.appendChild(bg);bg.addEventListener('click',e=>{if(e.target===bg||e.target.closest('[data-x]'))bg.remove();});return bg;
   }
   const kv=(k,v)=>'<div class="cp-kv"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
-  const thHtml=t=>t?kv('Người thụ hưởng',t.ten)+kv('Tài khoản',t.tk)+kv('Ngân hàng',t.ten_ngan_hang||t.ma_ngan_hang||'—'):kv('Người thụ hưởng','Giữ nguyên như trên TPAX');
+  const acct=a=>a?String(a).replace(/\s+/g,'').replace(/(.{4})/g,'$1 ').trim():'';
+  const BANK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"/></svg>';
+  const bankRow=(ten,line,amt)=>'<div class="hu-bank cp-bank"><span class="hu-ico">'+BANK+'</span><span class="hu-copy"><strong>'+esc(ten||'—')+'</strong><small>'+esc(line)+'</small></span>'+(amt?'<em>'+esc(amt)+'</em>':'')+'</div>';
+  const thHtml=t=>t?bankRow(t.ten,acct(t.tk)+' · '+(t.ten_ngan_hang||t.ma_ngan_hang||'—')):'<p class="cp-mute">Giữ nguyên người thụ hưởng như trên TPAX.</p>';
+  const nextHtml=(lbl,total,right)=>'<div class="hu-next cp-next2"><div class="hu-info"><small>'+esc(lbl)+'</small><b>'+vnd(total)+' đ</b></div>'+(right||'')+'</div>';
+  /* thanh 3 màu: thù lao / đi lại / các khoản khác */
+  function barHtml(rows3){
+    const tot=rows3.reduce((s,p)=>s+(Number(p[1])||0),0);
+    return '<div class="hu-bar" aria-hidden="true">'+rows3.map(p=>'<i'+(tot&&!(Number(p[1])>0)?' hidden':'')+' style="flex-grow:'+(tot?Math.max(Number(p[1])||0,0):1)+'"></i>').join('')+'</div>'
+      +'<div class="hu-seg">'+rows3.map(p=>'<div><b>'+vnd(p[1])+' đ</b><small>'+esc(p[0])+'</small></div>').join('')+'</div>';
+  }
   /* Hộp xác nhận: luôn hiện lại số tiền và người thụ hưởng trước khi gửi */
-  function confirmBox({title,sub,lines,ok,danger,run}){
-    const bg=dialog(title,sub,'<div class="cp-conf">'+lines+'</div><p class="cp-err" data-err hidden></p>','<button type="button" class="password-cancel" data-x>Hủy</button><button type="button" class="password-save'+(danger?' is-danger':'')+'" data-ok>'+esc(ok)+'</button>');
+  function confirmBox({title,sub,eyebrow,total,lines,th,ok,danger,run}){
+    const bg=sheet({eyebrow:eyebrow||'Xác nhận trước khi gửi lên TPAX',title,label:title,
+      body:'<section class="hu-card cp-hc is-'+(danger?'bad':'ok')+'"><div class="hu-head"><span class="hu-title"><i></i>'+esc(sub)+'</span></div>'+nextHtml('Số tiền gửi lên TPAX',total)+'<div class="cp-kvs">'+lines+'</div></section>'
+        +sec('Người thụ hưởng',thHtml(th),'is-clear')+'<p class="cp-err" data-err hidden></p>',
+      foot:'<button type="button" class="hu-sec" data-x>Hủy</button><button type="button" class="hu-cta cp-wide'+(danger?' is-danger':'')+'" data-ok>'+esc(ok)+'</button>'});
     const btn=bg.querySelector('[data-ok]'),eb=bg.querySelector('[data-err]');
-    btn.addEventListener('click',async()=>{btn.disabled=true;btn.textContent='Đang gửi…';eb.hidden=true;
-      try{const w=await run();if(w.ok){bg.remove();if(w.msg)root.toast&&root.toast(w.msg);await refresh(false);return;}eb.textContent=w.msg;eb.hidden=false;btn.textContent='Đóng';btn.disabled=false;btn.onclick=()=>{bg.remove();refresh(false);};}
+    btn.addEventListener('click',async()=>{if(btn.dataset.done)return;btn.disabled=true;btn.textContent='Đang gửi…';eb.hidden=true;
+      try{const w=await run();if(w.ok){bg.remove();if(w.msg)root.toast&&root.toast(w.msg);await refresh(false);return;}eb.textContent=w.msg;eb.hidden=false;btn.textContent='Đóng';btn.disabled=false;btn.dataset.done='1';btn.onclick=()=>{bg.remove();refresh(false);};}
       catch(x){eb.textContent=x.message||'Không gửi được.';eb.hidden=false;btn.textContent=ok;btn.disabled=false;}});
   }
 
   /* ---- chi tiết phiếu ---- */
   function detail(i){
-    const r=rows[i];if(!r)return;const l=label(r),ld=r.luong_duyet||{};
-    const cp=(r.chi_phi||[]).map((x,k)=>kv(TEN[LOAI[k]]||x.ten||'Dòng '+(k+1),vnd(x.tien_dx)+' đ')).join('');
-    const th=(r.thu_huong||[]).map(t=>kv(t.ten||'—',(t.ngan_hang||'')+' · '+(t.tk||'')+' · '+vnd(t.tien)+' đ')).join('')||'<p class="cp-mute">Chưa có người thụ hưởng.</p>';
-    const qt=(r.qua_trinh||[]).map(x=>'<li><b>'+esc(x.nd)+'</b><small>'+esc(x.ngay)+(x.ten?' · '+esc(x.ten):'')+'</small></li>').join('')||'<li><small>Chưa có.</small></li>';
+    const r=rows[i];if(!r)return;const l=label(r),ld=r.luong_duyet||{},can=r.ma_trang_thai==='NHAP';
+    const cpv=LOAI.map((k,x)=>[k,Number((r.chi_phi||[])[x]?.tien_dx)||0]),cpo=Object.fromEntries(cpv);
+    const cp=(r.chi_phi||[]).map((x,k)=>Number(x.tien_dx)>0?kv(TEN[LOAI[k]]||x.ten||'Dòng '+(k+1),vnd(x.tien_dx)+' đ'):'').join('');
+    const th=(r.thu_huong||[]).map(t=>bankRow(t.ten,acct(t.tk)+(t.ngan_hang?' · '+t.ngan_hang:''),vnd(t.tien)+' đ')).join('')||'<p class="cp-mute">Chưa có người thụ hưởng.</p>';
+    const qt=(r.qua_trinh||[]).map(x=>'<li><b>'+esc(x.nd)+'</b><small>'+esc(x.ngay)+(x.ten?' · '+esc(x.ten):'')+'</small></li>').join('');
     const dn=(r.dntt||[]).map(d=>kv('Đề nghị thanh toán',(d.so_dntt||d.so_id||'—')+' · '+vnd(d.tien)+' đ · '+(d.trang_thai||'—')+(d.tt_tasco?' · TASCO '+d.tt_tasco:''))).join('');
     const flow=ld.lan_trinh?kv('Luồng duyệt','Lần trình '+ld.lan_trinh+' · '+(ld.so_nguoi_duyet||0)+' người có quyền duyệt'+(ld.da_duyet?.length?' · đã duyệt: '+ld.da_duyet.join(', '):'')):'';
-    const can=r.ma_trang_thai==='NHAP';
-    const bg=dialog(r.so_hs||'Nháp chưa có số',(r.so_hs_bt||'')+' · '+l.t,
-      '<div class="cp-sec">'+kv('Khoảng cách',(r.khoang_cach??'—')+' km · '+(KHUNG[r.khung_gio]||'—'))+kv('Phương tiện',(PT[r.phuong_tien]||'—')+' · '+(DIA[r.dia_hinh]||'—'))+cp+kv('Tổng đề xuất',vnd(r.tien_dx)+' đ')+(r.tien_duyet>0&&!can&&r.ma_trang_thai!=='DANG_TRINH'?kv('Tiền được duyệt',vnd(r.tien_duyet)+' đ'):'')+'</div>'
-      +'<h4 class="cp-h">Người thụ hưởng</h4><div class="cp-sec">'+th+'</div>'+(dn||flow?'<div class="cp-sec">'+flow+dn+'</div>':'')
-      +'<h4 class="cp-h">Quá trình xử lý</h4><ol class="cp-log">'+qt+'</ol><p class="cp-mute">Duyệt, đề nghị thanh toán và chuyển thanh toán làm trên TPAX bởi người có quyền.</p>',
-      (can?'<button type="button" class="password-cancel" data-edit>Sửa</button><button type="button" class="password-save" data-submit>Trình duyệt</button>':'<button type="button" class="password-save" data-x>Đóng</button>'));
+    const duyet=r.tien_duyet>0&&!can&&r.ma_trang_thai!=='DANG_TRINH'&&l.c!=='bad';
+    const bg=sheet({full:true,eyebrow:'Phiếu chi phí giám định · '+dmy(r.ngay_ht),title:r.so_hs||'Nháp chưa có số',label:'Chi tiết phiếu '+(r.so_hs||'nháp'),
+      body:'<section class="hu-card cp-hc is-'+({ok:'ok',wait:'wait',bad:'bad',draft:'clear'}[l.c]||'clear')+'"><div class="hu-head"><span class="hu-title"><i></i>'+esc(l.t)+'</span><span class="hu-meta">'+esc((r.nsd||'').split('@')[0])+'</span></div>'
+          +nextHtml('Tổng đề xuất',r.tien_dx,duyet?'<div class="cp-next-r"><small>Được duyệt</small><b>'+vnd(r.tien_duyet)+' đ</b></div>':'')
+          +barHtml([['Thù lao',cpo.THU_LAO],['Đi lại',cpo.DI_LAI],['Công tác phí, khác',cpo.CONG_TAC+cpo.LUU_TRU+cpo.KHAC]])+'</section>'
+        +sec('Thông tin giám định','<div class="cp-kvs">'+kv('Hồ sơ bồi thường',r.so_hs_bt||'—')+kv('Khoảng cách',(r.khoang_cach??'—')+' km · '+(KHUNG[r.khung_gio]||'—'))+kv('Phương tiện',(PT[r.phuong_tien]||'—')+' · '+(DIA[r.dia_hinh]||'—'))+'</div>','is-clear')
+        +sec('Chi phí','<div class="cp-kvs">'+cp+'<div class="cp-kv is-total"><span>Tổng đề xuất</span><b>'+vnd(r.tien_dx)+' đ</b></div></div>','is-clear')
+        +sec('Người thụ hưởng','<div class="cp-banks">'+th+'</div>','is-clear',(r.thu_huong||[]).length?(r.thu_huong.length+' người'):'')
+        +(dn||flow?sec('Thanh toán','<div class="cp-kvs">'+flow+dn+'</div>','is-clear'):'')
+        +sec('Quá trình xử lý',qt?'<ol class="cp-log">'+qt+'</ol>':'<p class="cp-mute">Chưa có.</p>','is-clear')
+        +'<p class="cp-mute cp-foot-note">Duyệt, đề nghị thanh toán và chuyển thanh toán làm trên TPAX bởi người có quyền.</p>',
+      foot:can?'<button type="button" class="hu-sec" data-edit>Sửa phiếu</button><button type="button" class="hu-cta cp-wide" data-submit>Trình duyệt</button>':''});
     bg.querySelector('[data-edit]')?.addEventListener('click',()=>{bg.remove();form(r);});
     bg.querySelector('[data-submit]')?.addEventListener('click',()=>{bg.remove();submit(r);});
   }
   function submit(r){
     const t=(r.thu_huong||[])[0],tot=(r.thu_huong||[]).reduce((s,x)=>s+(Number(x.tien)||0),0);
     if(!r.so_hs_bt||!(r.tien_dx>0)||!t||tot!==Number(r.tien_dx)){root.toast&&root.toast('Phiếu chưa đủ số tiền hoặc người thụ hưởng. Bấm Sửa để bổ sung trước khi trình.');return;}
-    confirmBox({title:'Trình duyệt phiếu',sub:'Sau khi trình, phiếu bị khóa, không sửa được nữa.',ok:'Trình '+vnd(r.tien_dx)+' đ',danger:true,
-      lines:kv('Hồ sơ',r.so_hs_bt)+kv('Phiếu',r.so_hs||'Chưa có số, TPAX sẽ cấp khi trình')+kv('Số tiền',vnd(r.tien_dx)+' đ')+thHtml({ten:t.ten,tk:t.tk,ten_ngan_hang:t.ngan_hang,ma_ngan_hang:t.ma_ngan_hang}),
+    confirmBox({title:'Trình duyệt phiếu',sub:'Sau khi trình, phiếu bị khóa, không sửa được nữa.',ok:'Trình '+vnd(r.tien_dx)+' đ',danger:true,total:r.tien_dx,
+      lines:kv('Hồ sơ',r.so_hs_bt)+kv('Phiếu',r.so_hs||'Chưa có số, TPAX sẽ cấp khi trình'),th:{ten:t.ten,tk:t.tk,ten_ngan_hang:t.ngan_hang,ma_ngan_hang:t.ma_ngan_hang},
       run:()=>job('cp_submit',r.so_hs_bt,{so_id:String(r.so_id),expect:Math.round(r.tien_dx),nd:'Trình duyệt chi phí giám định'},160)});
   }
 
@@ -176,57 +202,81 @@
     const r=await cl().from('tpax_catalog').select('v').eq('k','cpgd_claim:'+code).maybeSingle();
     if(!r.data?.v||Date.parse(r.data.v.at)<t0-5000)throw Error('Máy trung gian chưa trả dữ liệu hồ sơ. Thử lại.');return r.data.v;
   }
-  function form(edit){
-    const bg=dialog(edit?'Sửa phiếu nháp':'Tạo phiếu chi phí giám định','Nhập số hồ sơ bồi thường để máy trung gian tìm trên TPAX',
-      '<div class="password-fields"><div class="password-field"><label for="cpCode">Số hồ sơ bồi thường</label><input id="cpCode" value="'+esc(edit?.so_hs_bt||'')+'" placeholder="TPAX/XCG-01/2027/0000179" autocapitalize="characters" spellcheck="false" '+(edit?'readonly':'')+'></div><button type="button" class="cp-new" data-find>Tìm hồ sơ trên TPAX</button><p class="cp-err" data-err hidden></p></div><div data-step2></div>','<button type="button" class="password-cancel" data-x>Hủy</button>');
-    const eb=bg.querySelector('[data-err]'),find=bg.querySelector('[data-find]'),s2=bg.querySelector('[data-step2]'),inp=bg.querySelector('#cpCode');
+  const SRCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+  function form(edit,pre){
+    const bg=sheet({full:true,eyebrow:'Bước 1/2 · Tìm hồ sơ trên TPAX',title:edit?'Sửa phiếu nháp':'Phiếu chi phí giám định mới',label:edit?'Sửa phiếu nháp':'Tạo phiếu chi phí giám định',steps:'<i class="on"></i><i></i>',
+      body:'<section class="hu-card cp-hc is-ok"><div class="hu-day"><span class="hu-day-t"><i></i>Hồ sơ bồi thường</span></div>'
+        +'<div class="hu-fields"><label class="hu-f" for="cpCode"><span>Số hồ sơ bồi thường</span><input id="cpCode" value="'+esc(edit?.so_hs_bt||pre||'')+'" placeholder="TPAX/XCG-01/2027/0000179" autocapitalize="characters" spellcheck="false" enterkeyhint="search" '+(edit?'readonly':'')+'></label></div>'
+        +'<p class="hu-hint">Máy trung gian tìm hồ sơ trên TPAX, lấy tên khách hàng và bảng giá thù lao.</p><p class="cp-err" data-err hidden></p></section><div data-step2></div>',
+      foot:'<button type="button" class="hu-cta cp-wide is-wide" data-find>'+SRCH+'<span>Tìm hồ sơ trên TPAX</span></button>'});
+    const eb=bg.querySelector('[data-err]'),ft=bg.querySelector('[data-ft]'),s2=bg.querySelector('[data-step2]'),inp=bg.querySelector('#cpCode');
     const go=async()=>{
+      const find=ft.querySelector('[data-find]');if(!find||find.disabled)return;
       const code=inp.value.trim().toUpperCase();eb.hidden=true;
       if(!CODE_RE.test(code)){eb.textContent='Số hồ sơ chưa đúng dạng TPAX/XCG-01/2027/0000179.';eb.hidden=false;return;}
-      find.disabled=true;find.textContent='Đang tìm…';
-      try{const c=await lookup(code);find.textContent='Tìm lại';find.disabled=false;step2(bg,s2,c,code,edit);}
-      catch(x){eb.textContent=x.message;eb.hidden=false;find.disabled=false;find.textContent='Tìm hồ sơ trên TPAX';}
+      find.disabled=true;find.querySelector('span').textContent='Đang tìm…';
+      try{const c=await lookup(code);step2(bg,s2,c,code,edit);}
+      catch(x){eb.textContent=x.message;eb.hidden=false;find.disabled=false;find.querySelector('span').textContent='Tìm hồ sơ trên TPAX';}
     };
-    find.addEventListener('click',go);if(edit)go();
+    ft.addEventListener('click',e=>{if(e.target.closest('[data-find]'))go();});
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
+    if(edit)go();
   }
+  /* nút chọn kiểu viên (hu-segc) ghi vào ô ẩn cùng id cũ để phần tính tiền giữ nguyên */
+  const segc=(id,o,v,short)=>'<div class="hu-segc cp-segc" role="group" data-seg="'+id+'">'+Object.keys(o).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===v)+'">'+esc((short&&short[k])||o[k])+'</button>').join('')+'</div><input type="hidden" id="'+id+'" value="'+esc(v)+'">';
   function step2(bg,host,c,code,edit){
+    const ft=bg.querySelector('[data-ft]'),eyeb=bg.querySelector('.hu-sh-t small'),st=bg.querySelector('[data-steps]');
     const live=(c.existing||[]).filter(x=>!/hủy/i.test(x.trang_thai||'')),mine=edit?null:live[0];
-    if(mine){host.innerHTML='<div class="password-fields"><p class="cp-err">Hồ sơ này đã có phiếu '+esc(mine.so_hs||'(nháp)')+' ('+esc(mine.trang_thai)+'), '+vnd(mine.tien_dx)+' đ. Mở phiếu đó để sửa, không tạo thêm.</p></div>';return;}
+    const stop=m=>{host.innerHTML='<section class="hu-card cp-hc is-bad"><div class="hu-day"><span class="hu-day-t"><i></i>Không tạo được từ app</span></div><p class="cp-warn">'+m+'</p></section>';
+      ft.innerHTML='<button type="button" class="hu-sec" data-x>Đóng</button>';ft.hidden=false;};
+    if(mine)return stop('Hồ sơ này đã có phiếu '+esc(mine.so_hs||'(nháp)')+' ('+esc(mine.trang_thai)+'), '+vnd(mine.tien_dx)+' đ. Mở phiếu đó để sửa, không tạo thêm.');
     const me=String(c.me||'').toLowerCase();
-    if(edit&&edit.nsd&&me&&String(edit.nsd).toLowerCase()!==me){host.innerHTML='<div class="password-fields"><p class="cp-err">Phiếu này của '+esc(edit.nsd)+', máy trung gian đang đăng nhập '+esc(me)+' nên không sửa được từ app.</p></div>';return;}
+    if(edit&&edit.nsd&&me&&String(edit.nsd).toLowerCase()!==me)return stop('Phiếu này của '+esc(edit.nsd)+', máy trung gian đang đăng nhập '+esc(me)+' nên không sửa được từ app.');
+    if(eyeb)eyeb.textContent='Bước 2/2 · Chi phí và người thụ hưởng';if(st)st.innerHTML='<i class="on"></i><i class="on"></i>';
     const T=cfg?.don_gia?.length?cfg.don_gia:null,ed=edit||{},cpv=Object.fromEntries((ed.chi_phi||[]).map((x,k)=>[LOAI[k],x.tien_dx]));
     const th0=(ed.thu_huong||[])[0]||{},banks=cfg?.banks||[];
-    const opt=(o,v)=>Object.entries(o).map(([k,t])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+esc(t)+'</option>').join('');
-    const num=(k,lb,v)=>'<div class="password-field"><label for="cp_'+k+'">'+lb+'</label><input id="cp_'+k+'" inputmode="numeric" data-tay="'+k+'" value="'+(v?String(Math.round(v)):'')+'" placeholder="0"></div>';
-    host.innerHTML='<div class="password-fields"><div class="cp-kv"><span>Khách hàng</span><b>'+esc(c.claim.ten_kh||'—')+'</b></div>'
-      +'<div class="password-field"><label for="cp_km">Khoảng cách 1 chiều (km)</label><input id="cp_km" inputmode="decimal" value="'+esc(ed.khoang_cach??'')+'" placeholder="Ví dụ 25,5"></div>'
-      +'<div class="password-field"><label for="cp_kg">Khung thời gian</label><select id="cp_kg">'+opt(KHUNG,ed.khung_gio||'TRONG_GIO')+'</select></div>'
-      +'<div class="password-field"><label for="cp_pt">Phương tiện</label><select id="cp_pt">'+opt(PT,ed.phuong_tien||'CA_NHAN')+'</select></div>'
-      +'<div class="password-field"><label for="cp_dia">Đường đi</label><select id="cp_dia">'+opt(DIA,ed.dia_hinh||'THONG_THUONG')+'</select></div>'
-      +'<div data-tay-di>'+num('DI_LAI','Chi phí đi lại (nhập tay)',cpv.DI_LAI)+'</div>'+num('CONG_TAC','Công tác phí',cpv.CONG_TAC)+num('LUU_TRU','Lưu trú',cpv.LUU_TRU)+num('KHAC','Chi phí khác',cpv.KHAC)
-      +'<div class="cp-sum" data-sum></div>'
-      +'<h4 class="cp-h">Người thụ hưởng</h4><div class="password-field"><label for="cp_ten">Họ tên</label><input id="cp_ten" value="'+esc(th0.ten||'')+'"></div><div class="password-field"><label for="cp_tk">Số tài khoản</label><input id="cp_tk" inputmode="numeric" value="'+esc(th0.tk||'')+'"></div>'
-      +'<div class="password-field"><label for="cp_nh">Ngân hàng</label>'+(banks.length?'<select id="cp_nh"><option value="">Chọn ngân hàng</option>'+banks.map(b=>'<option value="'+esc(b.ma)+'"'+(b.ma===th0.ma_ngan_hang?' selected':'')+'>'+esc(b.ten)+'</option>').join('')+'</select>':'<input id="cp_nh" value="'+esc(th0.ma_ngan_hang||'')+'" placeholder="Mã ngân hàng trên TPAX"><small class="cp-mute">Chưa tải được danh mục ngân hàng, bấm Đọc lại từ TPAX ở màn chính rồi mở lại.</small>')+'</div>'
-      +'<p class="cp-err" data-err2 hidden></p><button type="button" class="password-save cp-wide" data-save>Xem lại và lưu nháp</button></div>';
-    const q=s=>host.querySelector(s);
+    const num=(k,lb,v)=>'<label class="hu-f rb-aff" for="cp_'+k+'"><span>'+lb+'</span><input id="cp_'+k+'" inputmode="numeric" data-tay="'+k+'" value="'+(v?String(Math.round(v)):'')+'" placeholder="0"><i>đ</i></label>';
+    const chev='<svg class="cp-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    host.innerHTML='<section class="hu-card cp-hc is-ok cp-found"><div class="hu-bank"><span class="hu-ico">'+SRCH+'</span><span class="hu-copy"><strong>'+esc(c.claim.ten_kh||'Chưa rõ khách hàng')+'</strong><small>'+esc(code)+'</small></span>'+(edit?'<em>Đã tìm thấy</em>':'<button type="button" class="hu-pill" data-reset>Đổi hồ sơ</button>')+'</div></section>'
+      +'<section class="hu-card cp-hc is-clear"><div class="hu-day"><span class="hu-day-t"><i></i>Giám định</span></div>'
+        +'<div class="hu-fields"><label class="hu-f rb-aff" for="cp_km"><span>Khoảng cách 1 chiều</span><input id="cp_km" inputmode="decimal" value="'+esc(ed.khoang_cach??'')+'" placeholder="Ví dụ 25,5"><i>km</i></label></div>'
+        +'<div class="cp-lb">Khung thời gian</div>'+segc('cp_kg',KHUNG,ed.khung_gio||'TRONG_GIO',{CN_LE:'CN, lễ'})
+        +'<div class="cp-lb">Phương tiện</div>'+segc('cp_pt',PT,ed.phuong_tien||'CA_NHAN',{CA_NHAN:'Cá nhân',TAU_XE_KHACH:'Xe khách'})
+        +'<div class="cp-lb">Đường đi</div>'+segc('cp_dia',DIA,ed.dia_hinh||'THONG_THUONG',{THONG_THUONG:'Thông thường',CAO_TOC:'Cao tốc',DAC_THU:'Đặc thù'})
+        +'<p class="hu-hint" data-hint></p></section>'
+      +'<section class="hu-card cp-hc is-clear"><div class="hu-day"><span class="hu-day-t"><i></i>Chi phí khác</span><span class="hu-day-n">Nếu có</span></div>'
+        +'<div class="hu-fields" data-tay-di>'+num('DI_LAI','Chi phí đi lại (nhập tay)',cpv.DI_LAI)+'</div>'
+        +'<div class="hu-fields hu-g2f">'+num('CONG_TAC','Công tác phí',cpv.CONG_TAC)+num('LUU_TRU','Lưu trú',cpv.LUU_TRU)+'</div><div class="hu-fields">'+num('KHAC','Chi phí khác',cpv.KHAC)+'</div></section>'
+      +'<section class="hu-card cp-hc is-clear"><div class="hu-day"><span class="hu-day-t"><i></i>Tạm tính</span></div><div class="cp-kvs" data-sum></div></section>'
+      +'<section class="hu-card cp-hc is-clear"><div class="hu-day"><span class="hu-day-t"><i></i>Người thụ hưởng</span></div><div class="hu-fields">'
+        +'<label class="hu-f" for="cp_ten"><span>Họ tên</span><input id="cp_ten" value="'+esc(th0.ten||'')+'" placeholder="Như trên tài khoản ngân hàng" autocomplete="off"></label>'
+        +'<label class="hu-f" for="cp_tk"><span>Số tài khoản</span><input id="cp_tk" inputmode="numeric" value="'+esc(th0.tk||'')+'" placeholder="Số tài khoản nhận tiền" autocomplete="off"></label>'
+        +(banks.length?'<label class="hu-f cp-self" for="cp_nh"><span>Ngân hàng</span><select id="cp_nh"><option value="">Chọn ngân hàng</option>'+banks.map(b=>'<option value="'+esc(b.ma)+'"'+(b.ma===th0.ma_ngan_hang?' selected':'')+'>'+esc(b.ten)+'</option>').join('')+'</select>'+chev+'</label>'
+          :'<label class="hu-f" for="cp_nh"><span>Ngân hàng</span><input id="cp_nh" value="'+esc(th0.ma_ngan_hang||'')+'" placeholder="Mã ngân hàng trên TPAX"></label>')+'</div>'
+        +(banks.length?'':'<p class="hu-hint">Chưa tải được danh mục ngân hàng, bấm Đọc lại ở màn chính rồi mở lại.</p>')+'<p class="cp-err" data-err2 hidden></p></section>';
+    ft.innerHTML='<div class="hu-ft-t"><small>Tổng đề xuất</small><strong data-ft-total>0 đ</strong><em data-ft-em></em></div><button type="button" class="hu-cta" data-save>Xem lại, lưu nháp</button>';ft.hidden=false;
+    const q=s=>bg.querySelector(s);q('#cpCode').readOnly=true;
+    host.addEventListener('click',e=>{if(e.target.closest('[data-reset]')){bg.remove();return form(null,code);}const b=e.target.closest('[data-seg] button');if(!b)return;const g=b.parentElement;
+      g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));const h=q('#'+g.dataset.seg);h.value=b.dataset.v;h.dispatchEvent(new Event('change',{bubbles:true}));});
     const cur=()=>{const tay={};host.querySelectorAll('[data-tay]').forEach(e=>{tay[e.dataset.tay]=Number(String(e.value).replace(/\D/g,''))||0;});
       return {km:Number(String(q('#cp_km').value).replace(',','.')),khung:q('#cp_kg').value,pt:q('#cp_pt').value,dia:q('#cp_dia').value,tay};};
-    const upd=()=>{const o=cur(),k=calc(o,T);q('[data-tay-di]').hidden=!!(k.tuDong&&k.tuDong.DI_LAI);
-      q('[data-sum]').innerHTML=k.ok?LOAI.map(x=>kv(TEN[x],vnd(k.rows[x])+' đ')).join('')+'<div class="cp-kv is-total"><span>Tổng đề xuất</span><b>'+vnd(k.total)+' đ</b></div>':'<span class="cp-mute">'+esc(k.err)+'</span>';return k;};
+    const upd=()=>{const o=cur(),k=calc(o,T),auto=!!(k.tuDong&&k.tuDong.DI_LAI);q('[data-tay-di]').hidden=auto;
+      q('[data-hint]').textContent=o.pt==='CA_NHAN'?'Xe cá nhân: tự tính đi lại theo km × 2 chiều; dưới 30 km đường thông thường không tính.':'Phương tiện này: nhập chi phí đi lại thực tế ở phần bên dưới.';
+      q('[data-sum]').innerHTML=k.ok?LOAI.map(x=>kv(TEN[x],vnd(k.rows[x])+' đ')).join('')+'<div class="cp-kv is-total"><span>Tổng đề xuất</span><b>'+vnd(k.total)+' đ</b></div>':'<p class="cp-mute">'+esc(k.err)+'</p>';
+      q('[data-ft-total]').textContent=(k.ok?vnd(k.total):'0')+' đ';q('[data-ft-em]').textContent=k.ok?'Thù lao theo bảng giá TPAX':k.err;return k;};
     host.addEventListener('input',upd);host.addEventListener('change',upd);upd();
     q('[data-save]').addEventListener('click',()=>{
-      const o=cur(),k=upd(),eb=q('[data-err2]');eb.hidden=true;const bad=m=>{eb.textContent=m;eb.hidden=false;};
+      const o=cur(),k=upd(),eb=q('[data-err2]');eb.hidden=true;const bad=m=>{eb.textContent=m;eb.hidden=false;eb.scrollIntoView&&eb.scrollIntoView({block:'center',behavior:'smooth'});};
       if(!k.ok)return bad(k.err);
       const ten=q('#cp_ten').value.trim(),tk=q('#cp_tk').value.replace(/\s/g,''),nh=q('#cp_nh').value.trim();
       if(!ten||!/^[0-9A-Za-z.\-]{4,30}$/.test(tk)||!nh)return bad('Điền đủ họ tên, số tài khoản và ngân hàng của người thụ hưởng.');
       const bank=banks.find(b=>b.ma===nh),th={ten,tk,ma_ngan_hang:nh,dien_giai:'Thanh toán chi phí giám định'};
-      confirmBox({title:'Lưu nháp lên TPAX',sub:'Chưa trình duyệt. Anh kiểm tra kỹ số tiền và người thụ hưởng.',ok:'Lưu '+vnd(k.total)+' đ',
-        lines:kv('Hồ sơ',code)+kv('Khoảng cách',o.km+' km · '+KHUNG[o.khung]+' · '+PT[o.pt])+LOAI.map(x=>kv(TEN[x],vnd(k.rows[x])+' đ')).join('')+'<div class="cp-kv is-total"><span>Tổng</span><b>'+vnd(k.total)+' đ</b></div>'+thHtml({...th,ten_ngan_hang:bank?.ten}),
+      confirmBox({title:'Lưu nháp lên TPAX',sub:'Chưa trình duyệt. Anh kiểm tra kỹ số tiền và người thụ hưởng.',ok:'Lưu '+vnd(k.total)+' đ',total:k.total,
+        lines:kv('Hồ sơ',code)+kv('Khoảng cách',o.km+' km · '+KHUNG[o.khung]+' · '+PT[o.pt])+LOAI.map(x=>kv(TEN[x],vnd(k.rows[x])+' đ')).join(''),th:{...th,ten_ngan_hang:bank?.ten},
         run:()=>job('cp_save',code,{so_id_bt:String(c.claim.so_id),so_id:edit?String(edit.so_id):'',km:o.km,khung_gio:o.khung,phuong_tien:o.pt,dia_hinh:o.dia,cp:LOAI.map(x=>({loai_chi_phi:x,so_tien:k.rows[x],ghi_chu:''})),expect:k.total,th},160)});
       bg.remove();
     });
   }
-
   /* ---- khung trang ---- */
   function build(){
     ov=document.createElement('div');ov.className='tp-ov cp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','cpTitle');

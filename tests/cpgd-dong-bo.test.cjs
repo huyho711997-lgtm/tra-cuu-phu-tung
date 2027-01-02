@@ -24,7 +24,7 @@ test('khung trang: đầu trang, ô tìm, chip lọc, thẻ Tạo phiếu và d�
   C.open();await tick();
   const h=ov.innerHTML;
   for(const k of ['TASCO DLK · CHI PHÍ GĐ','ws-journey-art','ws-search-panel ws-search-panel--premium rc-panel cp-panel','data-cp-q','data-cp-f','class="cp-entry" data-cp-new','data-cp-bar','data-cp-list'])assert.ok(h.includes(k),k);
-  assert.ok(!/cp-card|cp-next|cp-go|cp-row/.test(h+R('tasco-cpgd.js')),'bỏ hẳn kiểu thẻ cũ');
+  assert.ok(!/cp-card|cp-next[" ]|cp-go|cp-row/.test(h+R('tasco-cpgd.js')),'bỏ hẳn kiểu thẻ cũ');
   assert.equal(slots['[data-cp-lead]'].textContent,'4 phiếu · 1 đang trình.');
   assert.match(slots['[data-cp-bar]'].innerHTML,/data-cp-refresh[^>]*aria-label="Đọc lại từ TPAX"/);
   assert.match(slots['[data-cp-bar]'].innerHTML,/4 phiếu/);
@@ -65,5 +65,26 @@ test('CSS: cùng số đo Hồ sơ TPAX (đầu trang 12/20/42 bo 26, khung -24p
   assert.ok(css.includes('#cpPage .ws-journey-hero{min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 42px;border-radius:0 0 26px 26px}'));
   assert.ok(css.includes('margin:-24px 12px 0;padding:12px;border-radius:20px'));
   for(const k of ['html.dark #cpPage .cp-sbar','html.dark #cpPage .cp-pick[aria-pressed=true]','html.dark #cpPage .cp-entry','html.dark #cpPage .cp-dc'])assert.ok(css.includes(k),k);
-  for(const k of ['#cpDialog .password-dialog','.cp-kv','.cp-new{','.cp-err{'])assert.ok(css.includes(k),'giữ kiểu hộp thoại: '+k);
+  for(const k of ['.rb-ov.cp-sheet','.cp-kv{','.cp-err{','.cp-log li::before'])assert.ok(css.includes(k),'kiểu bảng trượt: '+k);
+});
+/* b483: các form (chi tiết phiếu, tạo phiếu, xác nhận) cùng kiểu bảng trượt Hoàn ứng (anh đã duyệt ảnh demo 02/01/2027) */
+test('b483: form dùng bảng trượt Hoàn ứng, không còn hộp thoại kiểu Đổi mật khẩu',()=>{
+  const js=R('tasco-cpgd.js'),h=R('mobile.html');
+  assert.ok(js.includes("bg.className='rb-ov hu cp-sheet'+(full?' rb-dov':'')")&&js.includes('class="rb-sheet hu-sheet"'));
+  assert.ok(!/password-dialog|password-save|password-field|\.cp-new|class="cp-new/.test(js+R('tasco-cpgd.css')));
+  assert.ok(h.includes('.rb-ov.hu>.hu-sheet{')&&h.includes('.hu-segc{'),'dựa vào CSS bảng Hoàn ứng có sẵn trong mobile.html');
+  assert.ok(js.includes('<i class="on"></i><i></i>')&&js.includes("'Bước 2/2 · Chi phí và người thụ hưởng'"),'hai bước có thanh tiến trình');
+});
+test('b483: nút chọn kiểu viên ghi vào ô ẩn cùng id cũ nên phần tính tiền không đổi',()=>{
+  const js=R('tasco-cpgd.js');
+  for(const id of ['cp_kg','cp_pt','cp_dia'])assert.ok(js.includes("segc('"+id+"'"),id);
+  assert.ok(js.includes('<input type="hidden" id="\'+id+\'"'));
+  assert.ok(js.includes("h.value=b.dataset.v;h.dispatchEvent(new Event('change',{bubbles:true}))"));
+  assert.ok(js.includes("khung:q('#cp_kg').value,pt:q('#cp_pt').value,dia:q('#cp_dia').value"));
+});
+test('b483: sau khi tìm thấy hồ sơ thì khóa ô số hồ sơ, muốn đổi phải tìm lại; xác nhận vẫn hiện số tiền và người thụ hưởng',()=>{
+  const js=R('tasco-cpgd.js');
+  assert.ok(js.includes("q('#cpCode').readOnly=true")&&js.includes('return form(null,code);'));
+  assert.ok(js.includes("nextHtml('Số tiền gửi lên TPAX',total)")&&js.includes("sec('Người thụ hưởng',thHtml(th)"));
+  assert.ok(js.includes("job('cp_save',code,")&&js.includes("job('cp_submit',r.so_hs_bt,"));
 });

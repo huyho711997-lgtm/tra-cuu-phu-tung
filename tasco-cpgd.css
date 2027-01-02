@@ -95,39 +95,53 @@ html.dark #cpPage .cp-st{color:hsl(var(--h,200) 70% 82%)}
 html.dark #cpPage .cp-st::before{box-shadow:0 0 0 3px hsl(var(--h,200) 40% 30%)}
 html.dark #cpPage .cp-amt.is-ok,html.dark #cpPage .cp-amt.is-ok svg{color:#8fd8cd}
 @media(prefers-reduced-motion:reduce){#cpPage .cp-reload.is-spin svg,#cpPage .cp-sk{animation:none}}
-/* hộp thoại: cùng kiểu Đổi mật khẩu */
-.cp-spin{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--ws-line);border-top-color:#63adb6;animation:cpSpin .8s linear infinite}
-.cp-err{margin:0;padding:10px 12px;border-radius:12px;background:rgba(192,57,43,.1);color:#b1514d;font-size:12px;font-weight:650}.cp-err[hidden]{display:none}
-#cpDialog{font-family:'Plus Jakarta Sans',sans-serif;position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(13,31,55,.54);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-#cpDialog .password-dialog{width:100%;max-width:390px;max-height:calc(100dvh - 40px);overflow-y:auto;border:1px solid var(--ws-line,#d1e4e8);border-radius:24px;background:var(--ws-surface,#fff);color:var(--ws-text,#183056);box-shadow:0 24px 65px rgba(10,30,53,.22)}
-#cpDialog .password-header{display:flex;align-items:flex-start;gap:13px;padding:23px 22px 19px;border-bottom:1px solid var(--ws-line,#d1e4e8)}
-#cpDialog .password-icon{display:grid;flex:0 0 42px;height:42px;place-items:center;border-radius:14px;background:#e6f2f3;color:#397c85}#cpDialog .password-icon svg{width:21px;height:21px}
-#cpDialog .password-heading{flex:1;min-width:0;padding-top:1px}#cpDialog .password-heading h3{margin:0;font-size:16px;line-height:1.35;font-weight:700;letter-spacing:-.3px}
-#cpDialog .password-heading p{margin:5px 0 0;color:var(--ws-muted,#71889d);font-size:11px;line-height:1.5}
-#cpDialog .password-close{display:grid;flex:0 0 34px;height:34px;place-items:center;border:1px solid var(--ws-line,#d1e4e8);border-radius:11px;background:var(--ws-soft,#edf5f6);color:var(--ws-muted,#71889d)}#cpDialog .password-close svg{width:16px;height:16px}
-#cpDialog .password-fields{display:grid;gap:16px;padding:21px 22px 23px}
-#cpDialog .password-field label{display:block;margin:0 0 7px 2px;color:var(--ws-text,#183056);font-size:11px;font-weight:650}
-#cpDialog .password-field input{display:block;box-sizing:border-box;width:100%;min-height:46px;padding:12px 14px;border:1px solid var(--ws-line,#d1e4e8);border-radius:12px;background:var(--ws-soft,#edf5f6);color:var(--ws-text,#183056);font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
-#cpDialog .password-field input::placeholder{color:#91a5b4;font-size:13px}
-#cpDialog .password-field input:focus{border-color:#63aeb6;box-shadow:0 0 0 3px rgba(99,174,182,.16)}
-#cpDialog .password-actions{display:grid;grid-template-columns:1fr 1.5fr;gap:9px;padding:0 22px 22px}
-#cpDialog .password-actions button{min-height:46px;border-radius:12px;font:700 12px 'Plus Jakarta Sans',sans-serif}
-#cpDialog .password-cancel{border:1px solid var(--ws-line,#d1e4e8);background:var(--ws-soft,#edf5f6);color:var(--ws-text,#183056)}
-#cpDialog .password-save{border:1px solid #183056;background:#183056;color:#fff}#cpDialog .password-save:disabled{opacity:.55}
-.cp-new{display:block;width:100%;margin-top:12px;min-height:46px;border:1px dashed #63adb6;border-radius:16px;background:none;color:#397c85;font:800 12.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
-.cp-new:disabled{opacity:.55}
-#cpDialog .cp-dbody{max-height:62dvh;overflow-y:auto;padding:14px 22px 6px}
-#cpDialog .cp-dbody .password-fields{padding:6px 0 10px}
-#cpDialog .password-header{padding:20px 22px 16px}
-#cpDialog select{display:block;box-sizing:border-box;width:100%;min-height:46px;padding:12px 14px;border:1px solid var(--ws-line,#d1e4e8);border-radius:12px;background:var(--ws-soft,#edf5f6);color:var(--ws-text,#183056);font-size:16px;font-family:inherit}
-.cp-kv{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--ws-line,#d1e4e8);font-size:12px}
-.cp-kv span{color:var(--ws-muted,#71889d);font-weight:600}.cp-kv b{text-align:right;font-weight:700;word-break:break-word}
-.cp-kv.is-total{border-bottom:0;font-size:13.5px}.cp-kv.is-total b{color:#213a61}
-.cp-sec{margin:0 0 8px}.cp-sum{padding:10px 12px;border-radius:14px;background:var(--ws-soft,#edf5f6)}
-.cp-h{margin:14px 0 4px;font-size:11.5px;font-weight:800;letter-spacing:.02em;color:var(--ws-text)}
-.cp-mute{margin:8px 0 0;font-size:11px;line-height:1.6;color:var(--ws-muted,#71889d);font-weight:600}
-.cp-log{margin:0;padding:0;list-style:none}.cp-log li{padding:7px 0;border-bottom:1px solid var(--ws-line,#d1e4e8)}.cp-log b{display:block;font-size:12px}.cp-log small{font-size:10.5px;color:var(--ws-muted)}
-.cp-conf{padding:4px 0 8px}
-#cpDialog .password-save.cp-wide{width:100%;min-height:46px;border-radius:12px;font:700 12px 'Plus Jakarta Sans',sans-serif}
-#cpDialog .password-save.is-danger{border-color:#b1514d;background:#b1514d}
-#cpDialog .password-actions{padding-top:8px}
+/* b483: bảng chi tiết, lập phiếu và xác nhận dùng chung kiểu bảng Hoàn ứng (.rb-ov.hu > .rb-sheet.hu-sheet, hu-card, hu-fields, hu-segc, chân hu-ft) */
+.rb-ov.cp-sheet{z-index:9600}
+.rb-ov.cp-sheet .hu-body{gap:10px}
+.rb-ov.cp-sheet .hu-card.cp-hc>.hu-head+*,.rb-ov.cp-sheet .hu-card.cp-hc>.hu-day+*{margin-top:12px}
+.cp-kvs{display:flex;flex-direction:column}
+.cp-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 0;border-bottom:1px solid var(--hu-line,var(--ws-line));font-size:12px}
+.cp-kvs .cp-kv:first-child{padding-top:2px}.cp-kvs .cp-kv:last-child{border-bottom:0;padding-bottom:0}
+.cp-kv span{flex:none;color:var(--ws-muted,#71889d);font-weight:600}.cp-kv b{min-width:0;text-align:right;font-weight:700;word-break:break-word;font-variant-numeric:tabular-nums}
+.cp-kv.is-total{margin-top:2px;padding-top:10px;border-top:1px dashed var(--hu-line,var(--ws-line));font-size:13.5px}.cp-kv.is-total span{color:var(--ws-text);font-weight:800}.cp-kv.is-total b{font-weight:800}
+.cp-next2{justify-content:space-between}
+.cp-next-r{flex:none;text-align:right}.cp-next-r small{display:block;font-size:10.5px;font-weight:600;color:#a9c4d6}.cp-next-r b{display:block;margin-top:2px;font-size:15px;font-weight:800;color:#9fe3d6;font-variant-numeric:tabular-nums}
+.rb-ov.cp-sheet .hu-seg b{font-size:13px;line-height:1.35}
+.cp-banks{display:flex;flex-direction:column;gap:12px}
+.cp-bank .hu-copy small{overflow-wrap:anywhere}
+.cp-log{position:relative;margin:0;padding:0 0 0 18px;list-style:none}
+.cp-log::before{content:"";position:absolute;left:4px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--hu-line,var(--ws-line))}
+.cp-log li{position:relative;padding:0 0 12px}.cp-log li:last-child{padding-bottom:0}
+.cp-log li::before{content:"";position:absolute;left:-18px;top:4px;width:10px;height:10px;box-sizing:border-box;border:2px solid #63adb6;border-radius:50%;background:var(--ws-surface)}
+.cp-log li:first-child::before{background:#63adb6;box-shadow:0 0 0 3px rgba(99,173,182,.2)}
+.cp-log b{display:block;font-size:12px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}.cp-log small{display:block;margin-top:2px;font-size:10.5px;font-weight:600;color:var(--ws-muted)}
+.cp-mute{margin:0;font-size:11px;line-height:1.6;color:var(--ws-muted,#71889d);font-weight:600}
+.cp-foot-note{margin:2px 6px 0;text-align:center;font-size:10.5px}
+.cp-warn{margin:0;font-size:12.5px;line-height:1.55;font-weight:650;color:var(--ws-text)}
+.cp-err{margin:0;padding:10px 12px;border-radius:12px;background:rgba(192,57,43,.1);color:#b1514d;font-size:12px;font-weight:650;line-height:1.5}.cp-err[hidden]{display:none}
+.rb-ov.cp-sheet .hu-card>.cp-err{margin-top:10px}
+.cp-lb{margin:12px 2px 6px!important;font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--ws-muted)}
+.cp-lb+.hu-segc{margin-top:0!important}
+.rb-ov.cp-sheet .cp-segc button{min-width:0;padding:0 4px;font-family:inherit;font-size:12px;white-space:nowrap;cursor:pointer}
+@media(max-width:360px){.rb-ov.cp-sheet .cp-segc button{font-size:11px}}
+.rb-ov.cp-sheet .hu-hint{margin:10px 4px 0}
+.rb-ov.cp-sheet .hu-fields+.hu-fields{margin-top:8px}
+.rb-ov.cp-sheet .hu-fields[hidden]{display:none}
+.rb-ov.cp-sheet .hu-f{position:relative}
+.rb-ov.cp-sheet .rb-aff i{position:absolute;right:14px;bottom:13px;font-style:normal;font-size:11.5px;font-weight:700;color:var(--ws-muted)}
+.rb-ov.cp-sheet .rb-aff input{padding-right:26px}
+.rb-ov.cp-sheet .hu-f input[readonly]{color:var(--ws-muted)}
+.rb-ov.cp-sheet .cp-self select{box-sizing:border-box;width:100%;height:30px;margin:0;padding:0 24px 0 0;border:0;outline:0;background:transparent;box-shadow:none;color:var(--ws-text);font:inherit;font-size:15px;font-weight:700;-webkit-appearance:none;appearance:none}
+.rb-ov.cp-sheet .cp-chev{position:absolute;right:13px;bottom:14px;width:16px;height:16px;color:var(--ws-accent-text,#1f6f78);pointer-events:none}
+.rb-ov.cp-sheet .cp-found .hu-bank em{background:#e2f5ef;color:#14806a}
+html.dark .rb-ov.cp-sheet .cp-found .hu-bank em{background:#1f4552;color:#9fdbe2}
+/* chân bảng */
+.rb-ov.cp-sheet .hu-ft[hidden]{display:none}
+.rb-ov.cp-sheet .hu-ft .hu-sec{flex:0 1 38%}
+.rb-ov.cp-sheet .hu-cta.cp-wide{flex:1}
+.rb-ov.cp-sheet .hu-cta.is-danger{background:linear-gradient(155deg,#c2413f,#a2302f);box-shadow:0 12px 22px -14px #a2302f}
+html.dark .rb-ov.cp-sheet .hu-cta.is-danger{background:#ff9a9e;color:#3a1416}
+.rb-ov.cp-sheet .hu-cta span{pointer-events:none}
+.rb-ov.cp-sheet .hu-ft-t em{white-space:normal}
+/* bảng xác nhận là bảng đáy: ôm nội dung */
+.rb-ov.cp-sheet:not(.rb-dov)>.hu-sheet{height:auto;max-height:min(94dvh,100%)}
