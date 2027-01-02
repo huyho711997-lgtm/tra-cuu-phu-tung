@@ -1,5 +1,5 @@
 /* b479: Hiệu ứng Tết "Mai vàng" ở Trang chủ.
-   - Chỉ chạy trong mùa Tết (9 ngày trước Mùng 1 → 15 ngày sau), tự tắt khi hết mùa, năm sau tự bật lại.
+   - Chỉ chạy trong mùa Tết (9 ngày trước Mùng 1 → 15 ngày sau; riêng 2027 chạy từ 02/01), tự tắt khi hết mùa, năm sau tự bật lại.
    - Cành mai nở ở góc phải vùng lời chào + cánh mai rơi trên canvas nằm SAU các thẻ (không che chữ, nút).
    - Bật/tắt ở Tài khoản › Thiết lập cá nhân › "Hiệu ứng Tết" (dòng chỉ hiện trong mùa Tết), nhớ theo máy.
    - "Giảm chuyển động" của máy: chỉ còn cành mai tĩnh, không cánh rơi. Rời Trang chủ / ẩn app: gỡ hết, không tốn pin.
@@ -10,12 +10,14 @@
   /* Mùng 1 Tết âm lịch (tháng, ngày) */
   const TET={2027:[2,6],2028:[1,26],2029:[2,13],2030:[2,3]};
   const BEFORE=9,AFTER=15,DAY=86400000;
+  /* b480: năm nào anh muốn bắt đầu sớm hơn 9 ngày trước Mùng 1 thì ghi ngày bắt đầu riêng ở đây (tháng, ngày) */
+  const START={2027:[1,2]};
   function season(now){
     now=now||new Date();
     for(const y of [now.getFullYear(),now.getFullYear()+1]){
       const t=TET[y];if(!t)continue;
       const mid=new Date(y,t[0]-1,t[1]);
-      const from=new Date(mid.getTime()-BEFORE*DAY),to=new Date(mid.getTime()+AFTER*DAY);
+      const st=START[y],from=st?new Date(y,st[0]-1,st[1]):new Date(mid.getTime()-BEFORE*DAY),to=new Date(mid.getTime()+AFTER*DAY);
       const to2=new Date(to.getFullYear(),to.getMonth(),to.getDate(),23,59,59,999);
       if(now>=from&&now<=to2)return {from,to:to2,tet:mid};
     }

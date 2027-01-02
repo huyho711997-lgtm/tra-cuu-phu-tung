@@ -5,18 +5,19 @@ require(path.join(root,'tasco-tet.js'));
 const {season,rowText,KEY}=globalThis.TascoTet;
 const d=(y,m,day,h=12)=>new Date(y,m-1,day,h);
 
-test('mùa Tết Đinh Mùi 2027: 28/01 → hết ngày 21/02, ngoài khoảng thì không chạy',()=>{
-  assert.equal(season(d(2027,1,27,23)),null,'27/01 chưa tới mùa');
-  const s=season(d(2027,1,28,0));
-  assert.ok(s,'28/01 đã vào mùa');
+test('mùa Tết Đinh Mùi 2027: chạy từ 02/01 (anh muốn bật sớm) → hết ngày 21/02',()=>{
+  assert.equal(season(d(2027,1,1,23)),null,'01/01 chưa chạy');
+  const s=season(d(2027,1,2,0));
+  assert.ok(s,'02/01 đã chạy');
   assert.equal(s.tet.getMonth(),1);assert.equal(s.tet.getDate(),6,'Mùng 1 là 06/02/2027');
+  assert.ok(season(d(2027,1,28)),'28/01 vẫn chạy');
   assert.ok(season(d(2027,2,21,23)),'cả ngày 21/02 vẫn trong mùa');
   assert.equal(season(d(2027,2,22,0)),null,'22/02 tự tắt');
-  assert.equal(season(d(2027,1,2)),null,'hôm nay (02/01) chưa hiện');
 });
 
 test('năm sau tự bật lại theo ngày Tết của năm đó; năm chưa có lịch thì không chạy',()=>{
   const s=season(d(2028,1,20));assert.ok(s);assert.equal(s.tet.getDate(),26);
+  assert.equal(season(d(2028,1,16)),null,'2028 vẫn bắt đầu 9 ngày trước Mùng 1 (17/01)');assert.ok(season(d(2028,1,17)));
   assert.equal(season(d(2028,3,1)),null);
   assert.equal(season(d(2035,2,1)),null);
 });
