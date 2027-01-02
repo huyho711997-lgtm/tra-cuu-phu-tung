@@ -24,7 +24,7 @@
     spark: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
     send: svg('<path d="M12 19V5m-6 6 6-6 6 6"/>'), down: svg('<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>'), share: svg('<path d="M12 15V4m-4 4 4-4 4 4M6 12H5v8h14v-8h-1"/>'),
     clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), bell: svg('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19.5a2.2 2.2 0 0 0 4 0"/>'),
-    warn: svg('<path d="M12 4 3 20h18zM12 10v4m0 3v.01"/>'), trash: svg('<path d="M4 7h16M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'), x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    warn: svg('<path d="M12 4 3 20h18zM12 10v4m0 3v.01"/>'), shield: svg('<path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'), search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), trash: svg('<path d="M4 7h16M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'), x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   };
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -57,12 +57,13 @@
   };
   const money = (v) => { const n = String(v || '').replace(/\D/g, ''); return n ? n.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; };
   const active = (j) => j && (j.status === 'pending' || j.status === 'running');
+  /* trạng thái một bản soạn: chấm màu + chữ (như dòng trạng thái thẻ phiếu Chi phí GĐ) */
   function badge(j) {
-    if (j.status === 'done') return '<span class="sv-badge b-ok">Số liệu khớp</span>';
-    if (j.status === 'check') return '<span class="sv-badge b-err">Cần xem lại</span>';
-    if (j.status === 'error') return '<span class="sv-badge b-err">Chưa soạn được</span>';
-    if (j.status === 'running') return '<span class="sv-badge b-run">Đang soạn</span>';
-    return '<span class="sv-badge b-wait">' + (Date.now() - Date.parse(j.created_at) > 90000 ? 'Chờ máy bật' : 'Đang chờ') + '</span>';
+    if (j.status === 'done') return '<span class="sv-st is-ok">Số liệu khớp</span>';
+    if (j.status === 'check') return '<span class="sv-st is-warn">Cần xem lại</span>';
+    if (j.status === 'error') return '<span class="sv-st is-bad">Chưa soạn được</span>';
+    if (j.status === 'running') return '<span class="sv-st is-run">Đang soạn</span>';
+    return '<span class="sv-st is-wait">' + (Date.now() - Date.parse(j.created_at) > 90000 ? 'Chờ máy bật' : 'Đang chờ') + '</span>';
   }
 
   /* ---------- dữ liệu gửi đi ---------- */
@@ -155,30 +156,42 @@
   }
 
   /* ---------- màn trong trang ---------- */
-  const row = (icon, small, title, sub, right, attrs) => '<button type="button" class="sv-row" ' + (attrs || '') + '><span class="sv-ico">' + icon + '</span><span class="sv-t">'
-    + (small ? '<small>' + esc(small) + '</small>' : '') + '<b>' + esc(title) + '</b>' + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</span>' + (right || '<span class="sv-chev">' + I.chev + '</span>') + '</button>';
+  /* dòng chọn trong bảng trượt: cùng kiểu dòng bảng Hoàn ứng (hu-row) */
+  const row = (icon, title, sub, right, attrs) => '<button type="button" class="hu-row sv-pk" ' + (attrs || '') + '><span class="hu-ico">' + icon + '</span><span class="hu-copy"><span class="hu-rh"><strong>'
+    + esc(title) + '</strong>' + (right || '') + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span></button>';
+  /* ô chọn trong khung trắng: nhãn nhỏ, giá trị đậm, mũi tên (như ô Hãng xe / Dòng xe màn Tra cứu) */
+  const sel = (label, value, sub, attrs, empty) => '<button type="button" class="sv-sel' + (empty ? ' is-empty' : '') + '" ' + attrs + '><span class="sv-sel-t"><small>' + esc(label) + '</small><b>' + esc(value) + '</b>'
+    + (sub ? '<em>' + esc(sub) + '</em>' : '') + '</span><span class="sv-chev">' + I.chev + '</span></button>';
 
   function tabsHtml() {
     return '<div class="sv-tabs" role="tablist" aria-label="Chế độ AI">'
-      + '<button type="button" role="tab" data-sv="tab" data-v="ask">Hỏi nghiệp vụ</button><button type="button" role="tab" data-sv="tab" data-v="chat">Trò chuyện</button>'
+      + '<button type="button" role="tab" aria-selected="false" data-sv="tab" data-v="ask">Hỏi nghiệp vụ</button><button type="button" role="tab" aria-selected="false" data-sv="tab" data-v="chat">Trò chuyện AI</button>'
       + '<button type="button" role="tab" aria-selected="true" class="on">Soạn văn bản</button></div>';
   }
+  /* dòng Thông tin bổ sung: thiếu (chấm vàng) / đã nhập (chấm xanh) / chưa nhập (không bắt buộc) — thay cho khung vàng và chip "+ Bổ sung thông tin" */
+  function extraHtml() {
+    const lack = missing(), have = FIELDS.filter(([k]) => String(S.extra[k] || '').trim());
+    if (lack.length) return '<button type="button" class="sv-extra is-warn" data-sv="extra"><i aria-hidden="true"></i><span><b>Còn thiếu ' + lack.length + ' mục cho mẫu này</b><small>'
+      + esc(lack.join(', ')) + ' · để trống thì chừa dấu chấm</small></span><em>Bổ sung</em></button>';
+    if (have.length) return '<button type="button" class="sv-extra is-ok" data-sv="extra"><i aria-hidden="true"></i><span><b>Đã bổ sung ' + have.length + ' mục</b><small>'
+      + esc(have.map(([, label]) => label.replace(/ \(đồng\)$/, '')).join(', ')) + '</small></span><em>Sửa</em></button>';
+    return '<button type="button" class="sv-extra" data-sv="extra"><span class="sv-extra-i">' + I.plus + '</span><span><b>Thông tin bổ sung</b><small>Bên B, số tiền, ghi chú · không bắt buộc</small></span><span class="sv-chev">' + I.chev + '</span></button>';
+  }
   function formHtml() {
-    const c = S.claim, lack = missing(), have = FIELDS.filter(([k]) => String(S.extra[k] || '').trim()).length;
-    return '<div class="sv-card">'
-      + row(I.folder, 'Hồ sơ', c ? [c.bien_xe, c.ten_kh].filter(Boolean).join(' · ') : 'Chọn hồ sơ', c ? (c.loading ? 'Đang đọc số liệu hồ sơ…' : c.sub) : 'Lấy số liệu từ TPAX (có thể bỏ trống)', '', 'data-sv="claim"')
-      + row(I.doc, 'Mẫu', S.tpl.name, S.tpl.data ? 'Mẫu anh tải lên' : '', '', 'data-sv="tpl"') + '</div>'
-      + '<div class="sv-card sv-ask"><label class="sv-lab" for="svAsk">Yêu cầu</label>'
-      + '<textarea id="svAsk" data-sv-ask rows="3" maxlength="4000" placeholder="Ví dụ: Phần sự việc viết thành đoạn văn tự nhiên, Bên B đã nhận đủ tiền…">' + esc(S.ask) + '</textarea>'
-      + '<div class="sv-chips">' + CHIPS.map(([label], i) => '<button type="button" data-sv="chip" data-i="' + i + '">+ ' + esc(label) + '</button>').join('')
-      + '<button type="button" data-sv="extra">' + (have ? 'Đã bổ sung ' + have + ' mục' : '+ Bổ sung thông tin') + '</button></div></div>'
-      + (lack.length ? '<div class="sv-warn"><span><b>Còn thiếu ' + esc(lack.join(', ')) + '</b>Để trống thì văn bản chừa dấu chấm.</span><button type="button" data-sv="extra">Bổ sung</button></div>' : '')
-      + '<button type="button" class="sv-cta" data-sv="send"' + (S.sending || S.claim?.loading ? ' disabled' : '') + '>' + I.spark + '<span>' + (S.sending ? 'Đang gửi…' : 'Soạn văn bản') + '</span></button>'
-      + '<p class="sv-foot">Chạy ngầm trên máy trung gian<br>Dữ liệu hồ sơ được gửi tới Google để AI soạn</p>';
+    const c = S.claim;
+    return '<div class="sv-panel">'
+      + '<div class="sv-sels">' + sel('Hồ sơ TPAX', c ? [c.bien_xe, c.ten_kh].filter(Boolean).join(' · ') : 'Chọn hồ sơ', c ? (c.loading ? 'Đang đọc số liệu hồ sơ…' : c.sub) : 'Lấy số liệu hồ sơ · có thể bỏ trống', 'data-sv="claim"', !c)
+      + sel('Mẫu văn bản', S.tpl.name, S.tpl.data ? 'Mẫu anh tải lên' : '', 'data-sv="tpl"') + '</div>'
+      + '<label class="sv-ask" for="svAsk"><span class="sv-lab">Yêu cầu soạn</span>'
+      + '<textarea id="svAsk" data-sv-ask rows="3" maxlength="4000" placeholder="Ví dụ: Phần sự việc viết thành đoạn văn tự nhiên, Bên B đã nhận đủ tiền…">' + esc(S.ask) + '</textarea></label>'
+      + '<div class="sv-chips"><span>Gợi ý</span>' + CHIPS.map(([label], i) => '<button type="button" data-sv="chip" data-i="' + i + '">' + esc(label) + '</button>').join('') + '</div>'
+      + extraHtml()
+      + '<button type="button" class="sv-cta" data-sv="send"' + (S.sending || S.claim?.loading ? ' disabled' : '') + '>' + I.spark + '<span>' + (S.sending ? 'Đang gửi…' : 'Soạn văn bản') + '</span></button></div>'
+      + '<p class="sv-foot">' + I.shield + '<span>Soạn ngầm trên máy trung gian, dữ liệu gửi Google để AI soạn</span></p>';
   }
   function nowHtml(j) {
     if (!j) return '';
-    if (j.status === 'error') return '<div class="sv-err"><span>' + I.warn + '</span><div><b>Chưa soạn được</b><p>' + esc(j.result || 'Không rõ lỗi.') + '</p></div><button type="button" data-sv="retry" data-id="' + esc(j.id) + '">Gửi lại</button></div>';
+    if (j.status === 'error') return '<div class="sv-err"><span class="sv-st is-bad">Chưa soạn được</span><b>' + esc(j.mau_ten) + '</b><p>' + esc(j.result || 'Không rõ lỗi.') + '</p><button type="button" data-sv="retry" data-id="' + esc(j.id) + '">Gửi lại</button></div>';
     if (!active(j)) return '';
     const at = j.status === 'pending' ? 0 : Math.max(2, Number(j.buoc) || 2);   /* đã nhận việc thì bước 1 xong */
     const steps = STEPS.map((name, i) => {
@@ -188,20 +201,23 @@
     return '<div class="sv-now"><div class="eb">ĐANG SOẠN</div><h4>' + esc(j.mau_ten) + '</h4><p>' + esc([j.bien_xe, 'gửi lúc ' + hhmm(j.created_at)].filter(Boolean).join(' · ')) + '</p><div class="sv-steps">' + steps + '</div>'
       + '<div class="sv-note">' + I.bell + '<span>' + (j.result ? esc(j.result) : 'Anh cứ làm việc khác, đang mở app sẽ báo khi xong.') + '</span></div></div>';
   }
+  /* thẻ một bản soạn: trạng thái + giờ ở dòng đầu, tên mẫu, biển số · số hồ sơ (cùng kiểu thẻ phiếu Chi phí GĐ) */
+  const jobHtml = (j) => '<button type="button" class="sv-job" data-sv="job" data-id="' + esc(j.id) + '"><span class="sv-job-h">' + badge(j) + '<time>' + hhmm(j.created_at) + '</time></span>'
+    + '<b>' + esc(shortName(j.mau_ten)) + '</b><span class="sv-job-s">' + I.doc + '<span>' + esc([j.bien_xe, j.so_hs].filter(Boolean).join(' · ') || 'Không gắn hồ sơ') + '</span>' + I.chev + '</span></button>';
   function historyHtml(skip) {
-    if (S.err) return '<p class="sv-foot">' + esc(S.err) + '</p>';
+    if (S.err) return '<p class="sv-foot is-bad">' + esc(S.err) + '</p>';
     if (!S.jobs) return '<p class="sv-foot">Đang tải lịch sử…</p>';
     const list = S.jobs.filter((j) => j.id !== skip);
     if (!list.length) return '';
     const groups = new Map();
     list.forEach((j) => { const k = dayKey(j.created_at); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(j); });
-    return [...groups].map(([k, jobs]) => '<div class="sv-grp">' + k + '</div><div class="sv-card">'
-      + jobs.map((j) => row(active(j) ? I.clock : I.doc, '', shortName(j.mau_ten), [j.bien_xe, hhmm(j.created_at)].filter(Boolean).join(' · '), badge(j), 'data-sv="job" data-id="' + esc(j.id) + '"')).join('') + '</div>').join('');
+    return '<div class="sv-bar"><b>Bản đã soạn</b><span>' + list.length + ' bản</span></div>'
+      + [...groups].map(([k, jobs]) => '<div class="sv-grp">' + k + '</div>' + jobs.map(jobHtml).join('')).join('');
   }
   function liveHtml() {
     if (S.view !== 'status') return historyHtml('');
     const j = (S.jobs || []).find((x) => x.id === S.cur);
-    return nowHtml(j) + '<button type="button" class="sv-more" data-sv="new">Soạn văn bản khác</button>' + historyHtml(j?.id);
+    return nowHtml(j) + '<button type="button" class="sv-more" data-sv="new">' + I.plus + '<span>Soạn văn bản khác</span></button>' + historyHtml(j?.id);
   }
 
   function host() {
@@ -250,19 +266,26 @@
   }
 
   /* ---------- tấm chọn: hồ sơ, mẫu, thông tin bổ sung ---------- */
-  function sheet(title, body, cls) {
+  /* bảng trượt: cùng kiểu bảng Hoàn ứng / Chi phí GĐ (.rb-ov.hu > .rb-sheet.hu-sheet, tay nắm, tiêu đề có dòng nhỏ, thẻ hu-card, chân hu-ft) */
+  function sheet({ eyebrow, title, body, foot, cls }) {
     document.querySelector('.sv-sheet')?.remove();
     const bg = document.createElement('div');
-    bg.className = 'dr-sheet-bg sv-sheet ' + (cls || '');
-    bg.innerHTML = '<div class="dr-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="dr-sheet-h"><h4>' + esc(title) + '</h4><button type="button" data-x aria-label="Đóng">' + I.x + '</button></div>' + body + '</div>';
+    bg.className = 'rb-ov hu sv-sheet ' + (cls || '');
+    bg.innerHTML = '<section class="rb-sheet hu-sheet" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><div class="hu-grab" aria-hidden="true"></div>'
+      + '<header class="rb-sh hu-sh"><div class="rb-sh-t hu-sh-t"><small>' + esc(eyebrow) + '</small><h3>' + esc(title) + '</h3></div><button type="button" class="hu-icbtn" data-x aria-label="Đóng">' + I.x + '</button></header>'
+      + '<div class="rb-body hu-body">' + body + '</div>' + (foot ? '<footer class="hu-ft">' + foot + '</footer>' : '') + '</section>';
     bg.addEventListener('click', (e) => { if (e.target === bg || e.target.closest('[data-x]')) bg.remove(); });
     document.body.appendChild(bg);
     return bg;
   }
+  const card = (title, inner, meta, cls) => '<section class="hu-card sv-hc' + (cls ? ' ' + cls : '') + '"><div class="hu-day"><span class="hu-day-t is-quiet"><i></i>' + esc(title) + '</span>' + (meta ? '<span class="hu-day-n" data-meta>' + meta + '</span>' : '') + '</div>' + inner + '</section>';
   const claimSub = (r) => [r.ngay_tai_nan ? 'Tai nạn ' + String(r.ngay_tai_nan).slice(0, 10).split('-').reverse().join('/') : '', r.so_hs].filter(Boolean).join(' · ');
   function claimSheet() {
-    const bg = sheet('Chọn hồ sơ', '<div class="dr-sheet-s"><input type="search" placeholder="Biển số, tên khách, số hồ sơ" aria-label="Tìm hồ sơ"></div><div class="sv-list" data-list><p class="sv-foot">Đang tải…</p></div>', 'is-tall');
-    const input = bg.querySelector('input'), list = bg.querySelector('[data-list]');
+    const bg = sheet({ eyebrow: 'Soạn văn bản · lấy số liệu TPAX', title: 'Chọn hồ sơ', cls: 'is-tall',
+      body: '<label class="sv-sbar">' + I.search + '<input type="search" placeholder="Biển số, tên khách, số hồ sơ…" aria-label="Tìm hồ sơ" enterkeyhint="search"></label>'
+        + card('Hồ sơ trong zone', '<div class="sv-rows" data-list><p class="sv-foot">Đang tải…</p></div>', '…', 'hu-list'),
+      foot: S.claim ? '<button type="button" class="hu-sec" data-none>Không dùng hồ sơ</button>' : '' });
+    const input = bg.querySelector('input'), list = bg.querySelector('[data-list]'), meta = bg.querySelector('[data-meta]');
     let seq = 0, found = [], wait = 0;
     const load = async () => {
       const mine = ++seq, q = input.value.replace(/[,()%*\\]/g, ' ').trim();
@@ -273,13 +296,14 @@
       }
       const r = await query.order('ngay_mo', { ascending: false }).limit(30);
       if (mine !== seq || !bg.isConnected) return;
-      if (r.error) { list.innerHTML = '<p class="sv-foot">Chưa tải được: ' + esc(r.error.message) + '</p>'; return; }
+      if (r.error) { meta.textContent = ''; list.innerHTML = '<p class="sv-foot is-bad">Chưa tải được: ' + esc(r.error.message) + '</p>'; return; }
       found = r.data || [];
-      list.innerHTML = (S.claim ? '<button type="button" class="sv-none" data-none>Không dùng hồ sơ nào</button>' : '')
-        + (found.map((c, i) => row(I.folder, '', [c.bien_xe, c.ten_kh].filter(Boolean).join(' · ') || c.so_hs, claimSub(c), '', 'data-i="' + i + '"')).join('') || '<p class="sv-foot">Không thấy hồ sơ nào.</p>');
+      meta.textContent = found.length + (found.length >= 30 ? '+' : '') + ' hồ sơ';
+      list.innerHTML = found.map((c, i) => row(I.folder, c.bien_xe || c.so_hs, [c.ten_kh, claimSub(c)].filter(Boolean).join(' · '), S.claim?.so_hs === c.so_hs ? '<span class="sv-pick">' + I.ok + '</span>' : '', 'data-i="' + i + '"')).join('')
+        || '<p class="sv-foot">Không thấy hồ sơ nào.</p>';
     };
     input.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(load, 300); });
-    list.addEventListener('click', (e) => {
+    bg.addEventListener('click', (e) => {
       if (e.target.closest('[data-none]')) { S.claim = null; bg.remove(); paint(); return; }
       const b = e.target.closest('[data-i]'); if (!b) return;
       bg.remove(); pickClaim(found[Number(b.dataset.i)]);
@@ -295,8 +319,10 @@
     if (S.claim === claim) paint();
   }
   function tplSheet() {
-    const bg = sheet('Chọn mẫu', '<div class="sv-list">' + TEMPLATES.map((t, i) => row(I.doc, '', t.name, '', S.tpl === t ? '<span class="sv-pick">' + I.ok + '</span>' : '', 'data-i="' + i + '"')).join('')
-      + row(I.down, '', 'Mẫu Word khác', 'Tải tệp .docx từ máy (dưới 3 MB)', '', 'data-up') + '<input type="file" accept=".docx,' + DOCX_MIME + '" hidden></div>');
+    const bg = sheet({ eyebrow: 'Soạn văn bản', title: 'Chọn mẫu',
+      body: card('Mẫu có sẵn', '<div class="sv-rows">' + TEMPLATES.map((t, i) => row(I.doc, t.name, t.need ? 'Cần ' + t.need.map(([, l]) => l).join(', ') : '', S.tpl === t ? '<span class="sv-pick">' + I.ok + '</span>' : '', 'data-i="' + i + '"')).join('') + '</div>', TEMPLATES.length + ' mẫu', 'hu-list')
+        + card('Mẫu của anh', '<div class="sv-rows">' + row(I.down, S.tpl.data ? S.tpl.name : 'Tải mẫu Word khác', S.tpl.data ? 'Đang dùng · chạm để đổi tệp khác' : 'Tệp .docx từ máy, dưới 3 MB', S.tpl.data ? '<span class="sv-pick">' + I.ok + '</span>' : '', 'data-up') + '</div>', '', 'hu-list')
+        + '<input type="file" accept=".docx,' + DOCX_MIME + '" hidden>' });
     const file = bg.querySelector('input');
     bg.addEventListener('click', (e) => {
       const b = e.target.closest('[data-i]');
@@ -310,11 +336,20 @@
     });
   }
   function extraSheet() {
-    const bg = sheet('Bổ sung thông tin', '<form class="sv-form">' + FIELDS.map(([k, label]) => '<label><span>' + esc(label) + '</span>'
-      + (k === 'khac' ? '<textarea name="' + k + '" rows="3" maxlength="1500">' + esc(S.extra[k] || '') + '</textarea>'
-        : '<input name="' + k + '" maxlength="300" autocomplete="off"' + (k === 'tien' || k === 'b_cccd' ? ' inputmode="numeric"' : k === 'b_sdt' ? ' inputmode="tel"' : '') + ' value="' + esc(S.extra[k] || '') + '">') + '</label>').join('')
-      + '<button type="submit" class="sv-cta">Xong</button></form>', 'is-tall');
+    const f = (k) => FIELDS.find((x) => x[0] === k);
+    const inp = (k, ph, mode) => '<label class="hu-f' + (k === 'tien' ? ' rb-aff' : '') + '"><span>' + esc(f(k)[1].replace(/ \(đồng\)$/, '')) + '</span><input name="' + k + '" maxlength="300" autocomplete="off"'
+      + (mode ? ' inputmode="' + mode + '"' : '') + ' placeholder="' + esc(ph) + '" value="' + esc(S.extra[k] || '') + '">' + (k === 'tien' ? '<i>đ</i>' : '') + '</label>';
+    const need = new Set((S.tpl?.need || []).map(([k]) => k));
+    const count = () => FIELDS.filter(([k]) => String(bg.querySelector('[name=' + k + ']')?.value || '').trim()).length;
+    const bg = sheet({ eyebrow: 'Soạn văn bản · ' + shortName(S.tpl.name), title: 'Bổ sung thông tin', cls: 'is-form',
+      body: '<form class="sv-form" id="svExtra">'
+        + card('Bên B', '<div class="hu-fields">' + inp('b_ten', 'Nguyễn Văn B') + inp('b_cccd', '12 số', 'numeric') + inp('b_dc', 'Số nhà, xã/phường, tỉnh') + inp('b_sdt', '09…', 'tel') + '</div>', need.has('b_ten') ? 'Mẫu cần' : '')
+        + card('Bồi thường', '<div class="hu-fields">' + inp('tien', '0', 'numeric') + '</div>', need.has('tien') ? 'Mẫu cần' : '')
+        + card('Ghi chú cho AI', '<div class="hu-fields"><label class="hu-f"><span>' + esc(f('khac')[1]) + '</span><textarea name="khac" rows="3" maxlength="1500" placeholder="Ví dụ: hai bên thỏa thuận tại gara, có biên bản kèm">' + esc(S.extra.khac || '') + '</textarea></label></div>') + '</form>',
+      foot: '<div class="hu-ft-t"><small>Đã nhập</small><strong data-n>0/' + FIELDS.length + ' mục</strong><em>Để trống thì văn bản chừa dấu chấm</em></div><button type="submit" form="svExtra" class="hu-cta">Xong</button>' });
+    const n = bg.querySelector('[data-n]'), upd = () => { n.textContent = count() + '/' + FIELDS.length + ' mục'; };
     bg.querySelector('[name=tien]').addEventListener('input', (e) => { e.target.value = money(e.target.value); });
+    bg.querySelector('form').addEventListener('input', upd); upd();
     bg.querySelector('form').addEventListener('submit', (e) => {
       e.preventDefault();
       new FormData(e.target).forEach((v, k) => { S.extra[k] = String(v).trim(); });
