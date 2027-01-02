@@ -10610,9 +10610,35 @@ window.TascoAsk=(()=>{
     openSheet('Mô hình AI','<div class="ak-model-intro"><span class="ak-model-intro-icon" aria-hidden="true">'+IC.spark+'</span><div><span>TRỢ LÝ NGHIỆP VỤ</span><strong>Chọn mô hình phù hợp</strong><small>Chọn một mô hình để sử dụng cho cuộc trò chuyện.</small></div></div>'+modelGroups(list,a)+'<details class="ak-agy"'+(keepAgyOpen?' open':'')+'><summary class="ak-agy-summary"><span class="ak-agy-icon" aria-hidden="true">'+IC.cpu+'</span><span class="ak-agy-heading"><b>Antigravity</b><small>Máy trung gian riêng</small></span><span class="ak-agy-status'+(agyBase()?' is-set':'')+'">'+(agyBase()?'Đã lưu địa chỉ':'Chưa thiết lập')+'</span>'+IC.chev+'</summary><div class="ak-agy-body"><p class="ak-hint">Bật Tailscale trên điện thoại và nhập địa chỉ HTTPS của máy trung gian. Địa chỉ chỉ được lưu trên thiết bị này.</p><label for="akAgyAddress">Địa chỉ máy trung gian</label><input id="akAgyAddress" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" class="ak-agy-in" data-ak-agy placeholder="https://ten-may.ten-mang.ts.net" value="'+esc(agyBase().replace(/\/v1$/,''))+'"><div class="ak-agy-acts"><button type="button" class="dt-btn is-main is-sm" data-ak="agysave">Lưu địa chỉ</button>'+(agyBase()?'<button type="button" class="dt-btn is-sm" data-ak="agyclear">Gỡ địa chỉ</button>':'')+'</div>'+(agyBase()?'<button type="button" class="dt-btn is-sm ak-agy-fetch" data-ak="agyfetch">Lấy danh sách mô hình</button><p class="ak-hint ak-agy-n">'+(((cfg().providers.antigravity.models||[]).length)?'Đã lấy '+cfg().providers.antigravity.models.length+' mô hình từ máy trung gian.':'Đang dùng 2 mô hình mặc định. Bấm để tải danh sách từ máy trung gian.')+'</p>':'')+'</div></details><p class="ak-hint">Khoá AI lấy từ tài khoản đăng nhập (dùng chung với webapp) và chỉ được đọc lúc gọi AI, không lưu trên điện thoại. Muốn thêm hoặc đổi khoá: webapp giám định → Công văn AI → biểu tượng ⚙.</p>');
     sheet.classList.add('ak-model-sheet-bg');lockModelBackground();
   }
+  /* b489: Lịch sử dạng dòng thời gian, chia Hôm nay / Hôm qua / Trước đó */
+  function histGroup(at,now){
+    const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+    const n=at?Math.round((day(now)-day(new Date(at)))/864e5):99;
+    return n<=0?'Hôm nay':n===1?'Hôm qua':'Trước đó';
+  }
+  function histTime(at,group,now){
+    if(!at)return '';
+    const d=new Date(at),p=x=>String(x).padStart(2,'0');
+    if(group!=='Trước đó')return p(d.getHours())+':'+p(d.getMinutes());
+    return p(d.getDate())+'/'+p(d.getMonth()+1)+(now-d>330*864e5?'/'+d.getFullYear():'');
+  }
+  function historyBody(){
+    const rows=kindChats(S.kind==='chat').slice().sort((a,b)=>(b.at||0)-(a.at||0)),now=new Date();
+    const sub='<p class="ak-hsub">'+(S.kind==='chat'?'Trò chuyện AI':'Hỏi nghiệp vụ')+' · lưu trên điện thoại này</p>';
+    if(!rows.length)return sub+'<div class="dr-empty ak-hempty"><b>Chưa có cuộc trò chuyện nào</b>Các câu hỏi của bạn sẽ được lưu trên điện thoại này.</div>';
+    let last='';
+    return sub+'<div class="ak-hist">'+rows.map(c=>{
+      const g=histGroup(c.at,now),head=g===last?'':'<div class="ak-hg">'+g+'</div>';last=g;
+      const on=c.id===S.activeId,title=c.title||'Cuộc trò chuyện';
+      const meta=[histTime(c.at,g,now),c.messages.filter(x=>x.role==='user').length+' câu hỏi'].filter(Boolean).join(' · ');
+      return head+'<div class="ak-hrow'+(on?' is-on':'')+'"><i class="ak-hrail" aria-hidden="true"></i><div class="ak-hbody"><button type="button" class="ak-hopen" data-ak="open" data-id="'+esc(c.id)+'"><b>'+esc(title)+'</b><small>'+esc(meta)+(on?' · <em>Đang mở</em>':'')+'</small></button><button type="button" class="ak-hdel" data-ak="del" data-id="'+esc(c.id)+'" aria-label="Xoá cuộc trò chuyện">'+IC.trash+'</button></div></div>';
+    }).join('')+'</div>';
+  }
   function historySheet(){
-    const rows=kindChats(S.kind==='chat');
-    openSheet('Lịch sử · '+(S.kind==='chat'?'Trò chuyện AI':'Hỏi nghiệp vụ'),rows.length?'<div class="ak-hist">'+rows.map(c=>'<div class="ak-hrow'+(c.id===S.activeId?' is-on':'')+'"><button type="button" data-ak="open" data-id="'+esc(c.id)+'"><b>'+esc(c.title||'Cuộc trò chuyện')+'</b><small>'+esc(fmtAt(c.at))+' · '+c.messages.filter(x=>x.role==='user').length+' câu hỏi</small></button><button type="button" class="ak-hdel" data-ak="del" data-id="'+esc(c.id)+'" aria-label="Xoá cuộc trò chuyện">'+IC.trash+'</button></div>').join('')+'</div>':'<div class="dr-empty"><b>Chưa có cuộc trò chuyện nào</b>Các câu hỏi của bạn sẽ được lưu trên điện thoại này.</div>');
+    const open=sheet&&sheet.classList.contains('ak-hist-sheet-bg')&&sheet.querySelector('.ak-sheet-b');
+    if(open){const top=open.scrollTop;open.innerHTML=historyBody();open.scrollTop=top;return;}   // vừa xoá một dòng: vẽ lại tại chỗ, không trượt lại
+    openSheet('Lịch sử',historyBody());
+    sheet.classList.add('ak-hist-sheet-bg');lockModelBackground();
   }
 
   /* ---------- khung trang ---------- */
@@ -11450,6 +11476,36 @@ html.dark #askSection .ak-seg button[aria-pressed=true]{background:var(--app-tea
 html.dark #askSection .ak-ctl .ak-head .ak-seg::before{background:var(--app-teal)}
 html.dark #askSection .ak-ctl .ak-head .ak-seg button[aria-pressed=true]{color:#0b1b30!important}
 @media(max-width:360px){#askSection .ak-ctl{grid-template-columns:minmax(0,1fr) 40px 40px;gap:8px}#askSection .ak-ctl .ak-ico{width:40px;height:44px}}
+
+/* b489 · Bảng Lịch sử AI: dòng thời gian theo ngày */
+.ak-hist-sheet-bg{background:rgba(8,24,43,.62);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ak-hist-sheet-bg .ak-sheet{max-height:min(86dvh,760px);border-radius:28px 28px 0 0;background:var(--ws-surface);overflow:hidden;animation:akHistUp .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes akHistUp{from{transform:translateY(100%)}}
+.ak-hist-sheet-bg .dr-sheet-h{padding:6px 22px 2px}
+.ak-hist-sheet-bg .dr-sheet-h h4{font-size:24px;font-weight:800;letter-spacing:-.8px}
+.ak-hist-sheet-bg .dr-sheet-h button{width:38px;height:38px;border-radius:50%;background:var(--ws-soft);color:var(--ws-text)}
+.ak-hist-sheet-bg .ak-sheet-b{flex:1 1 auto;min-height:0;padding:0 0 10px;overscroll-behavior:contain;touch-action:pan-y}
+.ak-hsub{margin:0;padding:0 22px;color:var(--ws-muted);font-size:12px;line-height:1.6}
+.ak-hg{padding:18px 22px 4px;color:var(--ws-accent-text);font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.ak-hist-sheet-bg .ak-hist{display:block}
+.ak-hist-sheet-bg .ak-hrow{display:flex;align-items:stretch;gap:14px;padding:0 12px 0 22px}
+.ak-hrail{position:relative;flex:none;width:11px}
+.ak-hrail::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:1.5px;background:var(--ws-line)}
+.ak-hrail::after{content:"";position:absolute;left:1px;top:16px;width:9.5px;height:9.5px;box-sizing:border-box;border-radius:50%;border:2px solid color-mix(in srgb,var(--app-teal) 55%,var(--ws-line));background:var(--ws-surface)}
+.ak-hrow.is-on .ak-hrail::after{border-color:var(--app-navy);background:var(--app-navy);box-shadow:0 0 0 4px color-mix(in srgb,var(--app-teal) 22%,transparent)}
+.ak-hbody{display:flex;align-items:center;gap:6px;flex:1;min-width:0;border-bottom:1px solid color-mix(in srgb,var(--ws-line) 65%,transparent)}
+.ak-hopen{flex:1;min-width:0;padding:11px 0 12px;border:0;background:none;color:var(--ws-text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ak-hopen:active{opacity:.6}
+.ak-hist-sheet-bg .ak-hopen b{font-size:14px;font-weight:700;letter-spacing:-.2px;line-height:1.4;overflow-wrap:anywhere}
+.ak-hist-sheet-bg .ak-hopen small{display:block;margin-top:3px;color:var(--ws-muted);font-size:11.5px}
+.ak-hopen em{color:var(--ws-accent-text);font-style:normal;font-weight:800}
+.ak-hist-sheet-bg .ak-hdel{flex:none;width:40px;height:44px;border:0;border-radius:13px;background:transparent;color:var(--ws-muted);opacity:.75}
+.ak-hist-sheet-bg .ak-hdel:active{background:color-mix(in srgb,#d4694a 12%,var(--ws-surface));color:#b45335;opacity:1}
+.ak-hist-sheet-bg .ak-hdel svg{width:17px;height:17px}
+.ak-hist-sheet-bg .ak-hempty{margin:18px 20px 6px}
+html.dark .ak-hrow.is-on .ak-hrail::after{border-color:var(--app-teal);background:var(--app-teal)}
+@media(min-width:640px){.ak-hist-sheet-bg .ak-sheet{border-radius:24px}}
+@media(prefers-reduced-motion:reduce){.ak-hist-sheet-bg .ak-sheet{animation:none}}
 
 /* AI page preparation */
 #askSection .ak-loading{padding:19px;border:1px solid var(--ws-line);border-radius:21px;background:var(--ws-surface);box-shadow:0 10px 28px rgba(24,48,86,.08)}
