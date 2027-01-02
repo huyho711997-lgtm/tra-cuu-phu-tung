@@ -7342,7 +7342,12 @@ window.TascoDirectory=(()=>{
   }
   function startLive(){
     const c=options.client?.();if(!c||typeof c.channel!=='function'||channel)return;
-    const kick=()=>{clearTimeout(liveTimer);liveTimer=setTimeout(()=>{if(data)load({quiet:true});},1500);};
+    /* b482 (giảm egress): gom sự kiện 15 giây, chỉ tải lại khi trang Danh bạ đang hiện và cách lần tải trước ≥ 30 giây. */
+    const kick=()=>{clearTimeout(liveTimer);liveTimer=setTimeout(()=>{
+      if(!data||document.hidden||!document.getElementById('directorySection')?.offsetParent)return;
+      if(Date.now()-(startLive._last||0)<30000){kick();return;}
+      startLive._last=Date.now();load({quiet:true});
+    },15000);};
     try{
       liveClient=c;
       channel=c.channel('tasco-directory')
