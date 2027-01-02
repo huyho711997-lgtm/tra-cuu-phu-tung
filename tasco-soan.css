@@ -5,7 +5,7 @@
    bảng chọn hồ sơ / mẫu / bổ sung thông tin dùng bảng trượt kiểu Hoàn ứng (.rb-ov.hu). */
 
 /* ---- đầu trang cả ba tab: gọn như Hồ sơ TPAX ---- */
-.tasco-workspace #askSection .ws-journey-hero,#askSection .ws-journey-hero{min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 84px;border-radius:0 0 26px 26px}
+.tasco-workspace #askSection .ws-journey-hero,#askSection .ws-journey-hero{min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 42px;border-radius:0 0 26px 26px}
 #askSection .ws-journey-top{margin:0 0 17px;gap:6px}
 #askSection .ws-journey-top>span{flex:1;min-width:0;text-align:center;font-size:9px;letter-spacing:.12em}
 #askSection .ws-journey-top>button{display:grid;place-items:center;flex:none;width:35px;height:35px;min-height:0;padding:0;border:1px solid rgba(218,236,240,.18);border-radius:12px;background:rgba(255,255,255,.035);color:#daecf0}
@@ -13,20 +13,31 @@
 #askSection .ws-journey-heading .ws-journey-eyebrow{margin:0 0 6px;font-size:8px}
 .tasco-workspace #askSection .ws-journey-heading h2,#askSection .ws-journey-heading h2{font-size:clamp(28px,8vw,30px);font-weight:700;line-height:1.16;letter-spacing:-1.1px}
 .tasco-workspace #askSection .ws-journey-heading p,#askSection .ws-journey-heading p{max-width:260px;margin:7px 0 0;font-size:12px;font-weight:400;line-height:1.65;color:#daecf0}
-#askSection .ws-journey-art{width:110px;right:-12px;bottom:66px;opacity:.33}
-.tasco-workspace #askSection .rc-panel{margin:-58px 12px 0}
+#askSection .ws-journey-art{width:110px;right:-12px;bottom:27px;opacity:.33}
+.tasco-workspace #askSection .rc-panel{margin:-24px 12px 0}
+/* b496: tab chế độ và công cụ nằm trong một khung trắng đè mép đầu trang, như Tra cứu / Hồ sơ TPAX (thay tab kính mờ trên nền xanh của b488) */
+#askSection .ak-ctl{position:relative;z-index:2;grid-template-columns:minmax(0,1fr) 44px 44px;gap:10px;padding:12px;border:1px solid var(--ws-line);border-radius:20px;background:var(--ws-surface);box-shadow:0 10px 28px -18px rgba(20,48,79,.45)}
+#askSection .ak-ctl .ak-head .ak-seg{gap:0;height:46px;padding:3px;border:0;border-radius:999px;background:var(--ws-surface);box-shadow:0 0 0 1px var(--ws-line);-webkit-backdrop-filter:none;backdrop-filter:none}
+#askSection .ak-ctl .ak-seg button{min-height:38px;padding:0 4px;border-radius:999px;color:var(--ws-muted);font-size:12px;font-weight:720}
+#askSection .ak-ctl .ak-head .ak-seg::before{top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2);border-radius:999px;background:var(--app-navy,#183056);box-shadow:0 6px 14px -8px rgba(24,48,86,.6)}
+#askSection .ak-ctl .ak-head .ak-seg[data-kind=chat]::before{transform:translateX(100%)}
+#askSection .ak-ctl .ak-head .ak-seg button[aria-pressed=true]{color:#fff!important}
+#askSection .ak-ctl .ak-ico,#askSection .ak-ctl>.ak-scope,#askSection .ak-ctl>.ak-bar{margin-top:0;box-shadow:none}
+#askSection .ak-ctl .ak-ico{color:var(--ws-text)}
+#askSection .ak-ctl>.ak-lib{margin:-2px 0 -2px}
 
 /* ---- tab chế độ: ba nút ---- */
-#askSection .ak-ctl .ak-head .ak-seg.is-3::before{width:calc((100% - 16px)/3)}
-#askSection .ak-ctl .ak-seg.is-3 button{padding:0 3px;font-size:12.5px;white-space:nowrap}
+#askSection .ak-ctl .ak-head .ak-seg.is-3::before{width:calc((100% - 6px)/3)}
+#askSection .ak-ctl .ak-seg.is-3 button{padding:0 3px;font-size:12px;white-space:nowrap}
 #askSection.sv-on>.rc-panel{display:none!important}
 .sv,.sv *,.svr,.svr *,.sv-sheet *{box-sizing:border-box}
-.sv{position:relative;z-index:2;width:min(100%,584px);margin:-58px auto 0;padding:0 12px calc(110px + env(safe-area-inset-bottom,0px));color:var(--ws-text);font-size:13px}
+.sv{position:relative;z-index:2;width:min(100%,584px);margin:-24px auto 0;padding:0 12px calc(200px + env(safe-area-inset-bottom,0px));color:var(--ws-text);font-size:13px}
 .sv button,.svr button,.sv-sheet button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sv svg,.svr svg,.sv-toast svg{width:19px;height:19px;flex:none}
-#askSection .sv .sv-tabs{display:flex;gap:4px;height:46px;padding:4px;margin-bottom:12px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:rgba(255,255,255,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-#askSection .sv .sv-tabs button{flex:1;min-width:0;min-height:36px;padding:0 3px;border:0;border-radius:12px;background:transparent;color:rgba(255,255,255,.74);font-size:12.5px;font-weight:700;letter-spacing:-.1px;white-space:nowrap}
-#askSection .sv .sv-tabs button.on{background:#fff;color:var(--app-navy,#183056);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+/* tab chế độ: viên trắng viền mảnh, nút đang chọn nền navy (như công tắc Tất cả / Chính hãng màn Tra cứu) */
+#askSection .sv .sv-tabs{display:flex;gap:0;height:46px;padding:3px;margin:0 0 3px;border:0;border-radius:999px;background:var(--ws-surface);box-shadow:0 0 0 1px var(--ws-line)}
+#askSection .sv .sv-tabs button{flex:1;min-width:0;min-height:38px;padding:0 3px;border:0;border-radius:999px;background:transparent;color:var(--ws-muted);font-size:12px;font-weight:720;white-space:nowrap}
+#askSection .sv .sv-tabs button.on{background:var(--app-navy,#183056);color:#fff;box-shadow:0 6px 14px -8px rgba(24,48,86,.6)}
 
 /* ---- khung trắng ---- */
 .sv-panel{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid var(--ws-line);border-radius:20px;background:var(--ws-surface);box-shadow:0 10px 28px -18px rgba(20,48,79,.45)}
@@ -40,12 +51,12 @@
 .sv-sel.is-empty .sv-sel-t b{color:var(--ws-accent-text,#1f6f78)}
 .sv-chev{display:flex;flex:none;color:var(--ws-muted)}
 .sv .sv-chev svg,.sv-sheet .sv-chev svg{width:16px;height:16px;opacity:.7}
-/* ô yêu cầu: trắng, viền mảnh, nhãn nhỏ trong ô */
-.sv-ask{display:block;padding:10px 14px 8px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface);box-shadow:0 10px 22px -18px rgba(20,48,79,.55);cursor:text}
-.sv-ask:focus-within{border-color:var(--app-teal,#387c89);box-shadow:0 0 0 3px rgba(56,124,137,.12),0 10px 22px -18px rgba(20,48,79,.55)}
-.sv-lab{display:block;margin:0 0 3px;color:var(--ws-muted);font-size:10.5px;font-weight:600}
-#askSection .sv textarea[data-sv-ask]{display:block;width:100%;min-height:68px;padding:0;border:0!important;border-radius:0;outline:0!important;resize:none;background:transparent!important;box-shadow:none!important;color:var(--ws-text);font:600 16px/1.5 'Plus Jakarta Sans',sans-serif}
-.sv textarea::placeholder{color:var(--ws-muted);font-size:13px;font-weight:500;opacity:.85}
+/* b497: ô ra lệnh cố định ở đáy dùng chung khung ô chat Trò chuyện AI (.ak-comp, .ak-tool, .ak-send) */
+#askSection .sv-comp textarea[data-sv-ask]{display:block;width:100%;max-height:132px;resize:none}
+#askSection .sv-comp textarea::placeholder{font-size:14px;font-weight:500}
+#askSection .sv-comp .sv-tpl{max-width:min(230px,100%)}
+#askSection .sv-comp .sv-tpl>svg:last-child{transform:rotate(90deg)}
+.sv-spin{width:18px;height:18px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:svSpin .8s linear infinite}
 /* chip gợi ý: như gợi ý màn Tra cứu */
 .sv-chips{display:flex;align-items:center;gap:5px;margin:1px -12px 1px 0;padding-right:12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .sv-chips::-webkit-scrollbar{display:none}
@@ -65,11 +76,6 @@
 .sv-extra.is-warn>em{border-color:#ecd3a5;color:#8a560c}
 .sv-extra-i{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:10px;background:color-mix(in srgb,var(--app-teal,#63adb6) 16%,var(--ws-surface));color:var(--ws-accent-text,#1f6f78)}
 .sv .sv-extra-i svg{width:16px;height:16px;stroke-width:2.2}
-/* nút chính */
-.sv-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:50px;flex:none;margin-top:1px;border:0;border-radius:16px;background:linear-gradient(155deg,#213a61,#152743);color:#fff;font-size:14px;font-weight:800;box-shadow:0 12px 22px -14px #152743}
-.sv .sv-cta svg{width:18px;height:18px}
-.sv-cta:active{transform:scale(.99)}
-.sv-cta:disabled{opacity:.55}
 .sv-foot{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 8px 4px;color:var(--ws-muted);font-size:10.5px;line-height:1.5;text-align:center}
 .sv .sv-foot svg{width:13px;height:13px}
 .sv-foot.is-bad{color:#b0472b}
@@ -92,6 +98,8 @@
 .sv-st::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 22%,transparent)}
 .sv-st.is-ok{--c:#1f7a55}.sv-st.is-warn{--c:#9a5b0b}.sv-st.is-bad{--c:#b0472b}.sv-st.is-run{--c:#25637f}.sv-st.is-wait{--c:#8a5d10}
 /* ---- đang soạn (khối navy như hb-next) ---- */
+.sv-now-box{display:flex;flex-direction:column;gap:9px}
+.sv-now-box>.sv-now,.sv-now-box>.sv-err{margin:0}
 .sv-now{margin-bottom:10px;padding:16px 16px 14px;border-radius:20px;background:linear-gradient(155deg,#213a61,#152743);color:#fff;box-shadow:0 12px 26px -16px #152743}
 .sv-now .eb{display:flex;align-items:center;gap:9px;color:#8fd3dc;font-size:9px;font-weight:800;letter-spacing:.14em}
 .sv-now .eb::before{content:'';width:6px;height:6px;border-radius:50%;background:#8fd3dc;box-shadow:0 0 0 4px rgba(143,211,220,.2)}
@@ -178,19 +186,22 @@ html.sv-lock{overflow:hidden}
 
 /* ---- giao diện tối ---- */
 html.dark .sv-panel{box-shadow:none}
-html.dark :is(.sv-sel,.sv-ask,.sv-job){background:#102640;box-shadow:none}
+html.dark :is(.sv-sel,.sv-job){background:#102640;box-shadow:none}
 html.dark .sv-chips button{background:#1d3045}
 html.dark .sv-extra{border-color:#335b76;background:linear-gradient(160deg,#203f61,#183056)}
 html.dark .sv-extra.is-warn{border-color:#5c4a22;background:linear-gradient(160deg,#3a3019,#2a2516)}
 html.dark .sv-extra>em{background:transparent}
 html.dark .sv-extra.is-warn>em{border-color:#6b5628;color:#f2c983}
-html.dark .sv-cta,html.dark .svr-btn button:first-child{background:#cdebef;color:#152743;box-shadow:none}
+html.dark .svr-btn button:first-child{background:#cdebef;color:#152743;box-shadow:none}
 html.dark .sv-st.is-ok{--c:#8fd8b8}html.dark .sv-st.is-warn,html.dark .sv-st.is-wait{--c:#f2c983}html.dark .sv-st.is-bad{--c:#ff9a9e}html.dark .sv-st.is-run{--c:#9fdbe2}
 html.dark .sv-now{background:linear-gradient(155deg,#2b4d78,#1a3354);box-shadow:inset 0 0 0 1px rgba(205,235,239,.12)}
 html.dark .sv-err,html.dark .sv-more{background:#102640}
 html.dark .rb-ov.sv-sheet .sv-sbar{background:#102640;box-shadow:none}
-html.dark #askSection .sv .sv-tabs button.on{background:var(--app-teal);color:#0b1b30}
+html.dark #askSection .sv .sv-tabs button.on{background:#cdebef;color:#152743}
+html.dark #askSection .ak-ctl .ak-head .ak-seg::before{background:#cdebef}
+html.dark #askSection .ak-ctl .ak-head .ak-seg button[aria-pressed=true]{color:#152743!important}
+html.dark #askSection .ak-ctl{box-shadow:none}
 html.dark .svr-ok.is-warn{border-color:#5c4a22}
 html.dark #askSection .ak-ctl .ak-ico{color:var(--ws-text)}
 @media(max-width:360px){#askSection .sv .sv-tabs button,#askSection .ak-ctl .ak-seg.is-3 button{font-size:11px}.sv{padding-inline:9px}.sv-panel{padding:10px}}
-@media(prefers-reduced-motion:reduce){.sv-steps .run i{animation:none}}
+@media(prefers-reduced-motion:reduce){.sv-steps .run i,.sv-spin{animation:none}}

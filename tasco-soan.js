@@ -22,7 +22,7 @@
     doc: svg('<path d="M6.5 3h8l4 4v12a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16h5"/>'),
     chev: svg('<path d="m9 6 6 6-6 6"/>'), ok: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'), back: svg('<path d="M19 12H5m6-6-6 6 6 6"/>'),
     spark: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>'),
-    send: svg('<path d="M12 19V5m-6 6 6-6 6 6"/>'), down: svg('<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>'), share: svg('<path d="M12 15V4m-4 4 4-4 4 4M6 12H5v8h14v-8h-1"/>'),
+    send: svg('<path d="M5 12h13M13 6l6 6-6 6"/>'), down: svg('<path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/>'), share: svg('<path d="M12 15V4m-4 4 4-4 4 4M6 12H5v8h14v-8h-1"/>'),
     clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'), bell: svg('<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19.5a2.2 2.2 0 0 0 4 0"/>'),
     warn: svg('<path d="M12 4 3 20h18zM12 10v4m0 3v.01"/>'), shield: svg('<path d="M12 3.5 5 6v5.5c0 4.3 3 7.6 7 9 4-1.4 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>'), search: svg('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), trash: svg('<path d="M4 7h16M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'), x: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   };
@@ -179,16 +179,21 @@
   }
   function formHtml() {
     const c = S.claim;
-    return '<div class="sv-panel">'
-      + '<div class="sv-sels">' + sel('Hồ sơ TPAX', c ? [c.bien_xe, c.ten_kh].filter(Boolean).join(' · ') : 'Chọn hồ sơ', c ? (c.loading ? 'Đang đọc số liệu hồ sơ…' : c.sub) : 'Lấy số liệu hồ sơ · có thể bỏ trống', 'data-sv="claim"', !c)
-      + sel('Mẫu văn bản', S.tpl.name, S.tpl.data ? 'Mẫu anh tải lên' : '', 'data-sv="tpl"') + '</div>'
-      + '<label class="sv-ask" for="svAsk"><span class="sv-lab">Yêu cầu soạn</span>'
-      + '<textarea id="svAsk" data-sv-ask rows="3" maxlength="4000" placeholder="Ví dụ: Phần sự việc viết thành đoạn văn tự nhiên, Bên B đã nhận đủ tiền…">' + esc(S.ask) + '</textarea></label>'
-      + '<div class="sv-chips"><span>Gợi ý</span>' + CHIPS.map(([label], i) => '<button type="button" data-sv="chip" data-i="' + i + '">' + esc(label) + '</button>').join('') + '</div>'
+    return '<div class="sv-sels">' + sel('Hồ sơ TPAX', c ? [c.bien_xe, c.ten_kh].filter(Boolean).join(' · ') : 'Chọn hồ sơ', c ? (c.loading ? 'Đang đọc số liệu hồ sơ…' : c.sub) : 'Lấy số liệu hồ sơ · có thể bỏ trống', 'data-sv="claim"', !c) + '</div>'
       + extraHtml()
-      + '<button type="button" class="sv-cta" data-sv="send"' + (S.sending || S.claim?.loading ? ' disabled' : '') + '>' + I.spark + '<span>' + (S.sending ? 'Đang gửi…' : 'Soạn văn bản') + '</span></button></div>'
-      + '<p class="sv-foot">' + I.shield + '<span>Soạn ngầm trên máy trung gian, dữ liệu gửi Google để AI soạn</span></p>';
+      + '<div class="sv-chips"><span>Gợi ý</span>' + CHIPS.map(([label], i) => '<button type="button" data-sv="chip" data-i="' + i + '">' + esc(label) + '</button>').join('') + '</div>';
   }
+  /* b497: ô ra lệnh cố định ở đáy, cùng khung ô chat Trò chuyện AI (ak-comp): ô nhập, nút +, viên chọn mẫu như viên chọn mô hình, nút gửi tròn */
+  const canSend = () => !!S.ask.trim() && !S.sending && !S.claim?.loading;
+  function compHtml() {
+    return '<div class="ak-comp-wrap sv-comp-wrap"><div class="ak-comp sv-comp">'
+      + '<textarea id="svAsk" data-sv-ask rows="1" maxlength="4000" enterkeyhint="enter" aria-label="Yêu cầu soạn" placeholder="Ra lệnh soạn văn bản…">' + esc(S.ask) + '</textarea>'
+      + '<div class="ak-row"><div class="ak-tools"><button type="button" class="ak-tool is-plus" data-sv="extra" aria-label="Bổ sung thông tin">' + I.plus + '</button>'
+      + '<button type="button" class="ak-tool is-model sv-tpl" data-sv="tpl" aria-label="Chọn mẫu: ' + esc(S.tpl.name) + '"><span>' + esc(S.tpl.data ? S.tpl.name : shortName(S.tpl.name)) + '</span>' + I.chev + '</button></div>'
+      + '<button type="button" class="ak-send" data-sv="send" aria-label="' + (S.sending ? 'Đang gửi' : 'Soạn văn bản') + '"' + (canSend() ? '' : ' disabled') + '>' + (S.sending ? '<i class="sv-spin" aria-hidden="true"></i>' : I.send) + '</button></div></div></div>';
+  }
+  function fitAsk(ta) { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 132) + 'px'; }
+  const footHtml = () => '<p class="sv-foot">' + I.shield + '<span>Soạn ngầm trên máy trung gian, dữ liệu gửi Google để AI soạn</span></p>';
   function nowHtml(j) {
     if (!j) return '';
     if (j.status === 'error') return '<div class="sv-err"><span class="sv-st is-bad">Chưa soạn được</span><b>' + esc(j.mau_ten) + '</b><p>' + esc(j.result || 'Không rõ lỗi.') + '</p><button type="button" data-sv="retry" data-id="' + esc(j.id) + '">Gửi lại</button></div>';
@@ -214,11 +219,9 @@
     return '<div class="sv-bar"><b>Bản đã soạn</b><span>' + list.length + ' bản</span></div>'
       + [...groups].map(([k, jobs]) => '<div class="sv-grp">' + k + '</div>' + jobs.map(jobHtml).join('')).join('');
   }
-  function liveHtml() {
-    if (S.view !== 'status') return historyHtml('');
-    const j = (S.jobs || []).find((x) => x.id === S.cur);
-    return nowHtml(j) + '<button type="button" class="sv-more" data-sv="new">' + I.plus + '<span>Soạn văn bản khác</span></button>' + historyHtml(j?.id);
-  }
+  /* khung trắng khi đang theo dõi một bản: khối navy đang soạn (hoặc lỗi) + nút soạn bản khác */
+  const curJob = () => (S.view === 'status' ? (S.jobs || []).find((x) => x.id === S.cur) : null);
+  const nowBox = () => nowHtml(curJob()) + '<button type="button" class="sv-more" data-sv="new">' + I.plus + '<span>Soạn văn bản khác</span></button>';
 
   function host() {
     const s = section(); if (!s) return null;
@@ -226,15 +229,22 @@
     if (!el) { el = document.createElement('div'); el.className = 'sv'; s.appendChild(el); }
     return el;
   }
+  /* Một khung trắng đè mép đầu trang (như Tra cứu / Hồ sơ TPAX): tab chế độ ở đầu khung, dưới là biểu mẫu hoặc khối đang soạn */
   function paint() {
     const el = host(); if (!el || !section().classList.contains('sv-on')) return;
-    el.innerHTML = tabsHtml() + '<div class="sv-body">' + (S.view === 'form' ? formHtml() : '') + '<div data-sv-live>' + liveHtml() + '</div></div>';
+    const j = curJob();
+    el.innerHTML = '<div class="sv-panel">' + tabsHtml() + (S.view === 'form' ? formHtml() : '<div class="sv-now-box" data-sv-now>' + nowBox() + '</div>') + '</div>'
+      + (S.view === 'form' ? footHtml() : '') + '<div data-sv-live>' + historyHtml(j?.id) + '</div>' + (S.view === 'form' ? compHtml() : '');
+    fitAsk(el.querySelector('[data-sv-ask]'));
   }
   /* Cập nhật trạng thái mà không vẽ lại ô đang gõ */
   function paintLive() {
-    const el = host()?.querySelector('[data-sv-live]'); if (!el) return paint();
-    const html = liveHtml();
-    if (el.innerHTML !== html) el.innerHTML = html;
+    const root2 = host(); if (!root2) return;
+    const now = root2.querySelector('[data-sv-now]'), live = root2.querySelector('[data-sv-live]');
+    if (!live || (S.view === 'status' && !now)) return paint();
+    if (now) { const h = nowBox(); if (now.innerHTML !== h) now.innerHTML = h; }
+    const h2 = historyHtml(curJob()?.id);
+    if (live.innerHTML !== h2) live.innerHTML = h2;
   }
 
   function setHero(on) {
@@ -456,14 +466,19 @@
     } else if (k === 'chip') {
       const text = CHIPS[Number(b.dataset.i)][1];
       if (!S.ask.includes(text)) S.ask = (S.ask.trim() ? S.ask.trim() + ' ' : '') + text;
-      const ta = host()?.querySelector('[data-sv-ask]'); if (ta) ta.value = S.ask;
+      const ta = host()?.querySelector('[data-sv-ask]'); if (ta) { ta.value = S.ask; fitAsk(ta); }
+      const sb = host()?.querySelector('.sv-comp [data-sv="send"]'); if (sb) sb.disabled = !canSend();
     } else if (k === 'close') closeResult();
     else if (k === 'del') remove(b.dataset.id);
     else if (k === 'save') send(resultEl.file, false);
     else if (k === 'share') send(resultEl.file, true);
     else if (k === 'all') { b.closest('.svr-paper').classList.toggle('is-open'); b.textContent = b.closest('.svr-paper').classList.contains('is-open') ? 'Thu gọn' : 'Xem cả văn bản'; }
   });
-  document.addEventListener('input', (e) => { if (e.target.matches?.('[data-sv-ask]')) S.ask = e.target.value; });
+  document.addEventListener('input', (e) => {
+    if (!e.target.matches?.('[data-sv-ask]')) return;
+    S.ask = e.target.value; fitAsk(e.target);
+    const sb = host()?.querySelector('.sv-comp [data-sv="send"]'); if (sb) sb.disabled = !canSend();
+  });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && watching.size) schedule(); });
 
   /* ---------- nút tab thứ ba, quyền quản trị ---------- */
