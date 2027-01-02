@@ -64,3 +64,5 @@ html.dark .tasco-workspace #homeSection .ws-shortcuts .hc-art,html.dark .tasco-w
 .tasco-workspace #homeSection .ws-shortcuts .hb-fold[hidden]{display:none}
 .tasco-workspace #homeSection .ws-shortcuts .hb-fold svg{width:15px;height:15px;transition:transform .2s ease}
 .tasco-workspace #homeSection .ws-shortcuts .hb-fold[aria-expanded="true"] svg{transform:rotate(180deg)}
+/* b476: Cloud và Hồ sơ TPAX hiện ngay như các ô khác, không chạy hiệu ứng trồi lên khi được bỏ ẩn sau đăng nhập */
+.tasco-workspace #homeSection:not([hidden]) .ws-shortcuts .home-action-card{animation:none!important}

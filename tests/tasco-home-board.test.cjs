@@ -1,3 +1,4 @@
+const fs=require('node:fs'),path=require('node:path');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {compute,parseVn,waitText}=require('../tasco-home-board.js');
 const wait=v=>/^Chờ .*duyệt/i.test(v)&&!/ĐNTT/.test(v);
@@ -41,4 +42,9 @@ test('nút Duyệt ở trang chủ mở thẳng tab Duyệt giá của hồ sơ'
   };
   assert.deepEqual(run('duyet'),['open:TPAX/1','tab:duyet']);
   assert.deepEqual(run(),['open:TPAX/1','tab:bo_sung','banner']);
+});
+
+test('b476: Cloud và Hồ sơ TPAX trong lưới lối tắt không chạy hiệu ứng trồi lên',()=>{
+  const css=fs.readFileSync(path.join(__dirname,'..','tasco-home-board.css'),'utf8');
+  assert.match(css,/\.ws-shortcuts \.home-action-card\{animation:none!important\}/);
 });
