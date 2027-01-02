@@ -1,36 +1,103 @@
-/* b478: Chi phí giám định. Dùng lại khung .tp-ov / .ws-journey của màn Hồ sơ TPAX */
+/* Chi phí giám định (b478, giao diện b482). Dùng lại khung .tp-ov / .ws-journey của màn Hồ sơ TPAX */
 #cpPage,.tasco-workspace #cpPage{min-height:100%;margin-top:0;padding-top:0}
-#cpPage .ws-journey-heading{max-width:82%}
-#cpPage .ws-journey-heading h2{font-size:clamp(26px,8.4vw,32px);font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
-#cpPage .ws-journey-heading p{max-width:260px;font-size:12px;line-height:1.65}
-@keyframes cpSpin{to{transform:rotate(360deg)}}
 .cp-ov[hidden]{display:none}
-.cp-wrap{position:relative;z-index:2;display:flex;flex-direction:column;gap:10px;margin:-30px 12px 0}
-@media(max-width:360px){.cp-wrap{margin-left:10px;margin-right:10px}}
-@media(min-width:768px){.cp-wrap{max-width:560px;margin-left:auto;margin-right:auto}}
-#cpPage .ws-journey-hero{min-height:0;padding-bottom:60px}
-/* thẻ kiểu Trang chủ (hb-card) */
-.cp-card{padding:17px 17px 16px;border:1px solid var(--home-line,var(--ws-line));border-radius:26px;background:var(--ws-surface);box-shadow:var(--home-shadow,0 16px 44px -30px rgba(24,48,86,.35))}
-.cp-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.cp-title{display:flex;align-items:center;gap:10px;min-width:0;font-size:12.5px;font-weight:800;color:var(--ws-text)}
-.cp-title i{flex:none;width:8px;height:8px;margin-left:4px;border-radius:8px;background:#63adb6;box-shadow:0 0 0 4px rgba(99,173,182,.2)}
-.cp-title i.is-warn{background:#e8a94b;box-shadow:0 0 0 4px rgba(232,169,75,.2)}.cp-title i.is-bad{background:#d9665e;box-shadow:0 0 0 4px rgba(217,102,94,.2)}
-.cp-all{flex:none;font-size:11.5px;font-weight:700;color:var(--ws-muted)}
-.cp-next{display:flex;align-items:center;gap:10px;margin-top:12px;padding:13px 12px 13px 15px;border-radius:18px;color:#fff;background:linear-gradient(155deg,#213a61,#152743)}
-.cp-info{flex:1;min-width:0}.cp-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px;letter-spacing:.02em}
-.cp-info small{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;color:#a9c4d6}
-.cp-go{display:flex;flex:none;align-items:center;gap:8px;min-height:44px;padding:0 9px 0 16px;border:1px solid rgba(159,219,226,.55);border-radius:30px;background:none;color:#cdf1f4;font:800 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:transform .18s ease}
-.cp-go:active{transform:scale(.95)}.cp-go span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#cdebef;color:#152743}.cp-go svg{width:13px;height:13px}
-.cp-go.is-spin span svg{animation:cpSpin .9s linear infinite}
-.cp-bar{display:flex;gap:3px;height:6px;margin:16px 0 11px}.cp-bar i{min-width:6px;border-radius:6px}
-.cp-seg{display:flex;justify-content:space-between;gap:8px}.cp-seg>div{min-width:0}
-.cp-seg b{display:block;font-size:20px;line-height:1.2;color:var(--ws-text);white-space:nowrap}
-.cp-seg small{display:block;font-size:10.5px;font-weight:600;color:var(--ws-muted)}
-.cp-note{display:block;margin:12px 3px 0;font-size:10.5px;line-height:1.6;color:var(--ws-muted)}.cp-note.is-bad{color:#b1514d;font-weight:600}
-.cp-empty{display:grid;justify-items:center;gap:6px;padding:22px 16px;text-align:center}.cp-empty b{font-size:13.5px}.cp-empty small{color:var(--ws-muted);font-size:11.5px;font-weight:600}
+/* b482: màn Chi phí GĐ cùng kiểu màn Hồ sơ TPAX và Hoàn ứng (b439):
+   đầu trang gọn (lề chữ 20px, bo 26px), một khung trắng bo 20px cách mép 12px chứa ô tìm, chip lọc có số đếm,
+   thẻ lối vào "Tạo phiếu", dòng cập nhật kèm nút Đọc lại, và mỗi phiếu một thẻ trắng tối giản (màu trạng thái chỉ ở chấm và chữ). */
+.tasco-workspace #cpPage .ws-journey-hero,#cpPage .ws-journey-hero{min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 42px;border-radius:0 0 26px 26px}
+#cpPage .ws-journey-top{margin:0 0 17px;gap:6px}
+#cpPage .ws-journey-top>span{font-size:9px;letter-spacing:.12em}
+#cpPage .ws-journey-heading{max-width:82%}
+#cpPage .ws-journey-heading .ws-journey-eyebrow{margin:0 0 6px}
+#cpPage .ws-journey-heading h2{font-size:clamp(28px,8vw,30px);font-weight:700;line-height:1.16;letter-spacing:-1.1px;white-space:nowrap}
+#cpPage .ws-journey-heading p{max-width:260px;margin:7px 0 0;font-size:12px;line-height:1.65;color:#daecf0}
+#cpPage .ws-journey-art{width:110px;right:-12px;bottom:27px;opacity:.33;transform:rotate(-8deg)}
+.tasco-workspace #cpPage .cp-panel,#cpPage .cp-panel{position:relative;z-index:2;margin:-24px 12px 0;padding:12px;border-radius:20px;border-color:var(--ws-line)}
+@media(min-width:768px){#cpPage .cp-panel{max-width:560px;margin-left:auto;margin-right:auto}}
+@media(max-width:350px){#cpPage .cp-panel{margin-inline:9px;padding-inline:8px}}
+/* ô tìm */
+#cpPage .cp-sbar{position:relative;display:flex;align-items:center;gap:8px;height:50px;margin:0;padding:0 7px 0 14px;border:1px solid var(--ws-line);border-radius:16px;background:var(--ws-surface);box-shadow:0 10px 22px -16px rgba(20,48,79,.55);color:var(--ws-muted)}
+#cpPage .cp-sbar:focus-within{border-color:var(--app-teal,#387c89)}
+#cpPage .cp-sbar>svg{flex:none;width:17px;height:17px}
+#cpPage .cp-sbar input{flex:1;min-width:0;height:48px;padding:0;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;color:var(--ws-text);font:inherit;font-size:16px;font-weight:600;-webkit-appearance:none;appearance:none}
+#cpPage .cp-sbar input::placeholder{color:var(--ws-muted);font-weight:500;font-size:13px}
+#cpPage .cp-sbar input::-webkit-search-cancel-button{display:none}
+#cpPage .cp-sbar [data-cp-q-clear]{display:grid;place-items:center;flex:none;width:34px;height:40px;padding:0;border:0;background:none;color:var(--ws-muted);cursor:pointer}
+#cpPage .cp-sbar [data-cp-q-clear][hidden]{display:none}
+#cpPage .cp-sbar [data-cp-q-clear] svg{width:26px;height:26px;padding:6px;box-sizing:border-box;border-radius:50%;background:var(--ws-soft)}
+/* chip lọc */
+#cpPage .cp-filters{display:flex;gap:6px;margin:8px 0 0}
+#cpPage .cp-pick{display:flex;flex:1 1 auto;align-items:center;justify-content:center;gap:5px;min-width:0;height:36px;padding:0 8px;border:1px solid var(--ws-line);border-radius:12px;background:#f6f9fa;color:var(--ws-text);font:inherit;font-size:11.5px;font-weight:750;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cpPage .cp-pick strong{display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:99px;background:var(--ws-soft);color:var(--ws-accent-text,#1f6f78);font-size:10.5px;font-weight:750}
+#cpPage .cp-pick.is-wait strong{background:#fff0d8;color:#8a560c}
+#cpPage .cp-pick[aria-pressed=true]{border-color:#1b3858;background:#1b3858;color:#fff}
+#cpPage .cp-pick[aria-pressed=true] strong{background:rgba(255,255,255,.18);color:#fff}
+#cpPage .cp-pick:active{transform:scale(.98)}
+@media(max-width:360px){#cpPage .cp-filters{gap:4px}#cpPage .cp-pick{padding:0 5px;gap:3px;font-size:11px}}
+/* thẻ lối vào Tạo phiếu */
+#cpPage .cp-entry{display:flex;align-items:center;gap:10px;width:100%;margin:9px 0 0;padding:11px 13px;border:1px solid #d5e4ea;border-radius:14px;background:linear-gradient(160deg,#f4fafb,#fff);color:#15294a;font:inherit;font-size:13px;font-weight:800;text-align:left;cursor:pointer}
+#cpPage .cp-entry>svg{flex:none;width:20px;height:20px;color:#1f6f78;stroke-width:2.2}
+#cpPage .cp-entry span{flex:1;min-width:0}
+#cpPage .cp-entry small{display:block;margin-top:2px;font-size:11px;font-weight:600;color:#6d8294}
+#cpPage .cp-entry i{font-style:normal;font-size:18px;color:#8ea2b2}
+#cpPage .cp-entry:active{transform:scale(.99)}#cpPage .cp-entry:disabled{opacity:.55}
+/* dòng cập nhật */
+@keyframes cpSpin{to{transform:rotate(360deg)}}
+#cpPage .cp-bar2{display:flex;align-items:center;gap:5px;min-height:30px;margin:8px 3px}
+#cpPage .cp-live{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;font-size:11.5px;font-weight:650;color:var(--ws-muted)}
+#cpPage .cp-live i{flex:none;width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3.5px rgba(34,197,94,.25)}
+#cpPage .cp-live.is-busy{flex:1;color:#2b7d72}#cpPage .cp-live.is-busy i{background:#63adb6;box-shadow:0 0 0 3.5px rgba(99,173,182,.25)}
+#cpPage .cp-live.is-err{color:#9a5b0b}#cpPage .cp-live.is-err i{background:#e8961f;box-shadow:0 0 0 3.5px #fdeccc}
+#cpPage .cp-live b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+#cpPage .cp-count{flex:1;font-size:11.5px;font-weight:800;color:var(--ws-text);white-space:nowrap}
+#cpPage .cp-count::before{content:"· "}
+#cpPage .cp-reload{display:flex;flex:none;align-items:center;gap:4px;height:30px;padding:0 2px 0 8px;border:0;border-radius:8px;background:none;color:var(--ws-text);font:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
+#cpPage .cp-reload svg{width:15px;height:15px}#cpPage .cp-reload:disabled{opacity:.55}
+#cpPage .cp-reload.is-spin svg{animation:cpSpin .9s linear infinite}
+#cpPage .cp-msg{margin:-2px 3px 8px;font-size:11px;line-height:1.55;font-weight:600;color:var(--ws-muted)}
+#cpPage .cp-msg.is-bad{color:#b1514d}
+/* thẻ phiếu */
+#cpPage .cp-list{display:grid;gap:8px}
+#cpPage .cp-dc{position:relative;border:1px solid #e6edf1;border-radius:16px;background:var(--ws-surface,#fff);box-shadow:0 14px 28px -22px rgba(20,40,63,.5),0 1px 2px rgba(20,40,63,.04);overflow:hidden}
+#cpPage .cp-main{display:block;width:100%;padding:11px 14px 0;border:0;background:none;color:var(--ws-text);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#cpPage .cp-main:active{background:rgba(99,173,182,.06)}
+#cpPage .cp-ln{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:21px}
+#cpPage .cp-l{display:flex;align-items:center;gap:8px;min-width:0;min-height:21px;color:var(--ws-text)}
+#cpPage .cp-l svg{flex:none;width:14px;height:14px;margin:0 1px;stroke-width:1.9}
+#cpPage .cp-l small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;line-height:21px}
+#cpPage .cp-no{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;font-weight:800;letter-spacing:0;line-height:21px}
+#cpPage .cp-no.is-draft{font-weight:750;color:var(--ws-muted)}
+#cpPage .cp-st{display:inline-flex;align-items:center;gap:8px;flex:none;max-width:62%;font-style:normal;font-size:10px;font-weight:750;color:hsl(var(--h,200) var(--s,45%) 32%)}
+#cpPage .cp-st::before{content:"";order:1;flex:none;width:6px;height:6px;margin-right:3px;border-radius:50%;background:hsl(var(--h,200) var(--s2,60%) 50%);box-shadow:0 0 0 3px hsl(var(--h,200) 65% 92%)}
+#cpPage .cp-top{min-height:18px;margin-bottom:3px}
+#cpPage .cp-top .cp-st::before{order:0;margin:0 1px 0 2px}
+#cpPage .cp-top .cp-amt{font-size:12.5px;font-weight:800}
+#cpPage .cp-no{font-size:15px}
+#cpPage .cp-amt{display:flex;align-items:center;gap:5px;flex:none;margin-left:auto;font-size:12px;font-weight:700;line-height:18px;color:var(--ws-text);font-variant-numeric:tabular-nums}
+#cpPage .cp-amt svg{width:13px;height:13px;color:var(--ws-muted)}
+#cpPage .cp-amt.is-ok{color:#14806a}#cpPage .cp-amt.is-ok svg{color:#14806a}
+#cpPage .cp-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:7px 0 8px;border-top:1px solid #eef2f5}
+#cpPage .cp-foot small{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:650;color:var(--ws-muted,#7d91a1)}
+#cpPage .cp-foot small svg{width:13px;height:13px}
+#cpPage .cp-empty{display:grid;justify-items:center;gap:6px;padding:26px 16px;text-align:center}
+#cpPage .cp-empty b{font-size:13.5px}#cpPage .cp-empty small{color:var(--ws-muted);font-size:11.5px;font-weight:600}
+#cpPage .cp-sk{height:96px;border-radius:16px;background:linear-gradient(90deg,var(--ws-soft) 25%,var(--ws-bg) 50%,var(--ws-soft) 75%);background-size:200% 100%;animation:cpSk 1.2s ease-in-out infinite}
+@keyframes cpSk{to{background-position:-200% 0}}
+/* giao diện tối */
+html.dark #cpPage .cp-sbar{background:#102640;box-shadow:none}
+html.dark #cpPage .cp-pick{background:#1d3045}
+html.dark #cpPage .cp-pick[aria-pressed=true]{border-color:#cdebef;background:#cdebef;color:#152743}
+html.dark #cpPage .cp-pick[aria-pressed=true] strong{background:rgba(21,39,67,.14);color:#152743}
+html.dark #cpPage .cp-entry{border-color:#335b76;background:linear-gradient(160deg,#203f61,#183056);color:var(--ws-text)}
+html.dark #cpPage .cp-entry>svg{color:#9fdbe2}html.dark #cpPage .cp-entry small{color:var(--ws-muted)}
+html.dark #cpPage .cp-dc,html.dark #cpPage .cp-foot{border-color:#2b3f57}
+html.dark #cpPage .cp-st{color:hsl(var(--h,200) 70% 82%)}
+html.dark #cpPage .cp-st::before{box-shadow:0 0 0 3px hsl(var(--h,200) 40% 30%)}
+html.dark #cpPage .cp-amt.is-ok,html.dark #cpPage .cp-amt.is-ok svg{color:#8fd8cd}
+@media(prefers-reduced-motion:reduce){#cpPage .cp-reload.is-spin svg,#cpPage .cp-sk{animation:none}}
+/* hộp thoại: cùng kiểu Đổi mật khẩu */
 .cp-spin{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--ws-line);border-top-color:#63adb6;animation:cpSpin .8s linear infinite}
 .cp-err{margin:0;padding:10px 12px;border-radius:12px;background:rgba(192,57,43,.1);color:#b1514d;font-size:12px;font-weight:650}.cp-err[hidden]{display:none}
-/* hộp thoại: cùng kiểu Đổi mật khẩu */
 #cpDialog{font-family:'Plus Jakarta Sans',sans-serif;position:fixed;inset:0;z-index:9800;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(13,31,55,.54);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #cpDialog .password-dialog{width:100%;max-width:390px;max-height:calc(100dvh - 40px);overflow-y:auto;border:1px solid var(--ws-line,#d1e4e8);border-radius:24px;background:var(--ws-surface,#fff);color:var(--ws-text,#183056);box-shadow:0 24px 65px rgba(10,30,53,.22)}
 #cpDialog .password-header{display:flex;align-items:flex-start;gap:13px;padding:23px 22px 19px;border-bottom:1px solid var(--ws-line,#d1e4e8)}
@@ -47,22 +114,8 @@
 #cpDialog .password-actions button{min-height:46px;border-radius:12px;font:700 12px 'Plus Jakarta Sans',sans-serif}
 #cpDialog .password-cancel{border:1px solid var(--ws-line,#d1e4e8);background:var(--ws-soft,#edf5f6);color:var(--ws-text,#183056)}
 #cpDialog .password-save{border:1px solid #183056;background:#183056;color:#fff}#cpDialog .password-save:disabled{opacity:.55}
-.cp-next+.cp-seg{margin-top:16px}.cp-seg--s b{font-size:16px;line-height:1.3}
-/* b478: danh sách phiếu, hộp thoại chi tiết / xác nhận */
-#cpPage .ws-journey-heading h2{white-space:nowrap}
-.cp-card.cp-list{padding:8px;display:flex;flex-direction:column;gap:8px}
-.cp-row{display:block;width:100%;padding:13px 14px;border:1px solid var(--ws-line);border-radius:18px;background:var(--ws-soft,#edf5f6);text-align:left;color:var(--ws-text);font-family:inherit;cursor:pointer;transition:transform .18s ease}
-.cp-row:active{transform:scale(.985)}
-.cp-row-top,.cp-row-mid{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.cp-row-top b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
-.cp-row-mid{margin-top:3px;font-size:10.5px;font-weight:600;color:var(--ws-muted)}
-.cp-row-bot{display:flex;justify-content:space-between;gap:8px;margin-top:10px}.cp-row-bot>div{min-width:0}
-.cp-row-bot b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.cp-row-bot small{display:block;font-size:10px;font-weight:600;color:var(--ws-muted)}
-.cp-chip{flex:none;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:800;background:#e6f2f3;color:#397c85}
-.cp-chip.is-wait{background:#fbf0dc;color:#9a6a17}.cp-chip.is-bad{background:#f8e4e2;color:#b1514d}.cp-chip.is-draft{background:#ecf0f4;color:#5b7187}
 .cp-new{display:block;width:100%;margin-top:12px;min-height:46px;border:1px dashed #63adb6;border-radius:16px;background:none;color:#397c85;font:800 12.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
-.cp-new:disabled,.cp-go:disabled{opacity:.55}
-.cp-err-note{display:block;margin:12px 3px 0;font-size:11px;line-height:1.6;color:#b1514d;font-weight:600}
+.cp-new:disabled{opacity:.55}
 #cpDialog .cp-dbody{max-height:62dvh;overflow-y:auto;padding:14px 22px 6px}
 #cpDialog .cp-dbody .password-fields{padding:6px 0 10px}
 #cpDialog .password-header{padding:20px 22px 16px}

@@ -3,7 +3,7 @@
    KHÔNG có duyệt, đề nghị thanh toán, chuyển thanh toán, gửi TASCO: các bước tiền thật nằm ở người có quyền trên TPAX.
    Mỗi lần ghi lên TPAX đều hiện lại số tiền và người thụ hưởng để xác nhận; số đã xác nhận được gửi kèm (expect) để máy trung gian đối chiếu. */
 (function(root){'use strict';
-  let getClient=null,ov=null,rows=[],cfg=null,busy=false,err='',note='';
+  let getClient=null,ov=null,rows=[],cfg=null,busy=false,err='',note='',q='',flt='all',loaded=false;
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const vnd=n=>Math.round(Number(n)||0).toLocaleString('vi-VN');
   const CODE_RE=/^TPAX\/[A-Z0-9-]+\/\d{4}\/\d+$/;
@@ -44,7 +44,17 @@
   }
   const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?m[3]+'/'+m[2]+'/'+m[1]:'—';};
   const ago=t=>{if(!t)return 'chưa có';const s=Math.max(0,(Date.now()-new Date(t))/1000);return s<90?'vừa xong':s<3600?Math.round(s/60)+' phút trước':s<86400?Math.round(s/3600)+' giờ trước':Math.round(s/86400)+' ngày trước';};
-  const I={back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11 8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',arr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'};
+  const I={back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11 8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',arr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+    x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    reload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+    plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+    hs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+    money:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg>',
+    ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 10"/></svg>',
+    user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+    chev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'};
   const cl=()=>{const c=getClient&&getClient();if(!c)throw Error('Chưa kết nối được máy chủ.');return c;};
 
   /* ---- lệnh qua máy trung gian ---- */
@@ -75,29 +85,47 @@
         const y=new Date().getFullYear(),w=await job('cp_load','CPGD',{mode:'list',from:(y-1)+'0101',to:'20991231'},150);
         if(!w.ok)throw Error(w.msg);note=w.msg;
       }
-      await Promise.all([loadRows(),readCfg()]);
+      await Promise.all([loadRows(),readCfg()]);loaded=true;
     }catch(e){err=e.message||'Lỗi không rõ';}
     busy=false;paint();
   }
 
-  /* ---- màn danh sách ---- */
-  const chip=l=>'<span class="cp-chip is-'+l.c+'">'+esc(l.t)+'</span>';
+  /* ---- màn danh sách (b482: cùng kiểu Hồ sơ TPAX / Hoàn ứng) ---- */
+  const HUE={draft:[212,'18%','22%'],wait:[38],ok:[150],bad:[2]};
+  /* nhóm chip lọc: Đã duyệt gồm cả các bước sau duyệt (chờ thanh toán, đã gửi TASCO, hoàn thành) */
+  const grp=r=>{const l=label(r);return l.c==='bad'?'huy':l.t==='Nháp'?'nhap':l.t==='Đang trình'?'trinh':'duyet';};
+  const FLT=[['all','Tất cả'],['nhap','Nháp'],['trinh','Đang trình'],['duyet','Đã duyệt']];
+  const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+  const hit=r=>!q||norm([r.so_hs||'nhap chua co so',r.so_hs_bt,r.nsd].join(' ')).includes(norm(q));
+  const stHtml=l=>{const h=HUE[l.c]||HUE.draft;return '<i class="cp-st" style="--h:'+h[0]+(h[1]?';--s:'+h[1]+';--s2:'+h[2]:'')+'">'+esc(l.t)+'</i>';};
   function rowHtml(r,i){
-    const l=label(r),pay=r.tien_duyet>0&&r.tien_duyet!==r.tien_dx;
-    return '<button type="button" class="cp-row" data-cp-open="'+i+'"><div class="cp-row-top"><b>'+esc(r.so_hs||'Nháp chưa có số')+'</b>'+chip(l)+'</div>'
-      +'<div class="cp-row-mid"><span>'+esc(r.so_hs_bt||'—')+'</span><span>'+esc(dmy(r.ngay_ht))+'</span></div>'
-      +'<div class="cp-row-bot"><div><small>Đề xuất</small><b>'+vnd(r.tien_dx)+'</b></div><div><small>Được duyệt</small><b>'+(r.tien_duyet>0&&l.t!=='Nháp'&&l.t!=='Đang trình'?vnd(r.tien_duyet):'—')+'</b></div><div><small>Cán bộ</small><b>'+esc((r.nsd||'—').split('@')[0])+'</b></div></div>'+(pay?'':'')+'</button>';
+    const l=label(r),ok=r.tien_duyet>0&&l.t!=='Nháp'&&l.t!=='Đang trình'&&l.c!=='bad';
+    return '<div class="cp-dc"><button type="button" class="cp-main" data-cp-open="'+i+'" aria-haspopup="dialog">'
+      +'<span class="cp-ln cp-top">'+stHtml(l)+'<span class="cp-amt" title="Đề xuất">'+I.money+vnd(r.tien_dx)+' đ</span></span>'
+      +'<span class="cp-ln"><span class="cp-l">'+I.file+'<b class="cp-no'+(r.so_hs?'':' is-draft')+'">'+esc(r.so_hs||'Nháp chưa có số')+'</b></span></span>'
+      +'<span class="cp-ln"><span class="cp-l">'+I.hs+'<small>'+esc(r.so_hs_bt||'Chưa gắn hồ sơ')+'</small></span></span>'
+      +(ok?'<span class="cp-ln"><span class="cp-l">'+I.ok+'<small>Được duyệt</small></span><span class="cp-amt is-ok">'+vnd(r.tien_duyet)+' đ</span></span>':'')
+      +'<span class="cp-foot"><small>'+I.user+esc((r.nsd||'—').split('@')[0])+'</small><small>'+esc(dmy(r.ngay_ht))+I.chev+'</small></span></button></div>';
+  }
+  function paintList(){
+    if(!ov)return;const L=ov.querySelector('[data-cp-list]'),F=ov.querySelector('[data-cp-f]');
+    const n={all:rows.length,nhap:0,trinh:0,duyet:0};rows.forEach(r=>{const g=grp(r);if(g in n)n[g]++;});
+    F.innerHTML=FLT.map(([k,t])=>'<button type="button" class="cp-pick'+(k==='trinh'&&n.trinh?' is-wait':'')+'" data-cp-flt="'+k+'" aria-pressed="'+(flt===k)+'"><span>'+t+'</span><strong>'+n[k]+'</strong></button>').join('');
+    const list=rows.map((r,i)=>[r,i]).filter(([r])=>(flt==='all'||grp(r)===flt)&&hit(r));
+    L.innerHTML=list.length?list.map(([r,i])=>rowHtml(r,i)).join('')
+      :!loaded&&busy?'<div class="cp-sk"></div><div class="cp-sk"></div><div class="cp-sk"></div>'
+      :'<div class="cp-empty"><b>'+(rows.length?'Không có phiếu khớp':'Chưa có phiếu nào')+'</b><small>'+(rows.length?'Thử bỏ bộ lọc hoặc đổi từ khóa tìm.':'Bấm "Đọc lại" để lấy phiếu mới nhất từ TPAX.')+'</small></div>';
   }
   function paint(){
-    if(!ov)return;const b=ov.querySelector('[data-cp-body]');
-    const last=rows.reduce((m,r)=>r.synced_at>m?r.synced_at:m,'');
-    let h='<section class="cp-card"><div class="cp-head"><span class="cp-title"><i class="is-'+(err?'bad':'ok')+'"></i>Chi phí giám định</span><span class="cp-all">Cập nhật '+esc(ago(last))+'</span></div>'
-      +'<div class="cp-next"><div class="cp-info"><b>'+rows.length+' phiếu</b><small>'+esc(busy?'Đang làm việc với TPAX…':note||'Lấy qua máy trung gian, chỉ đọc')+'</small></div>'
-      +'<button type="button" class="cp-go'+(busy?' is-spin':'')+'" data-cp-refresh '+(busy?'disabled':'')+'>Đọc lại từ TPAX<span>'+I.arr+'</span></button></div>'
-      +'<button type="button" class="cp-new" data-cp-new '+(busy?'disabled':'')+'>+ Tạo phiếu chi phí giám định</button>'
-      +(err?'<span class="cp-err-note">'+esc(err)+'</span>':'')+'</section>';
-    h+=rows.length?'<section class="cp-card cp-list">'+rows.map(rowHtml).join('')+'</section>':'<section class="cp-card"><div class="cp-empty"><b>'+(busy?'Đang tải…':'Chưa có phiếu nào')+'</b><small>'+(busy?'':'Bấm "Đọc lại từ TPAX" để lấy phiếu mới nhất.')+'</small></div></section>';
-    b.innerHTML=h;
+    if(!ov)return;
+    const last=rows.reduce((m,r)=>r.synced_at>m?r.synced_at:m,''),tr=rows.filter(r=>grp(r)==='trinh').length;
+    ov.querySelector('[data-cp-lead]').textContent=rows.length?rows.length+' phiếu'+(tr?' · '+tr+' đang trình.':'.'):'Theo dõi phiếu, tính thù lao và trình duyệt từ app.';
+    ov.querySelector('[data-cp-bar]').innerHTML=busy
+      ?'<span class="cp-live is-busy"><i></i><b>Đang đọc phiếu từ TPAX…</b></span><button type="button" class="cp-reload is-spin" disabled>'+I.reload+'Đọc lại</button>'
+      :'<span class="cp-live'+(err?' is-err':'')+'"><i></i><b>'+(err?'Chưa đọc được':'Cập nhật '+esc(ago(last)))+'</b></span><span class="cp-count">'+rows.length+' phiếu</span><button type="button" class="cp-reload" data-cp-refresh aria-label="Đọc lại từ TPAX">'+I.reload+'Đọc lại</button>';
+    const m=ov.querySelector('[data-cp-msg]');m.hidden=!(err||note);m.className='cp-msg'+(err?' is-bad':'');m.textContent=err||note||'';
+    ov.querySelector('[data-cp-new]').disabled=busy;
+    paintList();
   }
 
   /* ---- hộp thoại dùng chung (cùng kiểu Đổi mật khẩu) ---- */
@@ -202,14 +230,24 @@
   /* ---- khung trang ---- */
   function build(){
     ov=document.createElement('div');ov.className='tp-ov cp-ov';ov.setAttribute('role','region');ov.setAttribute('aria-labelledby','cpTitle');
-    ov.innerHTML='<section id="cpPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-cp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · TPAX</span><button type="button" data-cp-x aria-label="Về trang chủ">'+I.home+'</button></div><div class="ws-journey-heading"><span class="ws-journey-eyebrow">THANH TOÁN CHI PHÍ GIÁM ĐỊNH</span><h2 id="cpTitle" tabindex="-1">Chi phí GĐ.</h2><p>Theo dõi phiếu, tính thù lao và trình duyệt từ app.</p></div></header><div class="cp-wrap" data-cp-body></div></section>';
+    ov.innerHTML='<section id="cpPage" class="ws-journey rc dr-page"><header class="ws-journey-hero"><div class="ws-journey-top"><button type="button" data-cp-x aria-label="Quay lại">'+I.back+'</button><span>TASCO DLK · CHI PHÍ GĐ</span><button type="button" data-cp-x aria-label="Về trang chủ">'+I.home+'</button></div>'
+      +'<div class="ws-journey-heading"><span class="ws-journey-eyebrow">THANH TOÁN CHI PHÍ GIÁM ĐỊNH</span><h2 id="cpTitle" tabindex="-1">Chi phí GĐ.</h2><p data-cp-lead></p></div>'
+      +'<svg class="ws-journey-art" viewBox="0 0 180 140" fill="none" aria-hidden="true"><path d="M48 14h84a8 8 0 0 1 8 8v104l-14-9-14 9-14-9-14 9-14-9-14 9-14-9V22a8 8 0 0 1 8-8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M62 46h56M62 64h56M62 82h34" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header>'
+      +'<div class="ws-search-panel ws-search-panel--premium rc-panel cp-panel">'
+      +'<div class="cp-sbar" role="search">'+I.search+'<input type="search" data-cp-q aria-label="Tìm phiếu chi phí giám định" placeholder="Tìm số hồ sơ, số phiếu, cán bộ…" autocomplete="off" enterkeyhint="search"><button type="button" data-cp-q-clear aria-label="Xóa nội dung tìm kiếm" hidden>'+I.x+'</button></div>'
+      +'<div class="cp-filters" role="group" aria-label="Lọc theo trạng thái" data-cp-f></div>'
+      +'<button type="button" class="cp-entry" data-cp-new>'+I.plus+'<span>Tạo phiếu chi phí giám định<small>Tìm hồ sơ TPAX, tự tính thù lao</small></span><i aria-hidden="true">›</i></button>'
+      +'<div class="cp-bar2" data-cp-bar></div><p class="cp-msg" data-cp-msg hidden></p><div class="cp-list" data-cp-list></div></div></section>';
     document.body.appendChild(ov);
     ov.addEventListener('click',e=>{
       if(e.target.closest('[data-cp-x]'))return close();
       if(e.target.closest('[data-cp-refresh]'))return void refresh(true);
       if(e.target.closest('[data-cp-new]'))return form(null);
+      const f=e.target.closest('[data-cp-flt]');if(f){flt=f.dataset.cpFlt;return paintList();}
+      if(e.target.closest('[data-cp-q-clear]')){const i=ov.querySelector('[data-cp-q]');i.value='';q='';e.target.closest('[data-cp-q-clear]').hidden=true;paintList();return i.focus();}
       const o=e.target.closest('[data-cp-open]');if(o)detail(Number(o.dataset.cpOpen));
     });
+    ov.addEventListener('input',e=>{if(!e.target.matches('[data-cp-q]'))return;q=e.target.value.trim();ov.querySelector('[data-cp-q-clear]').hidden=!e.target.value;paintList();});
   }
   function open(){const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){root.toast&&root.toast('Chỉ dành cho quản trị viên.');return;}if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();refresh(false);}
   function close(){if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');}

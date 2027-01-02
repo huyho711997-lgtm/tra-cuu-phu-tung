@@ -1,0 +1,69 @@
+/* b482: màn Chi phí GĐ đồng bộ kiểu với Hồ sơ TPAX / Hoàn ứng (anh đã duyệt ảnh demo 02/01/2027) */
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const R=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+/* DOM giả tối thiểu: mỗi bộ chọn trả về một ô nhớ để đọc lại innerHTML / textContent */
+const slots={},handlers={};
+const ov={set innerHTML(v){this._h=v;},get innerHTML(){return this._h;},setAttribute(){},hidden:true,className:'',
+  querySelector:s=>slots[s]||(slots[s]={innerHTML:'',textContent:'',hidden:false,className:'',disabled:false}),
+  addEventListener:(t,f)=>{handlers[t]=f;}};
+global.window=global;global.document={createElement:()=>ov,body:{appendChild(){}},documentElement:{classList:{add(){},remove(){}}}};
+require('../tasco-cpgd.js');const C=global.TascoCpgd;
+const now=new Date().toISOString();
+const rows=[
+  {so_id:1,so_hs:null,so_hs_bt:'TPAX/XCG-01/2027/0000109',ngay_ht:'2027-01-02',tien_dx:300000,tien_duyet:0,nsd:'khanh.vd@tpax.vn',ma_trang_thai:'NHAP',synced_at:now},
+  {so_id:3,so_hs:null,so_hs_bt:'TPAX/XCG-01/2027/0000325',ngay_ht:'2027-01-02',tien_dx:100000,tien_duyet:0,nsd:'tung.ts@tpax.vn',ma_trang_thai:'DA_HUY',synced_at:now},
+  {so_id:4,so_hs:'1/GD/XCG-01/2027/0000179',so_hs_bt:'TPAX/XCG-01/2027/0000179',ngay_ht:'2027-01-02',tien_dx:1250000,tien_duyet:0,nsd:'huy.hq@tpax.vn',ma_trang_thai:'DANG_TRINH',synced_at:now},
+  {so_id:6,so_hs:'1/GD/XCG-01/2026/0004390',so_hs_bt:'TPAX/XCG-01/2026/0004390',ngay_ht:'2026-12-27',tien_dx:720000,tien_duyet:700000,nsd:'huy.hq@tpax.vn',ma_trang_thai:'DA_CHUYEN_TT',dntt:[{trang_thai:'PENDING'}],synced_at:now}];
+const mk=t=>{const q={select:()=>q,order:()=>q,limit:()=>q,eq:()=>q,maybeSingle:()=>q,then:(a,b)=>Promise.resolve({data:t==='tpax_cpgd'?rows:null}).then(a,b)};return q;};
+C.configure({client:()=>({from:mk})});
+global.toast=()=>{};global.TascoFeatures={known:()=>true,isAdmin:()=>true};
+const tick=()=>new Promise(r=>setTimeout(r,20));
+const click=sel=>handlers.click({target:{closest:s=>s===sel.s?{dataset:sel.d||{}}:null}});
+
+test('khung trang: đầu trang, ô tìm, chip lọc, thẻ Tạo phiếu và dòng Đọc lại như Hồ sơ TPAX',async()=>{
+  C.open();await tick();
+  const h=ov.innerHTML;
+  for(const k of ['TASCO DLK · CHI PHÍ GĐ','ws-journey-art','ws-search-panel ws-search-panel--premium rc-panel cp-panel','data-cp-q','data-cp-f','class="cp-entry" data-cp-new','data-cp-bar','data-cp-list'])assert.ok(h.includes(k),k);
+  assert.ok(!/cp-card|cp-next|cp-go|cp-row/.test(h+R('tasco-cpgd.js')),'bỏ hẳn kiểu thẻ cũ');
+  assert.equal(slots['[data-cp-lead]'].textContent,'4 phiếu · 1 đang trình.');
+  assert.match(slots['[data-cp-bar]'].innerHTML,/data-cp-refresh[^>]*aria-label="Đọc lại từ TPAX"/);
+  assert.match(slots['[data-cp-bar]'].innerHTML,/4 phiếu/);
+});
+test('chip đếm đúng nhóm; Đã duyệt gồm cả chờ thanh toán, Đã hủy chỉ ở Tất cả',async()=>{
+  const f=slots['[data-cp-f]'].innerHTML;
+  assert.match(f,/data-cp-flt="all" aria-pressed="true"><span>Tất cả<\/span><strong>4</);
+  assert.match(f,/data-cp-flt="nhap"[^>]*><span>Nháp<\/span><strong>1</);
+  assert.match(f,/class="cp-pick is-wait" data-cp-flt="trinh"[^>]*><span>Đang trình<\/span><strong>1</);
+  assert.match(f,/data-cp-flt="duyet"[^>]*><span>Đã duyệt<\/span><strong>1</);
+  click({s:'[data-cp-flt]',d:{cpFlt:'duyet'}});
+  const L=slots['[data-cp-list]'].innerHTML;
+  assert.equal((L.match(/class="cp-dc"/g)||[]).length,1);assert.ok(L.includes('1/GD/XCG-01/2026/0004390')&&L.includes('data-cp-open="3"'),'giữ chỉ số gốc để mở đúng phiếu');
+  click({s:'[data-cp-flt]',d:{cpFlt:'all'}});
+});
+test('thẻ phiếu: trạng thái + tiền đề xuất ở dòng đầu, số phiếu đọc trọn, tiền được duyệt chỉ khi đã duyệt',()=>{
+  const L=slots['[data-cp-list]'].innerHTML,cards=L.split('class="cp-dc"').slice(1);
+  assert.equal(cards.length,4);
+  assert.match(cards[0],/cp-top"><i class="cp-st"[^>]*>Nháp<\/i><span class="cp-amt"[^>]*>.*300\.000 đ/);
+  assert.match(cards[0],/cp-no is-draft">Nháp chưa có số/);assert.ok(!cards[0].includes('Được duyệt'));
+  assert.ok(!cards[2].includes('Được duyệt'),'đang trình chưa hiện tiền duyệt');
+  assert.match(cards[3],/Được duyệt<\/small><\/span><span class="cp-amt is-ok">700\.000 đ/);
+  assert.match(cards[3],/huy\.hq<\/small><small>27\/12\/2026/);
+});
+test('tìm không dấu theo số phiếu, số hồ sơ, cán bộ; không khớp thì báo rõ',()=>{
+  handlers.input({target:{matches:()=>true,value:'Huy'}});
+  assert.equal((slots['[data-cp-list]'].innerHTML.match(/class="cp-dc"/g)||[]).length,2);
+  handlers.input({target:{matches:()=>true,value:'nhap chua'}});
+  assert.equal((slots['[data-cp-list]'].innerHTML.match(/class="cp-dc"/g)||[]).length,2);
+  handlers.input({target:{matches:()=>true,value:'0000179'}});
+  assert.equal((slots['[data-cp-list]'].innerHTML.match(/class="cp-dc"/g)||[]).length,1);
+  handlers.input({target:{matches:()=>true,value:'zzz'}});
+  assert.match(slots['[data-cp-list]'].innerHTML,/Không có phiếu khớp/);
+  handlers.input({target:{matches:()=>true,value:''}});
+});
+test('CSS: cùng số đo Hồ sơ TPAX (đầu trang 12/20/42 bo 26, khung -24px 12px bo 20) và có giao diện tối',()=>{
+  const css=R('tasco-cpgd.css');
+  assert.ok(css.includes('#cpPage .ws-journey-hero{min-height:0;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 42px;border-radius:0 0 26px 26px}'));
+  assert.ok(css.includes('margin:-24px 12px 0;padding:12px;border-radius:20px'));
+  for(const k of ['html.dark #cpPage .cp-sbar','html.dark #cpPage .cp-pick[aria-pressed=true]','html.dark #cpPage .cp-entry','html.dark #cpPage .cp-dc'])assert.ok(css.includes(k),k);
+  for(const k of ['#cpDialog .password-dialog','.cp-kv','.cp-new{','.cp-err{'])assert.ok(css.includes(k),'giữ kiểu hộp thoại: '+k);
+});
