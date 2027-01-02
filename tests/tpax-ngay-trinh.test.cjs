@@ -29,5 +29,5 @@ test('gắn vào hàng cấp duyệt, có màu chế độ tối, thanh LV co l�
   for(const k of [1,2,3]){assert.match(css,new RegExp('#tpaxPage \\.dr-trinh\\.is-w'+k+'\\{'));assert.match(css,new RegExp('html\\.dark #tpaxPage \\.dr-trinh\\.is-w'+k+'\\{'));}
   assert.match(css,/\.dr-lvrow \.dr-lv em\{flex:0 1 22px;min-width:9px\}/);
   const m=fs.readFileSync(require.resolve('../mobile.html'),'utf8');
-  for(const f of ['tasco-tpax-claims.js?v=475-gara-danh-muc','tasco-tpax-claims.css?v=472-can-giua-buoc'])assert.ok(m.includes(f),f);
+  for(const f of ['tasco-tpax-claims.js?v=485-tao-phieu-cpgd','tasco-tpax-claims.css?v=472-can-giua-buoc'])assert.ok(m.includes(f),f);
 });

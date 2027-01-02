@@ -203,7 +203,7 @@
     if(!r.data?.v||Date.parse(r.data.v.at)<t0-5000)throw Error('Máy trung gian chưa trả dữ liệu hồ sơ. Thử lại.');return r.data.v;
   }
   const SRCH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-  function form(edit,pre){
+  function form(edit,pre,auto){
     const bg=sheet({full:true,eyebrow:'Bước 1/2 · Tìm hồ sơ trên TPAX',title:edit?'Sửa phiếu nháp':'Phiếu chi phí giám định mới',label:edit?'Sửa phiếu nháp':'Tạo phiếu chi phí giám định',steps:'<i class="on"></i><i></i>',
       body:'<section class="hu-card cp-hc is-ok"><div class="hu-day"><span class="hu-day-t"><i></i>Hồ sơ bồi thường</span></div>'
         +'<div class="hu-fields"><label class="hu-f" for="cpCode"><span>Số hồ sơ bồi thường</span><input id="cpCode" value="'+esc(edit?.so_hs_bt||pre||'')+'" placeholder="TPAX/XCG-01/2027/0000179" autocapitalize="characters" spellcheck="false" enterkeyhint="search" '+(edit?'readonly':'')+'></label></div>'
@@ -215,12 +215,12 @@
       const code=inp.value.trim().toUpperCase();eb.hidden=true;
       if(!CODE_RE.test(code)){eb.textContent='Số hồ sơ chưa đúng dạng TPAX/XCG-01/2027/0000179.';eb.hidden=false;return;}
       find.disabled=true;find.querySelector('span').textContent='Đang tìm…';
-      try{const c=await lookup(code);step2(bg,s2,c,code,edit);}
+      try{const [c]=await Promise.all([lookup(code),cfg?null:readCfg().catch(()=>{})]);step2(bg,s2,c,code,edit);}
       catch(x){eb.textContent=x.message;eb.hidden=false;find.disabled=false;find.querySelector('span').textContent='Tìm hồ sơ trên TPAX';}
     };
     ft.addEventListener('click',e=>{if(e.target.closest('[data-find]'))go();});
     inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
-    if(edit)go();
+    if(edit||auto)go();
   }
   /* nút chọn kiểu viên (hu-segc) ghi vào ô ẩn cùng id cũ để phần tính tiền giữ nguyên */
   const segc=(id,o,v,short)=>'<div class="hu-segc cp-segc" role="group" data-seg="'+id+'">'+Object.keys(o).map(k=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===v)+'">'+esc((short&&short[k])||o[k])+'</button>').join('')+'</div><input type="hidden" id="'+id+'" value="'+esc(v)+'">';
@@ -299,7 +299,10 @@
     });
     ov.addEventListener('input',e=>{if(!e.target.matches('[data-cp-q]'))return;q=e.target.value.trim();ov.querySelector('[data-cp-q-clear]').hidden=!e.target.value;paintList();});
   }
-  function open(){const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){root.toast&&root.toast('Chỉ dành cho quản trị viên.');return;}if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();refresh(false);}
+  const adminOk=()=>{const F=root.TascoFeatures;if(F&&F.known&&F.known()&&!F.isAdmin()){root.toast&&root.toast('Chỉ dành cho quản trị viên.');return false;}return true;};
+  /* b485: tạo phiếu ngay từ chi tiết hồ sơ TPAX: mở form Tạo phiếu đã điền số hồ sơ và tự tìm trên TPAX */
+  function openNew(so){if(!adminOk())return;const code=String(so||'').trim().toUpperCase();form(null,/^TPAX\//.test(code)||!code?code:'TPAX/'+code,!!code);}
+  function open(){if(!adminOk())return;if(!ov)build();ov.hidden=false;document.documentElement.classList.add('tp-lock');ov.scrollTop=0;paint();refresh(false);}
   function close(){if(ov)ov.hidden=true;document.documentElement.classList.remove('tp-lock');}
-  root.TascoCpgd={configure(o){if(typeof o?.client==='function')getClient=o.client;},open,close,calc,label,DON_GIA,_render:paint};
+  root.TascoCpgd={configure(o){if(typeof o?.client==='function')getClient=o.client;},open,openNew,close,calc,label,DON_GIA,_render:paint};
 })(typeof window!=='undefined'?window:globalThis);

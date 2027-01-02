@@ -2932,6 +2932,8 @@
       item('data-zq-open aria-haspopup="dialog"',svg('<path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.1A8.5 8.5 0 1 1 21 12z"/>').replace('<svg','<svg class="ws-icon"'),'Gửi file qua Zalo')+
       item('data-mail-new aria-haspopup="dialog" hidden','<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>','Soạn thư từ hồ sơ')+
       (root.TascoRemote?.create?item('data-rm-new aria-label="Tạo hồ sơ giám định từ xa" aria-haspopup="dialog"',RMI,'Tạo giám định từ xa'):'')+
+      /* b485: tạo phiếu Chi phí giám định cho hồ sơ đang xem (chỉ admin, form điền sẵn số hồ sơ) */
+      (root.TascoCpgd?.openNew?item('data-cp-new-hs aria-label="Tạo phiếu chi phí giám định cho hồ sơ này" aria-haspopup="dialog"','<svg class="ws-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/></svg>','Tạo phiếu chi phí GĐ'):'')+
       item('data-all-open aria-label="Xem tất cả ảnh trên Drive"',I.imgs,'Xem tất cả ảnh')+
       item('data-up-open aria-label="Đẩy ảnh lên Drive"',I.up,'Đẩy ảnh lên Drive')+
       item('data-go-tab="bo_sung" data-bs-head aria-label="Bổ sung thông tin hồ sơ" aria-pressed="false"',TI.bo_sung,'Bổ sung thông tin','<em data-cnt="bo_sung" hidden></em>')+
@@ -7083,6 +7085,7 @@ pqUrl.delete(e.id);pqSet.delete(e.id);
     {const cx=e.target.closest('[data-tp-clr]');if(cx){const f=cx.parentElement.querySelector('input');if(f&&!f.disabled){f.value='';f.dispatchEvent(new Event('input',{bubbles:true}));f.focus();}return;}}
     {const pk=e.target.closest('[data-tp-pk]');if(pk)return edPick(pk);}
     if(e.target.closest('[data-rm-new]'))return remoteNew();
+    if(e.target.closest('[data-cp-new-hs]'))return void root.TascoCpgd?.openNew(openSo);
     if(e.target.closest('[data-ed-save]'))return edSave();
     if(e.target.closest('[data-ed-cancel]'))return edCancel();
     if(e.target.closest('[data-st-open]'))return stSheet();

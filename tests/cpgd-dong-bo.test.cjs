@@ -100,3 +100,24 @@ test('b484: nút Quay lại / Trang chủ cùng kiểu Hồ sơ TPAX (ô 35px bo
   assert.ok(/back:'<svg class="ws-icon"/.test(js)&&/home:'<svg class="ws-icon"/.test(js));
   assert.ok(css.includes('#cpPage .ws-journey-top>button{display:grid;place-items:center;flex:none;width:35px;height:35px;')&&css.includes('border-radius:12px'));
 });
+/* b485: tạo phiếu Chi phí GĐ ngay từ chi tiết hồ sơ TPAX (anh đã duyệt ảnh demo 02/01/2027) */
+test('b485: menu 3 chấm của hồ sơ có dòng Tạo phiếu chi phí GĐ, cạnh Tạo giám định từ xa, gọi TascoCpgd.openNew với số hồ sơ đang mở',()=>{
+  const tp=R('tasco-tpax-claims.js');
+  const a=tp.indexOf("'Tạo giám định từ xa'"),b=tp.indexOf("'Tạo phiếu chi phí GĐ'"),c=tp.indexOf("'Xem tất cả ảnh'");
+  assert.ok(a>0&&b>a&&c>b,'nằm ngay dưới Tạo giám định từ xa');
+  assert.ok(tp.includes("root.TascoCpgd?.openNew?item('data-cp-new-hs"));
+  assert.ok(tp.includes("if(e.target.closest('[data-cp-new-hs]'))return void root.TascoCpgd?.openNew(openSo);"));
+});
+test('b485: openNew chỉ cho admin, điền sẵn số hồ sơ (thêm TPAX/ khi thiếu) và tự tìm trên TPAX',()=>{
+  const js=R('tasco-cpgd.js');
+  assert.ok(js.includes('function openNew(so){if(!adminOk())return;'));
+  assert.ok(js.includes("form(null,/^TPAX\\//.test(code)||!code?code:'TPAX/'+code,!!code)"));
+  assert.ok(js.includes('if(edit||auto)go();'));
+  assert.ok(js.includes('cfg?null:readCfg().catch(()=>{})'),'nạp danh mục ngân hàng khi chưa mở màn Chi phí GĐ');
+  let calls=[];const slots={};
+  global.document.createElement=()=>({id:'',className:'',set innerHTML(v){this._h=v;},get innerHTML(){return this._h;},setAttribute(){},addEventListener(){},
+    querySelector:s=>slots[s]||(slots[s]={value:'',textContent:'',hidden:false,disabled:false,addEventListener(){},querySelector:()=>({textContent:''})}),remove(){}});
+  global.TascoFeatures={known:()=>true,isAdmin:()=>false};global.toast=m=>calls.push(m);
+  global.TascoCpgd.openNew('TPAX/XCG-01/2027/0000255');assert.deepEqual(calls,['Chỉ dành cho quản trị viên.']);
+  global.TascoFeatures={known:()=>true,isAdmin:()=>true};
+});
