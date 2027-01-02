@@ -59,7 +59,7 @@
   }
 
   /* ---------- dữ liệu ---------- */
-  let loadWait=null,modelSeeded=false;
+  let loadWait=null,modelSeeded=false,lastAt='',fullAt=0;const FULL_MS=30*60000;
   /* b421: ghi mô hình đọc giấy tờ đang chọn để extension trên máy trung gian soát hồ sơ chờ LV2 bằng cùng mô hình.
      Chọn mô hình thì ghi đè; lúc mở danh sách chỉ ghi khi chưa có bản nào (máy khác không tự đè lựa chọn). */
   async function publishDocModel(chosen){
@@ -76,15 +76,27 @@
     if(loading){if(!fresh)return false;await loadWait;return load(quiet,true);}
     loading=true;let finish;loadWait=new Promise(r=>{finish=r;});err='';if(!quiet&&!rows.length)paint();
     try{
-      const all=[];
+      /* b473: lần đầu tải đủ danh sách, các lần sau chỉ tải dòng đổi từ lần trước (updated_at) rồi gộp vào; 30 phút tải đủ lại một lần cho chắc.
+         Cột ten_gdv/hang_xe/hieu_xe đã tách sẵn trong bảng nên không phải đọc cột detail nặng nữa. */
+      const COLS='so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,du_phong,lh_nv,so_hd,gcn,don_vi_xu_ly,duyet,in_zone,updated_at';
+      const inc=!!(rows.length&&lastAt&&Date.now()-fullAt<FULL_MS);
+      const since=inc?new Date(new Date(lastAt).getTime()-60000).toISOString():'';   /* lùi 60 giây để không sót dòng ghi sát lúc tải */
+      const got=[];
       for(let s=0;;s+=1000){
-        const page=extra=>client.from('tpax_claims').select('so_hs,bien_xe,ten_kh,gara,gdv,trang_thai,pt_hoan_thanh,ngay_mo,ngay_tai_nan,so_tien,du_phong,lh_nv,so_hd,gcn,don_vi_xu_ly,duyet'+extra).eq('in_zone',true).order('ngay_mo',{ascending:false}).order('so_hs',{ascending:false}).range(s,s+999);
-        let r=await page(',ten_gdv:detail->ho_so->>ten_gdv,hang:detail->ho_so->>hang_xe_ten,hieu:detail->ho_so->>hieu_xe_ten');
+        const page=extra=>{let qy=client.from('tpax_claims').select(COLS+extra);qy=inc?qy.gt('updated_at',since):qy.eq('in_zone',true);return qy.order(inc?'updated_at':'ngay_mo',{ascending:inc}).order('so_hs',{ascending:inc}).range(s,s+999);};
+        let r=await page(',ten_gdv,hang:hang_xe,hieu:hieu_xe');
+        if(r.error)r=await page(',ten_gdv:detail->ho_so->>ten_gdv,hang:detail->ho_so->>hang_xe_ten,hieu:detail->ho_so->>hieu_xe_ten');   /* chưa có cột tách sẵn thì đọc từ detail như trước */
         if(r.error)r=await page('');   /* không lấy được họ tên GĐV thì vẫn tải danh sách, hiện tên đăng nhập */
-        if(r.error)throw r.error;all.push(...(r.data||[]));if((r.data||[]).length<1000)break;
+        if(r.error)throw r.error;got.push(...(r.data||[]));if((r.data||[]).length<1000)break;
       }
+      got.forEach(r=>{r.trang_thai=clean(r.trang_thai);});
+      let all=got;
+      if(inc){const m=new Map(rows.map(r=>[r.so_hs,r]));for(const r of got){if(r.in_zone===false)m.delete(r.so_hs);else m.set(r.so_hs,r);}all=[...m.values()];}
+      else fullAt=Date.now();
+      all.sort((x,y)=>x.ngay_mo===y.ngay_mo?(x.so_hs<y.so_hs?1:x.so_hs>y.so_hs?-1:0):(String(x.ngay_mo)<String(y.ngay_mo)?1:-1));
+      lastAt=got.reduce((m,r)=>r.updated_at&&r.updated_at>m?r.updated_at:m,inc?lastAt:'');
       if(typeof gdvLearn==='function')gdvLearn(all);
-      all.forEach(r=>{r.trang_thai=clean(r.trang_thai);const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,typeof gname==='function'&&r.gdv?gname(r.gdv):'',r.trang_thai,lv?'chờ lv'+lv.cho:'',carName(r),loaiHs(r)].join(' '));});
+      all.forEach(r=>{const lv=capDuyet(r);r._s=plain([r.so_hs,r.bien_xe,r.ten_kh,r.gara,r.gdv,typeof gname==='function'&&r.gdv?gname(r.gdv):'',r.trang_thai,lv?'chờ lv'+lv.cho:'',carName(r),loaiHs(r)].join(' '));});   /* tên GĐV có thể đổi khi gộp dòng mới nên tính lại chuỗi tìm kiếm */
       rows=all;
       const s=await client.from('tpax_sync_status').select('*').eq('key','claims').maybeSingle();
       status=s.data||null;
