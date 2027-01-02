@@ -6894,6 +6894,30 @@ html.dark .c0{--cc:#3987e5}html.dark .c1{--cc:#d95926}html.dark .c2{--cc:#199e70
 #wkreportSection .wk-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin-bottom:12px}
 #wkreportSection .wk-tabs button{min-width:0;padding:0 4px;font-size:12px;letter-spacing:-.15px}
 #wkreportSection .dr-live{min-height:16px;margin:0 2px 10px}
+/* b490: khối bộ lọc gọn — tab mảnh hơn; Tuần/Tháng/Tuỳ chọn và kỳ báo cáo chung một hàng, mũi tên nằm trong ô kỳ */
+#wkreportSection .wk-tabs{padding:3px;gap:3px;margin-bottom:9px;border-radius:14px}
+#wkreportSection .wk-tabs button{min-height:34px;border-radius:11px}
+.wk-bar{display:flex;gap:8px;align-items:stretch}
+.wk-seg{flex:none;display:flex;gap:2px;padding:3px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-soft)}
+.wk-seg button{display:grid;place-items:center;min-width:40px;height:36px;padding:0 9px;border:0;border-radius:11px;background:transparent;color:var(--ws-muted);font:inherit;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,transform .15s}
+.wk-seg button svg{width:16px;height:16px}
+.wk-seg button:active{transform:scale(.96)}
+.wk-seg button[aria-pressed=true]{background:var(--ws-bg);color:var(--ws-text);box-shadow:0 1px 4px rgba(11,27,48,.14)}
+.dark .wk-seg button[aria-pressed=true]{background:color-mix(in srgb,var(--app-teal) 22%,var(--ws-bg));color:#fff;box-shadow:none}
+.wk-pill{flex:1;min-width:0;display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:stretch;min-height:44px;border:1px solid var(--ws-line);border-radius:14px;background:var(--ws-bg);overflow:hidden}
+.wk-pill>button{display:grid;place-items:center;border:0;background:transparent;color:var(--ws-text);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s}
+.wk-pill>button:active{background:var(--ws-soft)}
+.wk-pill>button svg{width:17px;height:17px}
+.wk-pill>button:disabled{opacity:.3;pointer-events:none}
+.wk-pill-c{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:0 2px;color:var(--ws-text);line-height:1.15;text-align:center}
+.wk-pill>button.wk-pill-c{display:flex;flex-direction:row;gap:7px;border:0;background:transparent;font:inherit;cursor:pointer}
+.wk-pill-c b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:700;letter-spacing:-.2px;font-variant-numeric:tabular-nums}
+.wk-pill-c small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ws-muted);font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.wk-pill-c svg{flex:none;width:16px;height:16px;color:var(--app-teal)}
+#wkreportSection .wk-dates{gap:8px;margin-top:8px}
+#wkreportSection button.wk-date{min-height:46px;border-radius:14px}
+#wkreportSection button.wk-date b{font-size:14px}
+#wkreportSection .wk-per{margin:8px 2px 0;font-size:12px}
 .wk-day:disabled{cursor:default}.wk-day:disabled span{opacity:.28}
 .pg-tile{appearance:none;-webkit-appearance:none;text-align:left;font-family:inherit;cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent;transition:transform .12s,box-shadow .15s}
 .pg-tile:active{transform:scale(.98)}
@@ -7871,18 +7895,21 @@ window.TascoWeekly=(()=>{
   }
   const TABS=[['week','Tuần'],['kpi','KPI tháng'],['year','Năm GĐV']];
   const tabsHtml=()=>'<div class="wk-tabs" role="tablist" aria-label="Loại báo cáo">'+TABS.map(([id,l])=>'<button type="button" role="tab" data-wk="tab" data-v="'+id+'" aria-selected="'+(tab===id)+'">'+l+'</button>').join('')+'</div>';
-  const stepHtml=(label,openable,sub,noNext)=>'<div class="wk-step"><button type="button" data-wk="step" data-v="-1" aria-label="Kỳ trước">'+svg('<path d="m15 6-6 6 6 6"/>')+'</button>'+
-    (openable?'<button type="button" class="wk-step-c" data-wk="month" aria-haspopup="dialog"><b>'+label+'</b>'+CAL_ICO+'</button>':'<div class="wk-step-c'+(sub?' is-2':'')+'"><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>')+
-    '<button type="button" data-wk="step" data-v="1" aria-label="Kỳ sau"'+(noNext?' disabled':'')+'>'+CHEV+'</button></div>';
+  /* b490: ô kỳ gọn (mũi tên nằm trong ô), dùng cho màn Báo cáo */
+  const pillHtml=(label,openable,sub,noNext,noStep)=>'<div class="wk-pill">'+(noStep?'<span></span>':'<button type="button" data-wk="step" data-v="-1" aria-label="Kỳ trước">'+svg('<path d="m15 6-6 6 6 6"/>')+'</button>')+
+    (openable?'<button type="button" class="wk-pill-c" data-wk="month" aria-haspopup="dialog"><b>'+label+'</b>'+CAL_ICO+'</button>':'<div class="wk-pill-c"><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>')+
+    (noStep?'<span></span>':'<button type="button" data-wk="step" data-v="1" aria-label="Kỳ sau"'+(noNext?' disabled':'')+'>'+CHEV+'</button>')+'</div>';
+  const UNIT_LBL={custom:CAL_ICO};
   function shellHtml(){
     let ctl;
     if(tab==='week'){
       const per=periodNow(),cs=sel.id==='custom',pt=periodText(per,sel.id);
-      ctl='<div class="wk-unit" role="group" aria-label="Loại kỳ báo cáo">'+UNITS.map(([id,l])=>'<button type="button" data-wk="unit" data-v="'+id+'" aria-pressed="'+(sel.id===id)+'">'+l+'</button>').join('')+'</div>'+
-        (cs?'<div class="wk-dates">'+dateBtn('s','Từ ngày')+dateBtn('e','Đến ngày')+'</div><div class="wk-per" data-wk-per>'+(per?esc(per.startStr+' – '+per.endStr):'<span class="wk-bad">Kỳ không hợp lệ: ngày kết thúc phải sau ngày bắt đầu</span>')+'</div>'
-          :stepHtml(esc(pt.label),false,esc(pt.sub),(sel.off||0)===0));
-    }else if(tab==='kpi')ctl=stepHtml('Tháng '+kSel.m+'/'+kSel.y,true);
-    else if(tab==='year')ctl=stepHtml('Năm '+ySel,false);
+      const dm=d=>pad2(d.getDate())+'/'+pad2(d.getMonth()+1),sub=per?(sel.id==='month'?pad2(per.startDate.getMonth()+1)+'/'+per.startDate.getFullYear():dm(per.startDate)+' → '+dm(per.endDate)):'';
+      ctl='<div class="wk-bar"><div class="wk-seg" role="group" aria-label="Loại kỳ báo cáo">'+UNITS.map(([id,l])=>'<button type="button" data-wk="unit" data-v="'+id+'" aria-pressed="'+(sel.id===id)+'"'+(UNIT_LBL[id]?' aria-label="'+l+'" title="'+l+'"':'')+'>'+(UNIT_LBL[id]||l)+'</button>').join('')+'</div>'+
+        (cs?pillHtml('Tuỳ chọn',false,per?esc(dm(per.startDate)+' → '+dm(per.endDate)):'',true,true):pillHtml(esc(pt.label),false,esc(sub),(sel.off||0)===0))+'</div>'+
+        (cs?'<div class="wk-dates">'+dateBtn('s','Từ ngày')+dateBtn('e','Đến ngày')+'</div>'+(per?'':'<div class="wk-per" data-wk-per><span class="wk-bad">Kỳ không hợp lệ: ngày kết thúc phải sau ngày bắt đầu</span></div>'):'');
+    }else if(tab==='kpi')ctl=pillHtml('Tháng '+kSel.m+'/'+kSel.y,true);
+    else if(tab==='year')ctl=pillHtml('Năm '+ySel,false);
     else ctl='';
     return '<div class="dr-live'+(live?' is-on':'')+'" data-wk-live><i></i><b></b></div>'+tabsHtml()+ctl+'<div id="wkBody"></div>';
   }

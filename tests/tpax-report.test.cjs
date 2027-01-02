@@ -74,3 +74,11 @@ test('màn Báo cáo dùng hồ sơ TPAX cho 3 tab, trang Tiến độ vẫn dù
   assert.ok(!wk.includes('đọc trực tiếp từ Firebase của webapp giám định, tự cập nhật'),'không còn ghi nguồn Firebase ở báo cáo tuần');
   assert.ok(fs.readFileSync('sw.js','utf8').includes("'./tasco-tpax-report.js?v=487-bao-cao-tpax'"),'có trong cache sw');
 });
+test('b490: khối bộ lọc gọn — Tuần/Tháng/Tuỳ chọn và kỳ chung một hàng, mũi tên nằm trong ô kỳ',()=>{
+  const html=fs.readFileSync('mobile.html','utf8'),wk=html.match(/<script id="tascoWeekly">([\s\S]*?)<\/script>/)[1];
+  assert.ok(wk.includes('<div class="wk-bar"><div class="wk-seg" role="group" aria-label="Loại kỳ báo cáo">'));
+  assert.ok(wk.includes("ctl=pillHtml('Tháng '+kSel.m+'/'+kSel.y,true)")&&wk.includes("ctl=pillHtml('Năm '+ySel,false)"));
+  assert.ok(!wk.includes('stepHtml('),'bỏ hàng kỳ cũ 3 ô');
+  assert.ok(wk.includes('data-wk="step" data-v="-1" aria-label="Kỳ trước"')&&wk.includes('data-wk="unit"')&&wk.includes('data-wk="month"'),'giữ nguyên các nút bấm cũ');
+  assert.match(html,/\.wk-pill>button\.wk-pill-c\{display:flex/);
+});
