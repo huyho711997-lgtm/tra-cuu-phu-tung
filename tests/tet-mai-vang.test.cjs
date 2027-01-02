@@ -41,6 +41,7 @@ test('hiệu ứng không che nội dung, không bắt chạm, tôn trọng Gi�
   const css=fs.readFileSync(path.join(root,'tasco-tet.css'),'utf8'),src=fs.readFileSync(path.join(root,'tasco-tet.js'),'utf8');
   assert.match(css,/#tetSky\{[^}]*pointer-events:none[^}]*z-index:0/);
   assert.match(css,/\.tet-branch\{[^}]*pointer-events:none/);
+  assert.match(css,/\.tet-branch\{[^}]*z-index:2/,'cành mai nằm trên thẻ nổi bật (lưới trang chủ z-index 1)');
   assert.match(css,/prefers-reduced-motion:reduce\)\{\.tet-branch/);
   assert.match(src,/if\(!reduced\(\)&&!engine\)/,'giảm chuyển động thì không tạo canvas cánh rơi');
   assert.match(src,/document\.hidden|doc\.hidden/,'ẩn app thì gỡ hiệu ứng');
